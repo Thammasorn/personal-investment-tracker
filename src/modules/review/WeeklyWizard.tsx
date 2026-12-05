@@ -1,0 +1,238 @@
+'use client'
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import Box from '@mui/material/Box'
+import ButtonBase from '@mui/material/ButtonBase'
+import Drawer from '@mui/material/Drawer'
+import Grid from '@mui/material/Grid'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
+import { useState } from 'react'
+import { useLocale, useT } from '@/i18n/client'
+import { formatDate, formatDateTime } from '@/lib/format'
+import { routes } from '@/lib/routes'
+import { ActionDetail } from '@/modules/dashboard/inbox/ActionDetail'
+import { kindMeta } from '@/modules/dashboard/kinds'
+import type { ActionView } from '@/server/dashboard/inbox'
+import type { WeeklyReviewData } from '@/server/review/data'
+import { AiDisclaimer, DataAsOf, DeltaChip, EmptyState, LinkButton, Money, PastelChip, PastelIcon, SectionCard, SeverityChip } from '@/ui'
+import { reviewMessages } from './messages'
+import { ResultCard } from './ResultCard'
+import { useReviewSession } from './useReviewSession'
+import { ReviewDone, WizardShell } from './WizardShell'
+
+type InboxDecision = 'ACCEPT' | 'REJECT' | 'SNOOZE' | 'DONE'
+
+/** REV-01 — 5-minute weekly review: result → clear the inbox → AI summary → note → finish. */
+export function WeeklyWizard({ data }: { data: WeeklyReviewData }) {
+  const t = useT(reviewMessages)
+  const locale = useLocale()
+  const steps = t.wSteps
+  const { period } = data
+  const s = useReviewSession('WEEKLY', period.periodKey, data.session?.state, steps.length)
+  const [items, setItems] = useState<ActionView[]>(data.inbox)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const opened = items.find((i) => i.id === openId) ?? null
+
+  const subtitle = t.periodWeek(formatDate(period.start, locale, 'dayMonth'), formatDate(period.end, locale, 'medium'))
+
+  if (data.session?.completedAt) {
+    return (
+      <>
+        <Typography variant="h5" component="h1" sx={{ fontWeight: 700, mb: 0.5 }}>
+          {t.weeklyTitle}
+        </Typography>
+        <Typography color="text.secondary" sx={{ mb: 2 }}>
+          {subtitle}
+        </Typography>
+        <ReviewDone
+          completedAt={formatDateTime(data.session.completedAt, locale)}
+          notePageId={data.session.notePageId}
+          noteHref={data.session.notePageId ? routes.note(data.session.notePageId) : null}
+          hubHref={routes.review()}
+        />
+      </>
+    )
+  }
+
+  const decided = s.state.decided ?? []
+  const pending = items.filter((i) => i.status === 'OPEN' || i.status === 'SNOOZED')
+  const open = items.filter((i) => i.status === 'OPEN')
+
+  function recordDecision(item: ActionView, decision: string) {
+    if (!['ACCEPT', 'REJECT', 'SNOOZE', 'DONE'].includes(decision)) return
+    const rest = decided.filter((d) => d.id !== item.id)
+    s.update({ decided: [...rest, { id: item.id, title: item.title.slice(0, 300), decision: decision as InboxDecision }] }, true)
+  }
+
+  const body = (() => {
+    switch (s.state.step) {
+      case 0:
+        return (
+          <Grid container spacing={2}>
+            <Grid size={12}>
+              <ResultCard title={t.weekResult} result={data.result} />
+            </Grid>
+          </Grid>
+        )
+      case 1:
+        return (
+          <SectionCard title={t.inboxTitle(open.length)} subtitle={t.inboxHelp}>
+            {decided.length > 0 && (
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                {t.decidedHere(decided.length)}
+              </Typography>
+            )}
+            {pending.length === 0 ? (
+              <EmptyState compact icon="✨" title={t.inboxTitle(0)} />
+            ) : (
+              <Stack spacing={1}>
+                {pending.map((i) => {
+                  const meta = kindMeta(i.kind)
+                  return (
+                    <ButtonBase
+                      key={i.id}
+                      onClick={() => setOpenId(i.id)}
+                      sx={{ display: 'flex', justifyContent: 'flex-start', textAlign: 'left', p: 1.25, borderRadius: 2, border: '1px solid', borderColor: 'divider', gap: 1.5 }}
+                      data-testid="review-inbox-item"
+                    >
+                      <PastelIcon tone={meta.tone} size={36}>
+                        <span aria-hidden>{meta.icon}</span>
+                      </PastelIcon>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {i.title}
+                        </Typography>
+                        <Stack direction="row" spacing={1} sx={{ mt: 0.25, alignItems: 'center', flexWrap: 'wrap' }}>
+                          <SeverityChip severity={i.severity} locale={locale} />
+                          {i.status === 'SNOOZED' && i.snoozedUntil && (
+                            <Typography variant="caption" color="text.secondary">
+                              {t.snoozedUntil(formatDate(i.snoozedUntil, locale, 'medium'))}
+                            </Typography>
+                          )}
+                        </Stack>
+                      </Box>
+                      <ChevronRightRoundedIcon color="action" />
+                    </ButtonBase>
+                  )
+                })}
+              </Stack>
+            )}
+            {decided.length > 0 && (
+              <Stack direction="row" useFlexGap spacing={0.75} sx={{ mt: 2, flexWrap: 'wrap', rowGap: 0.75 }}>
+                {decided.map((d) => (
+                  <PastelChip key={d.id} tone={d.decision === 'REJECT' ? 'grey' : d.decision === 'SNOOZE' ? 'lilac' : 'mint'} size="small">
+                    {t.decision[d.decision]} · {d.title.length > 28 ? `${d.title.slice(0, 28)}…` : d.title}
+                  </PastelChip>
+                ))}
+              </Stack>
+            )}
+          </SectionCard>
+        )
+      case 2:
+        return (
+          <SectionCard
+            title={t.aiTitle}
+            subtitle={data.ai ? t.aiReceived(formatDateTime(data.ai.receivedAt, locale)) : undefined}
+            action={
+              data.ai ? (
+                <LinkButton href={routes.aiReport(data.ai.id)} size="small" endIcon={<ChevronRightRoundedIcon />}>
+                  {t.aiOpen}
+                </LinkButton>
+              ) : undefined
+            }
+          >
+            {data.ai && data.ai.summary.length > 0 ? (
+              <Stack spacing={1.5}>
+                <Box component="ul" sx={{ m: 0, pl: 2.5, '& li': { mb: 0.75 } }}>
+                  {data.ai.summary.map((line, i) => (
+                    <li key={i}>
+                      <Typography variant="body2">{line}</Typography>
+                    </li>
+                  ))}
+                </Box>
+                <AiDisclaimer locale={locale} dense />
+              </Stack>
+            ) : (
+              <EmptyState compact icon="🤖" title={t.aiEmpty} />
+            )}
+          </SectionCard>
+        )
+      case 3:
+        return (
+          <SectionCard title={t.noteLabel}>
+            <TextField
+              multiline
+              minRows={4}
+              fullWidth
+              placeholder={t.notePlaceholder}
+              value={s.state.note ?? ''}
+              onChange={(e) => s.update({ note: e.target.value.slice(0, 5000) })}
+              onBlur={() => s.update({}, true)}
+              slotProps={{ htmlInput: { 'data-testid': 'review-note' } }}
+            />
+          </SectionCard>
+        )
+      default:
+        return (
+          <SectionCard title={t.finishTitle} subtitle={t.finishBody}>
+            <Stack spacing={1}>
+              {data.result && data.result.to && (
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                  <Typography variant="body2">{t.weekResult}</Typography>
+                  <Money value={data.result.pnlThb} sign colored sx={{ fontWeight: 600 }} />
+                  <DeltaChip value={data.result.pct} />
+                </Stack>
+              )}
+              <Typography variant="body2">{t.decidedHere(decided.length)}</Typography>
+              {s.state.note?.trim() && (
+                <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-wrap' }}>
+                  “{s.state.note.trim()}”
+                </Typography>
+              )}
+            </Stack>
+          </SectionCard>
+        )
+    }
+  })()
+
+  return (
+    <>
+      <WizardShell
+        title={t.weeklyTitle}
+        subtitle={subtitle}
+        minutes={5}
+        steps={steps}
+        step={s.state.step}
+        onStep={s.goTo}
+        onFinish={() => void s.finish(t.finishedToast)}
+        finishing={s.finishing}
+      >
+        {body}
+      </WizardShell>
+      <Box sx={{ mt: 1.5 }}>
+        <DataAsOf date={data.priceAsOf} locale={locale} />
+      </Box>
+
+      <Drawer
+        anchor="right"
+        open={!!opened}
+        onClose={() => setOpenId(null)}
+        slotProps={{ paper: { sx: { width: { xs: '100vw', sm: 460 }, maxWidth: '100vw', height: '100dvh' } } }}
+      >
+        {opened && (
+          <ActionDetail
+            key={opened.id}
+            item={opened}
+            onClose={() => setOpenId(null)}
+            onDecided={(res, decision, keepOpen) => {
+              setItems((list) => list.map((x) => (x.id === res.item.id ? res.item : x)))
+              recordDecision(opened, decision)
+              if (!keepOpen) setOpenId(null)
+            }}
+          />
+        )}
+      </Drawer>
+    </>
+  )
+}

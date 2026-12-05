@@ -30,6 +30,8 @@ export const routes = {
 
   watch: () => '/watch',
   watchlist: () => '/watch?tab=watchlist',
+  /** buy plans tab with one plan opened (WATCH-07…16) */
+  buyPlan: (planId: string) => `/watch?tab=watchlist&plan=${planId}`,
   hygiene: () => '/watch?tab=hygiene',
   /** WATCH tabs: health | hygiene | thesis | watchlist | concentration */
   watchTab: (tab: 'health' | 'hygiene' | 'thesis' | 'watchlist' | 'concentration', portfolioId?: string) =>
@@ -55,7 +57,11 @@ export const routes = {
   review: () => '/review',
   reviewSession: (kind: 'weekly' | 'monthly', periodKey?: string) =>
     `/review/${kind}${periodKey ? `?period=${periodKey}` : ''}`,
-  journal: () => '/review/journal',
+  /** REV-04 decision journal, optionally filtered */
+  journal: (q?: { kind?: string; mood?: string; instrumentId?: string }) => {
+    const p = new URLSearchParams(Object.entries(q ?? {}).filter(([, v]) => v) as [string, string][])
+    return `/review/journal${p.size ? `?${p}` : ''}`
+  },
 
   reports: () => '/reports',
   reportPerformance: () => '/reports/performance',
