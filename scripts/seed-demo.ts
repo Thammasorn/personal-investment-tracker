@@ -536,8 +536,31 @@ async function main() {
     }
   }
 
+  await finishDemo(userId)
+
   console.log(`\nDemo data ready (${txs.length} transactions, ${LIVE ? 'real market history' : 'synthetic prices'}).\n  login: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`)
   process.exit(0)
+}
+
+/**
+ * Runs every module's rule evaluator once (the same pass the daily job makes), then gives the
+ * inbox one snoozed and one rejected example and puts today's digest in the notification centre.
+ */
+async function finishDemo(userId: string) {
+  const { runRules } = await import('@/server/core/rules')
+  const { listActions, decideAction } = await import('@/server/core/inbox')
+  const { sendDigest } = await import('@/server/alerts/digest')
+  const results = await runRules(userId)
+  const failed = results.filter((r) => !r.ok)
+  console.log(
+    `  ✓ rules (${results.length - failed.length}/${results.length} modules)${failed.length ? ` — failed: ${failed.map((f) => `${f.module}: ${f.error}`).join('; ')}` : ''}`,
+  )
+  const open = await listActions(userId)
+  const toSnooze = open.find((a) => a.kind === 'THESIS_REVIEW')
+  if (toSnooze) await decideAction(userId, toSnooze.id, 'SNOOZE', { snoozeUntil: addDays(TODAY, 7) })
+  const toReject = open.find((a) => a.kind === 'HYGIENE')
+  if (toReject) await decideAction(userId, toReject.id, 'REJECT', { note: 'ตั้งใจถือไว้ก่อน ยังไม่อยากขาย ขอดูงบไตรมาสหน้า', mood: 'CONFIDENT' })
+  await sendDigest(userId)
 }
 
 main().catch((e) => {

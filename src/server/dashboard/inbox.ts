@@ -7,6 +7,7 @@ import type { ActionRef } from '@/db/schema'
 import { addDays, addMonths, isValidISODate, todayBkk, type ISODate } from '@/domain/dates'
 import type { ActionSource, ActionStatus, Severity } from '@/domain/enums'
 import { onAcceptAiAction } from '@/server/ai/accept'
+import { onAcceptRuleAction } from '@/server/watch/buy-plans'
 import { decideAction, getAction, listActions, type ActionItem, type Decision } from '@/server/core/inbox'
 import { AppError, invalid } from '@/server/errors'
 
@@ -135,8 +136,11 @@ export async function decideInboxItem(userId: string, input: DecideInput, today:
   // AI-05: accepting an AI recommendation first drafts the transactions (PENDING_CONFIRM) —
   // the app never places orders (BR-08); the user confirms them after acting at the broker.
   let draftTransactionIds: string[] = []
-  const aiDraft = input.decision === 'ACCEPT' && item.source === 'AI'
-  if (aiDraft) draftTransactionIds = (await onAcceptAiAction(userId, item)).draftTransactionIds
+  const accepting = input.decision === 'ACCEPT'
+  if (accepting && item.source === 'AI') draftTransactionIds = (await onAcceptAiAction(userId, item)).draftTransactionIds
+  // WATCH-14: a READY buy plan drafts its BUY (no-op for every other rule action)
+  else if (accepting && item.source === 'RULE') draftTransactionIds = (await onAcceptRuleAction(userId, item)).draftTransactionIds
+  const aiDraft = (accepting && item.source === 'AI') || draftTransactionIds.length > 0
 
   const row = await decideAction(userId, input.id, input.decision, {
     note: input.note || undefined,
