@@ -159,7 +159,7 @@ export function PolicyFormDialog({
         <Typography variant="caption" color="text.secondary">
           {f.templates}
         </Typography>
-        <Stack direction="row" spacing={1} sx={{ mt: 0.75, flexWrap: 'wrap', rowGap: 1 }}>
+        <Stack useFlexGap direction="row" spacing={1} sx={{ mt: 0.75, flexWrap: 'wrap', rowGap: 1 }}>
           {IPS_TEMPLATES.map((tpl) => {
             const active = d.templateKey === tpl.key
             return (
@@ -188,7 +188,7 @@ export function PolicyFormDialog({
         <NumberField label={f.maxHoldings} value={d.maxHoldings} onValueChange={(v) => set('maxHoldings', v)} unit={f.holdingsUnit} size="small" />
         <NumberField label={f.drawdown} value={d.drawdown} onValueChange={(v) => set('drawdown', v)} unit="%" size="small" error={!!errors.drawdownLimitPct} helperText={errors.drawdownLimitPct} />
       </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ mt: '-8px !important' }}>
+      <Typography variant="caption" color="text.secondary" sx={{ mt: '8px !important', display: 'block' }}>
         {f.bandHelp} · {f.drawdownHelp}
       </Typography>
 
@@ -213,7 +213,7 @@ export function PolicyFormDialog({
 
       {/* target allocation editor */}
       <Box>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1 }}>
+        <Stack useFlexGap direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1 }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
             {f.allocation}
           </Typography>
@@ -258,7 +258,7 @@ export function PolicyFormDialog({
           ))}
         </Stack>
 
-        <Stack direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
+        <Stack useFlexGap direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
           <Button size="small" variant="outlined" startIcon={<AddRoundedIcon />} onClick={(e) => setMenu({ el: e.currentTarget, kind: 'INSTRUMENT' })}>
             {f.addInstrument}
           </Button>

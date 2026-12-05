@@ -117,7 +117,7 @@ export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose
         <Typography variant="caption" color="text.secondary">
           {t.form.icon}
         </Typography>
-        <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5, mt: 0.5 }}>
+        <Stack useFlexGap direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5, mt: 0.5 }}>
           {ICONS.map((i) => {
             const active = (d.icon || CATEGORY_ICON[d.category]) === i
             return (

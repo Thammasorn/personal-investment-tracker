@@ -58,7 +58,7 @@ export function PolicyTemplatePicker({ portfolioId, holdings, portfolioType }: O
               <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
                 {tpl.summary[locale]}
               </Typography>
-              <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', rowGap: 0.75 }}>
+              <Stack useFlexGap direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', rowGap: 0.75 }}>
                 {tpl.targetAllocation.map((a) => (
                   <PastelChip key={a.key} tone="lilac">
                     {t.assetClass[a.key]} {formatPct(a.targetPct, { dp: 0 })}

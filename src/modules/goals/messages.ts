@@ -244,6 +244,9 @@ export const goalsMessages = defineMessages({
       title: 'เป้าหมาย',
       all: 'ดูทั้งหมด',
       empty: 'ตั้งเป้าหมายแรกของคุณ',
+      emptyBody: 'ผูกพอร์ตกับเป้าหมาย แล้วระบบจะบอกว่าจะถึงทันกำหนดไหม',
+      onTrack: (n: number, total: number) => `ตามแผน ${n} จาก ${total} เป้าหมาย`,
+      drift: (name: string) => `พอร์ต "${name}" เพี้ยนจากแผน — ดูแผนปรับสัดส่วน`,
     },
     assetClass: {
       EQUITY: 'หุ้นรายตัว',
@@ -501,6 +504,9 @@ export const goalsMessages = defineMessages({
       title: 'Goals',
       all: 'See all',
       empty: 'Set your first goal',
+      emptyBody: 'Link portfolios to a goal and see whether you will make it on time',
+      onTrack: (n: number, total: number) => `${n} of ${total} goals on track`,
+      drift: (name: string) => `"${name}" has drifted from its plan — see the rebalance plan`,
     },
     assetClass: {
       EQUITY: 'Single stocks',

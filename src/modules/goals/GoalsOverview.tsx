@@ -1,0 +1,138 @@
+import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import Box from '@mui/material/Box'
+import Grid from '@mui/material/Grid'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+import type { Locale } from '@/domain/enums'
+import { formatPct } from '@/lib/format'
+import { routes } from '@/lib/routes'
+import { PORTFOLIO_EMOJI, portfolioTone } from '@/modules/portfolio/meta'
+import type { DriftReportView } from '@/server/goals/drift'
+import type { GoalSummary } from '@/server/goals/goals'
+import type { PolicyView } from '@/server/goals/policy'
+import type { PortfolioView } from '@/server/core/valuation'
+import { EmptyState, PageHeader, PastelIcon, SectionCard, StatCard } from '@/ui/Cards'
+import { PastelChip } from '@/ui/Chips'
+import { Money } from '@/ui/Money'
+import { AddGoalButton } from './GoalActions'
+import { GoalCard } from './GoalBits'
+import { LinkBox } from './links'
+import type { GoalsMessages } from './messages'
+
+/** big totals must fit two-up on a 390 px phone */
+const STAT_SX = { fontSize: { xs: '1.05rem', sm: 'inherit' }, whiteSpace: 'nowrap' } as const
+
+export type StrategyRow = {
+  portfolio: Pick<PortfolioView, 'id' | 'name' | 'type' | 'color' | 'valueThb'>
+  policy: PolicyView | null
+  drift: DriftReportView | null
+}
+
+/** /goals — GOAL-01/02 goal cards + one line per portfolio about its IPS (GOAL-03/05). */
+export function GoalsOverview({ goals, strategies, t, locale }: { goals: GoalSummary[]; strategies: StrategyRow[]; t: GoalsMessages; locale: Locale }) {
+  const totalTarget = goals.reduce((a, g) => a + g.targetAmount, 0)
+  const totalNow = goals.reduce((a, g) => a + Math.min(g.currentValueThb, g.targetAmount), 0)
+  const onTrack = goals.filter((g) => g.verdict === 'ACHIEVED' || g.verdict === 'ON_TRACK').length
+  return (
+    <>
+      <PageHeader title={t.title} subtitle={t.subtitle} actions={goals.length > 0 ? <AddGoalButton /> : undefined} />
+
+      {goals.length === 0 ? (
+        <SectionCard sx={{ mb: 2 }}>
+          <EmptyState icon="🎯" title={t.emptyTitle} description={t.emptyBody} action={<AddGoalButton />} />
+        </SectionCard>
+      ) : (
+        <>
+          <Grid container spacing={2} sx={{ mb: 2 }}>
+            <Grid size={{ xs: 6, md: 4 }}>
+              <StatCard
+                label={t.current}
+                value={<Money value={totalNow} dp={0} sx={STAT_SX} />}
+                footer={`${t.progress} ${formatPct(totalTarget > 0 ? (totalNow / totalTarget) * 100 : 0, { dp: 0 })}`}
+                tone="mint"
+                icon="💰"
+              />
+            </Grid>
+            <Grid size={{ xs: 6, md: 4 }}>
+              <StatCard
+                label={t.target}
+                value={<Money value={totalTarget} dp={0} sx={STAT_SX} />}
+                footer={
+                  <>
+                    {t.remaining} <Money value={Math.max(0, totalTarget - totalNow)} dp={0} />
+                  </>
+                }
+                tone="lavender"
+                icon="🎯"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 4 }}>
+              <StatCard label={t.verdict.ON_TRACK} value={<span className="tnum">{`${onTrack} / ${goals.length}`}</span>} footer={t.goalsSection} tone="sky" icon="🧭" />
+            </Grid>
+          </Grid>
+          <Grid container spacing={2} sx={{ mb: 3 }}>
+            {goals.map((g) => (
+              <Grid key={g.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+                <GoalCard goal={g} t={t} locale={locale} />
+              </Grid>
+            ))}
+          </Grid>
+        </>
+      )}
+
+      <SectionCard title={t.strategy.section} subtitle={t.strategy.sectionHelp} dense>
+        {strategies.length === 0 ? (
+          <Box sx={{ p: 2.5 }}>
+            <EmptyState compact icon="🗂️" title={t.links.none} />
+          </Box>
+        ) : (
+          <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+            {strategies.map((s) => (
+              <StrategyLine key={s.portfolio.id} row={s} t={t} />
+            ))}
+          </Box>
+        )}
+      </SectionCard>
+    </>
+  )
+}
+
+function StrategyLine({ row: { portfolio: p, policy, drift }, t }: { row: StrategyRow; t: GoalsMessages }) {
+  const pts = (n: number) => formatPct(Math.abs(n), { dp: 1 })
+  let chip: { tone: 'mint' | 'butter' | 'coral' | 'grey' | 'peach'; text: string }
+  if (!policy) chip = { tone: 'grey', text: t.strategy.noPolicy }
+  else if (drift?.drawdownBreached) chip = { tone: 'coral', text: t.strategy.drawdownBreached }
+  else if (!drift?.hasTargets) chip = { tone: 'peach', text: t.strategy.noTargets }
+  else if (drift.outOfBand && drift.worst) chip = { tone: 'butter', text: t.strategy.outOfBand(drift.worst.label, pts(drift.worst.driftPct)) }
+  else chip = { tone: 'mint', text: t.strategy.inBand }
+  return (
+    <Box
+      component="li"
+      sx={{ borderTop: '1px solid', borderColor: 'divider' }}
+      data-testid="strategy-line"
+    >
+      <LinkBox
+        href={routes.strategy(p.id)}
+        sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2.5, py: 1.5, color: 'inherit', textDecoration: 'none', '&:hover': { bgcolor: 'action.hover' } }}
+      >
+        <PastelIcon tone={portfolioTone(p)} size={36}>
+          {PORTFOLIO_EMOJI[p.type]}
+        </PastelIcon>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
+            {p.name}
+          </Typography>
+          <Stack useFlexGap direction="row" spacing={0.75} sx={{ mt: 0.5, flexWrap: 'wrap', rowGap: 0.5 }}>
+            <PastelChip tone={chip.tone}>{chip.text}</PastelChip>
+            {policy && <PastelChip tone="grey">{t.strategy.version(policy.version)}</PastelChip>}
+          </Stack>
+        </Box>
+        <Money value={p.valueThb} dp={0} sx={{ fontWeight: 600, display: { xs: 'none', sm: 'inline' } }} />
+        <Typography variant="body2" color="primary" sx={{ fontWeight: 600, display: { xs: 'none', sm: 'block' }, whiteSpace: 'nowrap' }}>
+          {policy ? t.strategy.open : t.strategy.write}
+        </Typography>
+        <ChevronRightRoundedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+      </LinkBox>
+    </Box>
+  )
+}

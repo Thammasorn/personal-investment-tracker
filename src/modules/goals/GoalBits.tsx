@@ -1,9 +1,7 @@
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
-import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { Locale } from '@/domain/enums'
 import type { GoalVerdict } from '@/domain/goals'
@@ -14,6 +12,7 @@ import { pastel, type PastelName } from '@/theme/tokens'
 import { PastelIcon } from '@/ui/Cards'
 import { PastelChip } from '@/ui/Chips'
 import { Money } from '@/ui/Money'
+import { LinkPaper } from './links'
 import type { GoalsMessages } from './messages'
 
 export const VERDICT_TONE: Record<GoalVerdict, PastelName> = {
@@ -89,9 +88,8 @@ export function verdictLine(
 export function GoalCard({ goal: g, t, locale }: { goal: GoalSummary; t: GoalsMessages; locale: Locale }) {
   const tone = VERDICT_TONE[g.verdict]
   return (
-    <Paper
+    <LinkPaper
       variant="outlined"
-      component={Link}
       href={routes.goal(g.id)}
       data-testid="goal-card"
       sx={{ display: 'block', p: 2.5, height: '100%', textDecoration: 'none', color: 'inherit', transition: 'box-shadow .15s, border-color .15s', '&:hover': { boxShadow: 'var(--pt-shadow)', borderColor: pastel[tone].main } }}
@@ -126,7 +124,7 @@ export function GoalCard({ goal: g, t, locale }: { goal: GoalSummary; t: GoalsMe
         {verdictLine(t, g, locale)}
       </Typography>
 
-      <Stack direction="row" spacing={0.75} sx={{ mt: 1.5, flexWrap: 'wrap', rowGap: 0.75 }}>
+      <Stack useFlexGap direction="row" spacing={0.75} sx={{ mt: 1.5, flexWrap: 'wrap', rowGap: 0.75 }}>
         {g.links.length === 0 ? (
           <PastelChip tone="grey">{t.noLinks}</PastelChip>
         ) : (
@@ -138,6 +136,6 @@ export function GoalCard({ goal: g, t, locale }: { goal: GoalSummary; t: GoalsMe
           ))
         )}
       </Stack>
-    </Paper>
+    </LinkPaper>
   )
 }
