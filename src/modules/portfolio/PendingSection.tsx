@@ -167,7 +167,7 @@ export function PendingSection({ drafts, today, onEdit }: { drafts: TxView[]; to
                       </Typography>
                       <Typography variant="body2" className="tnum" color="text.secondary">
                         {r.quantity !== null && r.price !== null
-                          ? `${formatQty(r.quantity)} × ${formatMoney(r.price, { currency: r.currency, dp: Number(r.price) < 100 ? 4 : 2 })}`
+                          ? `${formatQty(r.quantity)} × ${formatMoney(r.price, { currency: r.currency, dp: Number(r.price) < 10 ? 4 : 2 })}`
                           : r.amount !== null
                             ? formatMoney(r.amount, { currency: r.currency })
                             : ''}

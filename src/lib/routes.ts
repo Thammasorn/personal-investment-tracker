@@ -17,7 +17,7 @@ export const routes = {
   portfolio: (id: string) => `/portfolios/${id}`,
   /** instrument / holding detail: price chart, positions across portfolios, thesis, related notes */
   instrument: (id: string) => `/instruments/${id}`,
-  transactions: (q?: { portfolioId?: string; instrumentId?: string; status?: string }) => {
+  transactions: (q?: { portfolioId?: string; instrumentId?: string; status?: string; batch?: string }) => {
     const p = new URLSearchParams(Object.entries(q ?? {}).filter(([, v]) => v) as [string, string][])
     return `/transactions${p.size ? `?${p}` : ''}`
   },
@@ -59,7 +59,7 @@ export const routes = {
 
   reports: () => '/reports',
   reportPerformance: () => '/reports/performance',
-  reportDividends: () => '/reports/dividends',
+  reportDividends: (year?: number) => `/reports/dividends${year ? `?year=${year}` : ''}`,
   reportTax: (year?: number) => `/reports/tax${year ? `?year=${year}` : ''}`,
 
   alerts: () => '/alerts',

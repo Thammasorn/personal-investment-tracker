@@ -18,7 +18,7 @@ import type { HoldingView, PortfolioView } from '@/server/core/valuation'
 import { Money, PastelChip, Pct } from '@/ui'
 import { portfolioMessages } from './messages'
 
-const priceDp = (p: number) => (p < 100 ? 4 : 2)
+const priceDp = (p: number) => (p < 10 ? 4 : 2)
 
 function Head({ label, help }: { label: string; help?: string }) {
   if (!help) return <>{label}</>

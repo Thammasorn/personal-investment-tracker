@@ -13,6 +13,7 @@ import { computeValuation } from '@/server/core/valuation'
 import type { InstrumentCandidate } from '@/server/market'
 import type { SellWarning } from '@/server/tax'
 import { buildExportBundle, buildTransactionsCsv } from '../export'
+import { getInstrumentPageData } from '../instrument'
 import { commitImport, listImportBatches, listMappings, previewImport, undoImport } from '../import'
 import { createPortfolio, deletePortfolio, getPortfolioListData, setPortfolioArchived, updatePortfolio } from '../portfolios'
 import { evaluate } from '../rules'
@@ -226,6 +227,43 @@ describe('transactions (PORT-03 / PORT-07 / BR-08 / TAX-08)', () => {
     ])
     expect(quick.holdings[0]).toMatchObject({ price: 200, portfolioName: 'US', currency: 'USD' })
     expect(quick.portfolios).toEqual([{ id: pf.id, name: 'US', currency: 'USD' }])
+  })
+})
+
+describe('instrument page (PORT-04 / PORT-05)', () => {
+  it('PORT-04: trade markers, open lots, dividends and yield on cost of one instrument', async () => {
+    const userId = await t.user()
+    const pf = await makePortfolio(userId, { type: 'TH_STOCK', currency: 'THB', name: 'TH' })
+    const ins = await makeInstrument({ market: 'SET', currency: 'THB' })
+    await setPrice(ins.id, '2026-01-05', 10)
+    await setPrice(ins.id, '2026-02-05', 12)
+    await setPrice(ins.id, '2026-03-05', 15)
+    await setPrice(ins.id, '2026-03-20', 14)
+    await createTransaction(userId, { portfolioId: pf.id, type: 'BUY', tradeDate: '2026-01-05', instrumentId: ins.id, quantity: 100, price: 10 })
+    await createTransaction(userId, { portfolioId: pf.id, type: 'BUY', tradeDate: '2026-02-05', instrumentId: ins.id, quantity: 100, price: 12 })
+    await createTransaction(userId, { portfolioId: pf.id, type: 'SELL', tradeDate: '2026-03-05', instrumentId: ins.id, quantity: 50, price: 15 })
+    await createTransaction(userId, { portfolioId: pf.id, type: 'DIVIDEND', tradeDate: '2026-03-10', instrumentId: ins.id, amount: 30, tax: 3 })
+    // a draft never shows up as a trade (BR-08)
+    await createTransaction(userId, { portfolioId: pf.id, type: 'BUY', tradeDate: '2026-03-11', instrumentId: ins.id, quantity: 999, price: 14, status: 'PENDING_CONFIRM' })
+
+    const data = (await getInstrumentPageData(userId, ins.id))!
+    expect(data.markers.map((m) => [m.date, m.side, m.quantity, m.price])).toEqual([
+      ['2026-01-05', 'BUY', 100, 10],
+      ['2026-02-05', 'BUY', 100, 12],
+      ['2026-03-05', 'SELL', 50, 15],
+    ])
+    expect(data.price).toBe(14)
+    expect(data.holdings).toHaveLength(1)
+    expect(data.holdings[0]).toMatchObject({ portfolioName: 'TH', quantity: 150 })
+    // open lots keep their buy date; together they hold what is left
+    expect(data.lots.reduce((a, l) => a + l.remaining, 0)).toBe(150)
+    expect(data.lots.every((l) => l.portfolioId === pf.id)).toBe(true)
+    expect(data.dividends).toEqual([expect.objectContaining({ date: '2026-03-10', amount: 30, tax: 3, net: 27, netThb: 27 })])
+    // 30 of dividends ÷ 2,200 ever paid for it
+    expect(data.totals).toMatchObject({ quantity: 150, valueNative: 2100, dividendsNative: 30, yieldOnCostPct: 1.36 })
+    expect(data.portfolioIds).toEqual([pf.id])
+
+    expect(await getInstrumentPageData(userId, '00000000-0000-4000-8000-000000000000')).toBeNull()
   })
 })
 

@@ -86,7 +86,7 @@ export function TransactionList({
     )
   const qtyText = (r: TxView) =>
     r.type === 'SPLIT' && r.splitRatio ? t.splitRatioLabel(r.splitRatio) : r.quantity !== null && r.type !== 'FX_CONVERT' ? formatQty(r.quantity) : '–'
-  const priceText = (r: TxView) => (r.price !== null ? formatMoney(r.price, { currency: r.currency, dp: Number(r.price) < 100 ? 4 : 2 }) : '–')
+  const priceText = (r: TxView) => (r.price !== null ? formatMoney(r.price, { currency: r.currency, dp: Number(r.price) < 10 ? 4 : 2 }) : '–')
   const amountCell = (r: TxView) =>
     r.cashEffect === null ? (
       <Typography variant="body2" color="text.secondary" component="span">

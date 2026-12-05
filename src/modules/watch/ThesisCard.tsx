@@ -7,7 +7,7 @@ import { SectionCard } from '@/ui/Cards'
 import { PastelChip } from '@/ui/Chips'
 import { watchMessages } from './messages'
 import { ThesisButtons } from './ThesisButtons'
-import { ROLE_TONE, ThesisStatusChip, ThesisSummary } from './ThesisSummary'
+import { ROLE_TONE, ThesisSummary } from './ThesisSummary'
 
 /**
  * Slot (WATCH-01 / NOTE-07) shown on the instrument page: the short thesis (role, reason, target
@@ -24,7 +24,16 @@ export default async function ThesisCard({ instrumentId }: { instrumentId: strin
       action={
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
           {view.thesis && <PastelChip tone={ROLE_TONE[view.thesis.role]}>{t.thesis.roleShort[view.thesis.role]}</PastelChip>}
-          <ThesisStatusChip view={view} t={t} />
+          {/* rendered here (not via the client ThesisStatusChip): `t` holds functions and cannot cross to the client */}
+          {!view.thesis ? (
+            <PastelChip tone="grey">{t.thesis.missing}</PastelChip>
+          ) : view.reviewOverdueDays > 0 ? (
+            <PastelChip tone="coral">{t.thesis.overdue(view.reviewOverdueDays)}</PastelChip>
+          ) : view.reviewDue ? (
+            <PastelChip tone="butter">{t.thesis.due}</PastelChip>
+          ) : view.stale ? (
+            <PastelChip tone="butter">{t.thesis.stale}</PastelChip>
+          ) : null}
         </Stack>
       }
     >

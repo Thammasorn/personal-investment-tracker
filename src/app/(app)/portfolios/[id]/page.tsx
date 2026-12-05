@@ -3,7 +3,6 @@ import Box from '@mui/material/Box'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getLocale, getT } from '@/i18n/server'
 import { formatDate, formatNumber } from '@/lib/format'
@@ -18,7 +17,7 @@ import { ValueChart } from '@/modules/portfolio/ValueChart'
 import { getPortfolioDetailData } from '@/server/portfolio/portfolios'
 import { getPortfolioIncome, getQuickAddData, listPendingTransactions, listTransactions } from '@/server/portfolio/transactions'
 import { requireUser } from '@/server/session'
-import { DataAsOf, Money, PageHeader, PastelChip, PastelIcon, Pct, StatCard, StatusChip } from '@/ui'
+import { DataAsOf, Money, PageHeader, PastelChip, PastelIcon, Pct, StatCard, StatusChip, LinkButton } from '@/ui'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -49,14 +48,15 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
 
   return (
     <>
-      <Box
-        component={Link}
+      <LinkButton
         href={routes.portfolios()}
-        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 1, color: 'text.secondary', textDecoration: 'none', fontSize: '0.85rem' }}
+        size="small"
+        color="inherit"
+        startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 16 }} />}
+        sx={{ mb: 1, ml: -1, color: 'text.secondary', fontWeight: 500 }}
       >
-        <ArrowBackRoundedIcon sx={{ fontSize: 16 }} />
         {t.listTitle}
-      </Box>
+      </LinkButton>
       <PageHeader
         icon={<PastelIcon tone={tone} size={44}>{PORTFOLIO_EMOJI[p.type]}</PastelIcon>}
         title={p.name}
@@ -133,7 +133,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
         <Grid size={{ xs: 4, sm: 4, lg: 1.6 }}>
           <StatCard
             label={t.latestMove}
-            value={<Pct value={p.lastMove.pct} />}
+            value={<Pct value={p.lastMove.pct} sx={{ fontSize: { xs: '1.15rem', sm: 'inherit' } }} />}
             footer={
               <>
                 <Money value={p.lastMove.pnlThb} sign colored dp={0} />
@@ -145,10 +145,10 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
           />
         </Grid>
         <Grid size={{ xs: 4, sm: 4, lg: 1.6 }}>
-          <StatCard label={t.mtd} value={<Pct value={p.mtd.pct} />} footer={<Money value={p.mtd.pnlThb} sign colored dp={0} />} />
+          <StatCard label={t.mtd} value={<Pct value={p.mtd.pct} sx={{ fontSize: { xs: '1.15rem', sm: 'inherit' } }} />} footer={<Money value={p.mtd.pnlThb} sign colored dp={0} />} />
         </Grid>
         <Grid size={{ xs: 4, sm: 4, lg: 1.6 }}>
-          <StatCard label={t.ytd} value={<Pct value={p.ytd.pct} />} footer={<Money value={p.ytd.pnlThb} sign colored dp={0} />} />
+          <StatCard label={t.ytd} value={<Pct value={p.ytd.pct} sx={{ fontSize: { xs: '1.15rem', sm: 'inherit' } }} />} footer={<Money value={p.ytd.pnlThb} sign colored dp={0} />} />
         </Grid>
       </Grid>
 

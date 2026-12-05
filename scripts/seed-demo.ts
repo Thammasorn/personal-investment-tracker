@@ -274,7 +274,7 @@ export type SeedContext = {
 }
 
 /** Optional per-module seeds, loaded if the file exists. */
-const MODULE_SEEDS = ['settings', 'goals', 'watch', 'tax', 'buckets', 'alerts', 'notes', 'ai', 'review']
+const MODULE_SEEDS = ['settings', 'portfolio', 'goals', 'watch', 'tax', 'buckets', 'alerts', 'notes', 'ai', 'review']
 
 async function main() {
   /* ── user ── */

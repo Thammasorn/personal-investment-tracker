@@ -33,23 +33,27 @@ export function ValueChart({ series, today }: { series: ValueChartPoint[]; today
   const base = first ? Math.max(first.value, 1) : 1
 
   return (
-    <SectionCard
-      title={t.valueOverTime}
-      action={<RangeToggle value={range} onChange={setRange} />}
-      sx={{ height: '100%' }}
-    >
+    <SectionCard title={t.valueOverTime} sx={{ height: '100%' }}>
       {points.length < 2 ? (
         <Typography variant="body2" color="text.secondary" sx={{ py: 6, textAlign: 'center' }}>
           {t.noHistory}
+          {(series).length >= 2 && (
+            <Box component="span" sx={{ display: 'flex', justifyContent: 'center', mt: 1.5 }}>
+              <RangeToggle value={range} onChange={setRange} />
+            </Box>
+          )}
         </Typography>
       ) : (
         <>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', mb: 0.5, flexWrap: 'wrap' }}>
+          <Stack direction="row" sx={{ alignItems: 'center', mb: 0.5, flexWrap: 'wrap', gap: 1 }}>
             <Money value={gain} sign colored sx={{ fontWeight: 600 }} />
             <DeltaChip value={(gain / base) * 100} />
             <Typography variant="caption" color="text.secondary">
               {formatDate(first!.date, locale, 'short')} – {formatDate(last!.date, locale, 'short')}
             </Typography>
+            <Box sx={{ ml: 'auto' }}>
+              <RangeToggle value={range} onChange={setRange} />
+            </Box>
           </Stack>
           <Box data-private sx={{ mx: -1 }}>
             <LineChart
@@ -97,8 +101,8 @@ export function ValueChart({ series, today }: { series: ValueChartPoint[]; today
               grid={{ horizontal: true }}
               slotProps={{ legend: { position: { vertical: 'bottom', horizontal: 'center' } } }}
               sx={{
-                '& .MuiAreaElement-root': { fillOpacity: 0.14 },
-                '& .MuiLineElement-series-cost': { strokeDasharray: '4 4' },
+                '& .MuiLineChart-area': { fillOpacity: 0.14 },
+                '& .MuiLineChart-line[data-series="cost"]': { strokeDasharray: '4 4' },
                 '& .MuiChartsGrid-line': { stroke: 'var(--pt-border)' },
               }}
             />

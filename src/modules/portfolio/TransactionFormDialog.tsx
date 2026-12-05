@@ -327,37 +327,6 @@ export function TransactionFormDialog({
     onClose()
   }
 
-  const holdingChips = (selected: InstrumentOption | null, onPick: (o: InstrumentOption) => void) => (
-    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
-      {pfHoldings.map((h) => {
-        const active = selected?.id === h.instrumentId
-        return (
-          <Box
-            key={h.instrumentId}
-            component="button"
-            type="button"
-            onClick={() => onPick(toOption(h))}
-            sx={{
-              border: '1px solid',
-              borderColor: active ? 'primary.main' : 'var(--pt-border)',
-              bgcolor: active ? 'action.selected' : 'transparent',
-              color: 'text.primary',
-              borderRadius: 999,
-              px: 1.5,
-              py: 0.6,
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              fontFamily: 'inherit',
-              cursor: 'pointer',
-            }}
-          >
-            {h.symbol}
-          </Box>
-        )
-      })}
-    </Stack>
-  )
-
   const dateField = (
     <TextField
       type="date"
@@ -390,39 +359,7 @@ export function TransactionFormDialog({
   )
 
   const body = warnings ? (
-    <>
-      <Alert severity="warning" variant="outlined" sx={{ alignItems: 'flex-start' }}>
-        <AlertTitle sx={{ fontWeight: 600 }}>{t.warnTitle}</AlertTitle>
-        <Typography variant="body2">{t.warnIntro}</Typography>
-      </Alert>
-      <Stack spacing={1}>
-        {warnings.map((w, i) => (
-          <Box key={i} sx={{ p: 1.5, borderRadius: 3, bgcolor: w.severity === 'BLOCK' ? 'var(--pt-coral-bg)' : 'var(--pt-butter-bg)' }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-              {w.severity === 'BLOCK' && <PastelChip tone="coral">{t.warnBlock}</PastelChip>}
-              <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                {w.message}
-              </Typography>
-            </Stack>
-            {(w.unitsAffected || w.eligibleFrom) && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                {[w.unitsAffected ? t.warnUnits(formatQty(w.unitsAffected)) : null, w.eligibleFrom ? t.warnEligible(formatDate(w.eligibleFrom, locale)) : null]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Typography>
-            )}
-          </Box>
-        ))}
-      </Stack>
-      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', pt: 1 }}>
-        <Button color="inherit" onClick={() => setWarnings(null)} disabled={busy}>
-          {t.warnBack}
-        </Button>
-        <Button variant="contained" color="warning" loading={busy} onClick={() => submit(true)} data-testid="tx-ack-warnings">
-          {t.warnProceed}
-        </Button>
-      </Stack>
-    </>
+    <SellWarningsPanel warnings={warnings} busy={busy} onBack={() => setWarnings(null)} onProceed={() => submit(true)} />
   ) : (
     <>
       {edit?.status === 'PENDING_CONFIRM' && <Alert severity="info">{t.txDraftBadge}</Alert>}
@@ -472,7 +409,7 @@ export function TransactionFormDialog({
                 {t.txPickHolding}
               </Typography>
               {pfHoldings.length > 0 ? (
-                holdingChips(instrument, pickInstrument)
+                <HoldingChips holdings={pfHoldings} selected={instrument} onPick={pickInstrument} />
               ) : (
                 <Typography variant="body2" color="text.secondary">
                   {t.noHoldingsYet}
@@ -574,7 +511,7 @@ export function TransactionFormDialog({
               {t.txSwitchFrom}
             </Typography>
             {pfHoldings.length > 0 ? (
-              holdingChips(instrument, pickInstrument)
+              <HoldingChips holdings={pfHoldings} selected={instrument} onPick={pickInstrument} />
             ) : (
               <Typography variant="body2" color="text.secondary">
                 {t.txSwitchNoHolding}
@@ -830,5 +767,99 @@ export function TransactionFormDialog({
     >
       {portfolios.length === 0 ? <Alert severity="info">{t.needPortfolio}</Alert> : body}
     </FormDialog>
+  )
+}
+
+/** Tap-to-pick chips of what a portfolio holds (also used by the quick-add dialog). */
+export function HoldingChips({
+  holdings,
+  selected,
+  onPick,
+}: {
+  holdings: QuickHolding[]
+  selected: InstrumentOption | null
+  onPick: (o: InstrumentOption) => void
+}) {
+  return (
+    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
+      {holdings.map((h) => {
+        const active = selected?.id === h.instrumentId
+        return (
+          <Box
+            key={h.instrumentId}
+            component="button"
+            type="button"
+            onClick={() => onPick(toOption(h))}
+            data-testid={`holding-chip-${h.symbol}`}
+            sx={{
+              border: '1px solid',
+              borderColor: active ? 'primary.main' : 'var(--pt-border)',
+              bgcolor: active ? 'action.selected' : 'transparent',
+              color: 'text.primary',
+              borderRadius: 999,
+              px: 1.5,
+              py: 0.6,
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              fontFamily: 'inherit',
+              cursor: 'pointer',
+            }}
+          >
+            {h.symbol}
+          </Box>
+        )
+      })}
+    </Stack>
+  )
+}
+
+/** TAX-08: the warnings returned for a sale, with "go back" / "save anyway". */
+export function SellWarningsPanel({
+  warnings,
+  busy,
+  onBack,
+  onProceed,
+}: {
+  warnings: SellWarning[]
+  busy: boolean
+  onBack: () => void
+  onProceed: () => void
+}) {
+  const t = useT(portfolioMessages)
+  const locale = useLocale()
+  return (
+    <>
+      <Alert severity="warning" variant="outlined" sx={{ alignItems: 'flex-start' }}>
+        <AlertTitle sx={{ fontWeight: 600 }}>{t.warnTitle}</AlertTitle>
+        <Typography variant="body2">{t.warnIntro}</Typography>
+      </Alert>
+      <Stack spacing={1}>
+        {warnings.map((w, i) => (
+          <Box key={i} sx={{ p: 1.5, borderRadius: 3, bgcolor: w.severity === 'BLOCK' ? 'var(--pt-coral-bg)' : 'var(--pt-butter-bg)' }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+              {w.severity === 'BLOCK' && <PastelChip tone="coral">{t.warnBlock}</PastelChip>}
+              <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                {w.message}
+              </Typography>
+            </Stack>
+            {(w.unitsAffected || w.eligibleFrom) && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                {[w.unitsAffected ? t.warnUnits(formatQty(w.unitsAffected)) : null, w.eligibleFrom ? t.warnEligible(formatDate(w.eligibleFrom, locale)) : null]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Typography>
+            )}
+          </Box>
+        ))}
+      </Stack>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', pt: 1 }}>
+        <Button color="inherit" onClick={onBack} disabled={busy}>
+          {t.warnBack}
+        </Button>
+        <Button variant="contained" color="warning" loading={busy} onClick={onProceed} data-testid="tx-ack-warnings">
+          {t.warnProceed}
+        </Button>
+      </Stack>
+    </>
   )
 }
