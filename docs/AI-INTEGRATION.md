@@ -1,0 +1,266 @@
+# AI integration — API reference
+
+Portracker receives research from Claude (scheduled tasks / routines in the cloud, or Claude Code
+headless from cron on the same machine) and turns it into Action Inbox items and notebook pages.
+Requirements: AI-01…05, 07, 08, 10…14, SET-01, NOTE-08/09, BR-08, BR-N3/N4, NFR-03/04.
+
+```
+Claude ──GET /api/ai/snapshot──▶ anonymised JSON
+       ──research──▶ POST /api/ai/reports ──▶ ai_reports (raw + parsed)
+                                            ├─ ai_recommendations ─▶ Action Inbox (source AI)
+                                            ├─ note page "งานวิจัยจาก Claude / <YYYY-MM>" (NOTE-08)
+                                            ├─ buy-plan AI_CHECK conditions (watchlist_signals, AI-14)
+                                            └─ notification "รายงานใหม่พร้อมแล้ว: N เรื่องควรพิจารณา"
+       ──POST/GET /api/ai/notes…──▶ free research in the notebook (AI-11)
+User accepts an AI item ─▶ PENDING_CONFIRM draft transactions ─▶ user confirms after trading (AI-05, BR-08)
+```
+
+The app never places orders.
+
+## Authentication (SET-01, NFR-03, NFR-04)
+
+Create a token at **Settings → API token** (`/settings/tokens`). The full token (`ptk_…`) is
+shown once; only its SHA-256 is stored. Send it as a bearer token:
+
+```
+Authorization: Bearer ptk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+| Scope         | Allows                                                    |
+|---------------|-----------------------------------------------------------|
+| `ai:read`     | `GET /api/ai/snapshot`, `GET /api/ai/reports`, `GET /api/ai/prompt` |
+| `ai:write`    | `POST /api/ai/reports`                                    |
+| `notes:read`  | `GET /api/ai/notes/{id}`, `GET /api/ai/notes/search`      |
+| `notes:write` | `POST /api/ai/notes`, `POST /api/ai/notes/{id}/append`    |
+
+| Status | `code`                | Meaning                                         |
+|--------|-----------------------|-------------------------------------------------|
+| 401    | `UNAUTHENTICATED`     | header missing / token unknown                  |
+| 401    | `TOKEN_REVOKED` / `TOKEN_EXPIRED` | token no longer valid               |
+| 403    | `FORBIDDEN`           | token lacks the scope (`required` names it)     |
+| 429    | `RATE_LIMITED`        | > 120 calls / minute per token (`Retry-After`)  |
+| 413    | `PAYLOAD_TOO_LARGE`   | body > 3 MB                                     |
+| 400    | `INVALID_JSON`        | body is not JSON                                |
+| 422    | `INVALID_REPORT` / `VALIDATION` | schema error, message says what to fix |
+
+Every call with a recognised token updates `lastUsedAt` and writes an `ai_audit_logs` row
+(method, path, status, payload bytes — request size for writes, response size for reads, error
+message). The last 20 calls are listed on the tokens page. Errors are JSON:
+`{ "ok": false, "code": "…", "error": "ข้อความภาษาไทย" }`.
+
+## `GET /api/ai/snapshot` (AI-01, `ai:read`)
+
+Anonymised portfolio state. No user name, e-mail, account number or institution; user-written
+labels and thesis texts are scrubbed of e-mails, digit runs of 6+ and the owner's name. Shape:
+`AiSnapshot` in `src/domain/ai-report.ts`; `version` changes only on breaking changes.
+
+```bash
+curl -s -H "Authorization: Bearer $PORTRACKER_TOKEN" http://localhost:3210/api/ai/snapshot
+```
+
+```jsonc
+{
+  "version": 1,
+  "as_of": "2026-12-06",
+  "generated_at": "2026-12-06T00:05:00.000Z",
+  "base_currency": "THB",
+  "usd_thb": 34.12,
+  "risk_level": 4,
+  "totals": { "value_thb": 2450000, "cost_thb": 2010000, "unrealized_pct": 21.9, "ytd_pct": 8.4 },
+  "portfolios": [{
+    "ref": "us-stock-1",              // use as portfolio_ref (the "id" works too)
+    "id": "5b0c…",
+    "type": "US_STOCK", "label": "หุ้น US เติบโต", "currency": "USD",
+    "value_thb": 1200000, "cost_thb": 950000, "weight_of_total_pct": 49, "unrealized_pct": 26.3,
+    "drawdown_pct": -6.1, "ytd_pct": 12.2, "cash": 0, "price_as_of": "2026-12-05",
+    "ips": { "objective": "…", "horizon_months": 240, "rebalance_band_pct": 5, "drawdown_limit_pct": 25,
+             "max_holdings": 15, "monthly_dca_thb": 20000,
+             "targets": [{ "label": "VOO", "symbol": "VOO", "target_pct": 30, "actual_pct": 33.4, "drift_pct": 3.4 }] },
+    "drift": { "out_of_band": false, "max_abs_drift_pct": 3.4 },
+    "holdings": [{
+      "symbol": "TSLA", "market": "US", "asset_class": "EQUITY", "currency": "USD", "sector": "Consumer Discretionary",
+      "fund_type": null, "quantity": 24, "avg_cost": 231.5, "price": 410.65, "price_date": "2026-12-05",
+      "weight_pct": 6.8, "value_thb": 336000, "unrealized_pct": 77.4, "drawdown_pct": -18.2, "health_score": 48,
+      "thesis": { "role": "SPECULATIVE", "reason": "…", "target_price": 600, "exit_condition": "…", "next_review_date": "2026-10-22" }
+    }]
+  }],
+  "tax": {
+    "tax_year": 2026, "has_config": true, "marginal_rate_pct": 20, "total_room_thb": 95000,
+    "rooms": [{ "fund_type": "RMF", "cap_thb": 500000, "bought_thb": 90000, "room_thb": 60000 }],
+    "cutoff_date": "2026-12-26",
+    "lots": [{ "symbol": "K-TNZ-ThaiESG", "fund_type": "THAIESG", "units": 9800.12, "value_thb": 121000,
+               "acquired": "2024-12-18", "eligible_sell_date": "2029-12-18", "status": "LOCKED" }],
+    "funds": [{ "symbol": "K-TNZ-ThaiESG", "fund_type": "THAIESG", "amc": "KAsset", "value_thb": 121000,
+                "unrealized_pct": -9.8, "drawdown_pct": -14.2, "return_3m_pct": -4.1, "return_6m_pct": -7.9,
+                "return_1y_pct": -9.6, "switch_signal": true,
+                "peers": [{ "symbol": "B-TOP-THAIESG", "same_type": true, "return_3m_pct": 1.2, "return_6m_pct": 2.4, "return_1y_pct": 3.8 }] }]
+  },
+  "buckets": [{
+    "ref": "bucket-1", "id": "9e1d…", "purpose": "TAX_FUND", "label": "ลดหย่อนปลายปี", "portfolio_ref": "sinking-fund-1",
+    "target_thb": 216000, "balance_thb": 180000, "due_date": "2026-12-20", "months_left": 0,
+    "monthly_contribution_thb": 18000, "projected_shortfall_thb": 18000, "safe_thb": 150000, "volatile_thb": 30000,
+    "idle_cash_thb": 0, "volatile_pct": 16.7,
+    "ladder": { "min_months": 0, "max_months": 3, "max_risky_pct": 0, "allowed": ["MONEY_MARKET", "DEPOSIT", "CASH"] },
+    "glide_down": "CRITICAL"
+  }],
+  "goals": [{ "label": "เกษียณ", "category": "RETIREMENT", "target_thb": 20000000, "target_date": "2050-01-01",
+              "current_thb": 2100000, "progress_pct": 10.5, "verdict": "ON_TRACK", "required_monthly_thb": 25000 }],
+  "open_actions": [{ "kind": "REBALANCE", "severity": "NORMAL", "title": "…", "source": "RULE" }],
+  "recent_reports": [{ "report_id": "2026-W48-weekly", "type": "WEEKLY_PORTFOLIO_REVIEW", "received": "2026-11-29" }],
+  "watchlist": [{                      // AI-14 buy plans (WATCH-10)
+    "symbol": "AMD", "market": "US", "name": "Advanced Micro Devices", "status": "WATCHING", "match": "ALL",
+    "planned_amount_thb": 30000, "last_price": 138.2, "price_date": "2026-12-05", "reason": "…",
+    "conditions": [
+      { "id": "c1", "type": "PRICE_BELOW", "text": "ราคาต่ำกว่า 130 USD", "state": "NOT_MET", "current_value": "138.2" },
+      { "id": "c2", "type": "AI_CHECK", "text": "P/E ต่ำกว่า 25", "state": "UNKNOWN", "current_value": null }
+    ]
+  }],
+  "notes": []                          // names of module sections that were unavailable
+}
+```
+
+Sections whose module is unavailable are empty/null and named in `notes`.
+
+## `POST /api/ai/reports` (AI-02/03/12/14, `ai:write`)
+
+Body = the §11 report JSON. Required: `report_id`, `type`, `summary` (array of strings, or one
+string split on new lines). Enum values are case-insensitive; numbers may be numeric strings.
+
+| Field | Type | Notes |
+|---|---|---|
+| `report_id` | string ≤ 200 | idempotency key per user, e.g. `2026-W49-weekly` |
+| `type` | `WEEKLY_PORTFOLIO_REVIEW` · `MONTHLY_STRATEGY_REVIEW` · `TAX_FUND_SWITCH_REVIEW` · `SINKING_FUND_PLAN` · `EARNINGS_DIGEST` · `AD_HOC` | AI-03 |
+| `period` | `{ start?, end? }` `YYYY-MM-DD` | |
+| `generated_at` | ISO timestamp | |
+| `summary` | string[] (1–20) | first 3 lines are shown in lists |
+| `market_context` | string | |
+| `body_markdown` | Markdown ≤ 500 kB | AI-12: rendered on the report page and in the note |
+| `portfolio_findings[]` | `{ portfolio_ref?, status?: GREEN\|YELLOW\|RED, finding, metrics? }` | `portfolio_ref` = snapshot `ref` or `id` |
+| `holding_findings[]` | `{ symbol, market?, signal?, finding, sources?[] }` | |
+| `recommendations[]` | see below | each → one inbox item |
+| `watchlist_signals[]` | `{ symbol, market?, condition_id?, met: true\|false\|null, value?, note?, sources?[] }` | AI-14: verdicts on AI_CHECK conditions of buy plans; `null` = not enough data |
+| `disclaimer` | string | |
+
+Unknown extra fields are kept in the stored raw payload.
+
+**Recommendation**
+
+| Field | Notes |
+|---|---|
+| `kind` | `SWITCH_FUND` · `REBALANCE` · `TRIM` · `ADD` · `HOLD` · `REVIEW_THESIS` · `MOVE_BUCKET_TO_SAFE` |
+| `severity` | `INFO` · `NORMAL` · `CRITICAL` (also `LOW`/`MEDIUM`/`HIGH`); default `NORMAL`, `HOLD` → `INFO` |
+| `target` | `from`, `to` (SWITCH_FUND), `symbol`, `market`, `amount_thb`, `units`, `pct` (TRIM: % of position), `portfolio_ref`, `bucket_ref` (snapshot `ref` / `id`), `trades[]` (`{ symbol, side: BUY\|SELL, amount_thb?, units? }`, REBALANCE) |
+| `rationale`, `risks` | shown in the inbox and the note |
+| `confidence` | 0–1 (0–100 accepted) |
+| `sources[]` | only `http(s)` links are kept |
+
+**Responses**
+
+```jsonc
+// 201 Created — first time this report_id is seen
+{ "ok": true, "status": "created", "id": "f22c…", "report_id": "2026-W49-weekly",
+  "recommendations": 4, "action_items": 4, "note_page_id": "8a1b…", "url": "/ai/f22c…",
+  "watchlist_signals": { "applied": 1, "ignored": [] } }
+// 200 OK — same report_id again: nothing is created (BR-N4)
+{ "ok": true, "status": "duplicate", "id": "f22c…", … , "watchlist_signals": { "applied": 0, "ignored": [] } }
+// 422 — missing / invalid fields
+{ "ok": false, "code": "INVALID_REPORT", "error": "ขาดข้อมูลที่จำเป็น: report_id, type",
+  "missing": ["report_id", "type"], "issues": [{ "path": "report_id", "message": "…" }] }
+```
+
+What happens on 201:
+
+1. `ai_reports` stores the body exactly as received (`payload`, BR-N3) plus parsed columns.
+2. Each recommendation → `ai_recommendations` (instrument resolved by symbol, `price_at_rec` =
+   latest price for the AI-06 track record) and an Action Inbox item: source `AI`, kind
+   `SWITCH_FUND` (TAX-06, with the same-fund-type check and switching cautions) or
+   `AI_RECOMMENDATION`, dedupe key `ai:rec:<recommendationId>`, `ref.href = /ai/<id>#rec-N`,
+   payload with target / rationale / risks / confidence / sources.
+3. A note page of type `AI_RESEARCH` under **งานวิจัยจาก Claude / YYYY-MM** (summary, findings,
+   recommendations, full analysis, sources, a "บันทึกของฉัน" section) linked to the report, the
+   instruments and the portfolios it mentions. The user may edit it; the raw JSON stays in the report.
+4. `watchlist_signals` are handed to the WATCH module (`applyAiWatchlistSignals`), which updates the
+   matching AI_CHECK conditions and re-evaluates the plans; unknown symbols / ids come back in `ignored`.
+5. A notification "รายงานใหม่พร้อมแล้ว: N เรื่องควรพิจารณา" (N = recommendations other than HOLD).
+
+```bash
+curl -s -X POST http://localhost:3210/api/ai/reports \
+  -H "Authorization: Bearer $PORTRACKER_TOKEN" -H "Content-Type: application/json" \
+  -d '{"report_id":"2026-W49-weekly","type":"WEEKLY_PORTFOLIO_REVIEW","summary":["…","…","…"],
+       "recommendations":[{"kind":"SWITCH_FUND","target":{"from":"K-TNZ-ThaiESG","to":"B-TOP-THAIESG","amount_thb":40000},
+       "rationale":"…","risks":"…","confidence":0.7,"sources":["https://…"]}],
+       "watchlist_signals":[{"symbol":"AMD","condition_id":"c2","met":false,"value":"P/E 31.8","note":"…","sources":["https://…"]}]}'
+```
+
+## `GET /api/ai/reports?limit=10` (`ai:read`)
+
+Recent reports (`report_id`, `type`, `period`, `received_at`, `summary`, `recommendations`) — lets a
+task check what it already sent.
+
+## `GET /api/ai/prompt?type=…&app_url=…&token=…` (`ai:read`)
+
+The Prompt Library prompt (AI-07) of one report type, used by `scripts/claude-research.sh`. `token`
+defaults to the literal `$PORTRACKER_TOKEN` so the token never appears in the prompt.
+
+## Notes API (AI-11 / NOTE-09)
+
+| Call | Scope | Body / query | Response |
+|---|---|---|---|
+| `POST /api/ai/notes` | `notes:write` | `{ title, markdown?, type?, parent_id?, icon?, links?: [{entity_type, entity_id}], symbols?: string[], tags?: string[] }` | 201 `{ ok, id, url }` |
+| `POST /api/ai/notes/{id}/append` | `notes:write` | `{ markdown }` | `{ ok, id, version }` |
+| `GET /api/ai/notes/{id}` | `notes:read` | — | `{ ok, id, title, type, parent_id, updated_at, version, links, markdown, url }` |
+| `GET /api/ai/notes/search?q=&type=&limit=` | `notes:read` | — | `{ ok, results: [{ id, title, type, excerpt, updated_at, url }] }` |
+
+`type` ∈ `GENERAL IDEA THESIS RESEARCH JOURNAL REVIEW AI_RESEARCH` (default `RESEARCH`);
+`entity_type` ∈ `INSTRUMENT PORTFOLIO GOAL BUCKET AI_REPORT`; `symbols` are linked as instruments.
+Without `parent_id` the page goes into the **งานวิจัยจาก Claude** folder.
+
+```bash
+curl -s -X POST http://localhost:3210/api/ai/notes -H "Authorization: Bearer $PORTRACKER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"เจาะลึก TSLA","markdown":"## มุมมอง\n\n- …","symbols":["TSLA"]}'
+```
+
+## Accepting a recommendation (AI-05, BR-08)
+
+In the inbox, **รับ** on an AI item calls `onAcceptAiAction` (`src/server/ai/accept.ts`) before the
+decision is stored. It drafts `PENDING_CONFIRM` transactions (`source = AI_DRAFT`,
+`action_item_id` set) through the ledger write service; positions do not change until the user
+confirms them after trading at the broker / AMC.
+
+| Kind | Drafts |
+|---|---|
+| `SWITCH_FUND` | linked `SWITCH_OUT` + `SWITCH_IN` (same `link_group_id`); units = `amount_thb` ÷ latest NAV (capped at the units held; whole position when no amount); units in = value out ÷ NAV of the target fund |
+| `TRIM` | one `SELL` (`units`, or `pct` of the position, or `amount_thb`) |
+| `ADD` | one `BUY` (`units` or `amount_thb`) in the portfolio holding it / `portfolio_ref` / the matching portfolio type |
+| `REBALANCE` | `target.trades`, else the instrument legs of the IPS drift plan of the portfolio |
+| `MOVE_BUCKET_TO_SAFE` | `SELL` of the bucket's volatile holdings, largest first, up to `amount_thb` (all when absent) |
+| `HOLD`, `REVIEW_THESIS` | none |
+
+When a draft cannot be computed (unknown fund, no price, not held) the item is accepted without
+drafts. Accepting twice never creates duplicate drafts.
+
+## Expected schedule and AI_STALE (AI-07 / AI-10)
+
+`/ai/prompts` stores the expected cadence per report type in `user_settings.ai_schedule`
+(defaults: weekly 7 days, monthly 31, tax 31 — weekly in Oct–Dec; others off). While the user has
+an active token, the daily rules raise **AI_STALE** (`ai:stale:<type>:<last date|none>`) when a
+report is more than its period + 2 days late; it expires once a report arrives.
+
+## Running Claude
+
+**A. Claude scheduled task / routine (cloud).** Paste the prompt from `/ai/prompts` and set the
+recommended schedule (weekly Saturday 07:00; monthly on the 1st; tax monthly and weekly Oct–Dec).
+The cloud cannot reach `localhost`: expose the app over HTTPS (Cloudflare Tunnel, Tailscale Funnel)
+and use that URL as the app URL.
+
+**B. Local cron (AI-13).** `scripts/claude-research.sh <TYPE>` checks the token, fetches the prompt
+from `/api/ai/prompt`, and runs `claude -p` with only `curl`, web search and web fetch allowed:
+
+```bash
+export PORTRACKER_TOKEN=ptk_…            # ai:read + ai:write
+export PORTRACKER_URL=http://localhost:3210
+scripts/claude-research.sh WEEKLY_PORTFOLIO_REVIEW
+```
+
+See the header of the script for crontab lines.

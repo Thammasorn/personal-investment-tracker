@@ -1,8 +1,12 @@
+import { getAiOverview } from '@/server/ai/reports'
+import { DashboardCardBody } from './DashboardCardBody'
+
 /**
- * STUB — owned by the ai module. Server component: a compact summary card for the daily
- * dashboard (one headline number + one line of context + link to the module page).
- * Return null when there is nothing worth showing.
+ * Dashboard slot — server component: the latest Claude report (type, period, first summary line)
+ * and how many AI recommendations still wait for a decision. Null until the first report arrives.
  */
-export default async function DashboardCard(_props: { userId: string }) {
-  return null
+export default async function DashboardCard({ userId }: { userId: string }) {
+  const overview = await getAiOverview(userId)
+  if (!overview.latest) return null
+  return <DashboardCardBody overview={overview} />
 }

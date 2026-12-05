@@ -1,0 +1,231 @@
+'use client'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
+import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
+import KeyRoundedIcon from '@mui/icons-material/KeyRounded'
+import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Checkbox from '@mui/material/Checkbox'
+import Divider from '@mui/material/Divider'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import FormGroup from '@mui/material/FormGroup'
+import FormLabel from '@mui/material/FormLabel'
+import MenuItem from '@mui/material/MenuItem'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { API_SCOPES, type ApiScope } from '@/domain/enums'
+import { useLocale, useT } from '@/i18n/client'
+import { formatDateTime, formatNumber } from '@/lib/format'
+import { routes } from '@/lib/routes'
+import { createTokenAction, revokeTokenAction } from '@/server/ai/actions'
+import type { AuditView, TokenView } from '@/server/ai/tokens'
+import { EmptyState, FormDialog, LinkButton, PageHeader, PastelChip, PastelIcon, SectionCard, useConfirm } from '@/ui'
+import { aiMessages } from './messages'
+
+const EXPIRY = [30, 90, 180, 365, 0] as const
+const STATUS_TONE = { ACTIVE: 'mint', EXPIRED: 'butter', REVOKED: 'grey' } as const
+
+function CreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (token: string) => void }) {
+  const t = useT(aiMessages)
+  const [name, setName] = useState('Claude')
+  const [scopes, setScopes] = useState<ApiScope[]>(['ai:read', 'ai:write'])
+  const [expiry, setExpiry] = useState<number>(365)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const submit = async () => {
+    setBusy(true)
+    setError(null)
+    const res = await createTokenAction({ name, scopes, expiresInDays: expiry || null })
+    setBusy(false)
+    if (!res.ok) return setError(res.error)
+    onCreated(res.data.token)
+  }
+  return (
+    <FormDialog open={open} onClose={onClose} title={t.newToken} onSubmit={submit} submitLabel={t.create} cancelLabel={t.cancel} busy={busy} disabled={!name.trim() || scopes.length === 0}>
+      <Stack spacing={2.5}>
+        {error && <Alert severity="error">{error}</Alert>}
+        <TextField label={t.tokenName} value={name} onChange={(e) => setName(e.target.value)} placeholder={t.tokenNameHint} fullWidth autoFocus slotProps={{ htmlInput: { maxLength: 60 } }} />
+        <Box>
+          <FormLabel component="legend" sx={{ mb: 0.5, fontSize: '0.85rem' }}>
+            {t.scopes}
+          </FormLabel>
+          <FormGroup>
+            {API_SCOPES.map((s) => (
+              <FormControlLabel
+                key={s}
+                control={<Checkbox checked={scopes.includes(s)} onChange={(e) => setScopes(e.target.checked ? [...scopes, s] : scopes.filter((x) => x !== s))} />}
+                label={
+                  <Box>
+                    <Typography variant="body2" sx={{ fontFamily: 'monospace', fontWeight: 600 }}>
+                      {s}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {t.scopeHelp[s]}
+                    </Typography>
+                  </Box>
+                }
+                sx={{ alignItems: 'flex-start', '& .MuiCheckbox-root': { pt: 0.5 }, mb: 0.5 }}
+              />
+            ))}
+          </FormGroup>
+        </Box>
+        <TextField select label={t.expiry} value={expiry} onChange={(e) => setExpiry(Number(e.target.value))} fullWidth>
+          {EXPIRY.map((d) => (
+            <MenuItem key={d} value={d}>
+              {d ? t.expiryDays(d) : t.expiryNever}
+            </MenuItem>
+          ))}
+        </TextField>
+      </Stack>
+    </FormDialog>
+  )
+}
+
+function ShowOnce({ token, onClose }: { token: string | null; onClose: () => void }) {
+  const t = useT(aiMessages)
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(token ?? '')
+      setCopied(true)
+      toast.success(t.copied)
+    } catch {
+      toast.error('Clipboard unavailable')
+    }
+  }
+  return (
+    <FormDialog open={!!token} onClose={onClose} title={t.createdTitle} onSubmit={onClose} submitLabel={t.done} cancelLabel={t.cancel}>
+      <Stack spacing={2}>
+        <Alert severity="warning">{t.createdBody}</Alert>
+        <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover', fontFamily: 'monospace', fontSize: '0.85rem', wordBreak: 'break-all' }} data-testid="new-token">
+          {token}
+        </Box>
+        <Button variant="contained" onClick={copy} startIcon={copied ? <CheckRoundedIcon /> : <ContentCopyRoundedIcon />}>
+          {copied ? t.copied : t.copy}
+        </Button>
+        <LinkButton href={routes.aiPrompts()} variant="text">
+          {t.howTo} →
+        </LinkButton>
+      </Stack>
+    </FormDialog>
+  )
+}
+
+export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: AuditView[] }) {
+  const t = useT(aiMessages)
+  const locale = useLocale()
+  const router = useRouter()
+  const confirm = useConfirm()
+  const [creating, setCreating] = useState(false)
+  const [fresh, setFresh] = useState<string | null>(null)
+
+  const revoke = async (tok: TokenView) => {
+    if (!(await confirm({ title: t.revokeConfirm(tok.name), destructive: true, confirmLabel: t.revoke }))) return
+    const res = await revokeTokenAction({ id: tok.id })
+    if (!res.ok) return void toast.error(res.error)
+    toast.success(t.revoked)
+    router.refresh()
+  }
+
+  const newButton = (
+    <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreating(true)}>
+      {t.newToken}
+    </Button>
+  )
+
+  return (
+    <>
+      <PageHeader title={t.tokensTitle} subtitle={t.tokensSubtitle} actions={tokens.length ? newButton : undefined} />
+      <Stack spacing={2}>
+        <SectionCard dense={tokens.length > 0}>
+          {tokens.length === 0 ? (
+            <EmptyState icon="🔑" title={t.noTokens} description={t.noTokensBody} action={newButton} />
+          ) : (
+            <Stack divider={<Divider />}>
+              {tokens.map((tok) => (
+                <Stack key={tok.id} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ px: 2.5, py: 1.75, alignItems: { sm: 'center' }, opacity: tok.status === 'ACTIVE' ? 1 : 0.65 }}>
+                  <Stack direction="row" spacing={1.5} sx={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
+                    <PastelIcon tone="lilac" size={36}>
+                      <KeyRoundedIcon />
+                    </PastelIcon>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                          {tok.name}
+                        </Typography>
+                        <Typography variant="caption" sx={{ fontFamily: 'monospace', color: 'text.secondary' }}>
+                          {tok.prefix}…
+                        </Typography>
+                        <PastelChip tone={STATUS_TONE[tok.status]}>{t.tokenStatus[tok.status]}</PastelChip>
+                      </Stack>
+                      <Stack direction="row" sx={{ mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
+                        {tok.scopes.map((s) => (
+                          <PastelChip key={s} tone="lavender" sx={{ fontFamily: 'monospace' }}>
+                            {s}
+                          </PastelChip>
+                        ))}
+                      </Stack>
+                      <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
+                        {t.lastUsed}: {tok.lastUsedAt ? formatDateTime(tok.lastUsedAt, locale) : t.never} · {t.expires}: {tok.expiresAt ? formatDateTime(tok.expiresAt, locale) : t.expiryNever} · {t.created}: {formatDateTime(tok.createdAt, locale)}
+                      </Typography>
+                    </Box>
+                  </Stack>
+                  {tok.status !== 'REVOKED' && (
+                    <Button color="error" variant="text" size="small" onClick={() => void revoke(tok)} sx={{ alignSelf: { xs: 'flex-end', sm: 'center' } }}>
+                      {t.revoke}
+                    </Button>
+                  )}
+                </Stack>
+              ))}
+            </Stack>
+          )}
+        </SectionCard>
+
+        <SectionCard title={t.auditTitle} subtitle={t.auditHint} dense>
+          {audit.length === 0 ? (
+            <Typography variant="body2" color="text.secondary" sx={{ px: 2.5, pb: 2 }}>
+              {t.noAudit}
+            </Typography>
+          ) : (
+            <Stack divider={<Divider />}>
+              {audit.map((a) => (
+                <Stack key={a.id} direction="row" spacing={1.5} sx={{ px: 2.5, py: 1, alignItems: 'center' }}>
+                  <PastelChip tone={a.status < 300 ? 'mint' : a.status < 500 ? 'butter' : 'coral'} sx={{ minWidth: 44, justifyContent: 'center' }}>
+                    <span className="tnum">{a.status}</span>
+                  </PastelChip>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: '0.8rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {a.method} {a.path}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" component="div" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {formatDateTime(a.createdAt, locale)} · {a.tokenName ?? '—'} · {t.bytes(formatNumber(a.payloadBytes, 0))}
+                      {a.message ? ` · ${a.message}` : ''}
+                    </Typography>
+                  </Box>
+                </Stack>
+              ))}
+            </Stack>
+          )}
+        </SectionCard>
+      </Stack>
+
+      {creating && (
+        <CreateDialog
+          open
+          onClose={() => setCreating(false)}
+          onCreated={(tok) => {
+            setCreating(false)
+            setFresh(tok)
+            router.refresh()
+          }}
+        />
+      )}
+      <ShowOnce token={fresh} onClose={() => setFresh(null)} />
+    </>
+  )
+}

@@ -1,0 +1,337 @@
+'use client'
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
+import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded'
+import LaunchRoundedIcon from '@mui/icons-material/LaunchRounded'
+import Box from '@mui/material/Box'
+import Divider from '@mui/material/Divider'
+import Grid from '@mui/material/Grid'
+import LinearProgress from '@mui/material/LinearProgress'
+import MuiLink from '@mui/material/Link'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+import Link from 'next/link'
+import { useLocale, useT } from '@/i18n/client'
+import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
+import { routes } from '@/lib/routes'
+import type { RecommendationView, ReportDetail as Detail } from '@/server/ai/reports'
+import { AiDisclaimer, EmptyState, KeyValue, LinkButton, PageHeader, PastelChip, SectionCard, SeverityChip, StatusChip } from '@/ui'
+import { KIND_TONE, STATUS_TONE, TYPE_ICON, TYPE_TONE, kindLabel, typeLabel } from './labels'
+import { MarkdownView } from './MarkdownView'
+import { aiMessages } from './messages'
+import { periodText } from './ReportList'
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+function SourceLinks({ urls }: { urls: string[] }) {
+  if (urls.length === 0) return null
+  return (
+    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 1 }}>
+      {urls.map((u) => (
+        <MuiLink key={u} href={u} target="_blank" rel="noopener noreferrer" underline="none">
+          <PastelChip tone="sky" icon={<LaunchRoundedIcon />}>
+            {hostOf(u)}
+          </PastelChip>
+        </MuiLink>
+      ))}
+    </Stack>
+  )
+}
+
+function Confidence({ value, label }: { value: number | null; label: string }) {
+  if (value === null) return null
+  const pct = Math.round(value * 100)
+  return (
+    <Box sx={{ mt: 1.5 }}>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
+        <Typography variant="caption" color="text.secondary">
+          {label}
+        </Typography>
+        <Typography variant="caption" className="tnum" sx={{ fontWeight: 600 }}>
+          {pct}%
+        </Typography>
+      </Stack>
+      <LinearProgress
+        variant="determinate"
+        value={pct}
+        aria-label={label}
+        sx={{ height: 8, borderRadius: 99, bgcolor: 'var(--pt-grey-bg)', '& .MuiLinearProgress-bar': { borderRadius: 99, bgcolor: pct >= 70 ? 'var(--pt-mint)' : pct >= 40 ? 'var(--pt-butter)' : 'var(--pt-coral)' } }}
+      />
+    </Box>
+  )
+}
+
+function targetLine(r: RecommendationView): string | null {
+  const t = r.target as { from?: string; to?: string; symbol?: string; amount_thb?: number; units?: number; pct?: number }
+  const parts: string[] = []
+  if (t.from && t.to) parts.push(`${t.from} → ${t.to}`)
+  else if (t.symbol) parts.push(t.symbol)
+  if (typeof t.amount_thb === 'number') parts.push(`≈ ${formatNumber(t.amount_thb, 0)} บาท`)
+  if (typeof t.units === 'number') parts.push(`${formatNumber(t.units, 4)} units`)
+  if (typeof t.pct === 'number') parts.push(`${formatNumber(t.pct, 1)}%`)
+  return parts.length ? parts.join(' · ') : null
+}
+
+function RecCard({ r, index }: { r: RecommendationView; index: number }) {
+  const t = useT(aiMessages)
+  const locale = useLocale()
+  const line = targetLine(r)
+  return (
+    <Paper id={`rec-${index + 1}`} variant="outlined" sx={{ p: 2, scrollMarginTop: 80 }}>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
+        <PastelChip tone={KIND_TONE[r.kind] ?? 'grey'}>{kindLabel(r.kind, locale)}</PastelChip>
+        <SeverityChip severity={r.severity} locale={locale} />
+        {r.action && <PastelChip tone={STATUS_TONE[r.action.status]}>{t.status[r.action.status]}</PastelChip>}
+      </Stack>
+      <Typography variant="subtitle1" sx={{ mt: 1, fontWeight: 700, lineHeight: 1.4 }}>
+        {r.title}
+      </Typography>
+      {line && (
+        <Typography variant="body2" color="text.secondary" className="tnum" sx={{ mt: 0.25 }}>
+          {line}
+        </Typography>
+      )}
+      {r.rationale && (
+        <Box sx={{ mt: 1.25 }}>
+          <Typography variant="caption" color="text.secondary">
+            {t.rationale}
+          </Typography>
+          <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
+            {r.rationale}
+          </Typography>
+        </Box>
+      )}
+      {r.risks && (
+        <Box sx={{ mt: 1, p: 1.25, borderRadius: 2, bgcolor: 'var(--pt-peach-bg)', color: 'var(--pt-peach-fg)' }}>
+          <Typography variant="caption" sx={{ fontWeight: 600 }}>
+            ⚠️ {t.risks}
+          </Typography>
+          <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
+            {r.risks}
+          </Typography>
+        </Box>
+      )}
+      <Confidence value={r.confidence} label={t.confidence} />
+      <SourceLinks urls={r.sources} />
+      {(r.action || (r.symbol && r.priceAtRec !== null)) && (
+        <Stack direction="row" sx={{ mt: 1.5, alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+          {r.symbol && r.priceAtRec !== null ? (
+            <Typography variant="caption" color="text.secondary" className="tnum">
+              {t.priceAtRec}: {r.instrumentId ? <Link href={routes.instrument(r.instrumentId)}>{r.symbol}</Link> : r.symbol} {formatNumber(r.priceAtRec, r.priceAtRec < 10 ? 4 : 2)}
+            </Typography>
+          ) : (
+            <span />
+          )}
+          {r.action && (
+            <LinkButton href={routes.inbox(r.action.id)} size="small" variant={r.action.status === 'OPEN' ? 'contained' : 'outlined'}>
+              {t.openAction}
+            </LinkButton>
+          )}
+        </Stack>
+      )}
+    </Paper>
+  )
+}
+
+export function ReportDetail({ report }: { report: Detail }) {
+  const t = useT(aiMessages)
+  const locale = useLocale()
+  const r = report
+  return (
+    <>
+      <Box sx={{ mb: 1 }}>
+        <LinkButton href={routes.ai()} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ ml: -1 }}>
+          {t.back}
+        </LinkButton>
+      </Box>
+      <PageHeader
+        icon={<Box sx={{ fontSize: 28, lineHeight: 1 }}>{TYPE_ICON[r.type]}</Box>}
+        title={typeLabel(r.type, locale)}
+        subtitle={periodText(r, locale)}
+        actions={
+          r.notePageId ? (
+            <LinkButton href={routes.note(r.notePageId)} variant="outlined" startIcon={<EditNoteRoundedIcon />}>
+              {t.openNote}
+            </LinkButton>
+          ) : undefined
+        }
+      />
+      <Stack spacing={2}>
+        <AiDisclaimer locale={locale} />
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, md: 8 }}>
+            <Stack spacing={2}>
+              <SectionCard title={t.summary} tone={TYPE_TONE[r.type]}>
+                <Box component="ol" sx={{ m: 0, pl: 2.5, '& li': { mb: 0.75 } }}>
+                  {r.summary.map((s, i) => (
+                    <li key={i}>
+                      <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                        {s}
+                      </Typography>
+                    </li>
+                  ))}
+                </Box>
+              </SectionCard>
+
+              <SectionCard title={t.recommendations} subtitle={r.recommendations.length ? t.recommendationsHint : undefined}>
+                {r.recommendations.length === 0 ? (
+                  <EmptyState compact icon="🌿" title={t.noRecs} />
+                ) : (
+                  <Stack spacing={1.5}>
+                    {r.recommendations.map((rec, i) => (
+                      <RecCard key={rec.id} r={rec} index={i} />
+                    ))}
+                  </Stack>
+                )}
+              </SectionCard>
+
+              {r.portfolioFindings.length > 0 && (
+                <SectionCard title={t.portfolioFindings}>
+                  <Stack divider={<Divider flexItem />} spacing={1.25}>
+                    {r.portfolioFindings.map((f, i) => (
+                      <Box key={i}>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                            {f.portfolioId ? <Link href={routes.portfolio(f.portfolioId)}>{f.label}</Link> : (f.label ?? '—')}
+                          </Typography>
+                          {f.status && <StatusChip status={f.status} locale={locale} />}
+                        </Stack>
+                        <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-line' }}>
+                          {f.finding}
+                        </Typography>
+                        {Object.keys(f.metrics).length > 0 && (
+                          <Stack direction="row" sx={{ mt: 0.75, flexWrap: 'wrap', gap: 0.75 }}>
+                            {Object.entries(f.metrics).map(([k, v]) => (
+                              <PastelChip key={k} tone="grey">
+                                <span className="tnum">
+                                  {k}: {typeof v === 'number' ? formatNumber(v, 2) : String(v)}
+                                </span>
+                              </PastelChip>
+                            ))}
+                          </Stack>
+                        )}
+                      </Box>
+                    ))}
+                  </Stack>
+                </SectionCard>
+              )}
+
+              {r.holdingFindings.length > 0 && (
+                <SectionCard title={t.holdingFindings}>
+                  <Stack divider={<Divider flexItem />} spacing={1.25}>
+                    {r.holdingFindings.map((h, i) => (
+                      <Box key={i}>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                            {h.instrumentId ? <Link href={routes.instrument(h.instrumentId)}>{h.symbol}</Link> : h.symbol}
+                          </Typography>
+                          {h.market && <PastelChip tone="grey">{h.market}</PastelChip>}
+                          {h.signal && <PastelChip tone="butter">{h.signal}</PastelChip>}
+                        </Stack>
+                        <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-line' }}>
+                          {h.finding}
+                        </Typography>
+                        <SourceLinks urls={h.sources} />
+                      </Box>
+                    ))}
+                  </Stack>
+                </SectionCard>
+              )}
+
+              {r.watchlistSignals.length > 0 && (
+                <SectionCard title={t.buyPlans} subtitle={t.buyPlansHint}>
+                  <Stack divider={<Divider flexItem />} spacing={1.25}>
+                    {r.watchlistSignals.map((w, i) => (
+                      <Box key={i}>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                            {w.instrumentId ? <Link href={routes.instrument(w.instrumentId)}>{w.symbol}</Link> : w.symbol}
+                          </Typography>
+                          <PastelChip tone={w.met === true ? 'mint' : w.met === false ? 'coral' : 'grey'}>
+                            {w.met === true ? t.signalMet : w.met === false ? t.signalNotMet : t.signalUnknown}
+                          </PastelChip>
+                          {w.value && (
+                            <Typography variant="caption" color="text.secondary" className="tnum">
+                              {w.value}
+                            </Typography>
+                          )}
+                        </Stack>
+                        {w.note && (
+                          <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-line' }}>
+                            {w.note}
+                          </Typography>
+                        )}
+                        <SourceLinks urls={w.sources} />
+                      </Box>
+                    ))}
+                  </Stack>
+                </SectionCard>
+              )}
+
+              {r.bodyMarkdown?.trim() && (
+                <SectionCard title={t.fullAnalysis}>
+                  <MarkdownView markdown={r.bodyMarkdown} />
+                </SectionCard>
+              )}
+            </Stack>
+          </Grid>
+
+          <Grid size={{ xs: 12, md: 4 }}>
+            <Stack spacing={2}>
+              {r.marketContext && (
+                <SectionCard title={t.marketContext}>
+                  <Typography variant="body2" sx={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>
+                    {r.marketContext}
+                  </Typography>
+                </SectionCard>
+              )}
+              <SectionCard title={t.sources}>
+                {r.sources.length ? (
+                  <Stack spacing={0.75}>
+                    {r.sources.map((u) => (
+                      <MuiLink key={u} href={u} target="_blank" rel="noopener noreferrer" variant="body2" sx={{ wordBreak: 'break-all' }}>
+                        {u}
+                      </MuiLink>
+                    ))}
+                  </Stack>
+                ) : (
+                  <Typography variant="body2" color="text.secondary">
+                    {t.noSources}
+                  </Typography>
+                )}
+              </SectionCard>
+              <SectionCard>
+                <KeyValue label={t.received} value={formatDateTime(r.receivedAt, locale)} />
+                {r.generatedAt && <KeyValue label={t.generated} value={formatDateTime(r.generatedAt, locale)} />}
+                {r.periodStart && <KeyValue label={t.period} value={periodText(r, locale)} />}
+                <KeyValue label={t.reportId} value={<span style={{ wordBreak: 'break-all' }}>{r.reportId}</span>} />
+                {r.notePageId && (
+                  <>
+                    <Divider sx={{ my: 1.5 }} />
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                      {t.noteHint}
+                    </Typography>
+                    <LinkButton href={routes.note(r.notePageId)} variant="outlined" fullWidth startIcon={<EditNoteRoundedIcon />}>
+                      {t.openNote}
+                    </LinkButton>
+                  </>
+                )}
+              </SectionCard>
+              {r.disclaimer && (
+                <Typography variant="caption" color="text.secondary">
+                  {formatDate(r.received, locale)} · {r.disclaimer}
+                </Typography>
+              )}
+            </Stack>
+          </Grid>
+        </Grid>
+      </Stack>
+    </>
+  )
+}

@@ -1,0 +1,220 @@
+/** Read models of the AI pages (AI-04) and the dashboard card. */
+import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { db } from '@/db'
+import { actionItems, aiRecommendations, aiReports, instruments } from '@/db/schema'
+import { actionableCount, collectSources, normaliseConfidence, parseAiReport, portfolioRefs, safeSources, type AiReportInput } from '@/domain/ai-report'
+import { todayBkk, type ISODate } from '@/domain/dates'
+import type { ActionStatus, AiRecommendationKind, AiReportType, PortfolioStatus, Severity } from '@/domain/enums'
+import { getValuation } from '@/server/core/valuation'
+import { notFound } from '../errors'
+
+export type ReportListItem = {
+  id: string
+  reportId: string
+  type: AiReportType
+  periodStart: ISODate | null
+  periodEnd: ISODate | null
+  received: ISODate
+  receivedAt: string
+  summary: string[]
+  recCount: number
+  actionable: number
+  openActions: number
+  unread: boolean
+  notePageId: string | null
+}
+
+export async function listReports(userId: string, opts: { limit?: number; type?: AiReportType } = {}): Promise<ReportListItem[]> {
+  const rows = await db
+    .select()
+    .from(aiReports)
+    .where(and(eq(aiReports.userId, userId), opts.type ? eq(aiReports.type, opts.type) : undefined))
+    .orderBy(desc(aiReports.receivedAt))
+    .limit(opts.limit ?? 100)
+  return enrich(rows)
+}
+
+async function enrich(rows: (typeof aiReports.$inferSelect)[]): Promise<ReportListItem[]> {
+  if (rows.length === 0) return []
+  const recs = await db
+    .select({ reportId: aiRecommendations.aiReportId, kind: aiRecommendations.kind, status: actionItems.status })
+    .from(aiRecommendations)
+    .leftJoin(actionItems, eq(actionItems.id, aiRecommendations.actionItemId))
+    .where(inArray(aiRecommendations.aiReportId, rows.map((r) => r.id)))
+  const by = new Map<string, { kind: string; status: ActionStatus | null }[]>()
+  for (const r of recs) by.set(r.reportId, [...(by.get(r.reportId) ?? []), { kind: r.kind, status: r.status }])
+  return rows.map((r) => {
+    const list = by.get(r.id) ?? []
+    return {
+      id: r.id,
+      reportId: r.reportId,
+      type: r.type,
+      periodStart: r.periodStart,
+      periodEnd: r.periodEnd,
+      received: todayBkk(r.receivedAt),
+      receivedAt: r.receivedAt.toISOString(),
+      summary: r.summary.slice(0, 3),
+      recCount: list.length,
+      actionable: actionableCount(list as { kind: AiRecommendationKind }[]),
+      openActions: list.filter((x) => x.status === 'OPEN' || x.status === 'SNOOZED').length,
+      unread: !r.readAt,
+      notePageId: r.notePageId,
+    }
+  })
+}
+
+export type RecommendationView = {
+  id: string
+  position: number
+  kind: AiRecommendationKind
+  severity: Severity
+  title: string
+  target: Record<string, unknown>
+  rationale: string | null
+  risks: string | null
+  confidence: number | null
+  sources: string[]
+  instrumentId: string | null
+  symbol: string | null
+  priceAtRec: number | null
+  action: { id: string; status: ActionStatus; decidedAt: string | null; decisionNote: string | null } | null
+}
+
+export type ReportDetail = ReportListItem & {
+  generatedAt: string | null
+  marketContext: string | null
+  bodyMarkdown: string | null
+  disclaimer: string | null
+  portfolioFindings: { ref: string | null; portfolioId: string | null; label: string | null; status: PortfolioStatus | null; finding: string; metrics: Record<string, unknown> }[]
+  holdingFindings: { symbol: string; market: string | null; signal: string | null; finding: string; sources: string[]; instrumentId: string | null }[]
+  recommendations: RecommendationView[]
+  /** AI-14: Claude's verdicts on buy-plan AI_CHECK conditions */
+  watchlistSignals: { symbol: string; market: string | null; met: boolean | null; value: string | null; note: string | null; sources: string[]; instrumentId: string | null }[]
+  sources: string[]
+}
+
+export async function getReportDetail(userId: string, id: string): Promise<ReportDetail> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw notFound('ไม่พบรายงานนี้')
+  const [row] = await db.select().from(aiReports).where(and(eq(aiReports.userId, userId), eq(aiReports.id, id)))
+  if (!row) throw notFound('ไม่พบรายงานนี้')
+  const [base] = await enrich([row])
+  const recRows = await db
+    .select({ rec: aiRecommendations, symbol: instruments.symbol, action: actionItems })
+    .from(aiRecommendations)
+    .leftJoin(instruments, eq(instruments.id, aiRecommendations.instrumentId))
+    .leftJoin(actionItems, eq(actionItems.id, aiRecommendations.actionItemId))
+    .where(eq(aiRecommendations.aiReportId, row.id))
+    .orderBy(asc(aiRecommendations.position))
+
+  const parsed = parseAiReport(row.payload)
+  const report: AiReportInput | null = parsed.ok ? parsed.data : null
+
+  // portfolio refs → the user's portfolios (same refs as the snapshot)
+  const valuation = await getValuation(userId)
+  const refs = portfolioRefs(valuation.portfolios)
+  const byRef = new Map<string, { id: string; name: string }>()
+  for (const p of valuation.portfolios) {
+    byRef.set(p.id, { id: p.id, name: p.name })
+    byRef.set(refs.get(p.id)!, { id: p.id, name: p.name })
+  }
+  const symbols = [...new Set([...(report?.holding_findings ?? []), ...(report?.watchlist_signals ?? [])].map((h) => h.symbol.toUpperCase()))]
+  const insts = symbols.length
+    ? await db.select({ id: instruments.id, symbol: instruments.symbol }).from(instruments).where(inArray(sql`upper(${instruments.symbol})`, symbols))
+    : []
+  const heldIds = new Map(valuation.portfolios.flatMap((p) => p.holdings).map((h) => [h.symbol.toUpperCase(), h.instrumentId]))
+  const instBy = new Map(insts.map((i) => [i.symbol.toUpperCase(), i.id]))
+
+  return {
+    ...base!,
+    summary: row.summary,
+    generatedAt: row.generatedAt?.toISOString() ?? null,
+    marketContext: row.marketContext,
+    bodyMarkdown: row.bodyMarkdown,
+    disclaimer: report?.disclaimer ?? null,
+    portfolioFindings: (report?.portfolio_findings ?? []).map((f) => {
+      const p = f.portfolio_ref ? byRef.get(f.portfolio_ref) : undefined
+      return { ref: f.portfolio_ref ?? null, portfolioId: p?.id ?? null, label: p?.name ?? f.portfolio_ref ?? null, status: f.status ?? null, finding: f.finding, metrics: f.metrics ?? {} }
+    }),
+    holdingFindings: (report?.holding_findings ?? []).map((h) => ({
+      symbol: h.symbol,
+      market: h.market ?? null,
+      signal: h.signal ?? null,
+      finding: h.finding,
+      sources: safeSources(h.sources),
+      instrumentId: heldIds.get(h.symbol.toUpperCase()) ?? instBy.get(h.symbol.toUpperCase()) ?? null,
+    })),
+    recommendations: recRows.map(({ rec, symbol, action }) => ({
+      id: rec.id,
+      position: rec.position,
+      kind: rec.kind as AiRecommendationKind,
+      severity: rec.severity,
+      title: action?.title ?? rec.kind,
+      target: rec.target,
+      rationale: rec.rationale,
+      risks: rec.risks,
+      confidence: normaliseConfidence(rec.confidence === null ? null : Number(rec.confidence)),
+      sources: rec.sources,
+      instrumentId: rec.instrumentId,
+      symbol,
+      priceAtRec: rec.priceAtRec === null ? null : Number(rec.priceAtRec),
+      action: action
+        ? { id: action.id, status: action.status, decidedAt: action.decidedAt?.toISOString() ?? null, decisionNote: action.decisionNote }
+        : null,
+    })),
+    watchlistSignals: (report?.watchlist_signals ?? []).map((w) => ({
+      symbol: w.symbol,
+      market: w.market ?? null,
+      met: w.met,
+      value: w.value ?? null,
+      note: w.note ?? null,
+      sources: safeSources(w.sources),
+      instrumentId: heldIds.get(w.symbol.toUpperCase()) ?? instBy.get(w.symbol.toUpperCase()) ?? null,
+    })),
+    sources: report ? collectSources(report) : [],
+  }
+}
+
+export async function markReportRead(userId: string, id: string): Promise<void> {
+  await db
+    .update(aiReports)
+    .set({ readAt: new Date() })
+    .where(and(eq(aiReports.userId, userId), eq(aiReports.id, id), isNull(aiReports.readAt)))
+}
+
+export type AiOverview = {
+  latest: ReportListItem | null
+  unread: number
+  openAiActions: number
+  totalReports: number
+}
+
+/** Dashboard card data. */
+export async function getAiOverview(userId: string): Promise<AiOverview> {
+  const [latest, counts, open] = await Promise.all([
+    listReports(userId, { limit: 1 }),
+    db
+      .select({ total: count(), unread: sql<number>`count(*) filter (where ${aiReports.readAt} is null)::int` })
+      .from(aiReports)
+      .where(eq(aiReports.userId, userId)),
+    db
+      .select({ n: count() })
+      .from(actionItems)
+      .where(and(eq(actionItems.userId, userId), eq(actionItems.source, 'AI'), eq(actionItems.status, 'OPEN'))),
+  ])
+  return {
+    latest: latest[0] ?? null,
+    unread: counts[0]?.unread ?? 0,
+    totalReports: counts[0]?.total ?? 0,
+    openAiActions: open[0]?.n ?? 0,
+  }
+}
+
+/** Date of the latest report per type (Prompt Library schedule card). */
+export async function lastReceivedByType(userId: string): Promise<Partial<Record<AiReportType, ISODate>>> {
+  const rows = await db
+    .select({ type: aiReports.type, last: sql<Date>`max(${aiReports.receivedAt})` })
+    .from(aiReports)
+    .where(eq(aiReports.userId, userId))
+    .groupBy(aiReports.type)
+  return Object.fromEntries(rows.filter((r) => r.last).map((r) => [r.type, todayBkk(new Date(r.last))]))
+}

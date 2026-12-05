@@ -1,0 +1,440 @@
+/**
+ * AI-02/03/05/12, NOTE-08, TAX-06 (AI-driven part), BR-N3/N4 — report ingest.
+ *
+ * One validated §11 report becomes
+ *   1. an `ai_reports` row (raw payload kept as received + parsed columns), idempotent on report_id
+ *   2. one `ai_recommendations` row + one Action Inbox item per recommendation (source AI)
+ *   3. a NOTE-08 note page "งานวิจัยจาก Claude / <YYYY-MM>" linked to the instruments / portfolios
+ *   4. a notification "รายงานใหม่พร้อมแล้ว: N เรื่องควรพิจารณา"
+ * Posting the same report_id again returns the stored report and creates nothing (a missing note
+ * page from an earlier partial failure is repaired).
+ */
+import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { db } from '@/db'
+import { aiRecommendations, aiReports, buckets, instruments } from '@/db/schema'
+import {
+  REPORT_TYPE_LABEL,
+  actionKindFor,
+  actionableCount,
+  buildReportMarkdown,
+  normaliseConfidence,
+  parseAiReport,
+  portfolioRefs,
+  primarySymbol,
+  recBody,
+  recSymbols,
+  recTitle,
+  safeSources,
+  severityFor,
+  type AiRecommendationInput,
+  type AiReportInput,
+} from '@/domain/ai-report'
+import { todayBkk, type ISODate } from '@/domain/dates'
+import type { AiReportType, NoteLinkEntity } from '@/domain/enums'
+import { formatDate } from '@/lib/format'
+import { routes } from '@/lib/routes'
+import { upsertAction } from '@/server/core/inbox'
+import { notify } from '@/server/core/notify'
+import { getLatestPrices } from '@/server/core/prices'
+import { computeValuation, type Valuation } from '@/server/core/valuation'
+import { applyAiWatchlistSignals } from '@/server/watch/ai-contract'
+
+export type IngestResult = {
+  status: 'created' | 'duplicate'
+  /** internal id (use in /ai/<id>) */
+  id: string
+  reportId: string
+  recommendations: number
+  actionItemIds: string[]
+  notePageId: string | null
+  url: string
+  /** AI-14: result of applying `watchlist_signals` to the buy plans */
+  watchlist: { applied: number; ignored: { symbol: string; reason: string }[] }
+}
+
+type InstrumentRow = Pick<typeof instruments.$inferSelect, 'id' | 'symbol' | 'market' | 'currency' | 'fundType' | 'taxEligible'>
+
+export function reportTitle(type: AiReportType, periodStart: string | null, periodEnd: string | null, received: ISODate): string {
+  const label = REPORT_TYPE_LABEL[type].th
+  if (periodStart && periodEnd && periodStart !== periodEnd) {
+    return `${label} ${formatDate(periodStart, 'th', 'dayMonth')} – ${formatDate(periodEnd, 'th')}`
+  }
+  return `${label} ${formatDate(periodEnd ?? periodStart ?? received, 'th')}`
+}
+
+/** Resolves symbols / portfolio refs / bucket refs used in a report to the user's records. */
+async function buildResolver(userId: string, report: AiReportInput, valuation: Valuation) {
+  const refs = portfolioRefs(valuation.portfolios)
+  const byRef = new Map<string, string>()
+  for (const p of valuation.portfolios) {
+    byRef.set(p.id, p.id)
+    byRef.set(refs.get(p.id)!, p.id)
+  }
+  const portfolioName = new Map(valuation.portfolios.map((p) => [p.id, p.name]))
+
+  // symbols mentioned anywhere in the report
+  const wanted = new Set<string>()
+  for (const r of report.recommendations ?? []) for (const s of recSymbols(r)) wanted.add(s.toUpperCase())
+  for (const h of report.holding_findings ?? []) wanted.add(h.symbol.toUpperCase())
+
+  const held = new Map<string, InstrumentRow>()
+  for (const p of valuation.portfolios) {
+    for (const h of p.holdings) {
+      held.set(h.symbol.toUpperCase(), {
+        id: h.instrumentId,
+        symbol: h.symbol,
+        market: h.market,
+        currency: h.currency,
+        fundType: h.fundType,
+        taxEligible: h.taxEligible,
+      })
+    }
+  }
+  const missing = [...wanted].filter((s) => !held.has(s))
+  const found = missing.length
+    ? await db
+        .select({
+          id: instruments.id,
+          symbol: instruments.symbol,
+          market: instruments.market,
+          currency: instruments.currency,
+          fundType: instruments.fundType,
+          taxEligible: instruments.taxEligible,
+        })
+        .from(instruments)
+        .where(inArray(sql`upper(${instruments.symbol})`, missing))
+    : []
+  const other = new Map<string, InstrumentRow[]>()
+  for (const f of found) {
+    const k = f.symbol.toUpperCase()
+    other.set(k, [...(other.get(k) ?? []), f])
+  }
+
+  const instrument = (symbol: string | null | undefined, market?: string | null): InstrumentRow | null => {
+    if (!symbol) return null
+    const k = symbol.trim().toUpperCase()
+    const h = held.get(k)
+    if (h && (!market || h.market === market.toUpperCase())) return h
+    const list = other.get(k) ?? []
+    return list.find((x) => !market || x.market === market.toUpperCase()) ?? h ?? list[0] ?? null
+  }
+
+  /** the portfolio holding most of an instrument */
+  const holderOf = (instrumentId: string): string | null => {
+    let best: { id: string; v: number } | null = null
+    for (const p of valuation.portfolios) {
+      for (const h of p.holdings) if (h.instrumentId === instrumentId && (!best || h.valueThb > best.v)) best = { id: p.id, v: h.valueThb }
+    }
+    return best?.id ?? null
+  }
+
+  const bucketRows = await db
+    .select({ id: buckets.id, name: buckets.name, portfolioId: buckets.portfolioId })
+    .from(buckets)
+    .where(and(eq(buckets.userId, userId), sql`${buckets.archivedAt} is null`))
+    .orderBy(asc(buckets.dueDate))
+  let bucketOrder: string[] = []
+  try {
+    const mod = await import('@/server/buckets')
+    bucketOrder = (await mod.getBucketSummaries(userId)).filter((b) => !b.archived).map((b) => b.id)
+  } catch {
+    bucketOrder = bucketRows.map((b) => b.id)
+  }
+  const bucket = (ref: string | null | undefined) => {
+    if (!ref) return null
+    const m = /^bucket-(\d+)$/i.exec(ref.trim())
+    const id = m ? bucketOrder[Number(m[1]) - 1] : ref.trim()
+    return bucketRows.find((b) => b.id === id) ?? bucketRows.find((b) => b.name === ref.trim()) ?? null
+  }
+
+  return {
+    portfolio: (ref: string | null | undefined) => (ref ? (byRef.get(ref.trim()) ?? null) : null),
+    portfolioName: (id: string | null) => (id ? (portfolioName.get(id) ?? null) : null),
+    instrument,
+    holderOf,
+    bucket,
+    bucketByPortfolio: (portfolioId: string) => bucketRows.find((b) => b.portfolioId === portfolioId) ?? null,
+  }
+}
+
+type Resolver = Awaited<ReturnType<typeof buildResolver>>
+
+type ResolvedRec = {
+  rec: AiRecommendationInput
+  instrument: InstrumentRow | null
+  from: InstrumentRow | null
+  to: InstrumentRow | null
+  portfolioId: string | null
+  bucket: { id: string; name: string; portfolioId: string | null } | null
+  sameFundType: boolean | null
+}
+
+function resolveRec(rec: AiRecommendationInput, rs: Resolver): ResolvedRec {
+  const t = rec.target ?? {}
+  const market = t.market ?? null
+  const from = rec.kind === 'SWITCH_FUND' ? rs.instrument(t.from ?? t.symbol, market) : null
+  const to = rec.kind === 'SWITCH_FUND' ? rs.instrument(t.to, market) : null
+  const instrument = from ?? rs.instrument(primarySymbol(rec), market)
+  let bucket = rs.bucket(t.bucket_ref)
+  let portfolioId = rs.portfolio(t.portfolio_ref)
+  if (!bucket && rec.kind === 'MOVE_BUCKET_TO_SAFE' && portfolioId) bucket = rs.bucketByPortfolio(portfolioId)
+  if (bucket && !portfolioId) portfolioId = bucket.portfolioId
+  if (!portfolioId && instrument) portfolioId = rs.holderOf(instrument.id)
+  const sameFundType =
+    from && to ? !!(from.taxEligible && to.taxEligible && from.fundType && from.fundType === to.fundType) : null
+  return { rec, instrument, from, to, portfolioId, bucket, sameFundType }
+}
+
+function payloadFor(x: ResolvedRec, recId: string, reportUuid: string): Record<string, unknown> {
+  const { rec } = x
+  const t = rec.target ?? {}
+  const payload: Record<string, unknown> = {
+    recommendationId: recId,
+    reportUuid,
+    rationale: rec.rationale ?? null,
+    risks: rec.risks ?? null,
+    confidence: normaliseConfidence(rec.confidence),
+    sources: safeSources(rec.sources),
+    target: t,
+  }
+  if (t.amount_thb !== undefined) payload.amountThb = t.amount_thb
+  if (rec.kind === 'SWITCH_FUND') {
+    payload.fromSymbol = x.from?.symbol ?? t.from ?? null
+    payload.toSymbol = x.to?.symbol ?? t.to ?? null
+    payload.fundType = x.from?.fundType ?? null
+    payload.sameFundType = x.sameFundType
+    payload.trades = [
+      { side: 'SWITCH_OUT', symbol: payload.fromSymbol, amountThb: t.amount_thb ?? null },
+      { side: 'SWITCH_IN', symbol: payload.toSymbol, amountThb: t.amount_thb ?? null },
+    ]
+  } else if (t.trades?.length) {
+    payload.trades = t.trades.map((l) => ({ side: l.side ?? null, symbol: l.symbol, amountThb: l.amount_thb ?? null, units: l.units ?? null }))
+  }
+  if (x.bucket) payload.bucketName = x.bucket.name
+  return payload
+}
+
+async function createNote(
+  userId: string,
+  row: typeof aiReports.$inferSelect,
+  report: AiReportInput,
+  resolved: { instrumentIds: string[]; portfolioIds: string[]; recTitles: string[]; portfolioLabel: (ref: string) => string | null },
+): Promise<string | null> {
+  try {
+    const notes = await import('@/server/notes')
+    const month = (row.periodEnd ?? todayBkk(row.receivedAt)).slice(0, 7)
+    const root = await notes.ensureSystemFolder(userId, 'AI_ROOT', { title: 'งานวิจัยจาก Claude', icon: '🤖' })
+    const folder = await notes.ensureSystemFolder(userId, `AI_MONTH:${month}`, { title: month, icon: '🗓️', parentId: root })
+    const links: { entityType: NoteLinkEntity; entityId: string }[] = [
+      { entityType: 'AI_REPORT', entityId: row.id },
+      ...resolved.instrumentIds.map((id) => ({ entityType: 'INSTRUMENT' as const, entityId: id })),
+      ...resolved.portfolioIds.map((id) => ({ entityType: 'PORTFOLIO' as const, entityId: id })),
+    ]
+    const page = await notes.createNotePage(userId, {
+      parentId: folder,
+      type: 'AI_RESEARCH',
+      title: reportTitle(row.type, row.periodStart, row.periodEnd, todayBkk(row.receivedAt)),
+      icon: '🤖',
+      markdown: buildReportMarkdown(report, {
+        reportHref: routes.aiReport(row.id),
+        portfolioLabel: resolved.portfolioLabel,
+        recTitles: resolved.recTitles,
+      }),
+      links,
+      aiReportId: row.id,
+      lastEditedBy: 'AI',
+    })
+    await db.update(aiReports).set({ notePageId: page.id }).where(eq(aiReports.id, row.id))
+    return page.id
+  } catch (e) {
+    console.error('[ai/ingest] note page failed', e)
+    return null
+  }
+}
+
+/** Stores a validated report. `raw` is the body exactly as received (BR-N3). */
+export async function ingestReport(
+  userId: string,
+  report: AiReportInput,
+  raw: Record<string, unknown>,
+  opts: { valuation?: Valuation; notify?: boolean } = {},
+): Promise<IngestResult> {
+  const [inserted] = await db
+    .insert(aiReports)
+    .values({
+      userId,
+      reportId: report.report_id,
+      type: report.type,
+      periodStart: report.period?.start ?? null,
+      periodEnd: report.period?.end ?? null,
+      generatedAt: parseTimestamp(report.generated_at),
+      summary: report.summary,
+      marketContext: report.market_context ?? null,
+      bodyMarkdown: report.body_markdown ?? null,
+      payload: raw,
+    })
+    .onConflictDoNothing()
+    .returning()
+
+  if (!inserted) return duplicate(userId, report)
+
+  const valuation = opts.valuation ?? (await computeValuation(userId))
+  const rs = await buildResolver(userId, report, valuation)
+  const recs = (report.recommendations ?? []).map((r) => resolveRec(r, rs))
+
+  const instrumentIds = [...new Set(recs.flatMap((x) => [x.instrument?.id, x.to?.id]).filter((v): v is string => !!v))]
+  const prices = await getLatestPrices(instrumentIds)
+
+  const actionItemIds: string[] = []
+  const recTitles: string[] = []
+  for (let i = 0; i < recs.length; i++) {
+    const x = recs[i]!
+    const { rec } = x
+    const conf = normaliseConfidence(rec.confidence)
+    const price = x.instrument ? prices.get(x.instrument.id) : undefined
+    const [recRow] = await db
+      .insert(aiRecommendations)
+      .values({
+        aiReportId: inserted.id,
+        position: i,
+        kind: rec.kind,
+        severity: severityFor(rec),
+        target: (rec.target ?? {}) as Record<string, unknown>,
+        rationale: rec.rationale ?? null,
+        risks: rec.risks ?? null,
+        confidence: conf === null ? null : String(conf),
+        sources: safeSources(rec.sources),
+        instrumentId: x.instrument?.id ?? null,
+        priceAtRec: price ? price.close.toFixed(6) : null,
+      })
+      .returning({ id: aiRecommendations.id })
+
+    const title = recTitle(rec, {
+      symbol: x.instrument?.symbol,
+      from: x.from?.symbol,
+      to: x.to?.symbol,
+      portfolio: rs.portfolioName(x.portfolioId),
+      bucket: x.bucket?.name,
+    })
+    recTitles.push(title)
+    const action = await upsertAction(userId, {
+      source: 'AI',
+      kind: actionKindFor(rec.kind),
+      severity: severityFor(rec),
+      title,
+      body: recBody(rec, { sameFundType: x.sameFundType, fundType: x.from?.fundType }),
+      ref: {
+        aiReportId: inserted.id,
+        recommendationId: recRow!.id,
+        instrumentId: x.instrument?.id,
+        portfolioId: x.portfolioId ?? undefined,
+        bucketId: x.bucket?.id,
+        href: `${routes.aiReport(inserted.id)}#rec-${i + 1}`,
+      },
+      payload: payloadFor(x, recRow!.id, inserted.id),
+      dedupeKey: `ai:rec:${recRow!.id}`,
+      notify: false,
+    })
+    await db.update(aiRecommendations).set({ actionItemId: action.id }).where(eq(aiRecommendations.id, recRow!.id))
+    actionItemIds.push(action.id)
+  }
+
+  // NOTE-08 page — linked to every instrument / portfolio the report mentions
+  const noteInstruments = new Set(instrumentIds)
+  for (const h of report.holding_findings ?? []) {
+    const ins = rs.instrument(h.symbol, h.market)
+    if (ins) noteInstruments.add(ins.id)
+  }
+  const notePortfolios = new Set(recs.map((x) => x.portfolioId).filter((v): v is string => !!v))
+  for (const f of report.portfolio_findings ?? []) {
+    const id = rs.portfolio(f.portfolio_ref)
+    if (id) notePortfolios.add(id)
+  }
+  const notePageId = await createNote(userId, inserted, report, {
+    instrumentIds: [...noteInstruments],
+    portfolioIds: [...notePortfolios],
+    recTitles,
+    portfolioLabel: (ref) => rs.portfolioName(rs.portfolio(ref)),
+  })
+
+  // AI-14 / WATCH-10: Claude's verdicts on buy-plan AI_CHECK conditions (WATCH module contract)
+  let watchlist: IngestResult['watchlist'] = { applied: 0, ignored: [] }
+  if (report.watchlist_signals?.length) {
+    try {
+      watchlist = await applyAiWatchlistSignals(
+        userId,
+        inserted.id,
+        report.watchlist_signals.map((w) => ({
+          symbol: w.symbol,
+          market: w.market,
+          condition_id: w.condition_id ?? null,
+          met: w.met,
+          value: w.value ?? null,
+          note: w.note ?? null,
+          sources: safeSources(w.sources),
+        })),
+      )
+    } catch (e) {
+      console.error('[ai/ingest] watchlist signals failed', e)
+      watchlist = { applied: 0, ignored: report.watchlist_signals.map((w) => ({ symbol: w.symbol, reason: 'watchlist unavailable' })) }
+    }
+  }
+
+  if (opts.notify !== false) {
+    const n = actionableCount(report.recommendations)
+    await notify(userId, {
+      kind: 'AI_REPORT_NEW',
+      severity: 'NORMAL',
+      title: n > 0 ? `รายงานใหม่พร้อมแล้ว: ${n} เรื่องควรพิจารณา` : 'รายงานใหม่พร้อมแล้ว',
+      body: `${REPORT_TYPE_LABEL[report.type].th} — ${report.summary[0] ?? ''}`.slice(0, 300),
+      href: routes.aiReport(inserted.id),
+    })
+  }
+
+  return {
+    status: 'created',
+    id: inserted.id,
+    reportId: inserted.reportId,
+    recommendations: recs.length,
+    actionItemIds,
+    notePageId,
+    url: routes.aiReport(inserted.id),
+    watchlist,
+  }
+}
+
+async function duplicate(userId: string, report: AiReportInput): Promise<IngestResult> {
+  const [row] = await db
+    .select()
+    .from(aiReports)
+    .where(and(eq(aiReports.userId, userId), eq(aiReports.reportId, report.report_id)))
+  if (!row) throw new Error('report vanished during ingest')
+  const recs = await db
+    .select({ actionItemId: aiRecommendations.actionItemId })
+    .from(aiRecommendations)
+    .where(eq(aiRecommendations.aiReportId, row.id))
+    .orderBy(asc(aiRecommendations.position))
+  let notePageId = row.notePageId
+  if (!notePageId) {
+    // repair a page that failed to be created the first time (createNotePage is idempotent per report)
+    const stored = row.payload
+    const parsed = parseAiReport(stored)
+    if (parsed.ok) notePageId = await createNote(userId, row, parsed.data, { instrumentIds: [], portfolioIds: [], recTitles: [], portfolioLabel: () => null })
+  }
+  return {
+    status: 'duplicate',
+    id: row.id,
+    reportId: row.reportId,
+    recommendations: recs.length,
+    actionItemIds: recs.map((r) => r.actionItemId).filter((v): v is string => !!v),
+    notePageId,
+    url: routes.aiReport(row.id),
+    watchlist: { applied: 0, ignored: [] },
+  }
+}
+
+function parseTimestamp(s: string | undefined): Date | null {
+  if (!s) return null
+  const d = new Date(s)
+  return Number.isNaN(d.getTime()) ? null : d
+}
