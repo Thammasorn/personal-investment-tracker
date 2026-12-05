@@ -21,7 +21,7 @@ import Typography from '@mui/material/Typography'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { todayBkk } from '@/domain/dates'
-import type { Market } from '@/domain/enums'
+import type { Locale, Market } from '@/domain/enums'
 import { getLocale, getT } from '@/i18n/server'
 import { lastJobRuns } from '@/jobs/run'
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
@@ -70,6 +70,17 @@ function StatusChip({ row, t }: { row: PriceFreshness; t: SystemMessages }) {
   if (row.lastDate === null) return <PastelChip tone="coral">{t.statusNoPrice}</PastelChip>
   if (row.stale) return <PastelChip tone="coral">{t.statusStale(row.ageDays ?? 0)}</PastelChip>
   return <PastelChip tone="mint">{t.statusFresh}</PastelChip>
+}
+
+/** "5 ธ.ค. 22:15" — day, month and time in Bangkok; short enough for a stat tile. */
+function shortDateTime(d: Date, locale: Locale): string {
+  const time = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Bangkok',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(d)
+  return `${formatDate(d, locale, 'dayMonth')} ${time}`
 }
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
@@ -219,8 +230,12 @@ export default async function SystemSettingsPage() {
             icon={<ScheduleRoundedIcon />}
             label={t.statLastRun}
             value={
-              <Typography component="span" sx={{ fontSize: '1.05rem', fontWeight: 700 }}>
-                {lastPriceRun ? formatDateTime(lastPriceRun.startedAt, locale) : t.statLastRunNever}
+              <Typography
+                component="span"
+                sx={{ fontSize: '1.05rem', fontWeight: 700, whiteSpace: 'nowrap' }}
+                title={lastPriceRun ? formatDateTime(lastPriceRun.startedAt, locale) : undefined}
+              >
+                {lastPriceRun ? shortDateTime(lastPriceRun.startedAt, locale) : t.statLastRunNever}
               </Typography>
             }
             footer={
@@ -252,7 +267,10 @@ export default async function SystemSettingsPage() {
             ) : (
               <>
                 {/* phones: stacked rows */}
-                <Box sx={{ display: { xs: 'block', sm: 'none' } }} data-testid="freshness-list">
+                <Box
+                  sx={{ display: { xs: 'block', sm: 'none' }, maxHeight: 432, overflowY: 'auto' }}
+                  data-testid="freshness-list"
+                >
                   {freshness.map((r) => (
                     <Stack
                       key={r.instrumentId}

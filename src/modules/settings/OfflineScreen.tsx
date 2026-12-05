@@ -97,7 +97,7 @@ export function OfflineScreen() {
               <Stack component="ul" sx={{ listStyle: 'none', m: 0, p: 0, maxHeight: 240, overflowY: 'auto' }} data-testid="offline-pages">
                 {pages.slice(0, 20).map((path) => (
                   <Box key={path} component="li">
-                    <Button component="a" href={path} color="inherit" fullWidth sx={{ justifyContent: 'flex-start', fontWeight: 500, borderRadius: '10px' }}>
+                    <Button component="a" href={path} color="inherit" fullWidth sx={{ justifyContent: 'flex-start', fontWeight: 500, borderRadius: '12px' }}>
                       <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {labelFor(path)}
                       </Box>

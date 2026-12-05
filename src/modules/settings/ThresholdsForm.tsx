@@ -127,7 +127,7 @@ export function ThresholdsForm({ initial }: { initial: ThresholdValues }) {
                             size="small"
                             disabled={!custom}
                             onClick={() => setDraft((d) => ({ ...d, [f.key]: String(def) }))}
-                            sx={{ mt: 0.5, visibility: custom ? 'visible' : 'hidden' }}
+                            sx={{ mt: 0.5, visibility: custom ? 'visible' : 'hidden', display: custom ? 'inline-flex' : { xs: 'none', sm: 'inline-flex' } }}
                           >
                             <RestartAltRoundedIcon fontSize="small" />
                           </IconButton>

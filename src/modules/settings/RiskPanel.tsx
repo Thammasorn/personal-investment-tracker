@@ -18,7 +18,7 @@ import { RISK_LEVEL_TONE, RiskResult } from './RiskResult'
 export type RiskHistoryItem = { id: string; score: number; level: RiskLevel; createdAt: string }
 
 /** /settings/risk — latest result, the questionnaire (retake any time) and the history. */
-export function RiskPanel({ history }: { history: RiskHistoryItem[] }) {
+export function RiskPanel({ history, fallbackLevel }: { history: RiskHistoryItem[]; /** `riskLevel` from settings when no assessment row exists (e.g. imported / seeded) */ fallbackLevel?: RiskLevel | null }) {
   const r = useT(riskMessages)
   const locale = useLocale()
   const router = useRouter()
@@ -52,6 +52,20 @@ export function RiskPanel({ history }: { history: RiskHistoryItem[] }) {
             <RiskResult level={latest.level} score={latest.score} />
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 2, pt: 1.5, borderTop: '1px solid var(--pt-border)' }}>
               {r.usedBy}
+            </Typography>
+          </SectionCard>
+        ) : fallbackLevel ? (
+          <SectionCard
+            title={r.resultTitle}
+            action={
+              <Button size="small" variant="contained" onClick={() => setQuiz(true)} data-testid="risk-start">
+                {r.start}
+              </Button>
+            }
+          >
+            <RiskResult level={fallbackLevel} />
+            <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 2, pt: 1.5, borderTop: '1px solid var(--pt-border)' }}>
+              {r.levelOnly}
             </Typography>
           </SectionCard>
         ) : (

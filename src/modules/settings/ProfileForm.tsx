@@ -260,7 +260,7 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
                     gap: 0.5,
                     p: 1.25,
                     pr: 2,
-                    borderRadius: '14px',
+                    borderRadius: '16px',
                     border: '1px solid',
                     borderColor: selected ? pastel.lavender.main : 'var(--pt-border)',
                     bgcolor: selected ? pastel.lavender.bg : 'transparent',

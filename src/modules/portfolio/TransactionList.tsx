@@ -123,11 +123,10 @@ export function TransactionList({
               <TableCell sx={{ pl: 2.5 }}>{t.colDate}</TableCell>
               <TableCell>{t.colType}</TableCell>
               <TableCell>{t.colInstrument}</TableCell>
-              {showPortfolio && <TableCell>{t.colPortfolio}</TableCell>}
+              <TableCell>{showPortfolio ? t.colPortfolio : t.colNote}</TableCell>
               <TableCell align="right">{t.colQty}</TableCell>
               <TableCell align="right">{t.colPrice}</TableCell>
               <TableCell align="right">{t.colAmount}</TableCell>
-              <TableCell>{t.colNote}</TableCell>
               {!readOnly && <TableCell sx={{ pr: 2 }} />}
             </TableRow>
           </TableHead>
@@ -139,19 +138,24 @@ export function TransactionList({
                 </TableCell>
                 <TableCell>{typeChip(r)}</TableCell>
                 <TableCell>{instrumentCell(r)}</TableCell>
-                {showPortfolio && (
-                  <TableCell>
+                <TableCell sx={{ maxWidth: 200 }}>
+                  {showPortfolio && (
                     <Typography
                       component={Link}
                       href={routes.portfolio(r.portfolioId)}
                       variant="body2"
                       noWrap
-                      sx={{ display: 'block', maxWidth: 170, color: 'text.secondary', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+                      sx={{ display: 'block', color: 'text.primary', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
                     >
                       {r.portfolioName}
                     </Typography>
-                  </TableCell>
-                )}
+                  )}
+                  {r.note && (
+                    <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }} title={r.note}>
+                      {r.note}
+                    </Typography>
+                  )}
+                </TableCell>
                 <TableCell align="right" className="tnum">
                   {qtyText(r)}
                 </TableCell>
@@ -159,11 +163,6 @@ export function TransactionList({
                   {priceText(r)}
                 </TableCell>
                 <TableCell align="right">{amountCell(r)}</TableCell>
-                <TableCell>
-                  <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', maxWidth: 180 }} title={r.note ?? undefined}>
-                    {r.note ?? ''}
-                  </Typography>
-                </TableCell>
                 {!readOnly && <TableCell sx={{ pr: 2, width: 84 }}>{actions(r)}</TableCell>}
               </TableRow>
             ))}

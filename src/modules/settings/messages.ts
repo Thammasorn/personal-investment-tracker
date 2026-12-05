@@ -109,6 +109,7 @@ type SettingsDict = {
     signedInOn: (date: string) => string
     expiresOn: (date: string) => string
     unknownDevice: string
+    moreSessions: (n: number) => string
     sessionInfo: string
     signOutAll: string
     signOutAllConfirmTitle: string
@@ -356,6 +357,7 @@ const th: SettingsDict = {
     signedInOn: (date) => `เข้าสู่ระบบ ${date}`,
     expiresOn: (date) => `หมดอายุ ${date}`,
     unknownDevice: 'อุปกรณ์ไม่ทราบชนิด',
+    moreSessions: (n) => `และการเข้าสู่ระบบอื่นอีก ${n} รายการ`,
     sessionInfo:
       'การเข้าสู่ระบบแต่ละครั้งอยู่ได้ 30 วันนับจากการใช้งานล่าสุด ถ้าไม่ได้เปิดแอปเกินนั้นต้องเข้าสู่ระบบใหม่',
     signOutAll: 'ออกจากระบบทุกอุปกรณ์',
@@ -671,6 +673,7 @@ const en: SettingsDict = {
     signedInOn: (date) => `Signed in ${date}`,
     expiresOn: (date) => `Expires ${date}`,
     unknownDevice: 'Unknown device',
+    moreSessions: (n) => `and ${n} more sign-in${n === 1 ? '' : 's'}`,
     sessionInfo: 'Each sign-in lasts 30 days from its last use. If the app is not opened for longer, you sign in again.',
     signOutAll: 'Sign out of all devices',
     signOutAllConfirmTitle: 'Sign out of all devices?',

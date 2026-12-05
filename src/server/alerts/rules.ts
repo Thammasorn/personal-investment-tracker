@@ -18,9 +18,9 @@
  * Rules with `origin = 'IPS_DEFAULT'` (ALERT-05) mirror the IPS and are evaluated by the
  * module that owns the condition (drift / drawdown / DCA in GOAL …) — not here.
  */
-import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, like, lte, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { alertRules, dividendEvents, instruments } from '@/db/schema'
+import { actionItems, alertRules, dividendEvents, instruments } from '@/db/schema'
 import { addDays, diffDays, type ISODate } from '@/domain/dates'
 import type { AlertRuleType, Currency, Locale, Severity } from '@/domain/enums'
 import { D } from '@/domain/money'
@@ -344,11 +344,22 @@ function checkDaily(rule: Rule, s: EvalState): { key: string; draft: Draft }[] {
   return out
 }
 
+/** Cards of rules that no longer exist (deleted together with their instrument / portfolio) go away. */
+async function expireOrphans(userId: string, liveRuleIds: Set<string>): Promise<void> {
+  const open = await db
+    .select({ key: actionItems.dedupeKey })
+    .from(actionItems)
+    .where(and(eq(actionItems.userId, userId), like(actionItems.dedupeKey, 'alert:%'), inArray(actionItems.status, ['OPEN', 'SNOOZED'])))
+  const dead = new Set(open.map((a) => a.key.split(':')[1] ?? '').filter((id) => id && !liveRuleIds.has(id)))
+  for (const id of dead) await resolveActions(userId, ruleKeyPrefix(id), [])
+}
+
 export async function evaluate(ctx: RuleContext): Promise<void> {
   const rules = await db
     .select()
     .from(alertRules)
     .where(and(eq(alertRules.userId, ctx.userId), eq(alertRules.origin, 'USER'), inArray(alertRules.type, [...USER_RULE_TYPES])))
+  await expireOrphans(ctx.userId, new Set(rules.map((r) => r.id)))
   if (rules.length === 0) return
 
   const quotes = await loadQuotes(ctx, rules.map((r) => r.instrumentId).filter((id): id is string => !!id))

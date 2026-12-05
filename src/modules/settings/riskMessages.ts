@@ -35,6 +35,7 @@ type RiskDict = {
   historyTitle: string
   historySubtitle: string
   historyEmpty: string
+  levelOnly: string
   current: string
   usedBy: string
   done: string
@@ -173,6 +174,7 @@ const th: RiskDict = {
   historyTitle: 'ประวัติการประเมิน',
   historySubtitle: 'ทำซ้ำได้เมื่อชีวิตเปลี่ยน เช่น รายได้ ครอบครัว หรือเป้าหมายใหม่',
   historyEmpty: 'ยังไม่มีประวัติ',
+  levelOnly: 'ระดับนี้ถูกตั้งไว้โดยยังไม่มีแบบประเมินที่บันทึก — ทำแบบประเมินเพื่อยืนยันและเริ่มเก็บประวัติ',
   current: 'ล่าสุด',
   usedBy: 'ระดับนี้ถูกส่งให้ AI Research และใช้เป็นค่าตั้งต้นเมื่อแนะนำสัดส่วนพอร์ต',
   done: 'เสร็จสิ้น',
@@ -309,6 +311,7 @@ const en: RiskDict = {
   historyTitle: 'Assessment history',
   historySubtitle: 'Retake it when life changes — income, family or a new goal.',
   historyEmpty: 'No history yet',
+  levelOnly: 'This level was set without a saved assessment — take the assessment to confirm it and start a history.',
   current: 'Latest',
   usedBy: 'This level is shared with AI Research and used as the starting point for allocation suggestions.',
   done: 'Done',

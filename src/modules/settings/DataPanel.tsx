@@ -169,7 +169,7 @@ export function DataPanel({ email }: { email: string }) {
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
           spacing={1.5}
-          sx={{ mt: 2, p: 1.5, borderRadius: '14px', bgcolor: pastel.coral.bg, alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
+          sx={{ mt: 2, p: 1.5, borderRadius: '16px', bgcolor: pastel.coral.bg, alignItems: { sm: 'center' }, justifyContent: 'space-between' }}
         >
           <Typography variant="body2" sx={{ color: pastel.coral.fg, fontWeight: 500 }}>
             {d.deleteWarning}

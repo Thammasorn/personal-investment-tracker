@@ -93,7 +93,7 @@ export function OnboardingFlow({ name, riskLevel }: { name: string; riskLevel: R
             <Grid container spacing={1.5}>
               {o.pains.map((p, i) => (
                 <Grid key={p.pain} size={{ xs: 12, sm: 6 }}>
-                  <Stack direction="row" spacing={1.5} sx={{ p: 1.75, height: '100%', borderRadius: '14px', bgcolor: pastel[PAIN_TONES[i % PAIN_TONES.length]!].bg, alignItems: 'flex-start' }}>
+                  <Stack direction="row" spacing={1.5} sx={{ p: 1.75, height: '100%', borderRadius: '16px', bgcolor: pastel[PAIN_TONES[i % PAIN_TONES.length]!].bg, alignItems: 'flex-start' }}>
                     <Box sx={{ fontSize: 26, lineHeight: 1.2 }} aria-hidden>
                       {p.icon}
                     </Box>
@@ -131,7 +131,7 @@ export function OnboardingFlow({ name, riskLevel }: { name: string; riskLevel: R
               />
             ) : level ? (
               <Stack spacing={2}>
-                <Stack direction="row" spacing={1.5} sx={{ p: 1.75, borderRadius: '14px', bgcolor: pastel[RISK_LEVEL_TONE[level]].bg, alignItems: 'center' }}>
+                <Stack direction="row" spacing={1.5} sx={{ p: 1.75, borderRadius: '16px', bgcolor: pastel[RISK_LEVEL_TONE[level]].bg, alignItems: 'center' }}>
                   <CheckCircleRoundedIcon sx={{ color: pastel[RISK_LEVEL_TONE[level]].fg }} />
                   <Box>
                     <Typography variant="subtitle2" sx={{ fontWeight: 700, color: pastel[RISK_LEVEL_TONE[level]].fg }}>
@@ -209,7 +209,7 @@ export function OnboardingFlow({ name, riskLevel }: { name: string; riskLevel: R
                 )
               })}
             </Grid>
-            <Box sx={{ p: 1.75, borderRadius: '14px', bgcolor: pastel.grey.bg }}>
+            <Box sx={{ p: 1.75, borderRadius: '16px', bgcolor: pastel.grey.bg }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                 {o.demoTitle}
               </Typography>

@@ -24,7 +24,7 @@ export function RiskScale({ level }: { level: RiskLevel }) {
             sx={{
               flex: 1,
               height: 34,
-              borderRadius: '10px',
+              borderRadius: '12px',
               display: 'grid',
               placeItems: 'center',
               fontWeight: 700,

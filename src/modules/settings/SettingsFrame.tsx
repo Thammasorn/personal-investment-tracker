@@ -55,7 +55,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
                       py: 0.5,
                       px: 1,
                       mb: 0.25,
-                      borderRadius: '10px',
+                      borderRadius: '12px',
                       '&.Mui-selected': { bgcolor: pastel[s.tone].bg, '&:hover': { bgcolor: pastel[s.tone].bg } },
                     }}
                   >

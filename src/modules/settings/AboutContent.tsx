@@ -1,17 +1,16 @@
 import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsActiveRounded'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import Link from 'next/link'
 import pkg from '../../../package.json'
 import { getT } from '@/i18n/server'
 import { routes } from '@/lib/routes'
 import { pastel } from '@/theme/tokens'
 import { PastelChip, SectionCard } from '@/ui'
 import { InstallGuide } from './InstallHint'
+import { LinkButton } from './LinkButton'
 import { settingsMessages } from './messages'
 
 /** /settings/about — version, Release 1 scope, install + notification how-to, disclaimer (§8). */
@@ -63,9 +62,9 @@ export async function AboutContent() {
                 </Stack>
               ))}
             </Stack>
-            <Button component={Link} href={routes.alerts()} variant="outlined" size="small" startIcon={<NotificationsActiveRoundedIcon />} sx={{ mt: 2 }}>
+            <LinkButton href={routes.alerts()} variant="outlined" size="small" startIcon={<NotificationsActiveRoundedIcon />} sx={{ mt: 2 }}>
               {a.notifyCta}
-            </Button>
+            </LinkButton>
           </SectionCard>
         </Grid>
       </Grid>

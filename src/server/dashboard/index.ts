@@ -7,7 +7,7 @@ import { db } from '@/db'
 import { buckets, dividendEvents, investmentPolicies, portfolios, theses, instruments } from '@/db/schema'
 import { addDays, type ISODate } from '@/domain/dates'
 import type { PortfolioStatus, PortfolioType } from '@/domain/enums'
-import { toNum } from '@/domain/money'
+import { D, toNum } from '@/domain/money'
 import { aggregateSeries } from '@/domain/snapshots'
 import { listActions } from '@/server/core/inbox'
 import { getSnapshotSeries } from '@/server/core/snapshots'
@@ -95,7 +95,7 @@ async function loadUpcoming(userId: string, valuation: Valuation): Promise<Upcom
   for (const p of valuation.portfolios) {
     for (const h of p.holdings) {
       const cur = held.get(h.instrumentId)
-      held.set(h.instrumentId, { symbol: h.symbol, quantity: (cur?.quantity ?? 0) + h.quantity })
+      held.set(h.instrumentId, { symbol: h.symbol, quantity: D(cur?.quantity ?? 0).plus(h.quantity).toNumber() })
     }
   }
   const heldIds = [...held.keys()]

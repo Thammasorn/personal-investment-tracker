@@ -1,5 +1,36 @@
-import { ComingSoon } from '@/ui/ComingSoon'
+import { eq } from 'drizzle-orm'
+import { db } from '@/db'
+import { instruments } from '@/db/schema'
+import { TransactionsView } from '@/modules/portfolio/TransactionsView'
+import { getQuickAddData, listPendingTransactions, listTransactions, parseTxFilters } from '@/server/portfolio/transactions'
+import { requireUser } from '@/server/session'
 
-export default function Page() {
-  return <ComingSoon title="รายการซื้อขาย" />
+export const metadata = { title: 'รายการซื้อขาย' }
+
+/** PORT-03: the ledger of every portfolio, with filters in the URL so views can be linked to. */
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const user = await requireUser()
+  const sp = await searchParams
+  const filters = parseTxFilters(sp)
+  const pageNo = Math.max(1, Number(Array.isArray(sp.page) ? sp.page[0] : sp.page) || 1)
+  const [page, pending, quick, inst] = await Promise.all([
+    listTransactions(user.id, filters, { page: pageNo, pageSize: 50 }),
+    // drafts get their own section on top (hidden when the list is filtered to another status)
+    !filters.status || filters.status === 'PENDING_CONFIRM' ? listPendingTransactions(user.id, filters.portfolioId) : Promise.resolve([]),
+    getQuickAddData(user.id),
+    filters.instrumentId ? db.select({ symbol: instruments.symbol }).from(instruments).where(eq(instruments.id, filters.instrumentId)) : Promise.resolve([]),
+  ])
+  // … so keep them out of the main list
+  const rows = page.rows.filter((r) => r.status !== 'PENDING_CONFIRM')
+  return (
+    <TransactionsView
+      page={{ ...page, rows }}
+      filters={filters}
+      pending={pending}
+      portfolios={quick.portfolios}
+      holdings={quick.holdings}
+      today={quick.today}
+      instrumentLabel={inst[0]?.symbol ?? null}
+    />
+  )
 }

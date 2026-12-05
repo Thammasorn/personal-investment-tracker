@@ -113,7 +113,7 @@ export function RiskQuiz({
                 px: 1.75,
                 py: 1.5,
                 minHeight: 52,
-                borderRadius: '14px',
+                borderRadius: '16px',
                 border: '1px solid',
                 borderColor: selected ? pastel.lavender.main : 'var(--pt-border)',
                 bgcolor: selected ? pastel.lavender.bg : 'var(--pt-surface)',

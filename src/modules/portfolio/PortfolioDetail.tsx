@@ -1,0 +1,244 @@
+'use client'
+import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import FlagRoundedIcon from '@mui/icons-material/FlagRounded'
+import SyncAltRoundedIcon from '@mui/icons-material/SyncAltRounded'
+import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Stack from '@mui/material/Stack'
+import Tab from '@mui/material/Tab'
+import Table from '@mui/material/Table'
+import TableBody from '@mui/material/TableBody'
+import TableCell from '@mui/material/TableCell'
+import TableContainer from '@mui/material/TableContainer'
+import TableHead from '@mui/material/TableHead'
+import TableRow from '@mui/material/TableRow'
+import Tabs from '@mui/material/Tabs'
+import Typography from '@mui/material/Typography'
+import Link from 'next/link'
+import { useState } from 'react'
+import type { ISODate } from '@/domain/dates'
+import { useLocale, useT } from '@/i18n/client'
+import { formatDate } from '@/lib/format'
+import { routes } from '@/lib/routes'
+import type { PortfolioView } from '@/server/core/valuation'
+import type { IncomeSummary, QuickHolding, TxView } from '@/server/portfolio/transactions'
+import { EmptyState, Money, PastelChip, SectionCard } from '@/ui'
+import { HoldingsTable } from './HoldingsTable'
+import { portfolioMessages } from './messages'
+import { PendingSection } from './PendingSection'
+import { PortfolioFormDialog, type PortfolioFormValue } from './PortfolioFormDialog'
+import { SnapshotUpdateDialog } from './SnapshotUpdateDialog'
+import { TransactionFormDialog, type TxFormPortfolio } from './TransactionFormDialog'
+import { TransactionList } from './TransactionList'
+
+type TabKey = 'holdings' | 'transactions' | 'dividends'
+
+/** Buttons of the portfolio page header + the dialogs they open. */
+export function PortfolioActions({
+  portfolio,
+  form,
+  goals,
+  portfolios,
+  holdings,
+  today,
+}: {
+  portfolio: PortfolioView
+  form: PortfolioFormValue
+  goals: { id: string; name: string; icon: string | null }[]
+  portfolios: TxFormPortfolio[]
+  holdings: QuickHolding[]
+  today: ISODate
+}) {
+  const t = useT(portfolioMessages)
+  const [dialog, setDialog] = useState<'tx' | 'snapshot' | 'edit' | null>(null)
+  return (
+    <>
+      <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setDialog('tx')} data-testid="add-transaction">
+        {t.addTx}
+      </Button>
+      <Button variant="outlined" color="inherit" startIcon={<SyncAltRoundedIcon />} onClick={() => setDialog('snapshot')} data-testid="snapshot-update">
+        {t.snapshotUpdate}
+      </Button>
+      <Button component={Link} href={routes.strategy(portfolio.id)} variant="outlined" color="inherit" startIcon={<FlagRoundedIcon />}>
+        {t.strategy}
+      </Button>
+      <Button variant="outlined" color="inherit" startIcon={<EditOutlinedIcon />} onClick={() => setDialog('edit')} data-testid="edit-portfolio">
+        {t.edit}
+      </Button>
+      <TransactionFormDialog
+        open={dialog === 'tx'}
+        onClose={() => setDialog(null)}
+        portfolios={portfolios}
+        holdings={holdings}
+        today={today}
+        defaults={{ portfolioId: portfolio.id, type: portfolio.trackCash && portfolio.holdings.length === 0 ? 'DEPOSIT' : 'BUY' }}
+      />
+      <SnapshotUpdateDialog open={dialog === 'snapshot'} onClose={() => setDialog(null)} portfolio={portfolio} today={today} />
+      <PortfolioFormDialog open={dialog === 'edit'} onClose={() => setDialog(null)} initial={form} goals={goals} leaveOnRemove />
+    </>
+  )
+}
+
+/** Holdings / Transactions / Dividends tabs of one portfolio. */
+export function PortfolioTabs({
+  portfolio,
+  transactions,
+  transactionTotal,
+  pending,
+  income,
+  portfolios,
+  holdings,
+  today,
+}: {
+  portfolio: PortfolioView
+  transactions: TxView[]
+  transactionTotal: number
+  pending: TxView[]
+  income: IncomeSummary
+  portfolios: TxFormPortfolio[]
+  holdings: QuickHolding[]
+  today: ISODate
+}) {
+  const t = useT(portfolioMessages)
+  const locale = useLocale()
+  const [tab, setTab] = useState<TabKey>('holdings')
+  const [editing, setEditing] = useState<TxView | null>(null)
+  const maxYear = Math.max(1, ...income.byYear.map((y) => Math.abs(y.netThb)))
+
+  return (
+    <>
+      <PendingSection drafts={pending} today={today} onEdit={setEditing} />
+      <SectionCard dense>
+        <Tabs value={tab} onChange={(_e, v: TabKey) => setTab(v)} sx={{ px: 1.5, borderBottom: '1px solid var(--pt-border)' }}>
+          <Tab value="holdings" label={`${t.tabHoldings} (${portfolio.holdings.length})`} />
+          <Tab value="transactions" label={`${t.tabTransactions} (${transactionTotal})`} data-testid="tab-transactions" />
+          <Tab value="dividends" label={t.tabDividends} data-testid="tab-dividends" />
+        </Tabs>
+
+        {tab === 'holdings' &&
+          (portfolio.holdings.length === 0 && !(portfolio.trackCash && portfolio.hasTransactions) ? (
+            <EmptyState
+              icon="🪴"
+              title={t.holdingsEmptyTitle}
+              description={t.holdingsEmptyDesc}
+              action={
+                <Button component={Link} href={routes.importCsv(portfolio.id)} variant="outlined" startIcon={<UploadFileRoundedIcon />}>
+                  {t.importCsv}
+                </Button>
+              }
+            />
+          ) : (
+            <HoldingsTable portfolio={portfolio} />
+          ))}
+
+        {tab === 'transactions' &&
+          (transactions.length === 0 ? (
+            <EmptyState compact icon="🧾" title={t.txEmptyTitle} description={t.txEmptyDesc} />
+          ) : (
+            <>
+              <TransactionList rows={transactions} onEdit={setEditing} showPortfolio={false} />
+              {transactionTotal > transactions.length && (
+                <Stack direction="row" sx={{ justifyContent: 'center', py: 1.5, borderTop: '1px solid var(--pt-border)' }}>
+                  <Button component={Link} href={routes.transactions({ portfolioId: portfolio.id })} size="small">
+                    {t.seeAll} ({transactionTotal})
+                  </Button>
+                </Stack>
+              )}
+            </>
+          ))}
+
+        {tab === 'dividends' &&
+          (income.rows.length === 0 ? (
+            <EmptyState compact icon="💸" title={t.divEmptyTitle} description={t.divEmptyDesc} />
+          ) : (
+            <Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3, p: 2.5 }}>
+                <Box>
+                  <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
+                    {t.divByYear}
+                  </Typography>
+                  <Stack spacing={1} data-private>
+                    {income.byYear.map((y) => (
+                      <Stack key={y.year} direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                        <Typography variant="body2" className="tnum" sx={{ width: 44 }}>
+                          {locale === 'th' ? y.year + 543 : y.year}
+                        </Typography>
+                        <Box sx={{ flex: 1, height: 10, borderRadius: 999, bgcolor: 'var(--pt-grey-bg)', overflow: 'hidden' }}>
+                          <Box sx={{ width: `${(Math.abs(y.netThb) / maxYear) * 100}%`, height: '100%', borderRadius: 999, bgcolor: 'var(--pt-butter)' }} />
+                        </Box>
+                        <Money value={y.netThb} dp={0} sx={{ width: 84, textAlign: 'right', fontWeight: 600, fontSize: '0.875rem' }} />
+                      </Stack>
+                    ))}
+                  </Stack>
+                </Box>
+                <Box>
+                  <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
+                    {t.divBySymbol}
+                  </Typography>
+                  <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
+                    {income.bySymbol.map((s) => (
+                      <PastelChip key={s.instrumentId ?? 'cash'} tone="butter" size="medium">
+                        {s.symbol || t.txTypeShort.INTEREST}&nbsp;
+                        <Money value={s.netThb} dp={0} />
+                      </PastelChip>
+                    ))}
+                  </Stack>
+                </Box>
+              </Box>
+              <TableContainer sx={{ borderTop: '1px solid var(--pt-border)' }}>
+                <Table size="small" sx={{ '& td, & th': { py: 1 }, '& tr:last-child td': { borderBottom: 0 } }}>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell sx={{ pl: 2.5 }}>{t.date}</TableCell>
+                      <TableCell>{t.hSymbol}</TableCell>
+                      <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                        {t.divGross}
+                      </TableCell>
+                      <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                        {t.divTax}
+                      </TableCell>
+                      <TableCell align="right" sx={{ pr: 2.5 }}>
+                        {t.divNet}
+                      </TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {income.rows.slice(0, 60).map((r) => (
+                      <TableRow key={r.id}>
+                        <TableCell sx={{ pl: 2.5, whiteSpace: 'nowrap' }} className="tnum">
+                          {formatDate(r.date, locale)}
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>
+                          {r.instrumentId ? (
+                            <Box component={Link} href={routes.instrument(r.instrumentId)} sx={{ color: 'text.primary', textDecoration: 'none' }}>
+                              {r.symbol}
+                            </Box>
+                          ) : (
+                            t.txTypeShort.INTEREST
+                          )}
+                        </TableCell>
+                        <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                          <Money value={r.amount} currency={r.currency} />
+                        </TableCell>
+                        <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                          <Money value={r.tax} currency={r.currency} sx={{ color: 'text.secondary' }} />
+                        </TableCell>
+                        <TableCell align="right" sx={{ pr: 2.5 }}>
+                          <Money value={r.net} currency={r.currency} sx={{ fontWeight: 600 }} />
+                          {r.currency === 'USD' && <Money value={r.netThb} sx={{ display: 'block', fontSize: '0.75rem', color: 'text.secondary' }} />}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Box>
+          ))}
+      </SectionCard>
+
+      <TransactionFormDialog open={!!editing} onClose={() => setEditing(null)} portfolios={portfolios} holdings={holdings} today={today} edit={editing} />
+    </>
+  )
+}

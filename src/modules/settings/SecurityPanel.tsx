@@ -27,6 +27,8 @@ import { clearOfflineCache } from './swClient'
 export type SessionItem = { id: string; current: boolean; userAgent: string | null; createdAt: string; expiresAt: string }
 
 const MIN_PASSWORD = 8
+/** rows shown before the rest is summarised in one line */
+const MAX_SESSIONS_SHOWN = 5
 
 /** "Safari · iPhone" from a user-agent string — enough to recognise your own devices. */
 export function describeDevice(ua: string | null): { label: string | null; mobile: boolean } {
@@ -190,7 +192,7 @@ function SessionsCard({ sessions }: { sessions: SessionItem[] }) {
   return (
     <SectionCard title={s.sessionsTitle} subtitle={s.sessionsSubtitle} dense>
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }} data-testid="session-list">
-        {sessions.map((session) => {
+        {sessions.slice(0, MAX_SESSIONS_SHOWN).map((session) => {
           const device = describeDevice(session.userAgent)
           return (
             <Stack
@@ -215,6 +217,11 @@ function SessionsCard({ sessions }: { sessions: SessionItem[] }) {
             </Stack>
           )
         })}
+        {sessions.length > MAX_SESSIONS_SHOWN && (
+          <Typography component="li" variant="caption" color="text.secondary" className="tnum" sx={{ display: 'block', px: 2.5, py: 1.25, borderTop: '1px solid var(--pt-border)' }} data-testid="session-more">
+            {s.moreSessions(sessions.length - MAX_SESSIONS_SHOWN)}
+          </Typography>
+        )}
       </Box>
       <Stack spacing={1.5} sx={{ p: 2.5, borderTop: '1px solid var(--pt-border)' }}>
         <Typography variant="caption" color="text.secondary">
