@@ -239,7 +239,8 @@ export function OnboardingFlow({ name, riskLevel }: { name: string; riskLevel: R
           </Stack>
         )}
 
-        <Stack direction="row" sx={{ justifyContent: 'space-between', mt: 3.5 }}>
+        {/* phones: keep the primary button left of the floating quick-add button */}
+        <Stack direction="row" sx={{ justifyContent: 'space-between', mt: 3.5, pr: { xs: 9, md: 0 } }}>
           <Button color="inherit" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={!!leaving} sx={{ visibility: step === 0 ? 'hidden' : 'visible' }} data-testid="onboarding-back">
             {o.back}
           </Button>

@@ -5,12 +5,15 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useRef, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { useT } from '@/i18n/client'
+import { routes } from '@/lib/routes'
 import { settingsMessages } from './messages'
-import { snapshotCurrentPage } from './swClient'
+import { clearOfflineCache, snapshotCurrentPage } from './swClient'
 
 /** localStorage flag that turns the worker on in development (off by default so HMR is not disturbed). */
 const DEV_FLAG = 'ptSw'
 const SNAPSHOT_DELAY_MS = 1500
+/** Reaching one of these means nobody is signed in (e.g. right after sign-out, a client-side redirect). */
+const SIGNED_OUT_PATHS = [routes.login(), routes.setup()]
 
 function subscribeOnline(cb: () => void) {
   window.addEventListener('online', cb)
@@ -48,6 +51,11 @@ function PageSnapshotter() {
   const pathname = usePathname()
   const search = useSearchParams().toString()
   useEffect(() => {
+    // sign-out redirects on the client, so the worker never sees /login being served: wipe here
+    if (SIGNED_OUT_PATHS.includes(pathname)) {
+      void clearOfflineCache()
+      return
+    }
     if (!swEnabled()) return
     const id = window.setTimeout(snapshotCurrentPage, SNAPSHOT_DELAY_MS)
     return () => window.clearTimeout(id)

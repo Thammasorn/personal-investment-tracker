@@ -497,7 +497,8 @@ const th: SettingsDict = {
     back: 'ย้อนกลับ',
     next: 'ถัดไป',
     finish: 'เริ่มใช้งาน',
-    welcomeTitle: (name) => `ยินดีต้อนรับ${name ? ` คุณ${name}` : ''} 👋`,
+    // a name that already starts with "คุณ" must not become "คุณคุณ…"
+    welcomeTitle: (name) => `ยินดีต้อนรับ${name ? ` คุณ${name.replace(/^คุณ\s*/, '')}` : ''} 👋`,
     welcomeBody: 'Portracker ช่วยให้การลงทุนหลายที่ของคุณกลับมาอยู่ในที่เดียว และบอกคุณเฉพาะเรื่องที่ควรดู — ใช้เวลาวันละราว 1 นาที',
     pains: [
       { icon: '🧩', pain: 'พอร์ตกระจัดกระจาย', fix: 'รวมหุ้น US หุ้นไทย กองทุน และเงินพัก ไว้ในภาพรวมหน้าเดียว' },
