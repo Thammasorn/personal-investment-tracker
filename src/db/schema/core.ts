@@ -412,6 +412,24 @@ export const theses = pgTable(
   (t) => [uniqueIndex('theses_user_instrument_uq').on(t.userId, t.instrumentId)],
 )
 
+export type BuyPlanStatus = 'WATCHING' | 'READY' | 'BOUGHT' | 'PAUSED' | 'EXPIRED' | 'DROPPED'
+
+export type BuyTranche = {
+  id: string
+  label: string
+  /** share of the planned amount, % */
+  pct: number
+  /** conditions (ids in watchlist_conditions) that trigger this tranche; empty = the plan's conditions */
+  conditionIds: string[]
+  boughtAt?: string | null
+  transactionId?: string | null
+}
+
+/**
+ * WATCH-05 / WATCH-07: a watch-list entry is a conditional buy plan. Conditions live in
+ * `watchlist_conditions`. `targetBuyPrice` is the legacy single-price trigger (kept for
+ * old rows; new plans express it as a PRICE_AT_OR_BELOW condition).
+ */
 export const watchlistItems = pgTable(
   'watchlist_items',
   {
@@ -423,9 +441,70 @@ export const watchlistItems = pgTable(
     targetBuyPrice: numeric('target_buy_price', { precision: 20, scale: 6 }),
     note: text('note'),
     alertedAt: timestamp('alerted_at', { withTimezone: true }),
+    status: text('status').$type<BuyPlanStatus>().notNull().default('WATCHING'),
+    matchMode: text('match_mode').$type<'ALL' | 'ANY'>().notNull().default('ALL'),
+    /** destination portfolio of the buy */
+    portfolioId: uuid('portfolio_id').references(() => portfolios.id, { onDelete: 'set null' }),
+    /** planned amount in THB (alternative: plannedUnits) */
+    plannedAmount: money('planned_amount'),
+    plannedUnits: qty('planned_units'),
+    expiresAt: date('expires_at', { mode: 'string' }),
+    cooldownDays: integer('cooldown_days').notNull().default(7),
+    tranches: jsonb('tranches').$type<BuyTranche[]>().notNull().default([]),
+    /** IDEA note with the full reasoning (NOTE-06) */
+    notePageId: uuid('note_page_id'),
+    readyAt: timestamp('ready_at', { withTimezone: true }),
+    boughtAt: timestamp('bought_at', { withTimezone: true }),
+    lastEvaluatedAt: timestamp('last_evaluated_at', { withTimezone: true }),
     createdAt: createdAt(),
+    updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex('watchlist_user_instrument_uq').on(t.userId, t.instrumentId)],
+)
+
+export const BUY_CONDITION_TYPES = [
+  'PRICE_AT_OR_BELOW', // { price }
+  'PRICE_AT_OR_ABOVE', // { price }
+  'DROP_FROM_HIGH', // { pct, window: '52W' | 'SINCE_ADDED' }
+  'CHANGE_OVER_DAYS', // { pct (negative = fall), days }
+  'BELOW_SMA', // { days }
+  'ABOVE_SMA', // { days }
+  'RSI_BELOW', // { value, period? = 14 }
+  'DIVIDEND_YIELD_AT_LEAST', // { pct }
+  'XD_WITHIN_DAYS', // { days }
+  'DATE_ON_OR_AFTER', // { date }
+  'AI_CHECK', // { text } — evaluated by Claude research (WATCH-10)
+  'MANUAL', // { text } — ticked by the user (WATCH-11)
+] as const
+export type BuyConditionType = (typeof BUY_CONDITION_TYPES)[number]
+export type BuyConditionState = 'MET' | 'NOT_MET' | 'UNKNOWN'
+
+/** WATCH-08…12 */
+export const watchlistConditions = pgTable(
+  'watchlist_conditions',
+  {
+    id: pk(),
+    watchlistItemId: uuid('watchlist_item_id')
+      .notNull()
+      .references(() => watchlistItems.id, { onDelete: 'cascade' }),
+    type: text('type').$type<BuyConditionType>().notNull(),
+    params: jsonb('params').$type<Record<string, number | string | boolean | null>>().notNull().default({}),
+    enabled: boolean('enabled').notNull().default(true),
+    position: integer('position').notNull().default(0),
+    /** latest evaluation */
+    state: text('state').$type<BuyConditionState>().notNull().default('UNKNOWN'),
+    /** human-readable current value, e.g. "RSI 34.2" / "$171.20" */
+    currentValue: text('current_value'),
+    /** signed distance to the threshold in % (≤ 0 = met), when meaningful */
+    distancePct: numeric('distance_pct', { precision: 12, scale: 4 }),
+    evaluatedAt: timestamp('evaluated_at', { withTimezone: true }),
+    /** AI_CHECK: rationale + sources from the latest report; MANUAL: user's note */
+    note: text('note'),
+    sources: jsonb('sources').$type<string[]>().notNull().default([]),
+    aiReportId: uuid('ai_report_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('watchlist_conditions_item_idx').on(t.watchlistItemId, t.position)],
 )
 
 /** TAX-05: funds the user wants to compare a held fund against (in addition to same-category peers). */
