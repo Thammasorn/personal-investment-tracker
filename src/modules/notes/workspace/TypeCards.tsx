@@ -13,7 +13,7 @@ import { notesMessages } from '../messages'
 export function TypeCards({ types, onPick, busy, compact }: { types: readonly NoteType[]; onPick: (type: NoteType) => void; busy?: boolean; compact?: boolean }) {
   const t = useT(notesMessages)
   return (
-    <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: compact ? { xs: 'repeat(2, 1fr)', sm: `repeat(${Math.min(types.length, 5)}, 1fr)` } : { xs: '1fr', sm: 'repeat(2, 1fr)' } }}>
+    <Box sx={{ display: 'grid', gap: 1.25, gridTemplateColumns: compact ? { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', lg: `repeat(${Math.min(types.length, 6)}, 1fr)` } : { xs: '1fr', sm: 'repeat(2, 1fr)' } }}>
       {types.map((type) => {
         const meta = NOTE_TYPE_META[type]
         return (

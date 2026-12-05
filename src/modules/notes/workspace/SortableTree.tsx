@@ -21,7 +21,7 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import { getProjection, removeChildrenOf, subtreeHeight, type FlatItem } from '../lib/tree'
 
 export const TREE_INDENT = 16
@@ -49,6 +49,8 @@ export interface SortableTreeProps<T extends FlatItem> {
 const restrictToVerticalAxis: Modifier = ({ transform }) => ({ ...transform, x: 0 })
 
 export function SortableTree<T extends FlatItem>({ items, fullItems, maxDepthIndex, onMove, renderRow }: SortableTreeProps<T>) {
+  // a stable id: dnd-kit's own counter differs between the server render and hydration (aria-describedby)
+  const dndId = useId()
   const [activeId, setActiveId] = useState<string | null>(null)
   const [overId, setOverId] = useState<string | null>(null)
   const [offsetX, setOffsetX] = useState(0)
@@ -69,6 +71,7 @@ export function SortableTree<T extends FlatItem>({ items, fullItems, maxDepthInd
 
   return (
     <DndContext
+      id={dndId}
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={({ active: a }: DragStartEvent) => {

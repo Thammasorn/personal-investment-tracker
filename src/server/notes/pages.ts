@@ -140,6 +140,7 @@ export function toMeta(r: PageRow): PageMeta {
     createdAt: iso(r.createdAt),
     updatedAt: iso(r.updatedAt),
     deletedAt: r.deletedAt ? iso(r.deletedAt) : null,
+    deletedBatch: r.deletedBatch,
   }
 }
 

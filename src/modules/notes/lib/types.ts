@@ -44,6 +44,8 @@ export type PageMeta = {
   createdAt: string
   updatedAt: string
   deletedAt: string | null
+  /** set while trashed: restore goes by batch (NOTE-12) */
+  deletedBatch: string | null
 }
 
 export type PageView = {

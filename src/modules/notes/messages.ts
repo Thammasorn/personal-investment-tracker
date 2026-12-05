@@ -230,6 +230,9 @@ export const notesMessages = defineMessages({
       pipeline: 'ไอเดียในมือ',
       openBoard: 'เปิดบอร์ด',
       pagesCount: (n: number) => `${n} หน้า`,
+      allPages: 'ดูหน้าทั้งหมด',
+      ideasActive: (n: number) => `${n} ไอเดียที่ยังเปิดอยู่`,
+      noIdeas: 'ยังไม่มีไอเดีย — จดไว้ก่อนแล้วค่อยกลับมาศึกษา',
     },
     related: {
       title: 'โน้ตที่เกี่ยวข้อง',
@@ -485,6 +488,9 @@ export const notesMessages = defineMessages({
       pipeline: 'Ideas in hand',
       openBoard: 'Open the board',
       pagesCount: (n: number) => `${n} pages`,
+      allPages: 'All pages',
+      ideasActive: (n: number) => `${n} open ideas`,
+      noIdeas: 'No ideas yet — jot one down and research it later',
     },
     related: {
       title: 'Related notes',

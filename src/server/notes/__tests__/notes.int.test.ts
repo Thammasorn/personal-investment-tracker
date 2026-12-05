@@ -327,6 +327,51 @@ describe('trash', () => {
     expect((await purgeBatch(u, 'ALL')).count).toBe(2)
     expect(await db.select().from(notePages).where(eq(notePages.userId, u))).toEqual([])
   })
+
+  it('NOTE-12: a trashed page view carries its batch so the page screen can restore it', async () => {
+    const u = await t.user()
+    const a = (await createNotePage(u, { title: 'A' })).id
+    const del = await softDelete(u, a)
+    const view = await getPageView(u, a)
+    expect(view.page.deletedBatch).toBe(del.batch)
+    await restoreBatch(u, view.page.deletedBatch!)
+    expect((await getPageView(u, a)).page).toMatchObject({ deletedAt: null, deletedBatch: null })
+  })
+})
+
+describe('ideas, favourites, recent', () => {
+  it('NOTE-06: the pipeline lists IDEA pages with status / conviction / symbols; a status change moves the card', async () => {
+    const u = await t.user()
+    const ins = await makeInstrument({ symbol: 'IDEA1' })
+    const a = (await createNotePage(u, { type: 'IDEA', title: 'ไอเดีย A', props: { status: 'RESEARCHING', conviction: 3, symbols: ['IDEA1'] }, links: [{ entityType: 'INSTRUMENT', entityId: ins.id }] })).id
+    const b = (await createNotePage(u, { type: 'IDEA', title: 'ไอเดีย B', templateKey: 'IDEA' })).id
+    await createNotePage(u, { title: 'ไม่ใช่ไอเดีย' })
+    const ideas = await listIdeas(u)
+    expect(ideas.map((i) => i.id).sort()).toEqual([a, b].sort())
+    expect(ideas.find((i) => i.id === a)).toMatchObject({ status: 'RESEARCHING', conviction: 3, symbols: ['IDEA1'], links: [{ entityType: 'INSTRUMENT', label: 'IDEA1' }] })
+    expect(ideas.find((i) => i.id === b)).toMatchObject({ status: 'NEW', conviction: null })
+
+    await updateMeta(u, a, { props: { status: 'READY' } })
+    const moved = (await listIdeas(u)).find((i) => i.id === a)!
+    expect(moved).toMatchObject({ status: 'READY', conviction: 3, symbols: ['IDEA1'] }) // a partial patch keeps the rest
+  })
+
+  it('NOTE-11: favourites never touch updatedAt; recent = latest edits without system folders', async () => {
+    const u = await t.user()
+    const folder = await ensureSystemFolder(u, 'AI_ROOT', { title: 'งานวิจัยจาก Claude' })
+    const a = (await createNotePage(u, { title: 'A' })).id
+    const b = (await createNotePage(u, { title: 'B' })).id
+    const before = (await getPageRow(u, a)).updatedAt
+    await updateMeta(u, a, { isFavorite: true })
+    expect((await getPageRow(u, a)).updatedAt).toEqual(before)
+    expect((await listTree(u)).filter((n) => n.isFavorite).map((n) => n.id)).toEqual([a])
+
+    const row = await getPageRow(u, a)
+    await saveContent(u, a, row.version, [{ type: 'paragraph', content: 'แก้ล่าสุด' }])
+    const recent = await listRecent(u, 5)
+    expect(recent.map((r) => r.id)).toEqual([a, b])
+    expect(recent.some((r) => r.id === folder)).toBe(false)
+  })
 })
 
 describe('search', () => {
