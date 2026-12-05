@@ -1,0 +1,98 @@
+/** Display formatting. Pure; safe on client and server. */
+import type { Currency, Locale } from '@/domain/enums'
+
+const intl = (locale: Locale) => (locale === 'th' ? 'th-TH' : 'en-US')
+
+export type MoneyOpts = {
+  currency?: Currency
+  /** decimals (default 2; 0 when compact) */
+  dp?: number
+  /** 1.2M / 12.5K style */
+  compact?: boolean
+  /** always show + for positive numbers */
+  sign?: boolean
+  /** show the currency symbol/code (default true) */
+  symbol?: boolean
+}
+
+export function formatMoney(value: number | string | null | undefined, opts: MoneyOpts = {}): string {
+  if (value === null || value === undefined || value === '') return '–'
+  const n = typeof value === 'string' ? Number(value) : value
+  if (!Number.isFinite(n)) return '–'
+  const { currency = 'THB', compact = false, sign = false, symbol = true } = opts
+  const dp = opts.dp ?? (compact ? 1 : 2)
+  const body = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: compact ? 0 : dp,
+    maximumFractionDigits: dp,
+    notation: compact ? 'compact' : 'standard',
+  }).format(Math.abs(n))
+  const prefix = n < 0 ? '−' : sign && n > 0 ? '+' : ''
+  const sym = !symbol ? '' : currency === 'USD' ? '$' : '฿'
+  return `${prefix}${sym}${body}`
+}
+
+export function formatNumber(value: number | string | null | undefined, dp = 2): string {
+  if (value === null || value === undefined || value === '') return '–'
+  const n = typeof value === 'string' ? Number(value) : value
+  if (!Number.isFinite(n)) return '–'
+  return new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: dp }).format(n)
+}
+
+/** Quantity: up to 6 decimals, trailing zeros trimmed. */
+export function formatQty(value: number | string | null | undefined): string {
+  return formatNumber(value, 6)
+}
+
+export function formatPct(value: number | null | undefined, opts: { dp?: number; sign?: boolean } = {}): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '–'
+  const { dp = 2, sign = false } = opts
+  const body = Math.abs(value).toFixed(dp)
+  const prefix = value < 0 ? '−' : sign && value > 0 ? '+' : ''
+  return `${prefix}${body}%`
+}
+
+/** 'YYYY-MM-DD' or Date → short human date. Thai locale uses the Buddhist year (พ.ศ.). */
+export function formatDate(
+  value: string | Date | null | undefined,
+  locale: Locale = 'th',
+  style: 'short' | 'medium' | 'long' | 'monthYear' | 'dayMonth' = 'medium',
+): string {
+  if (!value) return '–'
+  const d = typeof value === 'string' ? new Date(value.length === 10 ? `${value}T00:00:00+07:00` : value) : value
+  if (Number.isNaN(d.getTime())) return '–'
+  const base: Intl.DateTimeFormatOptions = { timeZone: 'Asia/Bangkok' }
+  const map: Record<string, Intl.DateTimeFormatOptions> = {
+    short: { day: 'numeric', month: 'numeric', year: '2-digit' },
+    medium: { day: 'numeric', month: 'short', year: 'numeric' },
+    long: { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' },
+    monthYear: { month: 'short', year: 'numeric' },
+    dayMonth: { day: 'numeric', month: 'short' },
+  }
+  return new Intl.DateTimeFormat(intl(locale), { ...base, ...map[style] }).format(d)
+}
+
+export function formatDateTime(value: string | Date | null | undefined, locale: Locale = 'th'): string {
+  if (!value) return '–'
+  const d = typeof value === 'string' ? new Date(value) : value
+  if (Number.isNaN(d.getTime())) return '–'
+  return new Intl.DateTimeFormat(intl(locale), {
+    timeZone: 'Asia/Bangkok',
+    day: 'numeric',
+    month: 'short',
+    year: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d)
+}
+
+/** "3 วันที่แล้ว" / "in 2 days" style relative day distance from today (Bangkok). */
+export function formatRelativeDays(days: number, locale: Locale = 'th'): string {
+  const rtf = new Intl.RelativeTimeFormat(intl(locale), { numeric: 'auto' })
+  if (Math.abs(days) >= 60) return rtf.format(Math.round(days / 30), 'month')
+  return rtf.format(days, 'day')
+}
+
+export function signOf(n: number | null | undefined): 'gain' | 'loss' | 'flat' {
+  if (!n || Math.abs(n) < 1e-9) return 'flat'
+  return n > 0 ? 'gain' : 'loss'
+}

@@ -1,0 +1,112 @@
+/* Pastel design tokens. Light values on :root, dark overrides under .dark (MUI colorSchemeSelector: 'class'). */
+:root {
+  --pt-bg: #f7f7fb;
+  --pt-surface: #ffffff;
+  --pt-surface-2: #fafaff;
+  --pt-border: #ececf4;
+  --pt-text: #2b2d42;
+  --pt-text-2: #6b6f85;
+
+  /* pastel families: bg (tint) · main (mid tone, charts/icons) · fg (readable text on bg) */
+  --pt-lavender-bg: #eef0ff;
+  --pt-lavender: #8e9bf0;
+  --pt-lavender-fg: #3f4bb0;
+  --pt-mint-bg: #e3f6ee;
+  --pt-mint: #6fcfa8;
+  --pt-mint-fg: #1f7a55;
+  --pt-peach-bg: #ffede3;
+  --pt-peach: #f7b08f;
+  --pt-peach-fg: #a8532a;
+  --pt-butter-bg: #fff6d6;
+  --pt-butter: #f2cf63;
+  --pt-butter-fg: #8a6608;
+  --pt-pink-bg: #fde7ef;
+  --pt-pink: #f2a0bf;
+  --pt-pink-fg: #a83a68;
+  --pt-sky-bg: #e3f2fd;
+  --pt-sky: #86c5f0;
+  --pt-sky-fg: #1f6a9e;
+  --pt-coral-bg: #fde8e8;
+  --pt-coral: #f09a9a;
+  --pt-coral-fg: #b23b43;
+  --pt-lilac-bg: #f3eafd;
+  --pt-lilac: #c3a6f0;
+  --pt-lilac-fg: #6b3fb0;
+  --pt-grey-bg: #f1f1f6;
+  --pt-grey: #b4b7c9;
+  --pt-grey-fg: #55586b;
+
+  --pt-gain: #1f9d6b;
+  --pt-loss: #d9535b;
+
+  --pt-shadow: 0 1px 2px rgba(43, 45, 66, 0.04), 0 6px 20px rgba(43, 45, 66, 0.06);
+  --pt-radius: 16px;
+}
+
+.dark {
+  --pt-bg: #15161c;
+  --pt-surface: #1d1f27;
+  --pt-surface-2: #232530;
+  --pt-border: #2e3140;
+  --pt-text: #e8e9f3;
+  --pt-text-2: #a3a7bd;
+
+  --pt-lavender-bg: rgba(142, 155, 240, 0.16);
+  --pt-lavender: #9aa6f5;
+  --pt-lavender-fg: #c3caff;
+  --pt-mint-bg: rgba(111, 207, 168, 0.16);
+  --pt-mint: #7fd6b2;
+  --pt-mint-fg: #a6ebcf;
+  --pt-peach-bg: rgba(247, 176, 143, 0.16);
+  --pt-peach: #f7b89b;
+  --pt-peach-fg: #ffd2bd;
+  --pt-butter-bg: rgba(242, 207, 99, 0.16);
+  --pt-butter: #f2d67d;
+  --pt-butter-fg: #f7e3a3;
+  --pt-pink-bg: rgba(242, 160, 191, 0.16);
+  --pt-pink: #f2abc6;
+  --pt-pink-fg: #ffc9dd;
+  --pt-sky-bg: rgba(134, 197, 240, 0.16);
+  --pt-sky: #93ccf2;
+  --pt-sky-fg: #bfe2fa;
+  --pt-coral-bg: rgba(240, 154, 154, 0.16);
+  --pt-coral: #f2a5a5;
+  --pt-coral-fg: #ffc4c4;
+  --pt-lilac-bg: rgba(195, 166, 240, 0.16);
+  --pt-lilac: #cbb2f2;
+  --pt-lilac-fg: #e0cffa;
+  --pt-grey-bg: rgba(180, 183, 201, 0.14);
+  --pt-grey: #8d91a6;
+  --pt-grey-fg: #c9ccdb;
+
+  --pt-gain: #5fd3a2;
+  --pt-loss: #f28b92;
+
+  --pt-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+/* DASH-08 privacy mode: anything marked data-private is masked */
+.pt-privacy [data-private] {
+  filter: blur(7px);
+  user-select: none;
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+}

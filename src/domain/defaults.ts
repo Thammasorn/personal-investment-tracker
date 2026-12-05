@@ -1,0 +1,99 @@
+/** Product defaults (all user-editable in Settings / Tax config — nothing here is a hard rule). */
+import type { AssetClass } from './enums'
+
+export const DEFAULT_THRESHOLDS = {
+  minWeightPct: 2,
+  thesisStaleDays: 90,
+  defaultDrawdownPct: 15,
+  defaultRebalanceBandPct: 5,
+  aiStaleGraceDays: 2,
+  fundUnderperformMonths: 3,
+  fundDrawdownPct: 10,
+} as const
+
+export type ThresholdValues = { -readonly [K in keyof typeof DEFAULT_THRESHOLDS]: number }
+
+export function resolveThresholds(overrides: Partial<ThresholdValues> | null | undefined): ThresholdValues {
+  return { ...DEFAULT_THRESHOLDS, ...(overrides ?? {}) }
+}
+
+/** SINK-03 default time-to-need ladder (months before the due date). */
+export const DEFAULT_LADDER: {
+  minMonths: number
+  maxMonths: number | null
+  allowedAssetClasses: AssetClass[]
+  maxRiskyPct: number
+  expectedSafeYieldPct: number
+  expectedRiskyYieldPct: number
+}[] = [
+  {
+    minMonths: 0,
+    maxMonths: 3,
+    allowedAssetClasses: ['CASH', 'DEPOSIT', 'MONEY_MARKET'],
+    maxRiskyPct: 0,
+    expectedSafeYieldPct: 1.25,
+    expectedRiskyYieldPct: 0,
+  },
+  {
+    minMonths: 3,
+    maxMonths: 6,
+    allowedAssetClasses: ['CASH', 'DEPOSIT', 'MONEY_MARKET', 'FUND_SHORT_BOND'],
+    maxRiskyPct: 0,
+    expectedSafeYieldPct: 1.6,
+    expectedRiskyYieldPct: 0,
+  },
+  {
+    minMonths: 6,
+    maxMonths: null,
+    allowedAssetClasses: ['CASH', 'DEPOSIT', 'MONEY_MARKET', 'FUND_SHORT_BOND', 'EQUITY', 'ETF', 'FUND_EQUITY', 'FUND_MIXED'],
+    maxRiskyPct: 25,
+    expectedSafeYieldPct: 1.6,
+    expectedRiskyYieldPct: 5,
+  },
+]
+
+/**
+ * D-11: seeded Thai personal-income-tax defaults. These are STARTING VALUES that the user
+ * must verify against the Revenue Department's announcements — the app reads the stored
+ * (editable) rows, never these constants, when calculating (TAX-01, BR-07).
+ */
+export const DEFAULT_TAX_BRACKETS = [
+  { upTo: 150_000, ratePct: 0 },
+  { upTo: 300_000, ratePct: 5 },
+  { upTo: 500_000, ratePct: 10 },
+  { upTo: 750_000, ratePct: 15 },
+  { upTo: 1_000_000, ratePct: 20 },
+  { upTo: 2_000_000, ratePct: 25 },
+  { upTo: 5_000_000, ratePct: 30 },
+  { upTo: null, ratePct: 35 },
+]
+
+export const DEFAULT_TAX_YEARS = [2025, 2026]
+
+export const DEFAULT_TAX_FUND_RULES = [
+  {
+    fundType: 'RMF',
+    label: 'RMF (กองทุนรวมเพื่อการเลี้ยงชีพ)',
+    pctCap: 30,
+    thbCap: 500_000,
+    groupCapKey: 'RETIREMENT',
+    holdingRule: { type: 'AGE_AND_YEARS' as const, minAge: 55, years: 5 },
+    continuityNote: 'ต้องซื้อต่อเนื่องอย่างน้อยปีเว้นปี',
+    notes: 'นับรวมกับ PVD / กบข. / ประกันบำนาญ ฯลฯ ไม่เกินเพดานกลุ่มเกษียณ',
+  },
+  {
+    fundType: 'THAIESG',
+    label: 'Thai ESG',
+    pctCap: 30,
+    thbCap: 300_000,
+    groupCapKey: null,
+    holdingRule: { type: 'YEARS_FROM_PURCHASE' as const, years: 5 },
+    continuityNote: null,
+    notes: 'เพดานและระยะถือครองเป็นค่าตามมาตรการปี 2567–2569 — โปรดตรวจสอบ',
+  },
+]
+
+export const DEFAULT_TAX_GROUP_CAPS = { RETIREMENT: 500_000 }
+
+export const TAX_SEED_NOTE =
+  'ค่าเริ่มต้นที่ระบบใส่ให้ — โปรดตรวจสอบกับประกาศกรมสรรพากรของปีภาษีนี้ก่อนใช้ตัดสินใจ'

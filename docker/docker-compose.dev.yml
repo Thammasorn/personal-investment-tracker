@@ -1,0 +1,19 @@
+name: portracker-dev
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: portracker
+      POSTGRES_USER: portracker
+      POSTGRES_PASSWORD: portracker
+    ports:
+      - '127.0.0.1:54331:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U portracker -d portracker']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  pgdata:

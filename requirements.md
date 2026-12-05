@@ -1,7 +1,13 @@
 # Functional Requirements — Personal Investment Planner & Tracker
-**Platforms:** Web Application + iOS Application
-**Version:** 1.0 (Draft for implementation)
+**Platforms:** Web Application + iOS (Release 1 = installable PWA บน iPhone, ดู Decision `D-02`)
+**Version:** 2.0 (Final — approved by Product Owner, 2026-12-05)
 **Language of UI:** ภาษาไทย (default) + English
+**Product name:** Portracker
+
+> **สถานะเอกสาร:** v2.0 คือฉบับ final สำหรับ Release 1 — สิ่งที่เปลี่ยนจาก draft v1.0 สรุปไว้ใน
+> [Section 15 — Product Owner Decision Log](#15-product-owner-decision-log-v20) และ
+> [Section 16 — Release 1 Scope](#16-release-1-scope) ถ้าเนื้อหาส่วนอื่นขัดกับ Section 15–16 ให้ยึด Section 15–16
+> แผน implement อยู่ที่ `docs/PLAN.md`
 
 ---
 
@@ -41,12 +47,15 @@
 3. **G3 — Systematic tracking:** ระบบบอกว่า "อะไรต้องดู" แทนที่ผู้ใช้ต้องไล่ดูเอง (exception-based)
 4. **G4 — Idle cash works:** เงินพักรอจ่ายมีแผนวางเงินระยะสั้นที่เหมาะกับวันครบกำหนด
 5. **G5 — AI-assisted review:** รับรายงานวิจัยจาก Claude scheduled task รายสัปดาห์/รายเดือน แล้วแปลงเป็น action ที่ตัดสินใจได้
+6. **G6 — One brain:** ไอเดียลงทุน, thesis, บันทึกการตัดสินใจ และงานวิจัยจาก Claude อยู่ในสมุดโน้ตแบบ Notion ที่ผูกกับหุ้น/พอร์ต/เป้าหมายจริงในระบบ ไม่กระจายไปอยู่แอปอื่น
 
 ### 1.4 Out of Scope (v1)
 - การส่งคำสั่งซื้อขายจริงผ่านโบรกเกอร์
 - การเชื่อมบัญชีธนาคาร/โบรกเกอร์อัตโนมัติ (เก็บเป็น Phase ถัดไปถ้ามี API ให้)
-- Multi-user / family sharing
-- Android
+- Multi-user / family sharing (data model มี `user_id` ทุกตารางเผื่ออนาคต แต่ Release 1 มีเจ้าของคนเดียว)
+- Android (ใช้ PWA ได้ แต่ไม่ทดสอบ)
+- Native iOS (SwiftUI, Face ID, WidgetKit, APNs) — เลื่อนไป Release 2 (`D-02`)
+- Notes: database ในหน้า (kanban/calendar), diagram (Excalidraw), realtime collaboration (`D-06`)
 
 ---
 
@@ -81,6 +90,7 @@
 | Review & Journal | `REV` | รอบทบทวนรายสัปดาห์/เดือน/ปี + บันทึกการตัดสินใจ |
 | Reports | `RPT` | ผลตอบแทน, ปันผล, สรุปภาษีปลายปี |
 | Settings & Security | `SET` | ตั้งค่า, ความปลอดภัย, export ข้อมูล |
+| Notes & Research (Notion-like) | `NOTE` | สมุดโน้ตแบบ block editor: ไอเดีย, thesis, journal, งานวิจัยจาก Claude — ผูกกับหุ้น/พอร์ต/เป้าหมาย |
 
 ---
 
@@ -198,6 +208,9 @@
 | AI-08 | ทุกหน้าที่แสดงผล AI ต้องมี disclaimer: เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุนจากผู้ได้รับอนุญาต, ผู้ใช้ตัดสินใจเอง | Must | 3 |
 | AI-09 | Ask AI (in-app chat) ถามเกี่ยวกับพอร์ตตัวเองโดยใช้ snapshot เป็น context ผ่าน Claude API | Could | 4 |
 | AI-10 | ถ้าไม่ได้รับรายงานตามรอบที่ตั้งไว้ (เช่น เกิน 2 วัน) แจ้งเตือนผู้ใช้ว่า scheduled task อาจหยุดทำงาน | Should | 3 |
+| AI-11 | **Notes API** (เพิ่มใน v2.0, คู่กับ `NOTE-09`): `POST /api/ai/notes` (สร้างหน้าจาก Markdown, ระบุ type/parent/links ได้), `POST /api/ai/notes/{id}/append`, `GET /api/ai/notes/{id}` (คืน Markdown), `GET /api/ai/notes/search?q=` — ให้ Claude จดงานวิจัยอิสระ (เช่น deep-dive หุ้นหนึ่งตัว) ลงสมุดโน้ตได้โดยไม่ต้องอยู่ในรูป report schema | Must | 3 |
+| AI-12 | รายงาน (`AI-02`) รับ field เสริม `body_markdown` (บทวิเคราะห์ฉบับเต็ม) — แสดงในหน้า AI Report และในหน้าโน้ตที่สร้างตาม `NOTE-08` | Must | 3 |
+| AI-13 | มีสคริปต์ตัวอย่าง `scripts/claude-research.sh` สำหรับรัน Claude Code แบบ headless จาก cron บนเครื่องเดียวกับแอป (ทางเลือกแทน cloud schedule ที่เข้าถึง localhost ไม่ได้) | Should | 3 |
 
 ### 4.10 Alerts & Notifications (`ALERT`)
 | ID | Requirement | Priority | Phase |
@@ -233,6 +246,37 @@
 | SET-02 | ไม่เก็บรหัสผ่านโบรกเกอร์/เลขบัญชีเต็ม (เก็บเฉพาะชื่อ + 4 ตัวท้ายถ้าต้องการ) | Must | 1 |
 | SET-03 | ลบบัญชีและข้อมูลทั้งหมดได้ (สอดคล้อง PDPA และ App Store guideline) | Must | 1 |
 | SET-04 | ตั้งค่าภาษา, สกุลเงิน, เวลา daily digest, threshold default ต่าง ๆ | Must | 1 |
+
+### 4.14 Notes & Research (`NOTE`) — สมุดโน้ตแบบ Notion (เพิ่มใน v2.0)
+**แนวคิด:** ยก editor แบบ Notion จากโปรเจกต์ `planner-system` (BlockNote) มาเป็นเวอร์ชันผู้ใช้คนเดียว แล้วทำให้ "รู้จัก" ข้อมูลการลงทุน — ทุกหน้าโน้ตผูกกับหุ้น/กองทุน/พอร์ต/เป้าหมาย/bucket ได้ และงานวิจัยจาก Claude ไหลเข้ามาเป็นหน้าโน้ตโดยอัตโนมัติ
+
+| ID | Requirement | Priority | Phase |
+|---|---|---|---|
+| NOTE-01 | **Page tree**: หน้าโน้ตซ้อนกันได้ไม่จำกัดหัวข้อ (ลึกสุด 10 ชั้น), มี emoji icon + ชื่อ, ลากจัดลำดับ/ย้ายเข้าออกได้, สร้างหน้าย่อย, duplicate, breadcrumb | Must | 1 |
+| NOTE-02 | **Block editor** (BlockNote): paragraph, heading 1–3, bullet/numbered/check list, toggle, quote, callout-style quote, code, divider, table, รูปภาพ, ไฟล์แนบ; slash menu (`/`), formatting toolbar, drag block, วาง markdown ได้; เมนูเป็นภาษาไทย | Must | 1 |
+| NOTE-03 | **Autosave** (debounce ≤ 1 วิ, flush เมื่อ blur/ปิดแท็บ) พร้อมสถานะ "กำลังบันทึก / บันทึกแล้ว"; ป้องกันเขียนทับด้วย version (optimistic concurrency) | Must | 1 |
+| NOTE-04 | **Note type + template**: `IDEA` (ไอเดียลงทุน), `THESIS`, `RESEARCH`, `JOURNAL` (บันทึกการตัดสินใจ), `REVIEW` (ผลทบทวนรายสัปดาห์/เดือน), `AI_RESEARCH`, `GENERAL` — เลือก template ตอนสร้างได้ (โครงหัวข้อสำเร็จรูปภาษาไทย) | Must | 1 |
+| NOTE-05 | **Entity links**: ผูกหน้าโน้ตกับ instrument / portfolio / goal / bucket / AI report ได้หลายรายการ → หน้า holding, พอร์ต, bucket แสดงแท็บ/การ์ด "โน้ตที่เกี่ยวข้อง" และสร้างโน้ตใหม่จากหน้านั้นได้ (ผูกให้อัตโนมัติ) | Must | 2 |
+| NOTE-06 | **Idea pipeline**: โน้ตประเภท `IDEA` มี property: สถานะ (`NEW` → `RESEARCHING` → `READY` → `ACTED` / `DROPPED`), ความมั่นใจ 1–5, สัญลักษณ์ที่เกี่ยวข้อง → มีมุมมองบอร์ด (คอลัมน์ตามสถานะ) และตาราง | Must | 2 |
+| NOTE-07 | **Thesis page**: thesis แบบย่อใน `WATCH-01` (เหตุผล/ราคาเป้า/เงื่อนไขขาย) มีปุ่ม "เขียน thesis ฉบับเต็ม" → สร้าง/เปิดหน้าโน้ตประเภท `THESIS` ที่ผูกกับ holding นั้น | Must | 2 |
+| NOTE-08 | **AI Research → Notes**: ทุกรายงานที่เข้า `AI-02` สร้างหน้าโน้ตประเภท `AI_RESEARCH` อัตโนมัติใต้โฟลเดอร์ "งานวิจัยจาก Claude / <ปี-เดือน>" (สรุป, findings, recommendations, แหล่งอ้างอิง เป็น block ที่อ่าน/แก้/จดเพิ่มได้) และผูกกับ instrument/พอร์ตที่รายงานกล่าวถึง | Must | 3 |
+| NOTE-09 | **Notes API สำหรับ Claude** (`AI-11`): สร้างหน้า, ต่อท้ายหน้า, อ่านหน้า, ค้นหา — รับ/ส่งเนื้อหาเป็น Markdown; token scope `notes:read` / `notes:write` | Must | 3 |
+| NOTE-10 | **ค้นหา** ชื่อ + เนื้อหาทั้งสมุด (ภาษาไทยได้), กรองตามประเภท/สิ่งที่ผูก; ค้นหาด่วนด้วย Ctrl/⌘+K | Must | 2 |
+| NOTE-11 | **Favorites + Recent**: ปักหมุดหน้าที่ใช้บ่อย, รายการหน้าที่แก้ล่าสุด | Should | 2 |
+| NOTE-12 | **ถังขยะ**: ลบแบบ soft delete (ทั้ง subtree), กู้คืนได้, ลบถาวรได้ | Should | 2 |
+| NOTE-13 | **Export / Import Markdown** ต่อหน้า (คัดลอกหรือดาวน์โหลด `.md`) | Should | 2 |
+| NOTE-14 | **Decision Journal ในโน้ต**: `REV-04` เก็บเป็น JournalEntry สั้น ๆ และกด "ขยายเป็นโน้ต" ได้; ผล Weekly/Monthly Review (`REV-01/02`) บันทึกสรุปเป็นหน้า `REVIEW` | Should | 3 |
+| NOTE-15 | Mention ในเนื้อหา: `@` อ้างถึงหน้าโน้ตอื่น หรือ instrument (แสดง chip คลิกไปหน้าได้) | Should | 2 |
+| NOTE-16 | ใช้งานบนมือถือได้ (อ่านสบาย, แก้ไขได้, tree เป็น drawer) | Must | 1 |
+| NOTE-17 | Database ในหน้า (table/kanban/calendar), diagram, version history ของหน้า | Could | 4+ |
+
+**Business rules — Notes**
+| ID | Rule |
+|---|---|
+| BR-N1 | เนื้อหาเก็บเป็น BlockNote JSON (source of truth) + `content_text` (ข้อความล้วนสำหรับค้นหา) |
+| BR-N2 | ขนาดเนื้อหาต่อหน้า ≤ 2 MB, ≤ 5,000 block; ไฟล์แนบ ≤ 20 MB/ไฟล์, รูป png/jpeg/gif/webp เท่านั้น, ตรวจชนิดไฟล์จาก magic bytes |
+| BR-N3 | หน้า `AI_RESEARCH` ที่ระบบสร้าง ผู้ใช้แก้/จดเพิ่มได้ แต่รายงานต้นฉบับ (raw JSON) ยังอยู่ใน `AIReport` เสมอ |
+| BR-N4 | การ ingest ซ้ำ (`report_id` เดิม) ต้องไม่สร้างหน้าโน้ตซ้ำ |
 
 ---
 
@@ -296,16 +340,20 @@
 
 ---
 
-## 9. Suggested Tech Stack (ให้ Claude ยืนยัน/เสนอทางเลือก)
-| Layer | ข้อเสนอ |
+## 9. Tech Stack (Final — v2.0)
+| Layer | ตัดสินใจแล้ว |
 |---|---|
-| Web | Next.js (App Router) + TypeScript + Tailwind + shadcn/ui, Recharts สำหรับกราฟ |
-| Backend/API | Next.js API routes หรือ service แยก (Node/TypeScript) + REST/OpenAPI spec |
-| Database/Auth | PostgreSQL (เช่น Supabase: Auth + Postgres + Row Level Security) |
-| Jobs | Scheduled jobs สำหรับดึงราคา, คำนวณ snapshot รายวัน, rule engine แจ้งเตือน |
-| iOS | SwiftUI, Swift Concurrency, WidgetKit, APNs, Keychain, LocalAuthentication |
-| Shared | OpenAPI → generate client ทั้ง TypeScript และ Swift |
-| AI | Claude scheduled task (ภายนอก) ↔ Snapshot/Ingest API; Claude API สำหรับ `AI-09` |
+| Web + PWA | Next.js 16 (App Router) + TypeScript + **Material UI 9 (ธีม pastel, light/dark)** + MUI X Charts; ฟอนต์ IBM Plex Sans Thai |
+| Backend/API | Next.js full-stack: server actions (UI) + route handlers (`/api/ai/*`, `/api/cron/*`, ไฟล์); service layer แยกจาก UI เพื่อให้ native app ในอนาคตเรียกผ่าน REST ได้ |
+| Database | PostgreSQL 17 + Drizzle ORM (self-host ด้วย Docker); เงินเก็บเป็น `numeric`, คำนวณด้วย `decimal.js` |
+| Auth | Better Auth (email + password, เจ้าของคนเดียว — ปิดสมัครหลังมีผู้ใช้คนแรก) |
+| Notes editor | BlockNote 0.55 (`@blocknote/mantine` ธีมให้เข้ากับ MUI) — port จาก `planner-system` |
+| Market data | Provider interface: Yahoo Finance chart (หุ้น US/ไทย, FX, ปันผล), Finnomena public API (NAV กองทุนไทย), Manual, Mock (test/demo) — ดู `D-05` |
+| Jobs | `node-cron` ในโปรเซสแอป + `/api/cron/*` (สำรองสำหรับ cron ภายนอก): ดึงราคา, snapshot รายวัน, rule engine, digest |
+| Notifications | In-app notification center + Web Push (VAPID; ใช้ได้บน iOS PWA 16.4+) + Email digest (SMTP, optional) |
+| iOS (Release 1) | PWA: manifest + service worker (offline read cache) + mobile-first layout + bottom navigation + quick-add |
+| AI | Claude scheduled task / Claude Code headless ↔ Snapshot / Report Ingest / Notes API (Bearer token + scope) |
+| Test | Vitest (unit: calculation engine ≥ 90% coverage; integration: service + Postgres จริง), Playwright (e2e flow หลัก) |
 
 ---
 
@@ -335,7 +383,22 @@ AIReport(id, user_id, report_id, type, period_start, period_end, summary, payloa
 AIRecommendation(id, ai_report_id, action_item_id, kind, target_ref, rationale, confidence, price_at_rec)
 JournalEntry(id, user_id, ref_json, note, mood?, created_at)
 ApiToken(id, user_id, name, scopes, token_hash, expires_at, last_used_at)
+
+-- เพิ่มใน v2.0
+NotePage(id, user_id, parent_id?, type[GENERAL|IDEA|THESIS|RESEARCH|JOURNAL|REVIEW|AI_RESEARCH], title, icon,
+         content_json, content_text, props_json{status,conviction,...}, position, depth, version,
+         is_favorite, ai_report_id?, created_at, updated_at, deleted_at?, deleted_batch?)
+NoteLink(id, page_id, entity_type[INSTRUMENT|PORTFOLIO|GOAL|BUCKET|AI_REPORT], entity_id)
+FileObject(id, user_id, page_id?, storage_key, original_name, mime, size_bytes, kind[IMAGE|ATTACHMENT])
+PortfolioSnapshot(portfolio_id, date, value_thb, cost_thb, net_flow_thb, twr_index)   -- pre-computed รายวัน (NFR-01)
+WatchlistItem(id, user_id, instrument_id, target_buy_price, note)
+RiskAssessment(id, user_id, answers_json, score, level, created_at)
+Notification(id, user_id, kind, title, body, link, severity, read_at, created_at)
+PushSubscription(id, user_id, endpoint, keys_json, user_agent)
+AiAuditLog(id, token_id, method, path, status, payload_bytes, created_at)
+ReviewSession(id, user_id, kind[WEEKLY|MONTHLY|ANNUAL], period_key, state_json, completed_at, note_page_id?)
 ```
+> Data model ที่ implement จริงอยู่ใน `src/db/schema/*` — ถ้าต่างจากร่างนี้ให้ยึด schema ในโค้ด
 
 ---
 
@@ -348,6 +411,7 @@ ApiToken(id, user_id, name, scopes, token_hash, expires_at, last_used_at)
   "generated_at": "2026-12-06T07:05:00+07:00",
   "summary": ["...", "...", "..."],
   "market_context": "ภาพรวมตลาดสั้น ๆ",
+  "body_markdown": "(optional, AI-12) บทวิเคราะห์ฉบับเต็มเป็น Markdown — แสดงในหน้ารายงานและหน้าโน้ต",
   "portfolio_findings": [
     { "portfolio_ref": "us-growth", "status": "YELLOW", "finding": "...", "metrics": { "drift_pct": 6.2 } }
   ],
@@ -404,3 +468,44 @@ Validation: ปฏิเสธ (HTTP 422) ถ้าไม่มี `report_id`, 
 7. ห้ามแนะนำให้ใช้เงินจาก bucket ที่ครบกำหนดภายใน 3 เดือนไปลงสินทรัพย์ผันผวน
 8. ระบุชัดว่าเป็นข้อมูลประกอบการตัดสินใจ ผู้ใช้เป็นผู้ตัดสินใจเอง
 ```
+---
+
+## 15. Product Owner Decision Log (v2.0)
+การตัดสินใจขั้นสุดท้ายของ Product Owner สำหรับ Release 1 — ใช้แทนข้อความใน draft v1.0 ที่ขัดกัน
+
+| ID | เรื่อง | ตัดสินใจ | เหตุผล |
+|---|---|---|---|
+| D-01 | UI framework | **Material UI 9 + ธีม pastel** (แทน Tailwind/shadcn ใน draft) รองรับ light/dark | เจ้าของโปรเจกต์กำหนด: modern, clean, อ่านง่าย, pastel |
+| D-02 | iOS | Release 1 ส่งเป็น **PWA ติดตั้งบน iPhone ได้** (Add to Home Screen): mobile-first, bottom nav, offline read cache, Web Push. Native SwiftUI + Face ID (`ACC-02`) + Widget (`DASH-07`) + APNs → Release 2 | สภาพแวดล้อม build เป็น Linux ไม่มี Xcode จึง build/ทดสอบ native ไม่ได้; PWA ตอบโจทย์ "เปิดดูทุกวัน 1 นาที" ได้ทันทีด้วย codebase เดียว และ service layer แยกไว้ให้ native มาต่อ REST ภายหลัง |
+| D-03 | Login | Email + password, เจ้าของคนเดียว (สมัครได้เฉพาะผู้ใช้คนแรก). Sign in with Apple → Release 2 | ต้องมี Apple Developer account + โดเมนจริง |
+| D-04 | Database | PostgreSQL 17 self-host (Docker) + Drizzle — ไม่ใช้ Supabase | ข้อมูลการเงินส่วนตัวอยู่ในเครื่องตัวเอง, ใช้ stack เดียวกับ `planner-system` |
+| D-05 | Market data | Yahoo Finance chart endpoint (หุ้น US, หุ้นไทย `.BK`, USD/THB, ปันผล) + Finnomena public API (NAV กองทุนไทย) + กรอกเอง + Mock. ทั้งสองแหล่งเป็น **unofficial / ไม่มี SLA / ใช้ส่วนตัวเท่านั้น** — ทำเป็น provider interface สลับได้ (เช่น SEC Open API ที่ต้องขอ key, หรือ API เชิงพาณิชย์) และมี `MKT-07` รองรับตอนดึงไม่ได้ | ใช้ได้จริงทันทีโดยไม่มีค่าใช้จ่าย/ไม่ต้องขอ key; ถ้าจะเปิดให้คนอื่นใช้ต้องเปลี่ยนเป็นแหล่งที่มี license |
+| D-06 | Notes | เพิ่มโมดูล `NOTE` (Section 4.14) โดย port editor จาก `planner-system`: BlockNote + page tree + template + upload. **ไม่ port** ใน R1: database ในหน้า, Excalidraw, สมการ, realtime collab, page lock | ผู้ใช้คนเดียวไม่ต้องใช้ collab; database view มีขนาดใหญ่ (~8k บรรทัด) — ใช้ "Idea pipeline" (`NOTE-06`) แทนในจุดที่จำเป็น |
+| D-07 | AI report ↔ Notes | รายงานเก็บ 2 ที่: (1) `AIReport` แบบมีโครงสร้าง → Action Item, (2) หน้าโน้ต `AI_RESEARCH` ที่อ่าน/จดต่อได้ (`NOTE-08`) และมี Notes API ให้ Claude เขียนงานวิจัยอิสระ (`AI-11`) | ผู้ใช้อยาก "เห็นงานวิจัยจาก Claude schedule ในโน้ต" และอยากจดความเห็นตัวเองต่อท้าย |
+| D-08 | Notification | In-app center + Web Push + Email digest (ถ้าตั้ง SMTP). APNs → Release 2 | ตาม D-02 |
+| D-09 | เงินสดในพอร์ต | แต่ละพอร์ตเลือก `track_cash` ได้: **ปิด** (default สำหรับพอร์ตหุ้น/กองทุน) = BUY/SELL ไม่กระทบเงินสด และนับ BUY เป็นเงินเข้า/SELL+ปันผลเป็นเงินออกในการคิดผลตอบแทน; **เปิด** (default สำหรับ `SINKING_FUND`/`CASH`) = ต้องมี DEPOSIT/WITHDRAW และ BUY/SELL ตัดเงินสดในพอร์ต | คนยุ่งไม่อยากบันทึกเงินโอนเข้าโบรกทุกครั้ง แต่ bucket ต้องรู้ยอดเงินสดจริง |
+| D-10 | นิยาม drawdown | Holding: จากราคาปิดสูงสุดนับตั้งแต่วันซื้อครั้งแรก. Portfolio: จากจุดสูงสุดของดัชนี TWR (ตัดผลของเงินเข้า-ออก) | ไม่ให้เงินฝากเพิ่ม/ถอนทำให้ drawdown เพี้ยน |
+| D-11 | กฎภาษีเริ่มต้น | Seed `TaxRuleConfig` ปีภาษี 2025 และ 2026 เป็น **ค่าเริ่มต้นที่ต้องตรวจสอบ** (ขั้นบันไดภาษี, RMF, ThaiESG, กลุ่มเกษียณ 500,000) พร้อมป้าย "โปรดตรวจสอบกับประกาศกรมสรรพากร" และแก้ได้ในหน้า Settings | ตามคำสั่งข้อ 5 — ไม่ hard-code; PO ไม่รับรองความถูกต้องของกฎปี 2026 |
+| D-12 | ภาษา | ไทยเป็นค่าเริ่มต้น, สลับ English ได้ใน Settings; ข้อความแยกเป็น dictionary ต่อโมดูล | ตามหัวเอกสาร |
+| D-13 | สกุลเงิน | สกุลเงินหลักแสดงผล = THB (ตั้งค่า `ACC-05` เก็บไว้ แต่ R1 รองรับ THB เป็น base เท่านั้น; สินทรัพย์ USD แสดงคู่ USD/THB) | ผู้ใช้เป้าหมายคิดเป็นบาท; ลดความซับซ้อนของ multi-base |
+| D-14 | CSV import | Template กลาง + column mapping + preview/validate + จำ mapping ต่อโบรกเกอร์ (`PORT-06`); ไม่ทำ parser เฉพาะโบรกเกอร์ใน R1 | รูปแบบ statement แต่ละโบรกเปลี่ยนบ่อย |
+| D-15 | Health Score (`WATCH-02`) | สูตร: เริ่ม 100 หักคะแนน — ผลงานเทียบ benchmark (สูงสุด −25), drawdown (−25), น้ำหนักต่ำกว่าเกณฑ์/สูงเกิน (−15), thesis ไม่ได้ทบทวน/ไม่มี (−20), สัญญาณ AI ล่าสุด (−15). แสดงเหตุผลการหักทุกข้อ | โปร่งใส — ผู้ใช้ต้องเข้าใจว่าทำไมคะแนนต่ำ |
+| D-16 | Phase 4 | `AI-06`, `AI-09`, `PORT-09`, `REV-03`, `REV-05`, `NOTE-17` ไม่อยู่ใน Release 1 | คุมขอบเขตให้ส่งของที่ใช้ได้จริงก่อน |
+| D-17 | ความปลอดภัยเพิ่มเติม | App lock บน PWA ด้วย session อายุ 30 วัน + Privacy mode (`DASH-08`); API token เก็บเฉพาะ SHA-256, แสดง token เต็มครั้งเดียวตอนสร้าง | แทน Face ID ใน R1 |
+
+## 16. Release 1 Scope
+**Release 1 = Phase 1 + 2 + 3 บน Web/PWA + โมดูล NOTE** ยกเว้นรายการด้านล่าง
+
+| เลื่อนไป Release 2 | เหตุผล |
+|---|---|
+| `ACC-02` Face ID, `DASH-07` Widget, APNs ใน `ALERT-02`, Sign in with Apple ใน `ACC-01` | ต้องใช้ native iOS (`D-02`, `D-03`) |
+| `MKT-05` ข่าวราย holding อัตโนมัติ, `WATCH-06` earnings mode | R1 ให้ Claude research เป็นผู้สรุปข่าว/งบลงรายงานและโน้ตแทน (ไม่มี news API ฟรีที่เชื่อถือได้) |
+| `WATCH-04` look-through ETF | ไม่มีแหล่งข้อมูล holdings ของ ETF ฟรี — R1 ทำ concentration ต่อตัว/sector/top-10 |
+| `RPT-03` export PDF | R1 ทำหน้าสรุปที่พิมพ์ได้ (print stylesheet → Save as PDF) |
+| Phase 4 ทั้งหมด (`D-16`) | — |
+
+**Definition of Done (Release 1)**
+1. `npm run check` ผ่าน (typecheck + lint + unit + integration test) และ calculation engine coverage ≥ 90% (`NFR-07`)
+2. Acceptance criteria ใน Section 13 ทุกข้อมี automated test อ้างรหัส FR
+3. `npm run seed:demo` สร้างข้อมูลตัวอย่างครบทุกโมดูล (หุ้น US 10 ตัว, หุ้นไทย 5 ตัว, กอง 4 กอง, bucket 2 ก้อน, AI report, โน้ต) และ Playwright e2e เดิน Flow A–D ได้
+4. ใช้งานได้ทั้ง desktop (≥ 1200px) และมือถือ (390px) ทั้ง light/dark

@@ -1,0 +1,7 @@
+node_modules
+.next
+drizzle
+coverage
+uploads
+package-lock.json
+requirements.md
