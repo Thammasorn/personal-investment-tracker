@@ -134,7 +134,7 @@ function DraggableCard({ idea }: { idea: IdeaCard }) {
       >
         <ConvictionDots value={idea.conviction} size={8} />
         <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-          {timeAgo(idea.updatedAt, locale)}
+          <span suppressHydrationWarning>{timeAgo(idea.updatedAt, locale)}</span>
         </Typography>
       </Stack>
     </Paper>
@@ -263,7 +263,7 @@ function IdeasTable({
                   </Stack>
                 </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap', color: 'text.secondary' }}>
-                  {timeAgo(i.updatedAt, locale)}
+                  <span suppressHydrationWarning>{timeAgo(i.updatedAt, locale)}</span>
                 </TableCell>
               </TableRow>
             ))}

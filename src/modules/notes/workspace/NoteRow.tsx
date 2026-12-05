@@ -65,7 +65,7 @@ export function NoteRow({
         {extra}
       </Box>
       <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, whiteSpace: 'nowrap', pt: 0.25 }}>
-        {timeAgo(updatedAt, locale)}
+        <span suppressHydrationWarning>{timeAgo(updatedAt, locale)}</span>
       </Typography>
     </Box>
   )

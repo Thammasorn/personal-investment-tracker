@@ -162,15 +162,20 @@ export async function getAction(userId: string, id: string): Promise<ActionItem>
   return row
 }
 
-export async function countOpenActions(userId: string): Promise<{ total: number; critical: number }> {
+/**
+ * Open items that need a decision. INFO items (price moves, upcoming XD, "hold") are FYIs:
+ * they stay listed in the inbox but never count toward the to-do badge (G3 exception-based).
+ */
+export async function countOpenActions(userId: string): Promise<{ total: number; critical: number; info: number }> {
   const [row] = await db
     .select({
-      total: sql<number>`count(*)::int`,
+      total: sql<number>`count(*) filter (where ${actionItems.severity} <> 'INFO')::int`,
       critical: sql<number>`count(*) filter (where ${actionItems.severity} = 'CRITICAL')::int`,
+      info: sql<number>`count(*) filter (where ${actionItems.severity} = 'INFO')::int`,
     })
     .from(actionItems)
     .where(and(eq(actionItems.userId, userId), eq(actionItems.status, 'OPEN')))
-  return { total: row?.total ?? 0, critical: row?.critical ?? 0 }
+  return { total: row?.total ?? 0, critical: row?.critical ?? 0, info: row?.info ?? 0 }
 }
 
 export type Decision = 'ACCEPT' | 'REJECT' | 'SNOOZE' | 'DONE' | 'REOPEN'

@@ -37,7 +37,7 @@ export async function seed(ctx: SeedContext) {
           market: plan.market,
           condition_id: cond.id,
           met: false,
-          value: 'P/E 31.8',
+          value: 'P/E 38.4', // above the plan's 35 → not met (keep consistent with met: false)
           note: `ยังไม่ผ่าน: ${cond.text} — ราคาปัจจุบันยังสะท้อนการเติบโตที่คาดไว้สูง รอให้ราคาปรับตัวหรือกำไรไตรมาสถัดไปโตตามคาดก่อน`,
           sources: ['https://www.macrotrends.net/'],
         },

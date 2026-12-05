@@ -124,7 +124,7 @@ describe('action inbox (DASH-03)', () => {
     let open = await listActions(userId)
     expect(open.map((x) => x.severity)).toEqual(['CRITICAL', 'NORMAL'])
     expect(open[1]!.title).toBe('ควร rebalance (อัปเดต)')
-    expect(await countOpenActions(userId)).toEqual({ total: 2, critical: 1 })
+    expect(await countOpenActions(userId)).toEqual({ total: 2, critical: 1, info: 0 })
 
     // p2 no longer drifts
     expect(await resolveActions(userId, 'drift:', ['drift:p1:2026-06'])).toBe(1)

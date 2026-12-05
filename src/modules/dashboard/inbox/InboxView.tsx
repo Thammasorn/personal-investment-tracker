@@ -148,7 +148,12 @@ export function InboxView({ data, linked, missing }: { data: InboxData; linked: 
 
   const bySeverity = (sev: Severity) => data.open.filter((a) => a.severity === sev)
   // the badge counts what still needs a decision — same number as the nav badge and the dashboard
-  const counts: Record<InboxTab, number> = { todo: data.open.length, snoozed: data.snoozed.length, decided: data.decided.length }
+  // (INFO items are listed under "แจ้งให้ทราบ" but are not counted as to-dos)
+  const counts: Record<InboxTab, number> = {
+    todo: data.open.filter((a) => a.severity !== 'INFO').length,
+    snoozed: data.snoozed.length,
+    decided: data.decided.length,
+  }
 
   return (
     <Box data-testid="inbox">

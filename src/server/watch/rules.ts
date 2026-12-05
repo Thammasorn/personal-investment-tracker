@@ -27,6 +27,22 @@ const FLAG_TITLE: Record<HygieneFlagType, string> = {
   TOO_MANY: 'จำนวนหุ้นเกินแผน',
 }
 
+/**
+ * Title counts only real merge / cut candidates; a missing or stale thesis is a "keep but
+ * review" nudge and is counted separately so a portfolio does not read as "13 to cut".
+ */
+export function hygieneTitle(
+  portfolioName: string,
+  flags: { type: HygieneFlagType; symbols: string[] }[],
+  staleCount: number,
+): string {
+  const cut = new Set(flags.filter((f) => f.type !== 'THESIS_STALE').flatMap((f) => f.symbols))
+  const parts: string[] = []
+  if (cut.size) parts.push(`${cut.size} ตัวควรพิจารณารวม/ตัด`)
+  if (staleCount) parts.push(`${staleCount} ตัวควรทบทวน thesis`)
+  return `ตรวจสุขภาพพอร์ต "${portfolioName}" ประจำเดือน — ${parts.join(' · ')}`
+}
+
 export async function evaluate(ctx: RuleContext): Promise<void> {
   const { userId, today, valuation, settings } = ctx
   const month = monthKey(today)
@@ -54,7 +70,7 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
       kind: 'HYGIENE',
       severity: 'NORMAL',
       dedupeKey: key,
-      title: `ตรวจสุขภาพพอร์ต "${h.portfolioName}" ประจำเดือน — ${h.flaggedSymbols.length} ตัวควรพิจารณารวม/ตัด`,
+      title: hygieneTitle(h.portfolioName, h.flags, stale.length),
       body: [
         ...lines,
         'หุ้นเยอะและเล็กเกินไปทำให้ตามไม่ไหวและไม่ช่วยผลตอบแทน — ไล่ดูทีละตัวแล้วเลือก เก็บ / รวม / ตัด (ใช้เวลาราว 10 นาที)',

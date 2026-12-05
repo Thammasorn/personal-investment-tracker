@@ -123,7 +123,7 @@ export function TrashScreen({ items }: { items: TrashItem[] }) {
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600, fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.title || t.untitled}</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {t.trash.deletedAt(timeAgo(i.deletedAt, locale))}
+                    <span suppressHydrationWarning>{t.trash.deletedAt(timeAgo(i.deletedAt, locale))}</span>
                     {i.children > 0 ? ` · ${t.trash.withChildren(i.children)}` : ''}
                   </Typography>
                 </Box>

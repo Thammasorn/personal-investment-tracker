@@ -429,7 +429,7 @@ export function NotePageScreen({ view }: { view: PageView }) {
               <LinkChips pageId={page.id} links={links} canEdit={canEdit} onChange={setLinks} />
             </Stack>
             <Typography variant="caption" color="text.secondary" data-testid="note-edited">
-              {t.page.editedBy[editedBy]} · {t.page.updated(timeAgo(updatedAt, locale))}
+              <span suppressHydrationWarning>{t.page.editedBy[editedBy]} · {t.page.updated(timeAgo(updatedAt, locale))}</span>
             </Typography>
             {type === 'IDEA' && (
               <>

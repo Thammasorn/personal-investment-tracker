@@ -65,7 +65,7 @@ export function NotificationRow({ n, onOpen, dense }: { n: NotificationView; onO
           </Typography>
         )}
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }} suppressHydrationWarning>
-          {kindLabel(td, n.kind)} · {timeAgo(n.createdAt, t, locale)}
+          <span suppressHydrationWarning>{kindLabel(td, n.kind)} · {timeAgo(n.createdAt, t, locale)}</span>
           {n.pushed ? ` · ${t.list.pushed}` : ''}
         </Typography>
       </Box>
