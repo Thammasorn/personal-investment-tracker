@@ -58,8 +58,11 @@ scripts/            seed-demo.ts (+ scripts/seed/<module>.ts), dev tools
    `addMonths`, `diffDays`…). Never `new Date()` for business dates.
 2. **Positions are derived, never stored.** Ask `@/server/core/valuation` (`getValuation(userId)` in pages —
    request-memoised; `computeValuation` in jobs/tests). Only `CONFIRMED` transactions count (BR-08). After ANY
-   ledger mutation call `afterLedgerChange(userId, [portfolioId], earliestTradeDate)` from
-   `@/server/core/snapshots`. Transaction currency must equal the portfolio currency.
+   **All ledger writes go through `@/server/core/ledger-write`** (`createTransaction(s)`, `updateTransaction`,
+   `deleteTransactions`, `confirmTransaction`, `cancelTransaction`) — it validates, blocks overselling, fills
+   USD/THB, writes the journal note and rebuilds snapshots. Never insert into `transactions` directly outside
+   tests/seeds. Transaction currency must equal the portfolio currency. Portfolio traffic light (BR-05):
+   `getPortfolioStatuses` in `@/server/core/status`.
 3. **No hard-coded tax / product rules** — read `tax_year_configs` / `tax_fund_rules` / settings thresholds
    (`getSettings(userId).resolvedThresholds`). Defaults live in `src/domain/defaults.ts` and are only seeds.
 4. **The app never places orders** (BR-08). "Accept" on a recommendation creates `PENDING_CONFIRM` draft
@@ -106,8 +109,11 @@ scripts/            seed-demo.ts (+ scripts/seed/<module>.ts), dev tools
   module owner, who replaces the body but keeps the exported names/signatures.
 - **Schema**: prefer the existing tables/`jsonb` columns. If you truly need a new column/table, add it to
   the schema file, run `npm run db:push`, and list the change in your final report. Never rename/drop.
-- **Do not start `next dev` or run `next build`** — one shared dev server runs on :3210 with HMR. Other
-  agents' in-progress work may break unrelated routes; only fix errors in your own files. Do not kill it.
+- **Do not run `next build` and do not start your own `next dev`** — one shared dev server runs on :3210
+  with HMR. If it is down, run `scripts/dev/ensure-dev.sh` (lock-protected). Other agents' in-progress work
+  may break unrelated routes; only fix errors in your own files. Never kill the server.
+- zod 4 gotcha: a key whose schema ends in `.transform()` becomes required — put `.optional()` last or
+  normalise after parsing.
 - `npx tsc --noEmit` may show errors in files you do not own — ignore those, fix yours.
 - Do not `git commit`, `git stash`, `git checkout` or reset — the lead commits.
 - Seed data for your module: `scripts/seed/<module>.ts` exporting `seed(ctx: SeedContext)` (see

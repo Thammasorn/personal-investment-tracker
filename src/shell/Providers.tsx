@@ -10,6 +10,7 @@ import { useState, type ReactNode } from 'react'
 import { Toaster } from 'sonner'
 import type { Locale } from '@/domain/enums'
 import { LocaleProvider } from '@/i18n/client'
+import { ServiceWorkerRegister } from '@/modules/settings/ServiceWorkerRegister'
 import { theme } from '@/theme/theme'
 import { ConfirmProvider } from '@/ui/ConfirmDialog'
 import { PrivacyProvider } from '@/ui/PrivacyProvider'
@@ -40,6 +41,7 @@ export function Providers({
               <PrivacyProvider initial={privacy}>
                 <ConfirmProvider>
                   {children}
+                  <ServiceWorkerRegister />
                   <Toaster position="top-center" richColors closeButton toastOptions={{ style: { borderRadius: 14 } }} />
                 </ConfirmProvider>
               </PrivacyProvider>
