@@ -44,7 +44,7 @@ export function BucketCard({ bucket: b }: { bucket: BucketSummary }) {
           </Stack>
 
           <Box>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
               <Money value={b.balance} dp={0} sx={{ fontSize: '1.6rem', fontWeight: 700, lineHeight: 1.2 }} />
               <Typography variant="body2" color="text.secondary" component="span">
                 {t.of} <Money value={b.targetAmount} dp={0} />
@@ -69,7 +69,7 @@ export function BucketCard({ bucket: b }: { bucket: BucketSummary }) {
             </Typography>
           </Box>
 
-          <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+          <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
               <EventRoundedIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
               <Typography variant="body2">
@@ -92,7 +92,7 @@ export function BucketCard({ bucket: b }: { bucket: BucketSummary }) {
 
           <Box>
             <SplitBar cash={b.idleCash} safe={b.safe} volatile={b.volatile} height={8} />
-            <Stack direction="row" spacing={1} sx={{ mt: 1, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 0.75 }}>
+            <Stack direction="row" useFlexGap sx={{ mt: 1, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 1, rowGap: 0.75 }}>
               <Typography variant="caption" color="text.secondary" component="span">
                 {t.earning} <Money value={b.earning} dp={0} sx={{ fontWeight: 600, color: 'text.primary' }} /> · {t.idle}{' '}
                 <Money value={b.idleCash} dp={0} sx={{ fontWeight: 600, color: 'text.primary' }} />

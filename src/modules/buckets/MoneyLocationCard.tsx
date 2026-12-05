@@ -26,10 +26,10 @@ export function MoneyLocationCard({ summary: b, holdings }: { summary: BucketSum
               <Stack key={h.instrumentId} direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
                 <Box sx={{ width: 4, alignSelf: 'stretch', borderRadius: 2, bgcolor: h.group === 'VOLATILE' ? SPLIT_TONE.volatile.main : SPLIT_TONE.safe.main }} />
                 <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <Typography variant="body2" component={Link} href={routes.instrument(h.instrumentId)} color="inherit" sx={{ fontWeight: 600, textDecoration: 'none' }}>
+                  <Typography variant="body2" component={Link} href={routes.instrument(h.instrumentId)} sx={{ fontWeight: 600, color: 'inherit', textDecoration: 'none' }}>
                     {h.symbol}
                   </Typography>
-                  <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }}>
+                  <Stack direction="row" spacing={0.75} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }}>
                     <Typography variant="caption" color="text.secondary">
                       {ASSET_CLASS_LABEL[locale][h.assetClass]}
                     </Typography>

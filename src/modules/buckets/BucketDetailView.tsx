@@ -156,18 +156,18 @@ export function BucketDetailView({ detail, initialDialog = null, notes }: { deta
           <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 3 }, height: '100%' }}>
             <Stack spacing={2.5}>
               <Box>
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 1 }}>
+                <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 1 }}>
                   <Typography variant="caption" color="text.secondary">
                     {t.balance}
                   </Typography>
-                  <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
+                  <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
                     <StatusChip status={st.status} label={st.label} />
                     <PastelChip tone={b.rung.maxRiskyPct > 0 ? 'peach' : 'sky'}>
                       {t.rungBadge(rungRange(t, b.rung))} · {b.rung.maxRiskyPct > 0 ? t.rungRiskyUpTo(b.rung.maxRiskyPct) : t.rungSafeOnly}
                     </PastelChip>
                   </Stack>
                 </Stack>
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
+                <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
                   <Money value={b.balance} dp={0} sx={{ fontSize: { xs: '2rem', md: '2.4rem' }, fontWeight: 700, lineHeight: 1.2 }} />
                   <Typography color="text.secondary" component="span">
                     {t.of} <Money value={b.targetAmount} dp={0} />
@@ -252,10 +252,10 @@ export function BucketDetailView({ detail, initialDialog = null, notes }: { deta
         <Grid size={{ xs: 12, lg: 6 }}>
           <YearSummaryCard years={detail.years} />
         </Grid>
-        <Grid size={{ xs: 12, lg: glideActive ? 6 : 6 }}>
+        <Grid size={{ xs: 12, lg: 6 }}>
           <RecentCard rows={detail.recent} portfolioId={b.portfolioId} />
         </Grid>
-        <Grid size={12}>
+        <Grid size={{ xs: 12, lg: glideActive ? 6 : 12 }}>
           <DividendCalendarCard dividends={detail.dividends} whtPct={detail.whtPct} />
         </Grid>
         {notes && <Grid size={12}>{notes}</Grid>}

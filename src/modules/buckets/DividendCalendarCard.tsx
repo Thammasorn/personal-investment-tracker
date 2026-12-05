@@ -33,7 +33,7 @@ export function DividendCalendarCard({ dividends, whtPct }: { dividends: BucketD
               <Box key={`${r.instrumentId}-${r.xdDate}`} sx={{ p: 1.5, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
-                    <Typography variant="body1" sx={{ fontWeight: 700, textDecoration: 'none' }} component={Link} href={routes.instrument(r.instrumentId)} color="inherit">
+                    <Typography variant="body1" sx={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }} component={Link} href={routes.instrument(r.instrumentId)}>
                       {r.symbol}
                     </Typography>
                     <PastelChip tone={r.origin === 'BUCKET' ? 'lavender' : r.origin === 'HELD' ? 'mint' : 'grey'}>{t[`origin${r.origin}`]}</PastelChip>
@@ -42,7 +42,7 @@ export function DividendCalendarCard({ dividends, whtPct }: { dividends: BucketD
                     XD {formatDate(r.xdDate, locale, 'dayMonth')}
                   </Typography>
                 </Stack>
-                <Stack direction="row" spacing={2} sx={{ mt: 1, flexWrap: 'wrap', rowGap: 0.5 }} className="tnum">
+                <Stack direction="row" spacing={2} useFlexGap sx={{ mt: 1, flexWrap: 'wrap', rowGap: 0.5 }} className="tnum">
                   <Typography variant="caption" color="text.secondary">
                     {t.divPerUnit} <b>{formatNumber(r.amountPerUnit, 4)}</b>
                   </Typography>

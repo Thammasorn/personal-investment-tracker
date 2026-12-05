@@ -16,12 +16,12 @@ export function TimelineChart({ points, target }: { points: TimelinePoint[]; tar
   const money = (v: number | null) => (v === null ? '' : formatMoney(v, { dp: 0 }))
   const top = Math.max(target, ...points.map((p) => Math.max(p.expected, p.actual ?? 0, p.projected ?? 0)))
   return (
-    <Box data-private sx={{ width: '100%', '& .MuiLineElement-series-projected': { strokeDasharray: '6 5' }, '& .MuiLineElement-series-expected': { strokeDasharray: '2 4' } }}>
+    <Box data-private sx={{ width: '100%' }}>
       <LineChart
         height={260}
         margin={{ left: 0, right: 16, top: 16, bottom: 0 }}
-        xAxis={[{ scaleType: 'point', data: points.map((p) => p.month), valueFormatter: (m: string) => monthLabel(m, locale), tickLabelStyle: { fontSize: 11 } }]}
-        yAxis={[{ min: 0, max: top * 1.08, width: 48, valueFormatter: (v: number) => formatMoney(v, { compact: true, symbol: false }), tickLabelStyle: { fontSize: 11 } }]}
+        xAxis={[{ scaleType: 'point', data: points.map((p) => p.month), valueFormatter: (m: string) => monthLabel(m, locale), height: 26, disableTicks: true, tickLabelStyle: { fontSize: 11 } }]}
+        yAxis={[{ min: 0, max: top * 1.08, width: 48, disableLine: true, disableTicks: true, valueFormatter: (v: number) => formatMoney(v, { compact: true, symbol: false }), tickLabelStyle: { fontSize: 11 } }]}
         series={[
           { id: 'actual', label: t.seriesActual, data: points.map((p) => p.actual), color: CHART_COLORS[1], area: true, showMark: true, curve: 'linear', valueFormatter: money },
           { id: 'projected', label: t.seriesProjected, data: points.map((p) => p.projected), color: CHART_COLORS[1], showMark: false, curve: 'linear', valueFormatter: money },
@@ -29,7 +29,13 @@ export function TimelineChart({ points, target }: { points: TimelinePoint[]; tar
         ]}
         grid={{ horizontal: true }}
         slotProps={{ legend: { direction: 'horizontal', position: { vertical: 'top', horizontal: 'start' } } }}
-        sx={{ '& .MuiAreaElement-root': { fillOpacity: 0.18 } }}
+        sx={{
+          '& .MuiLineChart-area': { fillOpacity: 0.18 },
+          '& .MuiLineChart-line[data-series="projected"]': { strokeDasharray: '6 5' },
+          '& .MuiLineChart-line[data-series="expected"]': { strokeDasharray: '2 4' },
+          '& .MuiChartsGrid-line': { stroke: 'var(--pt-border)' },
+          '& .MuiChartsAxis-tickLabel': { fill: 'var(--pt-text-2) !important' },
+        }}
       >
         <ChartsReferenceLine y={target} lineStyle={{ stroke: CHART_COLORS[2], strokeDasharray: '4 4' }} label={`${t.seriesTarget} ${formatMoney(target, { compact: true })}`} labelAlign="end" labelStyle={{ fontSize: 11, fill: CHART_COLORS[2] }} />
       </LineChart>

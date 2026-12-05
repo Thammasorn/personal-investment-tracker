@@ -45,7 +45,7 @@ export function GlideCard({ glide, summary, shockPct }: { glide: GlideView; summ
               {glide.moves.map((m) => (
                 <Stack key={m.instrumentId} direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }} component={Link} href={routes.instrument(m.instrumentId)} color="inherit">
+                    <Typography variant="body2" sx={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }} component={Link} href={routes.instrument(m.instrumentId)}>
                       {m.symbol}
                     </Typography>
                     <PastelChip tone="coral">{ASSET_CLASS_LABEL[locale][m.assetClass]}</PastelChip>

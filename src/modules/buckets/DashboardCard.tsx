@@ -1,8 +1,12 @@
+import { getBucketSummaries } from '@/server/buckets'
+import { DashboardCardView } from './DashboardCardView'
+
 /**
- * STUB — owned by the buckets module. Server component: a compact summary card for the daily
- * dashboard (one headline number + one line of context + link to the module page).
- * Return null when there is nothing worth showing.
+ * Dashboard slot of the buckets module (server component): total set aside, how many buckets
+ * need attention and the most urgent ones. Renders nothing when the user has no bucket.
  */
-export default async function DashboardCard(_props: { userId: string }) {
-  return null
+export default async function DashboardCard({ userId }: { userId: string }) {
+  const buckets = await getBucketSummaries(userId)
+  if (buckets.length === 0) return null
+  return <DashboardCardView buckets={buckets} />
 }

@@ -50,7 +50,7 @@ export function LadderCard({ bucketId, ladder, activeIndex, isDefault }: { bucke
                 bgcolor: here ? pastel.lavender.bg : pastel.grey.bg,
               }}
             >
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 0.5 }}>
+              <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 0.5 }}>
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                   <Typography variant="body2" sx={{ fontWeight: 700 }}>
                     {rungRange(t, r)}
