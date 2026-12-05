@@ -86,7 +86,7 @@ export function HeroCard({ total, chart, today }: { total: DashboardData['total'
   const mask = (v: number | null, compact = false) => (hidden ? '••••' : formatMoney(v, { compact, dp: compact ? 1 : 0 }))
 
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, height: '100%', overflow: 'hidden' }} data-testid="hero-card">
+    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }} data-testid="hero-card">
       <Typography variant="body2" color="text.secondary">
         {t.hero.title}
       </Typography>
@@ -135,7 +135,7 @@ export function HeroCard({ total, chart, today }: { total: DashboardData['total'
           {t.hero.noHistory}
         </Typography>
       ) : (
-        <Box data-private sx={{ mx: -1, height: { xs: 170, md: 270 } }}>
+        <Box data-private sx={{ mx: -1, flex: { md: '1 1 auto' }, height: { xs: 170, md: 'auto' }, minHeight: { md: 270 } }}>
           <LineChart
             skipAnimation
             hideLegend

@@ -1,0 +1,139 @@
+import { eq } from 'drizzle-orm'
+import { describe, expect, it } from 'vitest'
+import { useTestDb } from '../../../../tests/helpers/db'
+import { addTx, makeInstrument, makePortfolio, setFx, setPrice } from '../../../../tests/helpers/factories'
+import { actionItems, journalEntries } from '@/db/schema'
+import { addDays, todayBkk } from '@/domain/dates'
+import { upsertAction } from '@/server/core/inbox'
+import { AppError } from '@/server/errors'
+import { getDashboard } from '..'
+import { decideInboxItem, getInbox, getInboxItem } from '../inbox'
+
+const t = useTestDb()
+const TODAY = '2026-06-10'
+
+let seq = 0
+async function action(userId: string, over: Partial<Parameters<typeof upsertAction>[1]> = {}) {
+  const res = await upsertAction(userId, {
+    source: 'RULE',
+    kind: 'REBALANCE',
+    severity: 'NORMAL',
+    title: `เรื่องที่ ${++seq}`,
+    dedupeKey: `test:${seq}`,
+    ...over,
+  })
+  return res.id
+}
+
+describe('inbox decide flow (DASH-03, AI-05, Flow A)', () => {
+  it('DASH-03: รับ → ทำแล้ว → เปิดใหม่ moves the item between the tabs', async () => {
+    const userId = await t.user()
+    const id = await action(userId)
+
+    let res = await decideInboxItem(userId, { id, decision: 'ACCEPT' }, TODAY)
+    expect(res).toMatchObject({ aiDraft: false, draftTransactionIds: [], item: { status: 'ACCEPTED' } })
+    let inbox = await getInbox(userId)
+    expect(inbox.open).toHaveLength(0)
+    expect(inbox.accepted.map((a) => a.id)).toEqual([id])
+
+    res = await decideInboxItem(userId, { id, decision: 'DONE' }, TODAY)
+    expect(res.item.status).toBe('DONE')
+    inbox = await getInbox(userId)
+    expect(inbox.decided.map((a) => a.id)).toEqual([id])
+
+    res = await decideInboxItem(userId, { id, decision: 'REOPEN' }, TODAY)
+    expect(res.item).toMatchObject({ status: 'OPEN', decidedAt: null })
+  })
+
+  it('AI-05: ปฏิเสธ with a reason and mood writes the decision journal', async () => {
+    const userId = await t.user()
+    const id = await action(userId, { title: 'สับเปลี่ยนกอง RMF A → B' })
+    await decideInboxItem(userId, { id, decision: 'REJECT', note: 'ยังเชื่อในกองเดิม', mood: 'CALM' }, TODAY)
+    const [j] = await t.db.select().from(journalEntries).where(eq(journalEntries.userId, userId))
+    expect(j).toMatchObject({ kind: 'REJECT', mood: 'CALM' })
+    expect(j!.note).toContain('สับเปลี่ยนกอง RMF A → B')
+    expect(j!.note).toContain('ยังเชื่อในกองเดิม')
+    const [row] = await t.db.select().from(actionItems).where(eq(actionItems.id, id))
+    expect(row).toMatchObject({ status: 'REJECTED', decisionNote: 'ยังเชื่อในกองเดิม' })
+  })
+
+  it('AI-05: เลื่อน uses presets or a future date; past dates are refused', async () => {
+    const userId = await t.user()
+    const id = await action(userId)
+    const res = await decideInboxItem(userId, { id, decision: 'SNOOZE', snoozePreset: 'WEEK' }, TODAY)
+    expect(res.item).toMatchObject({ status: 'SNOOZED', snoozedUntil: '2026-06-17' })
+    expect((await getInbox(userId)).snoozed.map((a) => a.id)).toEqual([id])
+
+    await expect(decideInboxItem(userId, { id, decision: 'SNOOZE', snoozeUntil: TODAY }, TODAY)).rejects.toBeInstanceOf(AppError)
+    const later = await decideInboxItem(userId, { id, decision: 'SNOOZE', snoozeUntil: '2026-07-01' }, TODAY)
+    expect(later.item.snoozedUntil).toBe('2026-07-01')
+  })
+
+  it('DASH-03: an item already decided cannot be decided again (stale screen)', async () => {
+    const userId = await t.user()
+    const id = await action(userId)
+    await decideInboxItem(userId, { id, decision: 'REJECT' }, TODAY)
+    await expect(decideInboxItem(userId, { id, decision: 'ACCEPT' }, TODAY)).rejects.toMatchObject({ code: 'CONFLICT' })
+  })
+
+  it('AI-05: accepting an AI recommendation goes through the AI draft hook', async () => {
+    const userId = await t.user()
+    const id = await action(userId, { source: 'AI', kind: 'AI_RECOMMENDATION' })
+    const res = await decideInboxItem(userId, { id, decision: 'ACCEPT' }, TODAY)
+    expect(res.aiDraft).toBe(true)
+    expect(Array.isArray(res.draftTransactionIds)).toBe(true)
+  })
+
+  it('ALERT-06: the ?action= deep link only resolves the owner’s items', async () => {
+    const userId = await t.user()
+    const other = await t.user()
+    const id = await action(userId)
+    expect((await getInboxItem(userId, id))?.id).toBe(id)
+    expect(await getInboxItem(other, id)).toBeNull()
+    expect(await getInboxItem(userId, 'not-a-uuid')).toBeNull()
+  })
+})
+
+describe('getDashboard', () => {
+  it('DASH-01: the total equals the sum of the portfolio cards (±0.01 THB) and carries the price date', async () => {
+    const today = todayBkk()
+    const priceDate = addDays(today, -1)
+    const userId = await t.user()
+    const us = await makePortfolio(userId, { type: 'US_STOCK', currency: 'USD', name: 'US' })
+    const th = await makePortfolio(userId, { name: 'TH' })
+    const bucket = await makePortfolio(userId, { type: 'SINKING_FUND', trackCash: true, name: 'Bucket' })
+    await setFx(addDays(today, -30), 34.5)
+    await setFx(priceDate, 35.25)
+    for (let i = 0; i < 3; i++) {
+      const a = await makeInstrument({ market: 'US', currency: 'USD' })
+      await addTx(userId, us.id, 'BUY', addDays(today, -20), { instrumentId: a.id, quantity: 1.5 + i, price: 101.37, currency: 'USD', fxRate: 34.5 })
+      await setPrice(a.id, priceDate, 110.13 + i)
+      const b = await makeInstrument()
+      await addTx(userId, th.id, 'BUY', addDays(today, -20), { instrumentId: b.id, quantity: 100, price: 33.25 + i })
+      await setPrice(b.id, priceDate, 35.75 + i)
+    }
+    await addTx(userId, bucket.id, 'DEPOSIT', addDays(today, -10), { amount: 18000 })
+    await action(userId, { severity: 'CRITICAL', ref: { portfolioId: th.id }, title: 'ต้องตัดสินใจ' })
+
+    const d = await getDashboard(userId)
+    expect(d.hasPortfolios).toBe(true)
+    expect(d.portfolios).toHaveLength(3)
+    const sum = d.portfolios.reduce((a, p) => a + p.valueThb, 0)
+    expect(Math.abs(d.total.valueThb - sum)).toBeLessThanOrEqual(0.01)
+    expect(d.priceAsOf).toBe(priceDate)
+    // BR-05: an open critical action makes the portfolio red, with the reason on the card
+    const thCard = d.portfolios.find((p) => p.id === th.id)!
+    expect(thCard.status).toBe('RED')
+    expect(thCard.reason).toMatchObject({ kind: 'CRITICAL', count: 1 })
+    expect(d.portfolios.find((p) => p.id === bucket.id)!.status).toBe('GREEN')
+    expect(d.actions).toMatchObject({ open: 1, critical: 1 })
+    expect(d.chart.at(-1)?.d).toBe(today)
+  })
+
+  it('DASH-03: no portfolios and nothing to do → friendly empty state data', async () => {
+    const userId = await t.user()
+    const d = await getDashboard(userId)
+    expect(d).toMatchObject({ hasPortfolios: false, hasHoldings: false, chart: [], actions: { open: 0, critical: 0 } })
+    expect(d.actions.top).toEqual([])
+  })
+})

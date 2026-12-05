@@ -26,6 +26,8 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 const isIsoDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)
 const asNumber = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : null)
 const asCurrency = (v: unknown): Currency => (v === 'USD' ? 'USD' : 'THB')
+/** internal codes such as `MIN_RUNG` mean nothing to the user */
+const isCode = (v: unknown) => typeof v === 'string' && /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(v)
 
 /** camelCase / snake_case → "Camel case" for keys we have no translation for */
 function humanize(key: string): string {
@@ -52,7 +54,7 @@ function formatScalar(key: string, value: unknown, ctx: { currency: Currency; lo
     if (/pct$|percent/i.test(key)) return <span className="tnum">{formatPct(n, { dp: Math.abs(n) < 10 ? 2 : 1, sign: /change|drift/i.test(key) })}</span>
     if (/price|perUnit/i.test(key)) return <Money value={n} currency={ctx.currency} dp={n < 10 ? 4 : 2} private={false} />
     if (/thb$/i.test(key)) return <Money value={n} dp={Math.abs(n) >= 1000 ? 0 : 2} sign={/change/i.test(key)} colored={/change/i.test(key)} />
-    if (/amount|shortfall|value|cost|room|balance|target/i.test(key) && !/day|month|year|count/i.test(key))
+    if (/amount|shortfall|value|cost|room|balance|target|cash|placed|saving|projected|planned|extraPer|^move$/i.test(key) && !/day|month|year|count|remaining/i.test(key))
       return <Money value={n} currency={ctx.currency} dp={Math.abs(n) >= 1000 ? 0 : 2} />
     return <span className="tnum">{formatNumber(n, 4)}</span>
   }
@@ -111,12 +113,15 @@ export function PayloadView({ payload }: { payload: Record<string, unknown> }) {
   const lists: [string, ReactNode][] = []
 
   for (const [key, value] of Object.entries(payload)) {
-    if (key === tradeKey || HIDDEN.test(key) || value === null || value === undefined || value === '') continue
+    if (key === tradeKey || HIDDEN.test(key) || value === null || value === undefined || value === '' || isCode(value)) continue
+    // a list of codes that has a readable twin (`reasons` → `reasonTexts`) shows only the twin
+    if (payload[`${key.replace(/s$/, '')}Texts`] !== undefined) continue
     if (typeof value === 'string' && (LONG_TEXT_KEYS.includes(key) || value.length > 60)) {
       texts.push([key, value])
     } else if (Array.isArray(value)) {
       if (value.length === 0) continue
       if (value.every((v) => !isObj(v) && !Array.isArray(v))) {
+        if (value.every(isCode)) continue
         lists.push([
           key,
           <Stack key={key} spacing={0.25}>
@@ -134,7 +139,7 @@ export function PayloadView({ payload }: { payload: Record<string, unknown> }) {
             {value.filter(isObj).map((item, i) => (
               <Box key={i} sx={{ px: 1.5, py: 1, borderRadius: '12px', bgcolor: 'var(--pt-surface-2)', border: '1px solid var(--pt-border)' }}>
                 {Object.entries(item)
-                  .filter(([k, v]) => !HIDDEN.test(k) && !isObj(v) && !Array.isArray(v) && v !== null && v !== '')
+                  .filter(([k, v]) => !HIDDEN.test(k) && !isObj(v) && !Array.isArray(v) && v !== null && v !== '' && !isCode(v))
                   .map(([k, v]) => (
                     <KeyValue key={k} label={labelOf(t, k)} value={formatScalar(k, v, { ...ctx, currency: asCurrency(item.currency ?? currency) })} />
                   ))}
@@ -145,7 +150,7 @@ export function PayloadView({ payload }: { payload: Record<string, unknown> }) {
       }
     } else if (isObj(value)) {
       for (const [k, v] of Object.entries(value)) {
-        if (HIDDEN.test(k) || isObj(v) || Array.isArray(v) || v === null || v === '') continue
+        if (HIDDEN.test(k) || isObj(v) || Array.isArray(v) || v === null || v === '' || isCode(v)) continue
         rows.push([`${labelOf(t, key)} · ${labelOf(t, k)}`, formatScalar(k, v, ctx)])
       }
     } else {

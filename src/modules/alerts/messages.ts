@@ -5,7 +5,7 @@ export const alertsMessages = defineMessages({
   th: {
     title: 'แจ้งเตือน',
     subtitle: 'ประวัติการแจ้งเตือน กฎที่ตั้งไว้ และช่องทางที่อยากให้แจ้ง',
-    tabs: { notifications: 'การแจ้งเตือน', rules: 'กฎแจ้งเตือน', channels: 'ช่องทาง & เวลา' },
+    tabs: { notifications: 'ประวัติ', rules: 'กฎแจ้งเตือน', channels: 'ช่องทาง & เวลา' },
 
     bell: {
       label: 'การแจ้งเตือน',
@@ -172,7 +172,7 @@ export const alertsMessages = defineMessages({
   en: {
     title: 'Alerts',
     subtitle: 'Notification history, your alert rules and how you want to be told',
-    tabs: { notifications: 'Notifications', rules: 'Alert rules', channels: 'Channels & timing' },
+    tabs: { notifications: 'History', rules: 'Alert rules', channels: 'Channels & timing' },
 
     bell: {
       label: 'Notifications',

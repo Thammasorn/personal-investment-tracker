@@ -22,6 +22,7 @@ import { SEVERITY_TONE } from '@/theme/tokens'
 import { EmptyState, PageHeader, PastelIcon } from '@/ui/Cards'
 import { PastelChip, SeverityChip } from '@/ui/Chips'
 import { kindLabel, kindMeta } from '../kinds'
+import { useMaskAmounts } from '../privacy'
 import { dashboardMessages } from '../messages'
 import { ActionDetail, StatusPill } from './ActionDetail'
 
@@ -35,6 +36,7 @@ function InboxCard({ item, onOpen }: { item: ActionView; onOpen: (id: string) =>
   const t = useT(dashboardMessages)
   const locale = useLocale()
   const meta = kindMeta(item.kind)
+  const mask = useMaskAmounts()
   const decided = item.status === 'DONE' || item.status === 'REJECTED' || item.status === 'EXPIRED'
   return (
     <Paper variant="outlined" sx={{ overflow: 'hidden', opacity: decided ? 0.92 : 1 }}>
@@ -48,10 +50,10 @@ function InboxCard({ item, onOpen }: { item: ActionView; onOpen: (id: string) =>
           {meta.icon}
         </PastelIcon>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography sx={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.4, ...clamp(2) }}>{item.title}</Typography>
+          <Typography sx={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.4, ...clamp(2) }}>{mask(item.title)}</Typography>
           {item.body && (
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, ...clamp(2) }}>
-              {item.body}
+              {mask(item.body)}
             </Typography>
           )}
           <Stack direction="row" sx={{ mt: 1, alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5 }}>
@@ -145,7 +147,8 @@ export function InboxView({ data, linked, missing }: { data: InboxData; linked: 
   const close = () => go(tab, undefined, 'replace')
 
   const bySeverity = (sev: Severity) => data.open.filter((a) => a.severity === sev)
-  const counts: Record<InboxTab, number> = { todo: data.open.length + data.accepted.length, snoozed: data.snoozed.length, decided: data.decided.length }
+  // the badge counts what still needs a decision — same number as the nav badge and the dashboard
+  const counts: Record<InboxTab, number> = { todo: data.open.length, snoozed: data.snoozed.length, decided: data.decided.length }
 
   return (
     <Box data-testid="inbox">
@@ -183,7 +186,7 @@ export function InboxView({ data, linked, missing }: { data: InboxData; linked: 
 
       <Box sx={{ maxWidth: 760 }}>
         {tab === 'todo' &&
-          (counts.todo === 0 ? (
+          (data.open.length + data.accepted.length === 0 ? (
             <Paper variant="outlined">
               <EmptyState
                 icon="🌤️"

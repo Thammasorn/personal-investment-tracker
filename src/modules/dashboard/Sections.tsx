@@ -24,6 +24,7 @@ import { SeverityChip, StatusChip } from '@/ui/Chips'
 import { DeltaChip, Money } from '@/ui/Money'
 import { PORTFOLIO_TYPE_ICON, kindLabel, kindMeta } from './kinds'
 import { dashboardMessages, type DashboardMessages } from './messages'
+import { useMaskAmounts } from './privacy'
 
 const clamp = (lines: number) => ({
   display: '-webkit-box',
@@ -61,16 +62,17 @@ export function ActionRow({ action, compact }: { action: ActionView; compact?: b
   const t = useT(dashboardMessages)
   const locale = useLocale()
   const meta = kindMeta(action.kind)
+  const mask = useMaskAmounts()
   return (
     <RowLink href={routes.inbox(action.id)} testId="action-row">
       <PastelIcon tone={meta.tone} size={compact ? 36 : 40} sx={{ mt: 0.25 }}>
         {meta.icon}
       </PastelIcon>
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography sx={{ fontWeight: 600, fontSize: '0.92rem', lineHeight: 1.4, ...clamp(2) }}>{action.title}</Typography>
+        <Typography sx={{ fontWeight: 600, fontSize: '0.92rem', lineHeight: 1.4, ...clamp(2) }}>{mask(action.title)}</Typography>
         {action.body && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, ...clamp(1) }}>
-            {action.body}
+            {mask(action.body)}
           </Typography>
         )}
         <Stack direction="row" spacing={1} sx={{ mt: 0.75, alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
@@ -159,6 +161,7 @@ const PASTELS = new Set<string>(Object.keys(pastel))
 export function PortfolioCard({ p }: { p: PortfolioCardView }) {
   const t = useT(dashboardMessages)
   const locale = useLocale()
+  const mask = useMaskAmounts()
   const tone: PastelName = p.color && PASTELS.has(p.color) ? (p.color as PastelName) : 'lavender'
   const moveLabel = p.move.isToday || !p.move.date ? t.portfolios.today : formatDate(p.move.date, locale, 'dayMonth')
   return (
@@ -203,7 +206,7 @@ export function PortfolioCard({ p }: { p: PortfolioCardView }) {
         )}
       </Stack>
       <Typography variant="body2" color="text.secondary" sx={{ mt: { xs: 0.5, sm: 1 }, display: '-webkit-box', WebkitBoxOrient: 'vertical', overflow: 'hidden', WebkitLineClamp: { xs: 1, sm: 2 } }}>
-        {reasonText(t, p)}
+        {mask(reasonText(t, p))}
       </Typography>
     </Paper>
   )

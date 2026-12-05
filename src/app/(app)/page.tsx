@@ -18,6 +18,7 @@ import { MoversCard, PortfolioGrid, TodoCard, UpcomingCard } from '@/modules/das
 import { SlotBoundary } from '@/modules/dashboard/SlotBoundary'
 import GoalsCard from '@/modules/goals/DashboardCard'
 import NotesCard from '@/modules/notes/DashboardCard'
+import { InstallHint } from '@/modules/settings/InstallHint'
 import TaxCard from '@/modules/tax/DashboardCard'
 import { hhmmBkk } from '@/server/alerts/prefs'
 import { getSettings } from '@/server/core/settings'
@@ -74,6 +75,9 @@ export default async function DashboardPage() {
           )}
         </Stack>
       </Box>
+
+      {/* iPhone Safari only: how to add the app to the Home Screen (D-02) */}
+      <InstallHint />
 
       {!data.hasPortfolios ? (
         <EmptyDashboard />

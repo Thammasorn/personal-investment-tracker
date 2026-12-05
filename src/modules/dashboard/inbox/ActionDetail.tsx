@@ -29,6 +29,7 @@ import { PastelIcon } from '@/ui/Cards'
 import { PastelChip, SeverityChip } from '@/ui/Chips'
 import { AiDisclaimer } from '@/ui/Notices'
 import { kindLabel, kindMeta } from '../kinds'
+import { useMaskAmounts } from '../privacy'
 import { dashboardMessages } from '../messages'
 import { PayloadView } from './PayloadView'
 
@@ -61,6 +62,7 @@ export function ActionDetail({
   const t = useT(dashboardMessages)
   const locale = useLocale()
   const meta = kindMeta(item.kind)
+  const mask = useMaskAmounts()
   const [note, setNote] = useState('')
   const [mood, setMood] = useState<(typeof MOODS)[number] | null>(null)
   const [showNote, setShowNote] = useState(false)
@@ -129,7 +131,7 @@ export function ActionDetail({
         <Stack spacing={2.5}>
           <Box>
             <Typography variant="h4" component="h2" sx={{ fontSize: '1.15rem', lineHeight: 1.4 }}>
-              {item.title}
+              {mask(item.title)}
             </Typography>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
               {t.inbox.createdOn(formatDate(item.createdAt.slice(0, 10), locale, 'dayMonth'))}
@@ -155,7 +157,7 @@ export function ActionDetail({
               <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
                 {t.inbox.detail.why}
               </Typography>
-              <Typography sx={{ whiteSpace: 'pre-line' }}>{item.body}</Typography>
+              <Typography sx={{ whiteSpace: 'pre-line' }}>{mask(item.body)}</Typography>
             </Box>
           )}
 

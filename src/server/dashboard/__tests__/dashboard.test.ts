@@ -152,3 +152,33 @@ describe('top movers', () => {
     expect(topMovers(SOURCE, 1).up).toHaveLength(1)
   })
 })
+
+describe('hero helpers', () => {
+  const zero = { pnlThb: 0, pct: 0, since: null }
+  it('DASH-01: shows today’s move, else the latest real move, else flat', async () => {
+    const { pickMove } = await import('..')
+    expect(pickMove({ pnlThb: 120, pct: 1.2, since: null }, { ...zero, date: null }, TODAY)).toEqual({ pnlThb: 120, pct: 1.2, date: TODAY, isToday: true })
+    expect(pickMove(zero, { pnlThb: -50, pct: -0.5, since: null, date: '2026-12-04' }, TODAY)).toEqual({ pnlThb: -50, pct: -0.5, date: '2026-12-04', isToday: false })
+    expect(pickMove(zero, { ...zero, date: '2026-12-04' }, TODAY)).toEqual({ pnlThb: 0, pct: 0, date: null, isToday: true })
+  })
+
+  it('DASH-01: the chart keeps daily points for the last ~13 months and weekly ones before', async () => {
+    const { thinSeries } = await import('..')
+    const { addDays } = await import('@/domain/dates')
+    const points = Array.from({ length: 800 }, (_, i) => ({ d: addDays(TODAY, i - 799), v: i, c: 0 }))
+    const thin = thinSeries(points, TODAY)
+    const recent = thin.filter((p) => p.d >= addDays(TODAY, -400))
+    expect(recent).toHaveLength(401)
+    const old = thin.filter((p) => p.d < addDays(TODAY, -400))
+    expect(old.length).toBeGreaterThan(50)
+    expect(old.length).toBeLessThan(65)
+    expect(thin[0]).toEqual(points[0])
+  })
+
+  it('AI-05: snooze presets', async () => {
+    const { snoozeDate } = await import('../inbox')
+    expect(snoozeDate('TOMORROW', TODAY)).toBe('2026-12-06')
+    expect(snoozeDate('WEEK', TODAY)).toBe('2026-12-12')
+    expect(snoozeDate('MONTH', TODAY)).toBe('2027-01-05')
+  })
+})
