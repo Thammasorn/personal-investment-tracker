@@ -3,26 +3,14 @@
  * still there. Also covers the "/" slash menu (Thai labels) and moving the page to the trash + restoring it.
  *
  *   npx playwright test e2e/notes-editor.spec.ts        (dev server on $APP_URL, default http://localhost:3210,
- *                                                         demo data from `npm run seed:demo`)
+ *                                                         demo data from `npm run seed:demo`; signed in by
+ *                                                         the global setup in playwright.config.ts)
  */
-import { expect, test, type Page } from '@playwright/test'
-
-const BASE = process.env.APP_URL ?? 'http://localhost:3210'
-
-test.use({ locale: 'th-TH', timezoneId: 'Asia/Bangkok', viewport: { width: 1360, height: 900 } })
-
-async function login(page: Page): Promise<void> {
-  const res = await page.context().request.post(`${BASE}/api/auth/sign-in/email`, {
-    headers: { origin: BASE },
-    data: { email: process.env.DEMO_EMAIL ?? 'demo@portracker.local', password: process.env.DEMO_PASSWORD ?? 'demo-portracker-2026' },
-  })
-  expect(res.ok(), 'demo login (is `npm run seed:demo` done?)').toBeTruthy()
-}
+import { expect, test } from '@playwright/test'
 
 test('NOTE-02/NOTE-03: typed content persists after reload', async ({ page }) => {
   test.setTimeout(120_000)
-  await login(page)
-  await page.goto(`${BASE}/notes`, { waitUntil: 'networkidle' })
+  await page.goto('/notes', { waitUntil: 'networkidle' })
 
   // new GENERAL page from the "new page" dialog
   await page.getByTestId('notes-home-new').click()
@@ -58,7 +46,7 @@ test('NOTE-02/NOTE-03: typed content persists after reload', async ({ page }) =>
   await expect(page.getByTestId('note-title')).toHaveValue(`ทดสอบ ${stamp}`)
 
   // the page is found by full-text search (NOTE-10)
-  const search = await page.context().request.get(`${BASE}/api/notes/lookup?kinds=page&q=${encodeURIComponent(stamp)}`)
+  const search = await page.context().request.get(`/api/notes/lookup?kinds=page&q=${encodeURIComponent(stamp)}`)
   expect(((await search.json()) as { items: unknown[] }).items.length).toBeGreaterThan(0)
 
   // clean up: move to trash (NOTE-12) → the trash lists it → purge
@@ -66,7 +54,7 @@ test('NOTE-02/NOTE-03: typed content persists after reload', async ({ page }) =>
   await page.getByRole('menuitem', { name: 'ย้ายไปถังขยะ' }).click()
   await page.getByRole('button', { name: 'ย้ายไปถังขยะ' }).click()
   await page.waitForURL(/\/notes$/, { timeout: 30_000 })
-  await page.goto(`${BASE}/notes/trash`, { waitUntil: 'networkidle' })
+  await page.goto('/notes/trash', { waitUntil: 'networkidle' })
   const row = page.getByTestId('trash-row').filter({ hasText: stamp })
   await expect(row).toBeVisible()
   await row.getByRole('button', { name: /^ลบถาวร/ }).click()

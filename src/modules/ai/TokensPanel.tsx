@@ -148,7 +148,7 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
           ) : (
             <Stack divider={<Divider />}>
               {tokens.map((tok) => (
-                <Stack key={tok.id} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ px: 2.5, py: 1.75, alignItems: { sm: 'center' }, opacity: tok.status === 'ACTIVE' ? 1 : 0.65 }}>
+                <Stack key={tok.id} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ px: 2.5, py: 1.75, alignItems: { sm: 'center' }, opacity: tok.status === 'ACTIVE' ? 1 : 0.65 }} data-testid="token-row">
                   <Stack direction="row" spacing={1.5} sx={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
                     <PastelIcon tone="lilac" size={36}>
                       <KeyRoundedIcon />
