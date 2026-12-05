@@ -1,8 +1,12 @@
 /**
  * Buy-plan ↔ AI research contract (AI-14, WATCH-10). Owned by the WATCH module; the AI module
  * calls these from the snapshot builder and the report ingest service.
- * STUB bodies until the buy-plan work lands — keep names and signatures stable.
  */
+import { and, eq, inArray } from 'drizzle-orm'
+import { db } from '@/db'
+import { instruments, watchlistConditions, watchlistItems } from '@/db/schema'
+import { ACTIVE_STATUSES, listBuyPlans, runBuyPlanRules } from './buy-plans'
+
 export type AiWatchlistPlan = {
   symbol: string
   market: string
@@ -24,8 +28,22 @@ export type AiWatchlistPlan = {
 }
 
 /** Section of the AI snapshot: active plans (WATCHING / READY) with every condition; AI_CHECK ones are what Claude must evaluate. */
-export async function getWatchlistForAi(_userId: string): Promise<AiWatchlistPlan[]> {
-  return []
+export async function getWatchlistForAi(userId: string): Promise<AiWatchlistPlan[]> {
+  const plans = (await listBuyPlans(userId)).filter((p) => ACTIVE_STATUSES.includes(p.status))
+  return plans.map((p) => ({
+    symbol: p.symbol,
+    market: p.market,
+    name: p.name,
+    status: p.status,
+    match: p.matchMode,
+    plannedAmountThb: p.plannedAmount ?? p.estAmountThb,
+    lastPrice: p.price,
+    priceDate: p.priceDate,
+    reason: p.note,
+    conditions: p.conditions
+      .filter((c) => c.enabled)
+      .map((c) => ({ id: c.id, type: c.type, text: c.sentence.th, state: c.state, currentValue: c.currentValue })),
+  }))
 }
 
 export type AiWatchlistSignal = {
@@ -44,9 +62,52 @@ export type AiWatchlistSignal = {
  * affected plans (may raise WATCHLIST_HIT). Unknown symbols / ids are ignored and reported back.
  */
 export async function applyAiWatchlistSignals(
-  _userId: string,
-  _aiReportId: string,
-  _signals: AiWatchlistSignal[],
+  userId: string,
+  aiReportId: string,
+  signals: AiWatchlistSignal[],
 ): Promise<{ applied: number; ignored: { symbol: string; reason: string }[] }> {
-  return { applied: 0, ignored: [] }
+  const ignored: { symbol: string; reason: string }[] = []
+  if (signals.length === 0) return { applied: 0, ignored }
+  const rows = await db
+    .select({ cond: watchlistConditions, symbol: instruments.symbol, market: instruments.market })
+    .from(watchlistConditions)
+    .innerJoin(watchlistItems, eq(watchlistItems.id, watchlistConditions.watchlistItemId))
+    .innerJoin(instruments, eq(instruments.id, watchlistItems.instrumentId))
+    .where(and(eq(watchlistItems.userId, userId), eq(watchlistConditions.type, 'AI_CHECK'), inArray(watchlistItems.status, ['WATCHING', 'READY', 'PAUSED'])))
+  const now = new Date()
+  let applied = 0
+  for (const s of signals) {
+    const symbol = (s.symbol ?? '').trim()
+    let target = s.condition_id ? rows.find((r) => r.cond.id === s.condition_id) : undefined
+    if (s.condition_id && !target) {
+      ignored.push({ symbol, reason: `ไม่พบเงื่อนไข AI_CHECK id ${s.condition_id}` })
+      continue
+    }
+    if (!target) {
+      const same = rows.filter((r) => r.symbol.toUpperCase() === symbol.toUpperCase() && (!s.market || r.market === s.market))
+      if (same.length === 0) {
+        ignored.push({ symbol, reason: 'ไม่มีแผนซื้อที่มีเงื่อนไข AI_CHECK ของหุ้นนี้' })
+        continue
+      }
+      if (same.length > 1) {
+        ignored.push({ symbol, reason: 'แผนนี้มีเงื่อนไข AI_CHECK หลายข้อ — ต้องระบุ condition_id' })
+        continue
+      }
+      target = same[0]
+    }
+    await db
+      .update(watchlistConditions)
+      .set({
+        state: s.met === true ? 'MET' : s.met === false ? 'NOT_MET' : 'UNKNOWN',
+        currentValue: s.value?.slice(0, 200) ?? null,
+        note: s.note?.slice(0, 2000) ?? null,
+        sources: (s.sources ?? []).slice(0, 20),
+        aiReportId,
+        evaluatedAt: now,
+      })
+      .where(eq(watchlistConditions.id, target!.cond.id))
+    applied++
+  }
+  if (applied > 0) await runBuyPlanRules(userId)
+  return { applied, ignored }
 }

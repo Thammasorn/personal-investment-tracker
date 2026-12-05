@@ -1,24 +1,24 @@
 /**
- * WATCH rule evaluator (WATCH-01/03/05, Flow D).
+ * WATCH rule evaluator (WATCH-01/03/13/14, Flow D).
  *
  *   HYGIENE        monthly check, one card per portfolio   NORMAL  hygiene:<portfolioId>:<YYYY-MM>
  *   THESIS_REVIEW  review date of a held stock passed       NORMAL  thesis:<instrumentId>:<reviewDate>
- *   WATCHLIST_HIT  price ≤ target buy price                 NORMAL  watchlist:<itemId>:<YYYY-MM>
+ *   WATCHLIST_HIT  buy-plan conditions met (READY)          NORMAL  watchlist:<itemId>:<trancheId|plan>:<YYYY-MM-DD>
+ *                  re-raised no more often than the plan's cooldown (./buy-plans)
  *
  * Everything that is no longer true is expired through `resolveActions`.
  */
 import { and, eq, inArray, isNotNull, lte } from 'drizzle-orm'
 import { db } from '@/db'
-import { instruments, theses, watchlistItems } from '@/db/schema'
+import { instruments, theses } from '@/db/schema'
 import { diffDays, monthKey } from '@/domain/dates'
 import type { HygieneFlagType } from '@/domain/health'
-import { formatDate, formatMoney, formatPct } from '@/lib/format'
+import { formatDate, formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { resolveActions, upsertAction } from '@/server/core/inbox'
-import { getLatestPrices } from '@/server/core/prices'
 import type { RuleContext } from '@/server/core/rules'
+import { evaluateBuyPlans } from './buy-plans'
 import { getHealthReport } from './health'
-import { watchDistance } from './watchlist'
 
 const FLAG_TITLE: Record<HygieneFlagType, string> = {
   TOO_SMALL: 'ตัวเล็กเกินไป',
@@ -107,46 +107,6 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
   }
   await resolveActions(userId, 'thesis:', thesisKeys)
 
-  /* ── WATCHLIST_HIT (WATCH-05) ── */
-  const items = await db
-    .select({ item: watchlistItems, inst: instruments })
-    .from(watchlistItems)
-    .innerJoin(instruments, eq(instruments.id, watchlistItems.instrumentId))
-    .where(and(eq(watchlistItems.userId, userId), isNotNull(watchlistItems.targetBuyPrice)))
-  const prices = await getLatestPrices(
-    items.map((i) => i.inst.id),
-    today,
-  )
-  const watchKeys: string[] = []
-  for (const { item, inst } of items) {
-    const q = prices.get(inst.id)
-    const target = Number(item.targetBuyPrice)
-    const { hit, distancePct } = watchDistance(q ? q.close.toNumber() : null, target)
-    if (!hit || !q) {
-      if (item.alertedAt) await db.update(watchlistItems).set({ alertedAt: null }).where(eq(watchlistItems.id, item.id))
-      continue
-    }
-    const money = (n: number) => formatMoney(n, { currency: inst.currency })
-    const key = `watchlist:${item.id}:${month}`
-    watchKeys.push(key)
-    const res = await upsertAction(userId, {
-      source: 'RULE',
-      kind: 'WATCHLIST_HIT',
-      severity: 'NORMAL',
-      dedupeKey: key,
-      notify: true,
-      title: `${inst.symbol} ลงมาถึงราคาที่อยากซื้อแล้ว — ${money(q.close.toNumber())} (ตั้งไว้ ${money(target)})`,
-      body: [
-        `ราคาล่าสุด ณ ${formatDate(q.date, 'th')} ต่ำกว่าราคาเป้าซื้อ ${formatPct(Math.abs(distancePct ?? 0), { dp: 1 })}`,
-        item.note ? `โน้ตที่เขียนไว้: ${item.note}` : null,
-        'ก่อนซื้อ: เหตุผลยังเหมือนเดิมไหม และซื้อแล้วสัดส่วนพอร์ตยังอยู่ในแผนหรือเปล่า — ถ้าซื้อ ให้บันทึกรายการหลังทำที่โบรกเกอร์',
-      ]
-        .filter(Boolean)
-        .join('\n'),
-      ref: { instrumentId: inst.id, href: routes.watchlist() },
-      payload: { watchlistItemId: item.id, instrumentId: inst.id, symbol: inst.symbol, price: q.close.toNumber(), targetBuyPrice: target, priceDate: q.date },
-    })
-    if (res.created || !item.alertedAt) await db.update(watchlistItems).set({ alertedAt: new Date() }).where(eq(watchlistItems.id, item.id))
-  }
-  await resolveActions(userId, 'watchlist:', watchKeys)
+  /* ── WATCHLIST_HIT (WATCH-13/14): conditional buy plans, see ./buy-plans ── */
+  await evaluateBuyPlans(ctx)
 }

@@ -213,7 +213,7 @@ describe('WATCH-01 thesis', () => {
 })
 
 describe('WATCH-05 watchlist', () => {
-  it('WATCH-05: watchlist CRUD with distance to the target buy price; alert when the price reaches it', async () => {
+  it('WATCH-05: watchlist CRUD with distance to the target buy price; alert when the price reaches it (as a buy plan)', async () => {
     const userId = await t.user()
     const near = await makeInstrument({ symbol: `NEAR${++seq}` })
     const far = await makeInstrument({ symbol: `FAR${seq}` })
@@ -227,7 +227,12 @@ describe('WATCH-05 watchlist', () => {
 
     const v = (await ctxFor(userId)).valuation
     let list = await listWatchlist(userId, v)
-    expect(list.map((w) => [w.symbol, w.distancePct, w.hit])).toEqual([[near.symbol, 2, false], [far.symbol, 50, false]])
+    // every entry is a buy plan now: the target price is a "ราคา ≤ X" condition (WATCH-07); distance = % the price still has to fall
+    expect(list.map((w) => [w.symbol, w.distancePct, w.hit, w.near])).toEqual([
+      [near.symbol, 1.96, false, true],
+      [far.symbol, 33.33, false, false],
+    ])
+    expect(list[0]!.conditions).toMatchObject([{ type: 'PRICE_AT_OR_BELOW', params: { price: 100 }, state: 'NOT_MET' }])
     expect(list[0]).toMatchObject({ price: 102, priceDate: TODAY, held: false, note: 'รอย่อ' })
     expect(list[0]!.dayChangePct).toBeCloseTo(-1.92, 2)
 
@@ -239,11 +244,11 @@ describe('WATCH-05 watchlist', () => {
     await run(userId)
     const hits = await open(userId, 'WATCHLIST_HIT')
     expect(hits).toHaveLength(1)
-    expect(hits[0]).toMatchObject({ dedupeKey: `watchlist:${item.id}:2026-06` })
+    expect(hits[0]).toMatchObject({ dedupeKey: `watchlist:${item.id}:plan:${TODAY}` })
     expect(hits[0]!.title).toContain(near.symbol)
-    expect(hits[0]!.ref.href).toBe('/watch?tab=watchlist')
+    expect(hits[0]!.ref.href).toBe(`/watch?tab=watchlist&plan=${item.id}`)
     list = await listWatchlist(userId, v)
-    expect(list[0]).toMatchObject({ hit: true, distancePct: -2 })
+    expect(list[0]).toMatchObject({ hit: true, ready: true, status: 'READY' })
     expect((await db.select().from(watchlistItems).where(eq(watchlistItems.id, item.id)))[0]!.alertedAt).toBeInstanceOf(Date)
 
     // lowering the target below the price clears the alert

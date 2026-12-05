@@ -20,6 +20,7 @@ import GoalsCard from '@/modules/goals/DashboardCard'
 import NotesCard from '@/modules/notes/DashboardCard'
 import { InstallHint } from '@/modules/settings/InstallHint'
 import TaxCard from '@/modules/tax/DashboardCard'
+import BuyPlansCard from '@/modules/watch/DashboardCard'
 import { hhmmBkk } from '@/server/alerts/prefs'
 import { getSettings } from '@/server/core/settings'
 import { UPCOMING_DAYS, getDashboard } from '@/server/dashboard'
@@ -127,6 +128,9 @@ export default async function DashboardPage() {
             </Slot>
             <Slot name="goals">
               <GoalsCard userId={user.id} />
+            </Slot>
+            <Slot name="buy-plans">
+              <BuyPlansCard userId={user.id} />
             </Slot>
             <Slot name="ai">
               <AiCard userId={user.id} />
