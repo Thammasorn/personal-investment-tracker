@@ -10,7 +10,7 @@ if ! flock -n 9; then echo "another process is starting the dev server; waitingâ
 flock 9
 if curl -s -o /dev/null -m 5 "$URL/login"; then echo "dev server up at $URL"; exit 0; fi
 mkdir -p .shots
-nohup npx next dev -p 3210 > .shots/dev-server.log 2>&1 9>&- &
+TMPDIR="${TMPDIR:-$PWD/.shots/tmp}" nohup npx next dev -p 3210 > .shots/dev-server.log 2>&1 9>&- &
 for _ in $(seq 1 60); do
   if curl -s -o /dev/null -m 2 "$URL/login"; then echo "dev server started at $URL (log: .shots/dev-server.log)"; exit 0; fi
   sleep 1
