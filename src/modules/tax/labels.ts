@@ -45,3 +45,9 @@ export const presetLabel = (p: { th: string; en: string }, locale: Locale) => (l
 /** Birth years are stored in CE; Thai users think in BE. */
 export const toDisplayYear = (year: number, locale: Locale) => (locale === 'th' ? year + 543 : year)
 export const fromDisplayYear = (value: number) => (value > 2400 ? value - 543 : value)
+
+/** `?year=` → a Gregorian tax year, or the fallback when missing / out of range. */
+export function parseTaxYear(raw: string | string[] | undefined, fallback: number): number {
+  const v = Number(Array.isArray(raw) ? raw[0] : raw)
+  return Number.isInteger(v) && v >= 2000 && v <= 2100 ? v : fallback
+}

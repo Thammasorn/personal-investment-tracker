@@ -1,7 +1,6 @@
 import LockOpenRoundedIcon from '@mui/icons-material/LockOpenRounded'
 import LockRoundedIcon from '@mui/icons-material/LockRounded'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
@@ -14,7 +13,7 @@ import { getLocale, getT } from '@/i18n/server'
 import { formatDate, formatQty } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { TaxLotView, TaxPlannerView } from '@/server/tax'
-import { EmptyState, Money, PastelChip, SectionCard } from '@/ui'
+import { EmptyState, LinkButton, Money, PastelChip, SectionCard } from '@/ui'
 import { fundTypeTone } from './labels'
 import { taxMessages, type TaxMessages } from './messages'
 
@@ -32,9 +31,9 @@ function Eligible({ lot, t, locale }: { lot: TaxLotView; t: TaxMessages; locale:
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
           {t.lotNoConfigHelp}
         </Typography>
-        <Button component={Link} href={routes.taxConfig(lot.taxYear)} size="small" sx={{ px: 0, minWidth: 0 }}>
+        <LinkButton href={routes.taxConfig(lot.taxYear)} size="small" sx={{ px: 0, minWidth: 0 }}>
           {t.lotAddYear}
-        </Button>
+        </LinkButton>
       </Box>
     )
   }
@@ -71,9 +70,9 @@ export async function LotsCard({ lots, summary }: { lots: TaxLotView[]; summary:
           title={t.lotsEmptyTitle}
           description={t.lotsEmptyBody}
           action={
-            <Button component={Link} href={routes.transactions()} variant="outlined">
+            <LinkButton href={routes.transactions()} variant="outlined">
               {t.lotsEmptyCta}
-            </Button>
+            </LinkButton>
           }
         />
       </SectionCard>
@@ -82,9 +81,11 @@ export async function LotsCard({ lots, summary }: { lots: TaxLotView[]; summary:
   const order = [...new Set(lots.map((l) => l.fundType))]
   const fund = (l: TaxLotView) => (
     <Box sx={{ minWidth: 0 }}>
-      <Typography component={Link} href={routes.instrument(l.instrumentId)} variant="body2" sx={{ fontWeight: 600, color: 'inherit', textDecoration: 'none' }}>
-        {l.symbol}
-      </Typography>
+      <Link href={routes.instrument(l.instrumentId)} style={{ color: 'inherit', textDecoration: 'none' }}>
+        <Typography component="span" variant="body2" sx={{ fontWeight: 600 }}>
+          {l.symbol}
+        </Typography>
+      </Link>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', maxWidth: 280 }} noWrap>
         {l.name}
       </Typography>
