@@ -123,6 +123,9 @@ const DEFS: Def[] = [
   TH('CPALL', 'บริษัท ซีพี ออลล์ จำกัด (มหาชน)', 'Consumer Staples', 56, 0.02, 0.2),
   TH('SCB', 'บริษัท เอสซีบี เอกซ์ จำกัด (มหาชน)', 'Financials', 104, 0.07, 0.18),
   TH('TISCO', 'บริษัท ทิสโก้ไฟแนนเชียลกรุ๊ป จำกัด (มหาชน)', 'Financials', 98, 0.02, 0.1),
+  // watch-list only (not held) — WATCH-05 demo
+  US('AVGO', 'Broadcom Inc.', 'Technology', 110, 0.35, 0.38),
+  TH('BDMS', 'บริษัท กรุงเทพดุสิตเวชการ จำกัด (มหาชน)', 'Health Care', 28, 0.02, 0.16),
   FUND('SCBRMS&P500', 'กองทุนเปิดไทยพาณิชย์ หุ้นยูเอส เพื่อการเลี้ยงชีพ', 'SCBAM', 'FUND_EQUITY', 'US Equity', 21.5, 0.12, 0.15, { fundType: 'RMF', riskLevel: 6 }),
   FUND('K-USXNDQRMF', 'กองทุนเปิดเค ยูเอส หุ้นทุน NDQ 100 Index เพื่อการเลี้ยงชีพ', 'KAsset', 'FUND_EQUITY', 'US Equity', 14.2, 0.15, 0.2, { fundType: 'RMF', riskLevel: 6 }),
   FUND('K-TNZ-ThaiESG', 'กองทุนเปิดเค Target Net Zero หุ้นไทยเพื่อความยั่งยืน', 'KAsset', 'FUND_EQUITY', 'Equity Large Cap', 10.0, -0.04, 0.14, { fundType: 'THAIESG', riskLevel: 6, slump: { at: 0.78, mu: -0.45 } }),
@@ -499,8 +502,8 @@ async function main() {
     { userId, instrumentId: iid('PTT'), role: 'DIVIDEND', reason: 'ปันผล 5–6% กระแสเงินสดมั่นคง', exitCondition: 'ปันผลต่ำกว่า 4% หรือกำไรลดลง 3 ปีติด', nextReviewDate: addMonths(TODAY, 2), lastReviewedAt: ago(45) },
   ])
   await db.insert(watchlistItems).values([
-    { userId, instrumentId: iid('COST'), targetBuyPrice: String((price('COST', TODAY) * 0.9).toFixed(2)), note: 'อยากเพิ่มถ้าย่อ 10%' },
-    { userId, instrumentId: iid('TISCO'), targetBuyPrice: String((price('TISCO', TODAY) * 1.02).toFixed(2)), note: 'หุ้นปันผลสูง สำหรับพอร์ตไทย' },
+    { userId, instrumentId: iid('AVGO'), targetBuyPrice: String((price('AVGO', TODAY) * 0.9).toFixed(2)), note: 'ชิป AI อีกตัว — รอย่อ 10% ค่อยเริ่มซื้อ' },
+    { userId, instrumentId: iid('BDMS'), targetBuyPrice: String((price('BDMS', TODAY) * 1.02).toFixed(2)), note: 'หุ้นโรงพยาบาล ปันผลสม่ำเสมอ สำหรับพอร์ตไทย' },
   ])
   const year = Number(TODAY.slice(0, 4))
   await db.insert(taxProfiles).values({ userId, taxYear: year, estIncome: '1080000',
