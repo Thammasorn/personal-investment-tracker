@@ -623,19 +623,20 @@ export async function refreshFx(opts: { backfillDays?: number } = {}): Promise<{
  * for Thai funds. Provider failures are reported in `failed`, never thrown.
  */
 export async function refreshDividends(
-  opts: { instrumentIds?: string[] } = {},
+  opts: { instrumentIds?: string[]; /** fetch the whole back-fill window even if events are stored */ backfill?: boolean } = {},
 ): Promise<{ written: number; failed?: RefreshStats['failed'] }> {
   const today = todayBkk()
   const ids = opts.instrumentIds ?? (await trackedInstrumentIds())
   if (ids.length === 0) return { written: 0 }
   const rows = await db.select().from(instruments).where(inArray(instruments.id, ids))
+  // only events from a provider count as "back-filled" — hand-entered or seeded events do not
   const have = new Set(
     (
       await db
-        .selectDistinct({ id: dividendEvents.instrumentId })
+        .selectDistinct({ id: dividendEvents.instrumentId, source: dividendEvents.source })
         .from(dividendEvents)
         .where(inArray(dividendEvents.instrumentId, ids))
-    ).map((r) => r.id),
+    ).map((r) => `${r.id}:${r.source}`),
   )
   let written = 0
   const failed: RefreshStats['failed'] = []
@@ -644,7 +645,8 @@ export async function refreshDividends(
     if (!provider || row.market === 'INDEX') return
     try {
       // first time: the whole back-fill window; afterwards the last ~13 months are enough
-      const from = have.has(row.id) ? addDays(today, -400) : addYears(today, -BACKFILL_YEARS)
+      const from =
+        !opts.backfill && have.has(`${row.id}:${provider.id}`) ? addDays(today, -400) : addYears(today, -BACKFILL_YEARS)
       written += await storeDividends(row, await provider.dividends(row, from, today), provider.id)
     } catch (err) {
       failed.push({ instrumentId: row.id, symbol: row.symbol, error: errorMessage(err) })

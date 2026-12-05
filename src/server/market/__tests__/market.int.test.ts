@@ -364,6 +364,23 @@ describe('refreshDividends', () => {
     expect(await storeDividends(inst, [], 'yahoo')).toBe(0)
   })
 
+  it('MKT-03: hand-entered or seeded events do not count as back-filled; `backfill` re-reads the whole window', async () => {
+    const inst = await makeInstrument({ symbol: 'DIVSEED', market: 'US', currency: 'USD' })
+    await storeDividends(inst, [{ xdDate: addDays(TODAY, 6), payDate: addDays(TODAY, 12), amount: 0.5 }], 'demo')
+    // only a seeded upcoming event is stored → the first provider run still fetches ~5 years
+    const first = await refreshDividends({ instrumentIds: [inst.id] })
+    expect(first.written).toBeGreaterThanOrEqual(19)
+    const all = await db.select().from(dividendEvents).where(eq(dividendEvents.instrumentId, inst.id))
+    // drop the old events: a normal run reads ~13 months, `backfill: true` restores everything
+    const cutoff = addDays(TODAY, -400)
+    for (const e of all.filter((e) => e.xdDate < cutoff)) await db.delete(dividendEvents).where(eq(dividendEvents.id, e.id))
+    await refreshDividends({ instrumentIds: [inst.id] })
+    const short = await db.select().from(dividendEvents).where(eq(dividendEvents.instrumentId, inst.id))
+    expect(short.every((e) => e.xdDate >= cutoff)).toBe(true)
+    await refreshDividends({ instrumentIds: [inst.id], backfill: true })
+    expect(await db.select().from(dividendEvents).where(eq(dividendEvents.instrumentId, inst.id))).toHaveLength(all.length)
+  })
+
   it('refreshes tracked instruments when no ids are given', async () => {
     const userId = await t.user()
     const inst = await makeInstrument({ symbol: 'DIVTRACK' })

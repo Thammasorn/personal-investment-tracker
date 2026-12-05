@@ -14,7 +14,7 @@
  * Module seeds live in scripts/seed/<module>.ts and export `seed(ctx)`; they are picked up
  * automatically (see MODULE_SEEDS).
  */
-import { and, asc, eq, gte, inArray, ne } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, ne, notInArray } from 'drizzle-orm'
 import { db } from '@/db'
 import {
   bucketLadderRules,
@@ -49,6 +49,9 @@ const START: ISODate = '2024-01-02'
 /** --live: book the demo on real market history instead of the synthetic random walk. */
 const LIVE = args.has('--live')
 const SYNTHETIC = 'synthetic'
+// Without --live nothing may reach the network: any market call a module seed makes is served
+// by the deterministic mock provider, whatever .env says.
+if (!LIVE) process.env.MARKET_DATA_MODE = 'mock'
 
 /* ───────────── deterministic synthetic market ───────────── */
 
@@ -239,7 +242,7 @@ async function loadLiveMarket(
   }
   console.log(`  ✓ prices: ${real}/${defs.length} instruments on real history (${prices.pricesWritten} closes fetched)`)
 
-  const div = await refreshDividends({ instrumentIds })
+  const div = await refreshDividends({ instrumentIds, backfill: true })
   const facts = await refreshFundDetails({ instrumentIds, force: true })
   console.log(`  ✓ dividends: ${div.written} events${div.failed ? ` (${div.failed.length} instruments failed)` : ''} · fund facts: ${facts.updated} funds`)
 
@@ -248,7 +251,7 @@ async function loadLiveMarket(
   const events = await db
     .select()
     .from(dividendEvents)
-    .where(and(inArray(dividendEvents.instrumentId, instrumentIds), ne(dividendEvents.source, 'manual'), gte(dividendEvents.xdDate, START)))
+    .where(and(inArray(dividendEvents.instrumentId, instrumentIds), notInArray(dividendEvents.source, ['manual', 'demo']), gte(dividendEvents.xdDate, START)))
     .orderBy(asc(dividendEvents.xdDate))
   for (const e of events) {
     const symbol = symbolOf.get(e.instrumentId)!
@@ -324,11 +327,15 @@ async function main() {
     const s = synthSeries(def)
     series.set(def.symbol, s)
     if (LIVE) continue // real history is fetched below; the walk above is only the fallback
-    const existing = await db.select({ d: priceHistory.date }).from(priceHistory).where(and(eq(priceHistory.instrumentId, row!.id), eq(priceHistory.source, SYNTHETIC))).limit(1)
-    const hasReal = await db.select({ d: priceHistory.date }).from(priceHistory).where(eq(priceHistory.instrumentId, row!.id)).limit(1)
-    if (existing.length > 0 || hasReal.length === 0) await writeSynthetic(row!.id, s)
+    // offline: trades are priced on the walk, so the stored history must be exactly the walk —
+    // real closes left by an earlier --live run would value the demo on a different series.
+    await db.delete(priceHistory).where(eq(priceHistory.instrumentId, row!.id))
+    await writeSynthetic(row!.id, s)
   }
-  if (!LIVE) await writeSyntheticFx(fxSeries)
+  if (!LIVE) {
+    await db.delete(fxRates).where(eq(fxRates.pair, 'USDTHB'))
+    await writeSyntheticFx(fxSeries)
+  }
 
   /* ── --live: real history FIRST, so trades below are priced at real closes ── */
   let liveDividends: Map<string, LiveDividend[]> | null = null
