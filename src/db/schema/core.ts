@@ -88,6 +88,8 @@ export const userSettings = pgTable('user_settings', {
   costMethod: text('cost_method').$type<CostMethod>().notNull().default('WAVG'),
   riskLevel: integer('risk_level'), // 1–5 from latest risk assessment (ACC-03)
   birthYear: integer('birth_year'), // needed by RMF-style age rules
+  /** TAX-05: compare tax funds only with peers of the same asset manager (switching inside one AMC is simpler) */
+  taxPeerSameAmcOnly: boolean('tax_peer_same_amc_only').notNull().default(false),
   digestTime: text('digest_time').notNull().default('07:30'), // HH:mm Asia/Bangkok
   quietStart: text('quiet_start').default('22:00'),
   quietEnd: text('quiet_end').default('07:00'),

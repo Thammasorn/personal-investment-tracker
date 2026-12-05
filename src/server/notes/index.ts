@@ -1,10 +1,28 @@
 /**
- * NOTES — public server contract of the NOTE module (NOTE-01…16).
- * STUB: the NOTE module replaces the bodies; keep exported names and signatures stable
- * because AI / WATCH / REV / other modules import them.
+ * NOTES — public server contract of the NOTE module (NOTE-01…16, AI-11 service side).
+ * AI / WATCH / REV / other modules import these; names and signatures are stable. Every function takes `userId`
+ * explicitly and never touches the request, so it works from token-authenticated API routes and from jobs.
  */
 import type { NoteProps } from '@/db/schema'
 import type { NoteLinkEntity, NoteType } from '@/domain/enums'
+import { parseMarkdown, renderMarkdown, splitTitle, type NoteBlock } from '@/domain/markdown'
+import { db } from '@/db'
+import { instruments, notePages } from '@/db/schema'
+import { and, eq, inArray } from 'drizzle-orm'
+import { collectMentionIds, excerptOf } from '@/modules/notes/lib/content-text'
+import { isUuid } from '@/modules/notes/lib/page-content'
+import { invalid } from '../errors'
+import {
+  addLink,
+  appendContent,
+  createPage,
+  ensureFolder,
+  getPageRow,
+  listForEntity,
+  rawLinks,
+  searchRows,
+  type SummaryRow,
+} from './pages'
 
 export type NoteLinkInput = { entityType: NoteLinkEntity; entityId: string }
 
@@ -40,30 +58,95 @@ export type NoteSummary = {
 
 export type NoteMarkdown = NoteSummary & { markdown: string; version: number; links: NoteLinkInput[] }
 
-export async function createNotePage(_userId: string, _input: CreateNoteInput): Promise<{ id: string }> {
-  throw new Error('notes module not implemented')
+const MARKDOWN_MAX_CHARS = 2 * 1024 * 1024
+
+export function toSummary(r: SummaryRow): NoteSummary {
+  return {
+    id: r.id,
+    title: r.title,
+    icon: r.icon,
+    type: r.type,
+    parentId: r.parentId,
+    updatedAt: r.updatedAt,
+    isFavorite: r.isFavorite,
+    props: r.props,
+    excerpt: excerptOf(r.contentText),
+  }
+}
+
+function blocksFromMarkdown(markdown: string): NoteBlock[] {
+  if (markdown.length > MARKDOWN_MAX_CHARS) throw invalid('เนื้อหายาวเกินไป (สูงสุด 2 MB ต่อหน้า)')
+  return parseMarkdown(markdown)
+}
+
+/**
+ * Creates a page from Markdown, BlockNote blocks or a built-in template (`templateKey`: IDEA | THESIS | RESEARCH |
+ * JOURNAL | REVIEW). With `aiReportId` the call is idempotent — the page already created for that report is
+ * returned (BR-N4). A leading `# heading` in the Markdown that repeats the title is dropped.
+ */
+export async function createNotePage(userId: string, input: CreateNoteInput): Promise<{ id: string }> {
+  let content = input.content
+  if (content === undefined && input.markdown !== undefined) {
+    const blocks = blocksFromMarkdown(input.markdown)
+    const split = splitTitle(blocks)
+    content = split.title !== '' && split.title === input.title.replace(/\s+/g, ' ').trim() ? split.body : blocks
+  }
+  const row = await createPage(userId, {
+    parentId: input.parentId ?? null,
+    type: input.type,
+    title: input.title,
+    icon: input.icon,
+    content,
+    templateKey: content === undefined ? input.templateKey : undefined,
+    props: input.props,
+    links: input.links,
+    aiReportId: input.aiReportId,
+    lastEditedBy: input.lastEditedBy ?? 'USER',
+  })
+  return { id: row.id }
 }
 
 /** Appends Markdown to the end of a page (AI-11). */
 export async function appendMarkdownToPage(
-  _userId: string,
-  _pageId: string,
-  _markdown: string,
-  _by: 'USER' | 'AI' | 'SYSTEM' = 'AI',
+  userId: string,
+  pageId: string,
+  markdown: string,
+  by: 'USER' | 'AI' | 'SYSTEM' = 'AI',
 ): Promise<{ version: number }> {
-  throw new Error('notes module not implemented')
+  const blocks = blocksFromMarkdown(markdown)
+  if (blocks.length === 0) {
+    const row = await getPageRow(userId, pageId)
+    return { version: row.version }
+  }
+  return appendContent(userId, pageId, blocks, by)
 }
 
-export async function getNotePageMarkdown(_userId: string, _pageId: string): Promise<NoteMarkdown> {
-  throw new Error('notes module not implemented')
+/** The page as Markdown (mentions labelled with the page title / instrument symbol they point to). */
+export async function getNotePageMarkdown(userId: string, pageId: string): Promise<NoteMarkdown> {
+  const row = await getPageRow(userId, pageId)
+  const ids = collectMentionIds(row.content)
+  const pageIds = [...ids.pages].filter(isUuid)
+  const instrumentIds = [...ids.instruments].filter(isUuid)
+  const [pages, ins, links] = await Promise.all([
+    pageIds.length ? db.select({ id: notePages.id, title: notePages.title }).from(notePages).where(and(eq(notePages.userId, userId), inArray(notePages.id, pageIds))) : [],
+    instrumentIds.length ? db.select({ id: instruments.id, symbol: instruments.symbol }).from(instruments).where(inArray(instruments.id, instrumentIds)) : [],
+    rawLinks(row.id),
+  ])
+  const titles = new Map(pages.map((p) => [p.id, p.title || 'ไม่มีชื่อ']))
+  const symbols = new Map(ins.map((i) => [i.id, i.symbol]))
+  const markdown = renderMarkdown(row.content as Parameters<typeof renderMarkdown>[0], {
+    mentionLabel: (kind, id) => (kind === 'instrument' ? symbols.get(id) : titles.get(id)) ?? id,
+  })
+  return { ...toSummary(row), markdown, version: row.version, links }
 }
 
+/** Title + body search, newest first within title hits / body hits. An empty query lists the latest pages. */
 export async function searchNotes(
-  _userId: string,
-  _query: string,
-  _opts: { type?: NoteType; limit?: number } = {},
+  userId: string,
+  query: string,
+  opts: { type?: NoteType; limit?: number; entityType?: NoteLinkEntity; entityId?: string } = {},
 ): Promise<NoteSummary[]> {
-  return []
+  return (await searchRows(userId, query, opts)).map(toSummary)
 }
 
 /**
@@ -71,22 +154,19 @@ export async function searchNotes(
  * (e.g. 'AI_ROOT', 'AI_MONTH:2026-12', 'JOURNAL_ROOT', 'REVIEW_ROOT').
  */
 export async function ensureSystemFolder(
-  _userId: string,
-  _systemKey: string,
-  _opts: { title: string; icon?: string; parentId?: string | null },
+  userId: string,
+  systemKey: string,
+  opts: { title: string; icon?: string; parentId?: string | null },
 ): Promise<string> {
-  throw new Error('notes module not implemented')
+  return ensureFolder(userId, systemKey, opts)
 }
 
 /** Pages linked to an entity (NOTE-05), newest first. */
-export async function listNotesForEntity(
-  _userId: string,
-  _entityType: NoteLinkEntity,
-  _entityId: string,
-): Promise<NoteSummary[]> {
-  return []
+export async function listNotesForEntity(userId: string, entityType: NoteLinkEntity, entityId: string): Promise<NoteSummary[]> {
+  return (await listForEntity(userId, entityType, entityId)).map(toSummary)
 }
 
-export async function linkNoteToEntity(_userId: string, _pageId: string, _link: NoteLinkInput): Promise<void> {
-  throw new Error('notes module not implemented')
+/** Idempotent. */
+export async function linkNoteToEntity(userId: string, pageId: string, link: NoteLinkInput): Promise<void> {
+  await addLink(userId, pageId, link)
 }

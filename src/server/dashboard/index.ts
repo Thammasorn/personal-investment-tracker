@@ -1,0 +1,243 @@
+/**
+ * Everything the daily dashboard shows (DASH-01…06) in one call. Money totals come straight
+ * from the valuation service; this module only shapes them for the screen.
+ */
+import { and, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm'
+import { db } from '@/db'
+import { buckets, dividendEvents, investmentPolicies, portfolios, theses, instruments } from '@/db/schema'
+import { addDays, type ISODate } from '@/domain/dates'
+import type { PortfolioStatus, PortfolioType } from '@/domain/enums'
+import { toNum } from '@/domain/money'
+import { aggregateSeries } from '@/domain/snapshots'
+import { listActions } from '@/server/core/inbox'
+import { getSnapshotSeries } from '@/server/core/snapshots'
+import { getPortfolioStatuses } from '@/server/core/status'
+import { getValuation, type PeriodView, type Valuation } from '@/server/core/valuation'
+import { groupAllocation, topMovers, type AllocationMode, type AllocationSlice, type Mover } from './allocation'
+import { toActionView, type ActionView } from './inbox'
+import { buildUpcoming, type UpcomingEvent } from './upcoming'
+
+export const UPCOMING_DAYS = 14
+
+/** What to show as "the change": today's move, or the latest real move when today is flat. */
+export type MoveView = { pnlThb: number; pct: number; date: ISODate | null; isToday: boolean }
+
+export function pickMove(day: PeriodView, lastMove: PeriodView & { date: ISODate | null }, today: ISODate): MoveView {
+  if (Math.abs(day.pnlThb) >= 0.005) return { pnlThb: day.pnlThb, pct: day.pct, date: today, isToday: true }
+  if (lastMove.date && Math.abs(lastMove.pnlThb) >= 0.005) {
+    return { pnlThb: lastMove.pnlThb, pct: lastMove.pct, date: lastMove.date, isToday: lastMove.date === today }
+  }
+  return { pnlThb: 0, pct: 0, date: null, isToday: true }
+}
+
+export type ChartPoint = { d: ISODate; v: number; c: number }
+
+/** Daily points for the last ~13 months, weekly before that — plenty for a 300 px wide chart. */
+export function thinSeries(points: ChartPoint[], today: ISODate): ChartPoint[] {
+  const recentFrom = addDays(today, -400)
+  let lastKept: ISODate | null = null
+  return points.filter((p, i) => {
+    if (p.d >= recentFrom || i === 0) return true
+    if (!lastKept || p.d >= addDays(lastKept, 7)) {
+      lastKept = p.d
+      return true
+    }
+    return false
+  })
+}
+
+export type PortfolioCardView = {
+  id: string
+  name: string
+  type: PortfolioType
+  color: string | null
+  valueThb: number
+  weightPct: number
+  move: MoveView
+  status: PortfolioStatus
+  reason:
+    | { kind: 'EMPTY' }
+    | { kind: 'OK' }
+    | { kind: 'ACTIONS'; count: number; title: string | null }
+    | { kind: 'CRITICAL'; count: number; title: string | null }
+    | { kind: 'DRAWDOWN'; drawdownPct: number; limitPct: number }
+}
+
+export type DashboardData = {
+  today: ISODate
+  hasPortfolios: boolean
+  /** at least one confirmed transaction anywhere */
+  hasHoldings: boolean
+  total: {
+    valueThb: number
+    costThb: number
+    unrealizedThb: number
+    unrealizedPct: number
+    move: MoveView
+    mtd: PeriodView
+    ytd: PeriodView
+  }
+  priceAsOf: ISODate | null
+  staleSymbols: string[]
+  usdThb: number
+  chart: ChartPoint[]
+  portfolios: PortfolioCardView[]
+  actions: { top: ActionView[]; open: number; critical: number; accepted: number }
+  movers: { up: Mover[]; down: Mover[] }
+  upcoming: UpcomingEvent[]
+  allocation: Record<AllocationMode, AllocationSlice[]>
+}
+
+async function loadUpcoming(userId: string, valuation: Valuation): Promise<UpcomingEvent[]> {
+  const today = valuation.today
+  const until = addDays(today, UPCOMING_DAYS)
+  const held = new Map<string, { symbol: string; quantity: number }>()
+  for (const p of valuation.portfolios) {
+    for (const h of p.holdings) {
+      const cur = held.get(h.instrumentId)
+      held.set(h.instrumentId, { symbol: h.symbol, quantity: (cur?.quantity ?? 0) + h.quantity })
+    }
+  }
+  const heldIds = [...held.keys()]
+  const portfolioIds = valuation.portfolios.map((p) => p.id)
+
+  const [divs, bucketRows, thesisRows, policyRows] = await Promise.all([
+    heldIds.length
+      ? db
+          .select()
+          .from(dividendEvents)
+          .where(
+            and(
+              inArray(dividendEvents.instrumentId, heldIds),
+              or(
+                and(gte(dividendEvents.xdDate, today), lte(dividendEvents.xdDate, until)),
+                and(gte(dividendEvents.payDate, today), lte(dividendEvents.payDate, until)),
+              ),
+            ),
+          )
+      : Promise.resolve([]),
+    db
+      .select()
+      .from(buckets)
+      .where(and(eq(buckets.userId, userId), isNull(buckets.archivedAt))),
+    db
+      .select({ instrumentId: theses.instrumentId, symbol: instruments.symbol, nextReviewDate: theses.nextReviewDate })
+      .from(theses)
+      .innerJoin(instruments, eq(instruments.id, theses.instrumentId))
+      .where(and(eq(theses.userId, userId), gte(theses.nextReviewDate, today), lte(theses.nextReviewDate, until))),
+    portfolioIds.length
+      ? db
+          .select({
+            portfolioId: investmentPolicies.portfolioId,
+            portfolioName: portfolios.name,
+            monthlyDca: investmentPolicies.monthlyDca,
+            dcaDay: investmentPolicies.dcaDay,
+          })
+          .from(investmentPolicies)
+          .innerJoin(portfolios, eq(portfolios.id, investmentPolicies.portfolioId))
+          .where(and(inArray(investmentPolicies.portfolioId, portfolioIds), eq(investmentPolicies.isCurrent, true)))
+      : Promise.resolve([]),
+  ])
+
+  return buildUpcoming({
+    today,
+    days: UPCOMING_DAYS,
+    dividends: divs.map((d) => ({
+      instrumentId: d.instrumentId,
+      symbol: held.get(d.instrumentId)?.symbol ?? '',
+      xdDate: d.xdDate,
+      payDate: d.payDate,
+      amountPerUnit: d.amountPerUnit,
+      currency: d.currency,
+      quantity: held.get(d.instrumentId)?.quantity ?? 0,
+    })),
+    buckets: bucketRows.map((b) => ({
+      id: b.id,
+      name: b.name,
+      dueDate: b.dueDate,
+      targetAmount: b.targetAmount,
+      monthlyContribution: b.monthlyContribution,
+      contributionDay: b.contributionDay,
+    })),
+    theses: thesisRows,
+    policies: policyRows,
+  })
+}
+
+export async function getDashboard(userId: string): Promise<DashboardData> {
+  const valuation = await getValuation(userId)
+  const today = valuation.today
+  const portfolioIds = valuation.portfolios.map((p) => p.id)
+
+  const [statuses, openActions, accepted, stored, upcoming] = await Promise.all([
+    getPortfolioStatuses(userId, valuation),
+    listActions(userId, { status: ['OPEN'] }),
+    listActions(userId, { status: ['ACCEPTED'] }),
+    getSnapshotSeries(portfolioIds),
+    loadUpcoming(userId, valuation),
+  ])
+
+  const history: ChartPoint[] = aggregateSeries([...stored.values()])
+    .filter((p) => p.date < today)
+    .map((p) => ({ d: p.date, v: toNum(p.valueThb, 0), c: toNum(p.costThb, 0) }))
+  const hasHoldings = valuation.portfolios.some((p) => p.hasTransactions)
+  const chart = hasHoldings
+    ? thinSeries([...history, { d: today, v: toNum(valuation.total.valueThb, 0), c: toNum(valuation.total.costThb, 0) }], today)
+    : []
+
+  const cards: PortfolioCardView[] = valuation.portfolios.map((p) => {
+    const s = statuses.get(p.id)
+    const mine = openActions.filter((a) => a.ref?.portfolioId === p.id && a.severity !== 'INFO')
+    const critical = mine.filter((a) => a.severity === 'CRITICAL')
+    let reason: PortfolioCardView['reason']
+    if (!p.hasTransactions) reason = { kind: 'EMPTY' }
+    else if (critical.length > 0) reason = { kind: 'CRITICAL', count: critical.length, title: critical[0]!.title }
+    else if (s?.drawdownBreached && s.drawdownLimitPct !== null) reason = { kind: 'DRAWDOWN', drawdownPct: p.drawdownPct, limitPct: s.drawdownLimitPct }
+    else if (mine.length > 0) reason = { kind: 'ACTIONS', count: mine.length, title: mine[0]!.title }
+    else reason = { kind: 'OK' }
+    return {
+      id: p.id,
+      name: p.name,
+      type: p.type,
+      color: p.color,
+      valueThb: p.valueThb,
+      weightPct: p.weightOfTotalPct,
+      move: pickMove(p.day, p.lastMove, today),
+      status: s?.status ?? 'GREEN',
+      reason,
+    }
+  })
+
+  return {
+    today,
+    hasPortfolios: valuation.portfolios.length > 0,
+    hasHoldings,
+    total: {
+      valueThb: valuation.total.valueThb,
+      costThb: valuation.total.costThb,
+      unrealizedThb: valuation.total.unrealizedThb,
+      unrealizedPct: valuation.total.unrealizedPct,
+      move: pickMove(valuation.total.day, valuation.total.lastMove, today),
+      mtd: valuation.total.mtd,
+      ytd: valuation.total.ytd,
+    },
+    priceAsOf: valuation.priceAsOf,
+    staleSymbols: [...new Set(valuation.staleHoldings.map((h) => h.symbol))],
+    usdThb: valuation.usdThb,
+    chart,
+    portfolios: cards,
+    actions: {
+      top: openActions.slice(0, 4).map(toActionView),
+      open: openActions.length,
+      critical: openActions.filter((a) => a.severity === 'CRITICAL').length,
+      accepted: accepted.length,
+    },
+    movers: topMovers(valuation),
+    upcoming,
+    allocation: {
+      assetClass: groupAllocation(valuation, 'assetClass'),
+      market: groupAllocation(valuation, 'market'),
+      currency: groupAllocation(valuation, 'currency'),
+    },
+  }
+}

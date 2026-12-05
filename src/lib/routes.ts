@@ -5,6 +5,13 @@
 export const routes = {
   home: () => '/',
   inbox: (actionId?: string) => (actionId ? `/inbox?action=${actionId}` : '/inbox'),
+  /** inbox tab (`todo` | `snoozed` | `decided`), optionally with an item's detail open */
+  inboxTab: (tab: 'todo' | 'snoozed' | 'decided', actionId?: string) => {
+    const p = new URLSearchParams()
+    if (tab !== 'todo') p.set('tab', tab)
+    if (actionId) p.set('action', actionId)
+    return `/inbox${p.size ? `?${p}` : ''}`
+  },
 
   portfolios: () => '/portfolios',
   portfolio: (id: string) => `/portfolios/${id}`,
@@ -24,6 +31,10 @@ export const routes = {
   watch: () => '/watch',
   watchlist: () => '/watch?tab=watchlist',
   hygiene: () => '/watch?tab=hygiene',
+  /** WATCH tabs: health | hygiene | thesis | watchlist | concentration */
+  watchTab: (tab: 'health' | 'hygiene' | 'thesis' | 'watchlist' | 'concentration', portfolioId?: string) =>
+    `/watch?tab=${tab}${portfolioId ? `&pf=${portfolioId}` : ''}`,
+  thesis: () => '/watch?tab=thesis',
 
   tax: (year?: number) => (year ? `/tax?year=${year}` : '/tax'),
   taxConfig: (year?: number) => (year ? `/tax/config?year=${year}` : '/tax/config'),
@@ -53,6 +64,8 @@ export const routes = {
 
   alerts: () => '/alerts',
   notifications: () => '/alerts?tab=notifications',
+  alertRules: () => '/alerts?tab=rules',
+  alertChannels: () => '/alerts?tab=channels',
 
   settings: () => '/settings',
   settingsProfile: () => '/settings/profile',
@@ -60,6 +73,14 @@ export const routes = {
   settingsTokens: () => '/settings/tokens',
   settingsData: () => '/settings/data',
   settingsSystem: () => '/settings/system',
+  settingsThresholds: () => '/settings/thresholds',
+  settingsSecurity: () => '/settings/security',
+  settingsAbout: () => '/settings/about',
+  onboarding: () => '/onboarding',
+  /** shown by the service worker when a page is not in the offline cache (NFR-02) */
+  offline: () => '/offline',
+  /** RPT-04: full data export (route handler owned by PORT) */
+  exportData: (format: 'json' | 'csv') => `/api/export?format=${format}`,
 
   login: () => '/login',
   setup: () => '/setup',

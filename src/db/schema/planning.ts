@@ -107,6 +107,8 @@ export const taxProfiles = pgTable(
       .$type<{
         method: 'DCA' | 'LUMP_SUM' | 'MIXED'
         targets: Record<string, number> // fundType → planned THB this year
+        /** MIXED only: % of the target bought monthly (DCA); the rest is a year-end lump sum. Default 50. */
+        dcaSharePct?: number
         bucketId?: string
         /** TAX-07 user-set AMC cut-off date */
         cutoffDate?: string

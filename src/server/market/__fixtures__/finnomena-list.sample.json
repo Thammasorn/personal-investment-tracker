@@ -1,0 +1,226 @@
+[
+{
+"id": "F000000QSX",
+"short_code": "ES-SET50-A",
+"name_th": "กองทุนเปิดอีสท์สปริง SET50 (ชนิดสะสมมูลค่า)",
+"aimc_category_id": "LC00002660",
+"is_nter_pick": false
+},
+{
+"id": "F000000RF6",
+"short_code": "K-FIXED-A",
+"name_th": "กองทุนเปิดเค ตราสารหนี้ ชนิดผู้ลงทุนทั่วไป",
+"aimc_category_id": "LC00002481",
+"is_nter_pick": false
+},
+{
+"id": "F000000RGA",
+"short_code": "SCBRM4",
+"name_th": "กองทุนเปิดไทยพาณิชย์หุ้นทุนเพื่อการเลี้ยงชีพ",
+"aimc_category_id": "LC00002469",
+"is_nter_pick": false
+},
+{
+"id": "F000000RGM",
+"short_code": "SCBLT1",
+"name_th": "กองทุนเปิดไทยพาณิชย์ผสมปันผล 70 (ชนิดเงินลงทุนเดิม)",
+"aimc_category_id": "LC00002470",
+"is_nter_pick": false
+},
+{
+"id": "F000000RGR",
+"short_code": "SCBSFF",
+"name_th": "กองทุนเปิดไทยพาณิชย์ตราสารหนี้ระยะสั้น",
+"aimc_category_id": "LC00002479",
+"is_nter_pick": false
+},
+{
+"id": "F000000RKV",
+"short_code": "TDEQFOCUS-A",
+"name_th": "กองทุนเปิด ทิสโก้ หุ้นระยะยาวปันผล",
+"aimc_category_id": "LC00002469",
+"is_nter_pick": false
+},
+{
+"id": "F000000ROV",
+"short_code": "KFCASH-A",
+"name_th": "กองทุนเปิดกรุงศรีตราสารเงิน ชนิดสะสมมูลค่า",
+"aimc_category_id": "LC00002482",
+"is_nter_pick": false
+},
+{
+"id": "F000001AYG",
+"short_code": "SCBDV",
+"name_th": "กองทุนเปิดไทยพาณิชย์หุ้นทุนปันผล",
+"aimc_category_id": "LC00002469",
+"is_nter_pick": false
+},
+{
+"id": "F00000JSC2",
+"short_code": "KT-GOLD",
+"name_th": "กองทุนเปิดเคแทม โกลด์ ฟันด์",
+"aimc_category_id": "LC00002497",
+"is_nter_pick": false
+},
+{
+"id": "F0000146GO",
+"short_code": "SCBRMS&P500",
+"name_th": "กองทุนเปิดไทยพาณิชย์หุ้นยูเอส เพื่อการเลี้ยงชีพ",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F0000147OI",
+"short_code": "K-USA-A(A)",
+"name_th": "กองทุนเปิด เค ยูเอสเอ หุ้นทุน-A ชนิดสะสมมูลค่า",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001514X",
+"short_code": "KFCASHSSF",
+"name_th": "กองทุนเปิดกรุงศรีตราสารเงิน-เพื่อการออม",
+"aimc_category_id": "LC00002482",
+"is_nter_pick": false
+},
+{
+"id": "F0000151VO",
+"short_code": "SCB70-SSFX",
+"name_th": "กองทุนเปิดไทยพาณิชย์ ผสม 70/30 เพื่อการออม ชนิดเพื่อการออมพิเศษ",
+"aimc_category_id": "LC00002488",
+"is_nter_pick": false
+},
+{
+"id": "F00001521Y",
+"short_code": "KT70/30S-SSFX",
+"name_th": "กองทุนเปิดกรุงไทย 70/30 เพื่อการออม ชนิดเพื่อการออมพิเศษ",
+"aimc_category_id": "LC00002488",
+"is_nter_pick": false
+},
+{
+"id": "F00001IJ9P",
+"short_code": "B-TOP-THAIESG",
+"name_th": "กองทุนรวมบัวหลวงทศพลไทยเพื่อความยั่งยืน",
+"aimc_category_id": "LC00002469",
+"is_nter_pick": false
+},
+{
+"id": "F00001INBI",
+"short_code": "K-TNZ-ThaiESG",
+"name_th": "กองทุนเปิดเค Target Net Zero หุ้นไทย",
+"aimc_category_id": "LC00002469",
+"is_nter_pick": false
+},
+{
+"id": "F00001NJ4V",
+"short_code": "K-USXNDQRMF",
+"name_th": "กองทุนเปิดเค หุ้นยูเอส ดัชนีเอ็นดีคิว 100 เพื่อการเลี้ยงชีพ",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001QF7C",
+"short_code": "ONE-THAIESGX-L",
+"name_th": "กองทุนเปิด วรรณ หุ้นไทยเพื่อความยั่งยืนแบบพิเศษ ชนิดเงินลงทุนเดิม",
+"aimc_category_id": "LC00002470",
+"is_nter_pick": false
+},
+{
+"id": "F00001QFFQ",
+"short_code": "HIDIV-ESGXLTF",
+"name_th": "กองทุนเปิดเอ็มเอฟซี ไฮ-ดิวิเดนด์ ไทยเพื่อความยั่งยืนแบบพิเศษ ชนิดเงินลงทุนเดิม",
+"aimc_category_id": "LC00002470",
+"is_nter_pick": false
+},
+{
+"id": "F00001QG6J",
+"short_code": "SCBT70X(LTFA)",
+"name_th": "กองทุนเปิดไทยพาณิชย์ ผสม 70 ไทยเพื่อความยั่งยืนแบบพิเศษ ชนิดเงินลงทุนเดิมแบบสะสมมูลค่า",
+"aimc_category_id": "LC00002488",
+"is_nter_pick": false
+},
+{
+"id": "F00000PHSE",
+"short_code": "ES-US500RMF",
+"name_th": "กองทุนเปิดอีสท์สปริง US500 เพื่อการเลี้ยงชีพ",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00000RZ62",
+"short_code": "TUSRMF-A",
+"name_th": "กองทุนเปิด ทิสโก้ ยูเอส อิควิตี้ เพื่อการเลี้ยงชีพ ชนิดผู้ลงทุนทั่วไป",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001657I",
+"short_code": "K-USARMF",
+"name_th": "กองทุนเปิดเค ยูเอสเอ หุ้นทุนเพื่อการเลี้ยงชีพ",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001CSIJ",
+"short_code": "KFUSRMF",
+"name_th": "กองทุนเปิดกรุงศรียูเอสอิควิตี้เพื่อการเลี้ยงชีพ",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001D50Y",
+"short_code": "TUSRMF-P",
+"name_th": "กองทุนเปิด ทิสโก้ ยูเอส อิควิตี้ เพื่อการเลี้ยงชีพ ชนิดรองรับกองทุนสำรองเลี้ยงชีพ",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001D63U",
+"short_code": "B-USALPHARMF",
+"name_th": "กองทุนเปิดบัวหลวงยูเอสอัลฟ่าเพื่อการเลี้ยงชีพ",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001EW1C",
+"short_code": "MEGA10RMF",
+"name_th": "กองทุนเปิด MEGA 10 เพื่อการเลี้ยงชีพ",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001HAW9",
+"short_code": "TNASDAQRMF-P",
+"name_th": "กองทุนเปิด ทิสโก้ ยูเอส แนสแดค อิควิตี้ เพื่อการเลี้ยงชีพ ชนิดรองรับกองทุนสํารองเลี้ยงชีพ",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001HAWA",
+"short_code": "TNASDAQRMF-A",
+"name_th": "กองทุนเปิด ทิสโก้ ยูเอส แนสแดค อิควิตี้ เพื่อการเลี้ยงชีพ ชนิดผู้ลงทุนทั่วไป",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001HEQ9",
+"short_code": "AFMOATHRMF",
+"name_th": "กองทุนเปิด เอ เอฟ ยูเอส ไวด์ โมท เฮดจ์ เพื่อการเลี้ยงชีพ",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001I9O2",
+"short_code": "KT-US RMF",
+"name_th": "กองทุนเปิดเคแทม ยูเอส โกรท อิควิตี้ เพื่อการเลี้ยงชีพ",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+},
+{
+"id": "F00001M1EO",
+"short_code": "TNASDAQRMF-B",
+"name_th": "กองทุนเปิด ทิสโก้ ยูเอส แนสแดค อิควิตี้ เพื่อการเลี้ยงชีพ ชนิดลงทุนผ่านบริษัทนายจ้าง",
+"aimc_category_id": "LC00002471",
+"is_nter_pick": false
+}
+]

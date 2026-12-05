@@ -1,0 +1,342 @@
+/* BlockNote (Mantine view) ↔ Portracker pastel theme bridge (NOTE-02 / NOTE-16).
+   Imported by PageEditor BEFORE BlockNote's CSS; the doubled selectors win by specificity regardless of order.
+   .bn-root is set on the editor container AND on every portal root (menus, toolbars), so these variables reach the
+   floating UI too. Colours come from the --pt-* tokens of app/globals.css (light on :root, dark under .dark), so
+   the editor follows the app's colour scheme without a second palette. No url(), no remote fonts. */
+
+.bn-root.bn-root[data-color-scheme] {
+  --bn-ui-base-z-index: 1160; /* above the app header (1100) and bottom nav (1150), below MUI Modal (1300) */
+  --bn-font-family: var(--font-plex-thai), 'IBM Plex Sans Thai', system-ui, -apple-system, sans-serif;
+  --bn-border-radius: 12px;
+  --bn-colors-editor-text: var(--pt-text);
+  --bn-colors-editor-background: transparent;
+  --bn-colors-menu-text: var(--pt-text);
+  --bn-colors-menu-background: var(--pt-surface);
+  --bn-colors-tooltip-text: var(--pt-surface);
+  --bn-colors-tooltip-background: var(--pt-text);
+  --bn-colors-hovered-text: var(--pt-text);
+  --bn-colors-hovered-background: var(--pt-lavender-bg);
+  --bn-colors-selected-text: var(--mui-palette-primary-contrastText);
+  --bn-colors-selected-background: var(--mui-palette-primary-main);
+  --bn-colors-disabled-text: var(--pt-grey);
+  --bn-colors-disabled-background: var(--pt-grey-bg);
+  --bn-colors-border: var(--pt-border);
+  --bn-colors-side-menu: var(--pt-grey);
+  --bn-colors-shadow: transparent;
+  --bn-shadow-medium: var(--pt-shadow);
+  --bn-shadow-light: var(--pt-shadow);
+
+  /* text / background colours of the colour picker → the app's pastel families (readable in light and dark) */
+  --bn-colors-highlights-gray-text: var(--pt-grey-fg);
+  --bn-colors-highlights-gray-background: var(--pt-grey-bg);
+  --bn-colors-highlights-brown-text: var(--pt-peach-fg);
+  --bn-colors-highlights-brown-background: var(--pt-peach-bg);
+  --bn-colors-highlights-red-text: var(--pt-coral-fg);
+  --bn-colors-highlights-red-background: var(--pt-coral-bg);
+  --bn-colors-highlights-orange-text: var(--pt-peach-fg);
+  --bn-colors-highlights-orange-background: var(--pt-peach-bg);
+  --bn-colors-highlights-yellow-text: var(--pt-butter-fg);
+  --bn-colors-highlights-yellow-background: var(--pt-butter-bg);
+  --bn-colors-highlights-green-text: var(--pt-mint-fg);
+  --bn-colors-highlights-green-background: var(--pt-mint-bg);
+  --bn-colors-highlights-blue-text: var(--pt-sky-fg);
+  --bn-colors-highlights-blue-background: var(--pt-sky-bg);
+  --bn-colors-highlights-purple-text: var(--pt-lilac-fg);
+  --bn-colors-highlights-purple-background: var(--pt-lilac-bg);
+  --bn-colors-highlights-pink-text: var(--pt-pink-fg);
+  --bn-colors-highlights-pink-background: var(--pt-pink-bg);
+}
+
+/* Inline gutter (BlockNote's side menu lives in it). The page shell sets --note-gutter so the body lines up with
+   the title and shrinks on phones. */
+.app-editor {
+  --editor-gutter: var(--note-gutter, 48px);
+}
+.bn-root .bn-editor.bn-editor {
+  padding-inline: var(--editor-gutter);
+  padding-block: 4px 96px; /* room to click below the last block */
+  background: transparent;
+}
+.app-editor .bn-container {
+  background: transparent;
+}
+
+/* Documents read at 16 px / 1.75 (Thai needs the leading); 16 px also keeps iOS from zooming on focus. */
+.bn-root .bn-default-styles.bn-default-styles {
+  font-family: var(--bn-font-family);
+  font-size: 1rem;
+}
+.app-editor .bn-root .bn-block-outer {
+  line-height: 1.75;
+}
+.app-editor .bn-root .bn-block-content {
+  padding-block: 2px;
+}
+
+/* ---- Numbered list markers by level: 1. → a. → i. (list-marker.ts puts the finished marker in data-marker) ---- */
+.app-editor
+  .bn-root
+  .bn-block-outer:not([data-prev-type])
+  > .bn-block
+  > .bn-block-content[data-content-type='numberedListItem'][data-marker]::before {
+  content: attr(data-marker) '.';
+}
+
+/* ---- Heading scale: below the page title (1.9rem), clearly above the body ----
+   Core sizes headings in em through --level (and --prev-level while a block changes type). VERIFIED 0.55: level 1
+   is the prop default, so its block carries no data-level attribute. */
+.app-editor .bn-root [data-content-type='heading']:is(:not([data-level]), [data-level='1']) {
+  --level: 1.6rem;
+}
+.app-editor .bn-root [data-content-type='heading'][data-level='2'] {
+  --level: 1.3rem;
+}
+.app-editor .bn-root [data-content-type='heading'][data-level='3'] {
+  --level: 1.1rem;
+}
+.app-editor .bn-root [data-prev-level='1'] {
+  --prev-level: 1.6rem;
+}
+.app-editor .bn-root [data-prev-level='2'] {
+  --prev-level: 1.3rem;
+}
+.app-editor .bn-root [data-prev-level='3'] {
+  --prev-level: 1.1rem;
+}
+.app-editor .bn-root [data-content-type='heading'] {
+  font-weight: 700;
+  line-height: 1.35;
+  padding-top: 0.5em;
+}
+@media (max-width: 599.95px) {
+  .app-editor .bn-root [data-content-type='heading']:is(:not([data-level]), [data-level='1']) {
+    --level: 1.4rem;
+  }
+  .app-editor .bn-root [data-content-type='heading'][data-level='2'] {
+    --level: 1.2rem;
+  }
+  .app-editor .bn-root [data-prev-level='1'] {
+    --prev-level: 1.4rem;
+  }
+  .app-editor .bn-root [data-prev-level='2'] {
+    --prev-level: 1.2rem;
+  }
+}
+
+/* ---- Text bits ---- */
+.app-editor .bn-root .bn-inline-content a:not(.mention) {
+  color: var(--mui-palette-primary-main);
+  text-underline-offset: 3px;
+}
+.app-editor .bn-root .bn-inline-content code {
+  padding: 0.1em 0.35em;
+  border-radius: 6px;
+  background: var(--pt-grey-bg);
+  color: var(--pt-coral-fg);
+  font-size: 0.88em;
+}
+.app-editor .bn-root [data-content-type='quote'] blockquote {
+  border-left: 3px solid var(--pt-lavender);
+  color: var(--pt-text-2);
+  padding-left: 14px;
+}
+/* callout = a quote with a background colour: a soft rounded pastel box instead of a bar */
+.app-editor .bn-root .bn-block-content[data-content-type='quote'][data-background-color] {
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.app-editor .bn-root .bn-block-content[data-content-type='quote'][data-background-color] blockquote {
+  border-left: 0;
+  padding-left: 0;
+  color: inherit;
+}
+.app-editor .bn-root [data-content-type='codeBlock'] {
+  border-radius: 12px;
+}
+.app-editor .bn-root [data-content-type='divider'] hr {
+  border-color: var(--pt-border);
+}
+.app-editor .bn-root [data-content-type='checkListItem'] input[type='checkbox'] {
+  accent-color: var(--mui-palette-primary-main);
+  width: 16px;
+  height: 16px;
+}
+.app-editor .bn-root .bn-inline-content:has(> .ProseMirror-trailingBreak:only-child)::before,
+.app-editor .bn-root .bn-is-empty .bn-inline-content::before,
+.app-editor .bn-root .bn-is-filter .bn-inline-content::before {
+  color: var(--pt-grey);
+  font-style: normal;
+}
+
+/* ---- Tables ---- */
+/* Wide tables scroll inside their block instead of widening the flex row they sit in. */
+.bn-root .bn-block-content[data-content-type='table'] {
+  min-width: 0;
+}
+.bn-root .bn-block-content[data-content-type='table'] > .tableWrapper {
+  min-width: 0;
+  max-width: 100%;
+}
+/* VERIFIED 0.55: core hard-codes `border: 1px solid #ddd` on cells, which stays light grey in dark mode. */
+.bn-root .bn-editor [data-content-type='table'] :is(th, td) {
+  border-color: var(--pt-border);
+  padding: 6px 10px;
+}
+.bn-root .bn-editor [data-content-type='table'] th {
+  background: var(--pt-surface-2);
+  font-weight: 600;
+}
+/* VERIFIED 0.55: when every column has a stored width, BlockNote's `width: auto !important` squeezes the table;
+   sizing its inner wrapper to max-content keeps the stored widths so it scrolls inside .tableWrapper instead. */
+.bn-root
+  .bn-block-content[data-content-type='table']
+  .tableWrapper-inner:has(> table:is([style^='width:'], [style*=' width:'], [style*=';width:'])) {
+  width: max-content;
+}
+
+/* ---- Images ---- */
+.app-editor .bn-root .bn-visual-media {
+  border-radius: 12px;
+}
+.app-editor .bn-root .bn-add-file-button {
+  border-radius: 12px;
+  background: var(--pt-grey-bg);
+  color: var(--pt-text-2);
+}
+
+/* ---- Floating UI (menus, toolbars): pastel Material cards ---- */
+.bn-root .bn-menu-dropdown,
+.bn-root .bn-suggestion-menu,
+.bn-root .bn-toolbar,
+.bn-root .bn-panel,
+.bn-root .bn-grid-suggestion-menu {
+  border: 1px solid var(--pt-border);
+  border-radius: 14px;
+  box-shadow: var(--pt-shadow);
+}
+.bn-root .bn-suggestion-menu {
+  padding: 6px;
+  max-height: min(380px, 60dvh);
+}
+.bn-root .bn-suggestion-menu-item {
+  border-radius: 10px;
+}
+.bn-root .bn-suggestion-menu-label {
+  color: var(--pt-text-2);
+  font-weight: 600;
+}
+.bn-root .bn-suggestion-menu-item .bn-mt-suggestion-menu-item-subtitle {
+  color: var(--pt-text-2);
+}
+.bn-root .bn-toolbar .bn-button,
+.bn-root .bn-toolbar .bn-select {
+  border-radius: 8px;
+}
+
+/* ---- Sub-page card ---- */
+.bn-root .subpage-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--pt-border);
+  border-radius: 12px;
+  background: var(--pt-surface-2);
+  color: var(--pt-text);
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+.bn-root .subpage-card:hover {
+  background: var(--pt-lavender-bg);
+}
+.bn-root .subpage-card .subpage-title {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* States are spelled out in text (in the trash / missing / creating); styling only supports it. */
+.bn-root .subpage-card[aria-disabled='true'] {
+  cursor: default;
+  color: var(--pt-text-2);
+  border-style: dashed;
+  background: transparent;
+}
+.bn-root .subpage-card[aria-disabled='true'] .subpage-title {
+  font-style: italic;
+}
+
+/* ---- Mention chips ---- */
+.bn-root .mention {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--pt-lavender-bg);
+  color: var(--pt-lavender-fg);
+  font-size: 0.92em;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.bn-root .mention.mention-instrument {
+  background: var(--pt-sky-bg);
+  color: var(--pt-sky-fg);
+  font-weight: 600;
+}
+.bn-root a.mention[href] {
+  cursor: pointer;
+}
+.bn-root a.mention[href]:hover {
+  filter: brightness(0.96);
+  text-decoration: underline;
+}
+.bn-root .mention[aria-disabled='true'] {
+  background: var(--pt-grey-bg);
+  color: var(--pt-text-2);
+  font-style: italic;
+}
+
+/* ---- Attachment card ---- */
+.bn-root .att {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--pt-border);
+  border-radius: 12px;
+  background: var(--pt-surface-2);
+  color: var(--pt-text);
+}
+.bn-root .att .att-name {
+  font-weight: 500;
+  color: var(--mui-palette-primary-main);
+  overflow-wrap: anywhere;
+}
+.bn-root .att .att-size {
+  color: var(--pt-text-2);
+  font-size: 0.82rem;
+}
+.bn-root .att .att-caption {
+  flex-basis: 100%;
+  color: var(--pt-text-2);
+  font-size: 0.82rem;
+}
+.bn-root .att-empty {
+  cursor: pointer;
+  color: var(--pt-text-2);
+  border-style: dashed;
+}
+.bn-root .att-uploading {
+  color: var(--pt-text-2);
+  font-style: italic;
+}
+
+@media print {
+  .bn-root .bn-side-menu,
+  .bn-root .bn-toolbar {
+    display: none !important;
+  }
+}

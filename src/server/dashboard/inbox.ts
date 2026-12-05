@@ -1,0 +1,147 @@
+/**
+ * Inbox page service (DASH-03, AI-05, ALERT-06): the lists behind the three tabs and the
+ * decision flow (รับ / ปฏิเสธ / เลื่อน / ทำแล้ว / เปิดใหม่) on top of `@/server/core/inbox`.
+ */
+import { z } from 'zod'
+import type { ActionRef } from '@/db/schema'
+import { addDays, addMonths, isValidISODate, todayBkk, type ISODate } from '@/domain/dates'
+import type { ActionSource, ActionStatus, Severity } from '@/domain/enums'
+import { onAcceptAiAction } from '@/server/ai/accept'
+import { decideAction, getAction, listActions, type ActionItem, type Decision } from '@/server/core/inbox'
+import { AppError, invalid } from '@/server/errors'
+
+/** Client-safe view of an action item. */
+export type ActionView = {
+  id: string
+  source: ActionSource
+  kind: string
+  severity: Severity
+  title: string
+  body: string | null
+  ref: ActionRef
+  payload: Record<string, unknown>
+  status: ActionStatus
+  snoozedUntil: ISODate | null
+  dueDate: ISODate | null
+  decidedAt: string | null
+  decisionNote: string | null
+  createdAt: string
+}
+
+export function toActionView(a: ActionItem): ActionView {
+  return {
+    id: a.id,
+    source: a.source,
+    kind: a.kind,
+    severity: a.severity,
+    title: a.title,
+    body: a.body,
+    ref: a.ref ?? {},
+    payload: a.payload ?? {},
+    status: a.status,
+    snoozedUntil: a.snoozedUntil,
+    dueDate: a.dueDate,
+    decidedAt: a.decidedAt?.toISOString() ?? null,
+    decisionNote: a.decisionNote,
+    createdAt: a.createdAt.toISOString(),
+  }
+}
+
+export type InboxData = {
+  /** OPEN — waiting for a decision */
+  open: ActionView[]
+  /** ACCEPTED — "รับแล้ว รอทำ" until marked done */
+  accepted: ActionView[]
+  snoozed: ActionView[]
+  /** DONE / REJECTED / EXPIRED, newest first */
+  decided: ActionView[]
+}
+
+export async function getInbox(userId: string): Promise<InboxData> {
+  const [open, accepted, snoozed, decided] = await Promise.all([
+    listActions(userId, { status: ['OPEN'] }),
+    listActions(userId, { status: ['ACCEPTED'] }),
+    listActions(userId, { status: ['SNOOZED'] }),
+    listActions(userId, { status: ['DONE', 'REJECTED', 'EXPIRED'], limit: 300 }),
+  ])
+  const byRecent = (a: ActionItem, b: ActionItem) =>
+    (b.decidedAt ?? b.updatedAt).getTime() - (a.decidedAt ?? a.updatedAt).getTime()
+  return {
+    open: open.map(toActionView),
+    accepted: accepted.sort(byRecent).map(toActionView),
+    snoozed: snoozed.sort((a, b) => (a.snoozedUntil ?? '9999').localeCompare(b.snoozedUntil ?? '9999')).map(toActionView),
+    decided: decided.sort(byRecent).slice(0, 100).map(toActionView),
+  }
+}
+
+/** One item for the `?action=<id>` deep link; null when it does not exist (or is not the user's). */
+export async function getInboxItem(userId: string, id: string): Promise<ActionView | null> {
+  if (!z.uuid().safeParse(id).success) return null
+  try {
+    return toActionView(await getAction(userId, id))
+  } catch (err) {
+    if (err instanceof AppError && err.code === 'NOT_FOUND') return null
+    throw err
+  }
+}
+
+export const SNOOZE_PRESETS = ['TOMORROW', 'WEEK', 'MONTH'] as const
+export type SnoozePreset = (typeof SNOOZE_PRESETS)[number]
+
+export function snoozeDate(preset: SnoozePreset, today: ISODate = todayBkk()): ISODate {
+  return preset === 'TOMORROW' ? addDays(today, 1) : preset === 'WEEK' ? addDays(today, 7) : addMonths(today, 1)
+}
+
+export const MOODS = ['CALM', 'CONFIDENT', 'ANXIOUS', 'FOMO', 'UNSURE'] as const
+
+export const decideInput = z.object({
+  id: z.uuid(),
+  decision: z.enum(['ACCEPT', 'REJECT', 'SNOOZE', 'DONE', 'REOPEN']),
+  /** optional reason → decision journal (REV-04) */
+  note: z.string().trim().max(1000).optional(),
+  mood: z.enum(MOODS).optional(),
+  snoozePreset: z.enum(SNOOZE_PRESETS).optional(),
+  snoozeUntil: z.string().refine(isValidISODate, 'วันที่ไม่ถูกต้อง').optional(),
+})
+export type DecideInput = z.output<typeof decideInput>
+
+export type DecideResult = {
+  item: ActionView
+  /** ACCEPT on an AI recommendation: draft transactions were prepared (AI-05, BR-08) */
+  aiDraft: boolean
+  draftTransactionIds: string[]
+}
+
+const ALLOWED: Record<Decision, ActionStatus[]> = {
+  ACCEPT: ['OPEN', 'SNOOZED'],
+  REJECT: ['OPEN', 'SNOOZED', 'ACCEPTED'],
+  SNOOZE: ['OPEN', 'SNOOZED'],
+  DONE: ['OPEN', 'SNOOZED', 'ACCEPTED'],
+  REOPEN: ['ACCEPTED', 'REJECTED', 'SNOOZED', 'DONE'],
+}
+
+export async function decideInboxItem(userId: string, input: DecideInput, today: ISODate = todayBkk()): Promise<DecideResult> {
+  const item = await getAction(userId, input.id)
+  if (!ALLOWED[input.decision].includes(item.status)) {
+    throw new AppError('CONFLICT', 'รายการนี้ถูกจัดการไปแล้ว ลองรีเฟรชหน้าอีกครั้ง')
+  }
+
+  let snoozeUntil: ISODate | undefined
+  if (input.decision === 'SNOOZE') {
+    snoozeUntil = input.snoozeUntil ?? snoozeDate(input.snoozePreset ?? 'TOMORROW', today)
+    if (snoozeUntil <= today) throw invalid('เลือกวันที่ในอนาคต', { snoozeUntil: 'ต้องเป็นวันพรุ่งนี้เป็นต้นไป' })
+  }
+
+  // AI-05: accepting an AI recommendation first drafts the transactions (PENDING_CONFIRM) —
+  // the app never places orders (BR-08); the user confirms them after acting at the broker.
+  let draftTransactionIds: string[] = []
+  const aiDraft = input.decision === 'ACCEPT' && item.source === 'AI'
+  if (aiDraft) draftTransactionIds = (await onAcceptAiAction(userId, item)).draftTransactionIds
+
+  const row = await decideAction(userId, input.id, input.decision, {
+    note: input.note || undefined,
+    mood: input.note ? input.mood : undefined,
+    snoozeUntil,
+  })
+  return { item: toActionView(row), aiDraft, draftTransactionIds }
+}

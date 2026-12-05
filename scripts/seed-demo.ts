@@ -3,19 +3,23 @@
  *
  *   npm run seed:demo             create/refresh demo data (keeps the user)
  *   npm run seed:demo -- --reset  wipe the demo user's data first
- *   npm run seed:demo -- --live   afterwards replace synthetic prices with real ones (needs network)
+ *   npm run seed:demo -- --live   use REAL market history (needs network): prices, USD/THB and dividends
+ *                                 are fetched first, so every demo trade is booked at the real close of
+ *                                 its trade date and dividends follow the real XD calendar
  *
  * Login: demo@portracker.local / demo-portracker-2026
  *
- * Prices are a seeded random walk so the data set is deterministic and works offline.
+ * Without --live prices are a seeded random walk, so the data set is deterministic and works
+ * offline. With --live an instrument the provider cannot serve falls back to that random walk.
  * Module seeds live in scripts/seed/<module>.ts and export `seed(ctx)`; they are picked up
  * automatically (see MODULE_SEEDS).
  */
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, ne } from 'drizzle-orm'
 import { db } from '@/db'
 import {
   bucketLadderRules,
   buckets,
+  dividendEvents,
   fxRates,
   goals,
   instruments,
@@ -30,7 +34,7 @@ import {
   watchlistItems,
 } from '@/db/schema'
 import { DEFAULT_LADDER } from '@/domain/defaults'
-import { addDays, addMonths, eachDay, toDate, todayBkk, type ISODate } from '@/domain/dates'
+import { addDays, addMonths, diffDays, eachDay, toDate, todayBkk, type ISODate } from '@/domain/dates'
 import type { AssetClass, Currency, Market, TransactionType } from '@/domain/enums'
 import { auth } from '@/server/auth'
 import { seedUserDefaults } from '@/server/core/defaults'
@@ -42,6 +46,9 @@ export const DEMO_PASSWORD = 'demo-portracker-2026'
 const args = new Set(process.argv.slice(2))
 const TODAY = todayBkk()
 const START: ISODate = '2024-01-02'
+/** --live: book the demo on real market history instead of the synthetic random walk. */
+const LIVE = args.has('--live')
+const SYNTHETIC = 'synthetic'
 
 /* ───────────── deterministic synthetic market ───────────── */
 
@@ -158,6 +165,99 @@ const onOrBefore = (series: Map<ISODate, number>, date: ISODate): number => {
   return [...series.values()][0]!
 }
 
+async function writeSynthetic(instrumentId: string, s: Map<ISODate, number>) {
+  await db.delete(priceHistory).where(and(eq(priceHistory.instrumentId, instrumentId), eq(priceHistory.source, SYNTHETIC)))
+  const rows = [...s].map(([date, close]) => ({ instrumentId, date, close: String(close), source: SYNTHETIC }))
+  for (let i = 0; i < rows.length; i += 1000) await db.insert(priceHistory).values(rows.slice(i, i + 1000)).onConflictDoNothing()
+}
+
+async function writeSyntheticFx(fxSeries: Map<ISODate, number>) {
+  const fxRows = [...fxSeries].map(([date, rate]) => ({ pair: 'USDTHB', date, rate: String(rate), source: SYNTHETIC }))
+  for (let i = 0; i < fxRows.length; i += 1000) await db.insert(fxRates).values(fxRows.slice(i, i + 1000)).onConflictDoNothing()
+}
+
+type LiveDividend = { xdDate: ISODate; payDate: ISODate | null; amountPerUnit: number }
+
+/** A real series must reach back to (about) the first demo trade to be usable for pricing it. */
+const MIN_LIVE_POINTS = 60
+
+/**
+ * --live: fetches real prices, USD/THB, dividends and fund facts through the MKT module, then
+ * swaps the real series into `series` / `fxSeries` (the maps the rest of the seed prices with).
+ * Whatever a provider cannot serve keeps its synthetic walk, so the seed never fails half-way.
+ * Returns the real dividend events per symbol.
+ */
+async function loadLiveMarket(
+  defs: Def[],
+  ids: Map<string, string>,
+  series: Map<string, Map<ISODate, number>>,
+  fxSeries: Map<ISODate, number>,
+): Promise<Map<string, LiveDividend[]>> {
+  process.env.MARKET_DATA_MODE = 'live'
+  const { refreshDividends, refreshFundDetails, refreshFx, refreshPrices } = await import('@/server/market')
+  const from = addDays(START, -14)
+  const backfillDays = diffDays(from, TODAY)
+  const instrumentIds = [...ids.values()]
+  console.log(`  --live: fetching real history since ${from} for ${instrumentIds.length} instruments…`)
+
+  const fxResult = await refreshFx({ backfillDays })
+  const fxRows = await db
+    .select({ date: fxRates.date, rate: fxRates.rate })
+    .from(fxRates)
+    .where(and(eq(fxRates.pair, 'USDTHB'), ne(fxRates.source, SYNTHETIC), gte(fxRates.date, from)))
+    .orderBy(asc(fxRates.date))
+  if (fxRows.length >= MIN_LIVE_POINTS) {
+    fxSeries.clear()
+    for (const r of fxRows) fxSeries.set(r.date, Number(r.rate))
+    await db.delete(fxRates).where(and(eq(fxRates.pair, 'USDTHB'), eq(fxRates.source, SYNTHETIC)))
+    console.log(`  ✓ USD/THB: ${fxRows.length} real rates (${fxRows[0]!.date} → ${fxRows.at(-1)!.date})`)
+  } else {
+    console.warn(`  ! USD/THB: no real rates (${fxResult.error ?? 'empty'}) — using the synthetic series`)
+    await writeSyntheticFx(fxSeries)
+  }
+
+  const prices = await refreshPrices({ instrumentIds, backfillDays })
+  const failed = new Map(prices.failed.map((f) => [f.instrumentId, f.error]))
+  let real = 0
+  for (const def of defs) {
+    const id = ids.get(def.symbol)!
+    const rows = await db
+      .select({ date: priceHistory.date, close: priceHistory.close })
+      .from(priceHistory)
+      .where(and(eq(priceHistory.instrumentId, id), ne(priceHistory.source, SYNTHETIC), gte(priceHistory.date, from)))
+      .orderBy(asc(priceHistory.date))
+    if (rows.length >= MIN_LIVE_POINTS) {
+      series.set(def.symbol, new Map(rows.map((r) => [r.date, Number(r.close)])))
+      await db.delete(priceHistory).where(and(eq(priceHistory.instrumentId, id), eq(priceHistory.source, SYNTHETIC)))
+      real += 1
+      if (failed.has(id)) console.warn(`  ! ${def.symbol}: refresh failed (${failed.get(id)}) — using real history already stored`)
+    } else {
+      console.warn(`  ! ${def.symbol}: no real history (${failed.get(id) ?? `${rows.length} closes`}) — using the synthetic series`)
+      await db.delete(priceHistory).where(eq(priceHistory.instrumentId, id))
+      await writeSynthetic(id, series.get(def.symbol)!)
+    }
+  }
+  console.log(`  ✓ prices: ${real}/${defs.length} instruments on real history (${prices.pricesWritten} closes fetched)`)
+
+  const div = await refreshDividends({ instrumentIds })
+  const facts = await refreshFundDetails({ instrumentIds, force: true })
+  console.log(`  ✓ dividends: ${div.written} events${div.failed ? ` (${div.failed.length} instruments failed)` : ''} · fund facts: ${facts.updated} funds`)
+
+  const out = new Map<string, LiveDividend[]>()
+  const symbolOf = new Map([...ids].map(([symbol, id]) => [id, symbol]))
+  const events = await db
+    .select()
+    .from(dividendEvents)
+    .where(and(inArray(dividendEvents.instrumentId, instrumentIds), ne(dividendEvents.source, 'manual'), gte(dividendEvents.xdDate, START)))
+    .orderBy(asc(dividendEvents.xdDate))
+  for (const e of events) {
+    const symbol = symbolOf.get(e.instrumentId)!
+    if (!out.has(symbol)) out.set(symbol, [])
+    out.get(symbol)!.push({ xdDate: e.xdDate, payDate: e.payDate, amountPerUnit: Number(e.amountPerUnit) })
+  }
+  return out
+}
+
 export type SeedContext = {
   userId: string
   today: ISODate
@@ -223,16 +323,16 @@ async function main() {
     ids.set(def.symbol, row!.id)
     const s = synthSeries(def)
     series.set(def.symbol, s)
-    const existing = await db.select({ d: priceHistory.date }).from(priceHistory).where(and(eq(priceHistory.instrumentId, row!.id), eq(priceHistory.source, 'synthetic'))).limit(1)
+    if (LIVE) continue // real history is fetched below; the walk above is only the fallback
+    const existing = await db.select({ d: priceHistory.date }).from(priceHistory).where(and(eq(priceHistory.instrumentId, row!.id), eq(priceHistory.source, SYNTHETIC))).limit(1)
     const hasReal = await db.select({ d: priceHistory.date }).from(priceHistory).where(eq(priceHistory.instrumentId, row!.id)).limit(1)
-    if (existing.length > 0 || hasReal.length === 0) {
-      await db.delete(priceHistory).where(and(eq(priceHistory.instrumentId, row!.id), eq(priceHistory.source, 'synthetic')))
-      const rows = [...s].map(([date, close]) => ({ instrumentId: row!.id, date, close: String(close), source: 'synthetic' }))
-      for (let i = 0; i < rows.length; i += 1000) await db.insert(priceHistory).values(rows.slice(i, i + 1000)).onConflictDoNothing()
-    }
+    if (existing.length > 0 || hasReal.length === 0) await writeSynthetic(row!.id, s)
   }
-  const fxRows = [...fxSeries].map(([date, rate]) => ({ pair: 'USDTHB', date, rate: String(rate), source: 'synthetic' }))
-  for (let i = 0; i < fxRows.length; i += 1000) await db.insert(fxRates).values(fxRows.slice(i, i + 1000)).onConflictDoNothing()
+  if (!LIVE) await writeSyntheticFx(fxSeries)
+
+  /* ── --live: real history FIRST, so trades below are priced at real closes ── */
+  let liveDividends: Map<string, LiveDividend[]> | null = null
+  if (LIVE) liveDividends = await loadLiveMarket(DEFS, ids, series, fxSeries)
 
   const price = (symbol: string, date: ISODate) => onOrBefore(series.get(symbol)!, date)
   const fx = (date: ISODate) => onOrBefore(fxSeries, date)
@@ -274,9 +374,13 @@ async function main() {
   ]
   for (const [s, d, q] of usPlan) buy(us.id, s, d, q, 0.99)
   add(us.id, 'SELL', '2025-10-06', { symbol: 'NVDA', quantity: '15', price: String(price('NVDA', '2025-10-06')), fee: '0.99', note: 'ลดน้ำหนักหลังขึ้นแรง' })
-  for (const d of ['2024-12-16', '2025-04-01', '2025-07-01', '2025-10-01', '2026-04-01', '2026-07-01', '2026-10-01'] as ISODate[]) {
-    add(us.id, 'DIVIDEND', d, { symbol: 'KO', amount: '14.55', tax: '4.37' })
-    add(us.id, 'DIVIDEND', d, { symbol: 'VOO', amount: d < '2025-06-01' ? '19.80' : '34.20', tax: d < '2025-06-01' ? '5.94' : '10.26' })
+  // dividends: with --live they come from the real XD calendar (see bookLiveDividends below)
+  const scriptedDividends = !liveDividends || liveDividends.size === 0
+  if (scriptedDividends) {
+    for (const d of ['2024-12-16', '2025-04-01', '2025-07-01', '2025-10-01', '2026-04-01', '2026-07-01', '2026-10-01'] as ISODate[]) {
+      add(us.id, 'DIVIDEND', d, { symbol: 'KO', amount: '14.55', tax: '4.37' })
+      add(us.id, 'DIVIDEND', d, { symbol: 'VOO', amount: d < '2025-06-01' ? '19.80' : '34.20', tax: d < '2025-06-01' ? '5.94' : '10.26' })
+    }
   }
 
   // Thai dividend stocks
@@ -293,7 +397,7 @@ async function main() {
     ['CPALL', '2025-05-23', 1500, 1.35], ['CPALL', '2026-05-22', 1500, 1.45],
     ['SCB', '2025-04-25', 800, 8.44], ['SCB', '2026-04-24', 1200, 8.6],
   ]
-  for (const [s, d, q, dps] of thDiv) add(th.id, 'DIVIDEND', d, { symbol: s, amount: String(+(q * dps).toFixed(2)), tax: String(+(q * dps * 0.1).toFixed(2)) })
+  if (scriptedDividends) for (const [s, d, q, dps] of thDiv) add(th.id, 'DIVIDEND', d, { symbol: s, amount: String(+(q * dps).toFixed(2)), tax: String(+(q * dps * 0.1).toFixed(2)) })
 
   // Tax funds: year-end lump sums
   const fundBuy = (pf: string, symbol: string, date: ISODate, amount: number) => {
@@ -315,7 +419,7 @@ async function main() {
     if (d <= `${TODAY.slice(0, 4)}-06-30`) fundBuy(bTax.id, 'KFCASH-A', addDays(d, 1), 12_000)
   }
   buy(bTax.id, 'TISCO', `${TODAY.slice(0, 4)}-03-03`, 300, 50) // dividend stock still held close to the due date → glide-down alert
-  add(bTax.id, 'DIVIDEND', `${TODAY.slice(0, 4)}-05-06`, { symbol: 'TISCO', amount: '1725', tax: '172.5' })
+  if (scriptedDividends) add(bTax.id, 'DIVIDEND', `${TODAY.slice(0, 4)}-05-06`, { symbol: 'TISCO', amount: '1725', tax: '172.5' })
 
   // Sinking fund 2: 3,000 / month for insurance premiums (paid 30 Nov, next cycle running)
   const insPaid: ISODate = `${TODAY.slice(0, 4)}-11-28`
@@ -323,6 +427,33 @@ async function main() {
     add(bIns.id, 'DEPOSIT', d, { amount: '3000', note: 'โอนอัตโนมัติรายเดือน' })
   }
   if (insPaid <= TODAY) add(bIns.id, 'WITHDRAW', insPaid, { amount: '34500', note: 'จ่ายเบี้ยประกันชีวิต + สุขภาพ' })
+
+  /**
+   * --live: one DIVIDEND per real event for every stock position held before its XD date —
+   * quantity held × real amount per share, booked on the pay date (≈ 3 weeks after XD when the
+   * source does not publish it), withholding 30 % on US and 10 % on Thai dividends.
+   */
+  if (!scriptedDividends) {
+    const symbolOf = new Map([...ids].map(([symbol, id]) => [id, symbol]))
+    const trades = txs.filter((t) => (t.type === 'BUY' || t.type === 'SELL') && t.instrumentId)
+    const positions = new Map<string, { portfolioId: string; symbol: string }>()
+    for (const t of trades) positions.set(`${t.portfolioId}:${t.instrumentId}`, { portfolioId: t.portfolioId, symbol: symbolOf.get(t.instrumentId!)! })
+    let booked = 0
+    for (const { portfolioId, symbol } of positions.values()) {
+      for (const ev of liveDividends!.get(symbol) ?? []) {
+        const held = trades
+          .filter((t) => t.portfolioId === portfolioId && t.instrumentId === iid(symbol) && t.tradeDate < ev.xdDate)
+          .reduce((q, t) => q + (t.type === 'BUY' ? 1 : -1) * Number(t.quantity), 0)
+        const payDate = ev.payDate ?? addDays(ev.xdDate, 21)
+        if (held <= 0 || payDate > TODAY) continue
+        const gross = +(held * ev.amountPerUnit).toFixed(2)
+        const rate = portfolioId === us.id ? 0.3 : 0.1
+        add(portfolioId, 'DIVIDEND', payDate, { symbol, amount: String(gross), tax: String(+(gross * rate).toFixed(2)), note: `XD ${ev.xdDate}` })
+        booked += 1
+      }
+    }
+    console.log(`  ✓ booked ${booked} dividends from the real XD calendar`)
+  }
 
   for (let i = 0; i < txs.length; i += 200) await db.insert(transactions).values(txs.slice(i, i + 200))
 
@@ -395,18 +526,7 @@ async function main() {
     }
   }
 
-  if (args.has('--live')) {
-    const { refreshFx, refreshPrices, refreshDividends } = await import('@/server/market')
-    const used = await db.select({ id: instruments.id }).from(instruments).where(inArray(instruments.symbol, DEFS.map((d) => d.symbol)))
-    console.log('  fetching live prices…')
-    console.log('  fx', await refreshFx({ backfillDays: 1100 }))
-    const r = await refreshPrices({ instrumentIds: used.map((u) => u.id), backfillDays: 1100 })
-    console.log('  prices', { ...r, failed: r.failed.length })
-    console.log('  dividends', await refreshDividends({ instrumentIds: used.map((u) => u.id) }))
-    await rebuildSnapshots(userId)
-  }
-
-  console.log(`\nDemo data ready (${txs.length} transactions).\n  login: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`)
+  console.log(`\nDemo data ready (${txs.length} transactions, ${LIVE ? 'real market history' : 'synthetic prices'}).\n  login: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`)
   process.exit(0)
 }
 

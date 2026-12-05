@@ -1,0 +1,284 @@
+'use client'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import MenuItem from '@mui/material/MenuItem'
+import Stack from '@mui/material/Stack'
+import Switch from '@mui/material/Switch'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { toast } from 'sonner'
+import { CURRENCIES, PORTFOLIO_TYPES, type Currency, type PortfolioType } from '@/domain/enums'
+import { useT } from '@/i18n/client'
+import { routes } from '@/lib/routes'
+import {
+  archivePortfolioAction,
+  createPortfolioAction,
+  deletePortfolioAction,
+  updatePortfolioAction,
+} from '@/server/portfolio/actions'
+import { PASTEL_NAMES, pastel, type PastelName } from '@/theme/tokens'
+import { FormDialog, useConfirm } from '@/ui'
+import { portfolioMessages } from './messages'
+import { PORTFOLIO_EMOJI, PORTFOLIO_TONE } from './meta'
+
+export type PortfolioFormValue = {
+  id: string
+  type: PortfolioType
+  name: string
+  institution: string | null
+  accountLast4: string | null
+  currency: Currency
+  trackCash: boolean
+  goalId: string | null
+  benchmarkSymbol: string | null
+  color: string | null
+  hasTransactions: boolean
+}
+
+const trackCashDefault = (type: PortfolioType) => type === 'SINKING_FUND' || type === 'CASH'
+const currencyDefault = (type: PortfolioType): Currency => (type === 'US_STOCK' ? 'USD' : 'THB')
+
+/** Create / edit / archive a portfolio (PORT-01). `initial` = edit mode. */
+export function PortfolioFormDialog({
+  open,
+  onClose,
+  initial,
+  goals,
+  /** after archiving / deleting from a detail page there is nothing left to show */
+  leaveOnRemove,
+}: {
+  open: boolean
+  onClose: () => void
+  initial?: PortfolioFormValue | null
+  goals: { id: string; name: string; icon: string | null }[]
+  leaveOnRemove?: boolean
+}) {
+  const t = useT(portfolioMessages)
+  const router = useRouter()
+  const confirm = useConfirm()
+  const [type, setType] = useState<PortfolioType>('US_STOCK')
+  const [name, setName] = useState('')
+  const [institution, setInstitution] = useState('')
+  const [last4, setLast4] = useState('')
+  const [currency, setCurrency] = useState<Currency>('USD')
+  const [trackCash, setTrackCash] = useState(false)
+  const [goalId, setGoalId] = useState('')
+  const [benchmark, setBenchmark] = useState('')
+  const [color, setColor] = useState<PastelName | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    if (!open) return
+    setErrors({})
+    setType(initial?.type ?? 'US_STOCK')
+    setName(initial?.name ?? '')
+    setInstitution(initial?.institution ?? '')
+    setLast4(initial?.accountLast4 ?? '')
+    setCurrency(initial?.currency ?? 'USD')
+    setTrackCash(initial?.trackCash ?? false)
+    setGoalId(initial?.goalId ?? '')
+    setBenchmark(initial?.benchmarkSymbol ?? '')
+    setColor(initial?.color && (PASTEL_NAMES as readonly string[]).includes(initial.color) ? (initial.color as PastelName) : null)
+  }, [open, initial])
+
+  const changeType = (next: PortfolioType) => {
+    setType(next)
+    if (!initial) {
+      // D-09 defaults follow the type until the user saves
+      setTrackCash(trackCashDefault(next))
+      setCurrency(currencyDefault(next))
+    }
+  }
+
+  const submit = async () => {
+    setBusy(true)
+    const payload = {
+      type,
+      name,
+      institution,
+      accountLast4: last4,
+      currency,
+      trackCash,
+      goalId: goalId || null,
+      benchmarkSymbol: benchmark,
+      color,
+    }
+    const res = initial ? await updatePortfolioAction({ id: initial.id, ...payload }) : await createPortfolioAction(payload)
+    setBusy(false)
+    if (!res.ok) {
+      setErrors(res.fieldErrors ?? {})
+      toast.error(res.error)
+      return
+    }
+    toast.success(initial ? t.saved : t.created)
+    onClose()
+    if (!initial) router.push(routes.portfolio(res.data.id))
+  }
+
+  const archive = async () => {
+    if (!initial) return
+    if (!(await confirm({ title: t.archiveConfirmTitle, message: t.archiveConfirmBody, confirmLabel: t.archive }))) return
+    setBusy(true)
+    const res = await archivePortfolioAction({ id: initial.id, archived: true })
+    setBusy(false)
+    if (!res.ok) return void toast.error(res.error)
+    toast.success(t.archived)
+    onClose()
+    if (leaveOnRemove) router.push(routes.portfolios())
+  }
+
+  const remove = async () => {
+    if (!initial) return
+    if (!(await confirm({ title: t.deletePortfolioTitle, message: t.deletePortfolioBody, confirmLabel: t.deletePortfolio, destructive: true }))) return
+    setBusy(true)
+    const res = await deletePortfolioAction({ id: initial.id })
+    setBusy(false)
+    if (!res.ok) return void toast.error(res.error)
+    toast.success(t.deleted)
+    onClose()
+    if (leaveOnRemove) router.push(routes.portfolios())
+  }
+
+  return (
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={initial ? t.formEditTitle : t.formCreateTitle}
+      onSubmit={submit}
+      submitLabel={t.save}
+      cancelLabel={t.cancel}
+      busy={busy}
+      disabled={!name.trim()}
+      extraActions={
+        initial ? (
+          <Stack direction="row" spacing={0.5}>
+            <Button color="inherit" onClick={archive} disabled={busy}>
+              {t.archive}
+            </Button>
+            {!initial.hasTransactions && (
+              <Button color="error" onClick={remove} disabled={busy}>
+                {t.deletePortfolio}
+              </Button>
+            )}
+          </Stack>
+        ) : undefined
+      }
+    >
+      <TextField select label={t.fType} value={type} onChange={(e) => changeType(e.target.value as PortfolioType)}>
+        {PORTFOLIO_TYPES.map((p) => (
+          <MenuItem key={p} value={p}>
+            {PORTFOLIO_EMOJI[p]}&nbsp;&nbsp;{t.portfolioType[p]}
+          </MenuItem>
+        ))}
+      </TextField>
+      <TextField
+        label={t.fName}
+        placeholder={t.fNamePh}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        error={!!errors.name}
+        helperText={errors.name}
+        autoFocus={!initial}
+        required
+        slotProps={{ htmlInput: { maxLength: 80 } }}
+      />
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <TextField
+          label={t.fInstitution}
+          placeholder={t.fInstitutionPh}
+          value={institution}
+          onChange={(e) => setInstitution(e.target.value)}
+          slotProps={{ htmlInput: { maxLength: 80 } }}
+        />
+        <TextField
+          label={t.fLast4}
+          value={last4}
+          onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+          error={!!errors.accountLast4}
+          helperText={errors.accountLast4}
+          sx={{ maxWidth: { sm: 190 } }}
+          slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4, autoComplete: 'off' } }}
+        />
+      </Stack>
+      <Typography variant="caption" color="text.secondary" sx={{ mt: '-8px !important' }}>
+        {t.fLast4Help}
+      </Typography>
+      <TextField
+        select
+        label={t.fCurrency}
+        value={currency}
+        onChange={(e) => setCurrency(e.target.value as Currency)}
+        disabled={!!initial?.hasTransactions}
+        error={!!errors.currency}
+        helperText={initial?.hasTransactions ? t.fCurrencyLocked : errors.currency}
+      >
+        {CURRENCIES.map((c) => (
+          <MenuItem key={c} value={c}>
+            {c}
+          </MenuItem>
+        ))}
+      </TextField>
+      <Box sx={{ p: 1.5, borderRadius: 3, bgcolor: 'var(--pt-surface-2)', border: '1px solid var(--pt-border)' }}>
+        <FormControlLabel
+          control={<Switch checked={trackCash} onChange={(e) => setTrackCash(e.target.checked)} />}
+          label={<Typography sx={{ fontWeight: 500 }}>{t.fTrackCash}</Typography>}
+        />
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+          {trackCash ? t.fTrackCashOn : t.fTrackCashOff}
+        </Typography>
+      </Box>
+      <TextField select label={t.fGoal} value={goalId} onChange={(e) => setGoalId(e.target.value)}>
+        <MenuItem value="">{t.fGoalNone}</MenuItem>
+        {goals.map((g) => (
+          <MenuItem key={g.id} value={g.id}>
+            {g.icon ? `${g.icon} ` : ''}
+            {g.name}
+          </MenuItem>
+        ))}
+      </TextField>
+      <TextField
+        label={t.fBenchmark}
+        placeholder={t.fBenchmarkPh}
+        helperText={t.fBenchmarkHelp}
+        value={benchmark}
+        onChange={(e) => setBenchmark(e.target.value)}
+        slotProps={{ htmlInput: { maxLength: 30 } }}
+      />
+      <Box>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>
+          {t.fColor}
+        </Typography>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+          {PASTEL_NAMES.filter((n) => n !== 'grey').map((n) => {
+            const selected = (color ?? PORTFOLIO_TONE[type]) === n
+            return (
+              <Box
+                key={n}
+                component="button"
+                type="button"
+                aria-label={n}
+                aria-pressed={selected}
+                onClick={() => setColor(n)}
+                sx={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  cursor: 'pointer',
+                  bgcolor: pastel[n].main,
+                  border: '3px solid',
+                  borderColor: selected ? 'text.primary' : 'transparent',
+                  outline: '1px solid var(--pt-border)',
+                  p: 0,
+                }}
+              />
+            )
+          })}
+        </Stack>
+      </Box>
+    </FormDialog>
+  )
+}
