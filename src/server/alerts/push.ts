@@ -27,7 +27,7 @@ export function setPushTransportForTests(t: PushTransport | null) {
 }
 
 export function vapidPublicKey(): string | null {
-  return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || null
+  return process.env['NEXT_PUBLIC_VAPID_PUBLIC_KEY']?.trim() || null
 }
 
 export function isPushConfigured(): boolean {

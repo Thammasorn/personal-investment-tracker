@@ -68,6 +68,31 @@ With `ENABLE_SCHEDULER=1` the app runs (Asia/Bangkok) prices → snapshots → r
 
 Reports land in AI Research, the inbox and the notebook. See [`docs/AI-INTEGRATION.md`](docs/AI-INTEGRATION.md).
 
+## Deploy (production on this machine)
+
+A Docker Compose stack runs next to the dev setup, following the same pattern as planner-system: Postgres 17,
+a one-shot `migrate`, the app on **127.0.0.1:3102** and a nightly `backup`. All data lives under one folder,
+`DATA_DIR=/hdd1tb/portracker-data` (`postgres/`, `uploads/`, `backups/`).
+
+```bash
+# first time: .env.production holds the secrets (gitignored, chmod 600); see docker/docker-compose.prod.yml
+docker compose -f docker/docker-compose.prod.yml --env-file .env.production up -d --build   # deploy / update
+docker compose -f docker/docker-compose.prod.yml --env-file .env.production ps              # status
+docker compose -f docker/docker-compose.prod.yml --env-file .env.production logs -f app     # logs
+docker compose -f docker/docker-compose.prod.yml --env-file .env.production run --rm backup once   # backup now
+```
+
+- **Schema changes:** `npm run db:generate` creates a SQL migration in `drizzle/`. Commit it, then redeploy;
+  `migrate` applies it on start.
+- **First visit:** open `/setup` to create the single owner account.
+- **Public HTTPS (needed for the iPhone app and push):**
+  1. In Cloudflare Zero Trust → Tunnels → the tunnel this machine already runs, add a public hostname
+     → `http://localhost:3102`.
+  2. In `.env.production`, set `BETTER_AUTH_URL=https://<that hostname>`.
+  3. Restart the app: `… up -d app`.
+- **Restore a backup:**
+  `docker compose … exec -T db pg_restore --clean --no-owner -U portracker -d portracker < /hdd1tb/portracker-data/backups/db-YYYYMMDD.dump`
+
 ## Develop
 
 ```bash

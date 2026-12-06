@@ -1,0 +1,16 @@
+# Build context for docker/Dockerfile. Secrets, data and local artefacts never enter an image.
+.git
+.next
+node_modules
+.env
+.env.*
+!.env.example
+uploads/
+data/
+.shots/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+.DS_Store

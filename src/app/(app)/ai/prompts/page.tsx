@@ -13,7 +13,7 @@ export default async function AiPromptsPage() {
   const h = await headers()
   const host = h.get('x-forwarded-host') ?? h.get('host')
   const proto = h.get('x-forwarded-proto') ?? 'http'
-  const defaultAppUrl = process.env.NEXT_PUBLIC_APP_URL || (host ? `${proto}://${host}` : 'http://localhost:3210')
+  const defaultAppUrl = process.env['NEXT_PUBLIC_APP_URL'] || (host ? `${proto}://${host}` : 'http://localhost:3210')
   const [schedule, last] = await Promise.all([getAiSchedule(user.id), lastReceivedByType(user.id)])
   return <PromptLibrary defaultAppUrl={defaultAppUrl} schedule={schedule} last={last} />
 }

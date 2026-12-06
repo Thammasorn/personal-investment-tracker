@@ -1,0 +1,89 @@
+# docker/docker-compose.prod.yml — production stack on this machine (same pattern as planner-system).
+#
+#   docker compose -f docker/docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# All persistent state is a bind mount under ONE folder, DATA_DIR (set in .env.production):
+#   ${DATA_DIR}/postgres  → Postgres cluster     ${DATA_DIR}/uploads → note images / attachments
+#   ${DATA_DIR}/backups   → daily pg_dump + uploads tarball
+# The app listens on 127.0.0.1:${APP_PORT} only; expose it through the Cloudflare tunnel (README "Deploy").
+name: portracker
+
+services:
+  db:
+    image: postgres:17
+    env_file: ../.env.production
+    environment:
+      POSTGRES_DB: portracker
+      POSTGRES_USER: portracker
+      PGDATA: /var/lib/postgresql/data/pgdata
+      TZ: UTC
+    command: ['postgres', '-c', 'timezone=UTC', '-c', 'log_timezone=Asia/Bangkok']
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:?set DATA_DIR in .env.production}/postgres
+        target: /var/lib/postgresql/data
+        bind: { create_host_path: true }
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U portracker -d portracker']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  migrate:
+    image: portracker-builder
+    build: { context: .., dockerfile: docker/Dockerfile, target: builder }
+    env_file: ../.env.production
+    environment:
+      NODE_ENV: production
+    # root in the builder stage: hand the uploads folder to the app user (uid 1001), then apply migrations
+    command: ['sh', '-c', 'mkdir -p /data/uploads && find /data/uploads ! -user 1001 -exec chown 1001:1001 {} + ; node_modules/.bin/tsx scripts/migrate.ts']
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:?set DATA_DIR in .env.production}/uploads
+        target: /data/uploads
+        bind: { create_host_path: true }
+    depends_on:
+      db: { condition: service_healthy }
+    restart: 'no'
+
+  app:
+    image: portracker-app
+    build: { context: .., dockerfile: docker/Dockerfile, target: runner }
+    env_file: ../.env.production
+    environment:
+      NODE_ENV: production
+      UPLOAD_DIR: /data/uploads
+    ports:
+      - '127.0.0.1:${APP_PORT:-3102}:3000'
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:?set DATA_DIR in .env.production}/uploads
+        target: /data/uploads
+        bind: { create_host_path: true }
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  backup:
+    image: postgres:17
+    entrypoint: ['/bin/sh', '/backup.sh']
+    env_file: ../.env.production
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - type: bind
+        source: ${DATA_DIR:?set DATA_DIR in .env.production}/backups
+        target: /backups
+        bind: { create_host_path: true }
+      - type: bind
+        source: ${DATA_DIR:?set DATA_DIR in .env.production}/uploads
+        target: /data/uploads
+        read_only: true
+        bind: { create_host_path: true }
+    tmpfs: [/var/lib/postgresql/data]
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped

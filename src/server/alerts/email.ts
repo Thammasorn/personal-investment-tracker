@@ -51,6 +51,6 @@ export const escapeHtml = (s: string) =>
 
 /** Absolute URL for links inside emails. */
 export function appUrl(href: string): string {
-  const base = (process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || 'http://localhost:3210').replace(/\/$/, '')
+  const base = (process.env['NEXT_PUBLIC_APP_URL'] || process.env.BETTER_AUTH_URL || 'http://localhost:3210').replace(/\/$/, '')
   return href.startsWith('http') ? href : `${base}${href.startsWith('/') ? '' : '/'}${href}`
 }
