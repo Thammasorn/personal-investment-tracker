@@ -8,7 +8,6 @@ import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded'
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
 import ShowChartRoundedIcon from '@mui/icons-material/ShowChartRounded'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
@@ -18,7 +17,6 @@ import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
-import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { todayBkk } from '@/domain/dates'
 import type { Locale, Market } from '@/domain/enums'
@@ -26,6 +24,7 @@ import { getLocale, getT } from '@/i18n/server'
 import { lastJobRuns } from '@/jobs/run'
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
 import { routes } from '@/lib/routes'
+import { LinkButton } from '@/ui/LinkButton'
 import {
   STALE_AFTER_DAYS,
   getDataSourceStatus,
@@ -259,9 +258,9 @@ export default async function SystemSettingsPage() {
                 title={t.freshnessEmptyTitle}
                 description={t.freshnessEmptyBody}
                 action={
-                  <Button component={Link} href={routes.portfolios()} variant="outlined">
+                  <LinkButton href={routes.portfolios()} variant="outlined">
                     {t.freshnessEmptyCta}
-                  </Button>
+                  </LinkButton>
                 }
               />
             ) : (

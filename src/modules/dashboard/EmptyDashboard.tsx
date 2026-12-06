@@ -1,11 +1,10 @@
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import Link from 'next/link'
 import { getT } from '@/i18n/server'
 import { routes } from '@/lib/routes'
+import { LinkButton } from '@/ui/LinkButton'
 import { PastelIcon } from '@/ui/Cards'
 import { dashboardMessages } from './messages'
 
@@ -40,15 +39,15 @@ export async function EmptyDashboard() {
         ))}
       </Stack>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 3 }}>
-        <Button component={Link} href={routes.portfolios()} variant="contained" size="large">
+        <LinkButton href={routes.portfolios()} variant="contained" size="large">
           {t.empty.createPortfolio}
-        </Button>
-        <Button component={Link} href={routes.importCsv()} variant="outlined">
+        </LinkButton>
+        <LinkButton href={routes.importCsv()} variant="outlined">
           {t.empty.importCsv}
-        </Button>
-        <Button component={Link} href={routes.goals()} color="inherit">
+        </LinkButton>
+        <LinkButton href={routes.goals()} color="inherit">
           {t.empty.setGoal}
-        </Button>
+        </LinkButton>
       </Stack>
     </Paper>
   )
