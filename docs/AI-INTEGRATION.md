@@ -10,6 +10,7 @@ Claude ──GET /api/ai/snapshot──▶ anonymised JSON
                                             ├─ ai_recommendations ─▶ Action Inbox (source AI)
                                             ├─ note page "งานวิจัยจาก Claude / <YYYY-MM>" (NOTE-08)
                                             ├─ buy-plan AI_CHECK conditions (watchlist_signals, AI-14)
+                                            ├─ dashboard "next 14 days": macro releases + earnings dates (upcoming_events, DASH-05)
                                             └─ notification "รายงานใหม่พร้อมแล้ว: N เรื่องควรพิจารณา"
        ──POST/GET /api/ai/notes…──▶ free research in the notebook (AI-11)
 User accepts an AI item ─▶ PENDING_CONFIRM draft transactions ─▶ user confirms after trading (AI-05, BR-08)
@@ -139,6 +140,7 @@ string split on new lines). Enum values are case-insensitive; numbers may be num
 | `holding_findings[]` | `{ symbol, market?, signal?, finding, sources?[] }` | |
 | `recommendations[]` | see below | each → one inbox item |
 | `watchlist_signals[]` | `{ symbol, market?, condition_id?, met: true\|false\|null, value?, note?, sources?[] }` | AI-14: verdicts on AI_CHECK conditions of buy plans; `null` = not enough data |
+| `upcoming_events[]` | `{ kind: MACRO\|EARNINGS, date, time?: "HH:mm" (Bangkok), title?, symbol?, market?, country?, importance?: HIGH\|MEDIUM\|LOW, note?, sources?[] }` | DASH-05: market calendar; `title` or `symbol` required. See below |
 | `disclaimer` | string | |
 
 Unknown extra fields are kept in the stored raw payload.
@@ -182,6 +184,11 @@ What happens on 201:
 4. `watchlist_signals` are handed to the WATCH module (`applyAiWatchlistSignals`), which updates the
    matching AI_CHECK conditions and re-evaluates the plans; unknown symbols / ids come back in `ignored`.
 5. A notification "รายงานใหม่พร้อมแล้ว: N เรื่องควรพิจารณา" (N = recommendations other than HOLD).
+6. `upcoming_events` stay in the raw payload. The dashboard's "next 14 days" card reads them from the
+   **latest report that has a non-empty list**, so a newer report replaces the older list as a whole.
+   Events dated in the next 14 days are shown and `LOW` ones are skipped. An `EARNINGS` row links to the
+   instrument page when the symbol is known, and every other row links to the report. The note page gets
+   a section "เหตุการณ์ที่ต้องจับตา".
 
 ```bash
 curl -s -X POST http://localhost:3210/api/ai/reports \

@@ -8,6 +8,7 @@ import {
   effectivePeriodDays,
   normaliseConfidence,
   parseAiReport,
+  parseUpcomingEvents,
   portfolioRefs,
   primarySymbol,
   recBody,
@@ -19,6 +20,7 @@ import {
   severityFor,
   staleDays,
   unitsFor,
+  upcomingEventTitle,
   type AiReportInput,
 } from '../ai-report'
 
@@ -196,5 +198,50 @@ describe('unitsFor (AI-05 drafts)', () => {
     expect(unitsFor(10000, 12.3456, 'TH_FUND').toNumber()).toBe(810.0051)
     expect(unitsFor(1000, 0, 'US').toNumber()).toBe(0)
     expect(unitsFor(-5, 10, 'US').toNumber()).toBe(0)
+  })
+})
+
+describe('upcoming_events (DASH-05 market calendar)', () => {
+  const events = [
+    { kind: 'macro', date: '2026-12-11', time: '20:30', title: 'CPI สหรัฐ', country: 'US', importance: 'critical', note: 'กระทบหุ้นเทค', sources: ['https://bls.example', 'ftp://bad'] },
+    { kind: 'EARNINGS', date: '2026-12-09', symbol: 'TSLA', importance: 'MEDIUM' },
+  ]
+
+  it('DASH-05: a report accepts macro and earnings events and normalises case and importance', () => {
+    const r = parseAiReport({ ...valid, upcoming_events: events })
+    expect(r.ok).toBe(true)
+    const data = (r as { data: AiReportInput }).data
+    expect(data.upcoming_events).toMatchObject([
+      { kind: 'MACRO', date: '2026-12-11', time: '20:30', importance: 'HIGH' },
+      { kind: 'EARNINGS', symbol: 'TSLA', importance: 'MEDIUM' },
+    ])
+  })
+
+  it('DASH-05: rejects a bad date or time, an unknown kind, and an event with neither title nor symbol', () => {
+    for (const bad of [
+      { kind: 'MACRO', date: '11/12/2026', title: 'x' },
+      { kind: 'MACRO', date: '2026-12-11', time: '8.30pm', title: 'x' },
+      { kind: 'IPO', date: '2026-12-11', title: 'x' },
+      { kind: 'MACRO', date: '2026-12-11' },
+    ]) {
+      const r = parseAiReport({ ...valid, upcoming_events: [bad] })
+      expect(r.ok, JSON.stringify(bad)).toBe(false)
+    }
+  })
+
+  it('DASH-05: reading a stored payload skips invalid rows one by one', () => {
+    expect(parseUpcomingEvents(undefined)).toEqual([])
+    expect(parseUpcomingEvents({ kind: 'MACRO' })).toEqual([])
+    const out = parseUpcomingEvents([...events, { kind: 'MACRO', date: 'soon', title: 'x' }, null])
+    expect(out.map((e) => upcomingEventTitle(e))).toEqual(['CPI สหรัฐ', 'TSLA ประกาศงบ'])
+  })
+
+  it('NOTE-08: the note page lists the events by date with their sources', () => {
+    const r = parseAiReport({ ...valid, upcoming_events: events })
+    const data = (r as { data: AiReportInput }).data
+    const md = buildReportMarkdown(data, { reportHref: '/ai/1' })
+    expect(md).toContain('## เหตุการณ์ที่ต้องจับตา\n- **2026-12-09** TSLA ประกาศงบ\n- **2026-12-11 20:30** CPI สหรัฐ (US) — กระทบหุ้นเทค')
+    expect(collectSources(data)).toContain('https://bls.example')
+    expect(collectSources(data)).not.toContain('ftp://bad')
   })
 })

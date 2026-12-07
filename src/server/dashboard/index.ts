@@ -2,9 +2,10 @@
  * Everything the daily dashboard shows (DASH-01…06) in one call. Money totals come straight
  * from the valuation service; this module only shapes them for the screen.
  */
-import { and, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { buckets, dividendEvents, investmentPolicies, portfolios, theses, instruments } from '@/db/schema'
+import { aiReports, buckets, dividendEvents, investmentPolicies, portfolios, theses, instruments } from '@/db/schema'
+import { parseUpcomingEvents } from '@/domain/ai-report'
 import { addDays, type ISODate } from '@/domain/dates'
 import type { PortfolioStatus, PortfolioType } from '@/domain/enums'
 import { D, toNum } from '@/domain/money'
@@ -15,7 +16,7 @@ import { getPortfolioStatuses } from '@/server/core/status'
 import { getValuation, type PeriodView, type Valuation } from '@/server/core/valuation'
 import { groupAllocation, topMovers, type AllocationMode, type AllocationSlice, type Mover } from './allocation'
 import { toActionView, type ActionView } from './inbox'
-import { buildUpcoming, type UpcomingEvent } from './upcoming'
+import { buildUpcoming, type UpcomingEvent, type UpcomingInput } from './upcoming'
 
 export const UPCOMING_DAYS = 14
 
@@ -88,6 +89,49 @@ export type DashboardData = {
   allocation: Record<AllocationMode, AllocationSlice[]>
 }
 
+/**
+ * Macro releases and earnings dates from the latest Claude report that carries `upcoming_events`
+ * (stored in the raw payload, BR-N3) — a newer report replaces the older list as a whole.
+ */
+async function loadMarketEvents(userId: string, valuation: Valuation): Promise<UpcomingInput['marketEvents']> {
+  const list = sql`${aiReports.payload}->'upcoming_events'`
+  const [row] = await db
+    .select({ id: aiReports.id, events: sql<unknown>`${list}` })
+    .from(aiReports)
+    .where(and(eq(aiReports.userId, userId), sql`jsonb_typeof(${list}) = 'array'`, sql`${list} <> '[]'::jsonb`))
+    .orderBy(desc(aiReports.receivedAt))
+    .limit(1)
+  if (!row) return null
+  const events = parseUpcomingEvents(row.events)
+
+  // earnings of a held instrument link to its page; others fall back to the report
+  const held = new Map<string, { id: string; symbol: string }>()
+  for (const p of valuation.portfolios) for (const h of p.holdings) held.set(h.symbol.toUpperCase(), { id: h.instrumentId, symbol: h.symbol })
+  const wanted = [...new Set(events.filter((e) => e.kind === 'EARNINGS' && e.symbol).map((e) => e.symbol!.toUpperCase()))].filter((s) => !held.has(s))
+  const known = wanted.length
+    ? await db.select({ id: instruments.id, symbol: instruments.symbol }).from(instruments).where(inArray(sql`upper(${instruments.symbol})`, wanted))
+    : []
+  const bySymbol = new Map([...known.map((i) => [i.symbol.toUpperCase(), i] as const), ...held])
+
+  return {
+    reportId: row.id,
+    events: events.map((e) => {
+      const earnings = e.kind === 'EARNINGS' && !!e.symbol
+      const inst = earnings ? bySymbol.get(e.symbol!.toUpperCase()) : undefined
+      return {
+        // an earnings row without a symbol reads like any other dated event
+        kind: earnings ? ('EARNINGS' as const) : ('MACRO' as const),
+        date: e.date,
+        time: e.time ?? null,
+        name: earnings ? (inst?.symbol ?? e.symbol!.toUpperCase()) : (e.title ?? ''),
+        importance: e.importance,
+        note: e.note ?? null,
+        instrumentId: inst?.id ?? null,
+      }
+    }),
+  }
+}
+
 async function loadUpcoming(userId: string, valuation: Valuation): Promise<UpcomingEvent[]> {
   const today = valuation.today
   const until = addDays(today, UPCOMING_DAYS)
@@ -101,7 +145,7 @@ async function loadUpcoming(userId: string, valuation: Valuation): Promise<Upcom
   const heldIds = [...held.keys()]
   const portfolioIds = valuation.portfolios.map((p) => p.id)
 
-  const [divs, bucketRows, thesisRows, policyRows] = await Promise.all([
+  const [divs, bucketRows, thesisRows, policyRows, marketEvents] = await Promise.all([
     heldIds.length
       ? db
           .select()
@@ -137,6 +181,7 @@ async function loadUpcoming(userId: string, valuation: Valuation): Promise<Upcom
           .innerJoin(portfolios, eq(portfolios.id, investmentPolicies.portfolioId))
           .where(and(inArray(investmentPolicies.portfolioId, portfolioIds), eq(investmentPolicies.isCurrent, true)))
       : Promise.resolve([]),
+    loadMarketEvents(userId, valuation),
   ])
 
   return buildUpcoming({
@@ -161,6 +206,7 @@ async function loadUpcoming(userId: string, valuation: Valuation): Promise<Upcom
     })),
     theses: thesisRows,
     policies: policyRows,
+    marketEvents,
   })
 }
 

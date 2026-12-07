@@ -76,6 +76,53 @@ export const aiRecommendationSchema = z.looseObject({
   sources: sourceList,
 })
 
+/** DASH-05: what an upcoming event is — an economic release / central-bank decision, or a company's results date */
+export const UPCOMING_EVENT_KINDS = ['MACRO', 'EARNINGS'] as const
+export type UpcomingEventKind = (typeof UPCOMING_EVENT_KINDS)[number]
+
+const IMPORTANCE_ALIASES: Record<string, 'HIGH' | 'MEDIUM' | 'LOW'> = { CRITICAL: 'HIGH', NORMAL: 'MEDIUM', INFO: 'LOW' }
+
+export const aiUpcomingEventSchema = z
+  .looseObject({
+    kind: z.preprocess(upper, z.enum(UPCOMING_EVENT_KINDS)),
+    date: isoDate,
+    /** Bangkok time "HH:mm", when known */
+    time: z
+      .string()
+      .trim()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'time ต้องเป็นเวลาไทยรูปแบบ HH:mm')
+      .nullish(),
+    /** short Thai title, e.g. "Fed ประกาศอัตราดอกเบี้ย (FOMC)" */
+    title: z.string().trim().max(200).nullish(),
+    /** EARNINGS: the company */
+    symbol: z.string().trim().max(64).nullish(),
+    market: z.string().trim().max(16).nullish(),
+    /** MACRO: US, TH, CN, EU… */
+    country: z.string().trim().max(16).nullish(),
+    importance: z.preprocess((v) => {
+      const u = upper(v)
+      return typeof u === 'string' && IMPORTANCE_ALIASES[u] ? IMPORTANCE_ALIASES[u] : u
+    }, z.enum(['HIGH', 'MEDIUM', 'LOW'])).optional(),
+    /** one line: why it matters for this portfolio */
+    note: z.string().trim().max(500).nullish(),
+    sources: sourceList,
+  })
+  .refine((e) => !!(e.title || e.symbol), { message: 'ต้องมี title หรือ symbol', path: ['title'] })
+
+export type AiUpcomingEvent = z.output<typeof aiUpcomingEventSchema>
+
+/**
+ * Reads `upcoming_events` back from a stored raw payload. Invalid items are skipped one by one,
+ * so one bad row never hides the rest.
+ */
+export function parseUpcomingEvents(raw: unknown): AiUpcomingEvent[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((item) => {
+    const r = aiUpcomingEventSchema.safeParse(item)
+    return r.success ? [r.data] : []
+  })
+}
+
 export const aiReportSchema = z.looseObject({
   report_id: z.string().trim().min(1, 'ต้องมี report_id').max(200),
   type: z.preprocess(upper, z.enum(AI_REPORT_TYPES)),
@@ -127,6 +174,8 @@ export const aiReportSchema = z.looseObject({
     )
     .max(200)
     .optional(),
+  /** DASH-05: macro releases and earnings dates in the coming weeks (dashboard "next 14 days") */
+  upcoming_events: z.array(aiUpcomingEventSchema).max(50).optional(),
   disclaimer: z.string().trim().max(2000).optional(),
 })
 
@@ -289,7 +338,14 @@ export function collectSources(r: AiReportInput): string[] {
   return safeSources([
     ...(r.holding_findings ?? []).flatMap((h) => h.sources ?? []),
     ...(r.recommendations ?? []).flatMap((x) => x.sources ?? []),
+    ...(r.upcoming_events ?? []).flatMap((e) => e.sources ?? []),
   ])
+}
+
+/** "NVDA ประกาศงบ" / the macro title — one Thai line for an upcoming event. */
+export function upcomingEventTitle(e: Pick<AiUpcomingEvent, 'kind' | 'title' | 'symbol'>): string {
+  if (e.kind === 'EARNINGS') return e.title || `${e.symbol} ประกาศงบ`
+  return e.title || e.symbol || ''
 }
 
 const oneLine = (s: string) => s.replace(/\s*\n\s*/g, ' ').trim()
@@ -332,6 +388,15 @@ export function buildReportMarkdown(
       const src = safeSources(rec.sources)
       if (src.length) out.push(...src.map((u) => `- ${u}`), '')
     })
+  }
+  if (r.upcoming_events?.length) {
+    out.push('## เหตุการณ์ที่ต้องจับตา')
+    for (const e of [...r.upcoming_events].sort((a, b) => a.date.localeCompare(b.date))) {
+      const when = `${e.date}${e.time ? ` ${e.time}` : ''}`
+      const where = e.kind === 'MACRO' && e.country ? ` (${e.country})` : ''
+      out.push(`- **${when}** ${upcomingEventTitle(e)}${where}${e.note ? ` — ${oneLine(e.note)}` : ''}`)
+    }
+    out.push('')
   }
   if (r.body_markdown?.trim()) out.push('## บทวิเคราะห์ฉบับเต็ม', r.body_markdown.trim(), '')
   const all = collectSources(r)

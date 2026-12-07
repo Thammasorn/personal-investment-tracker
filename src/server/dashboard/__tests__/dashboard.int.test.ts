@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { useTestDb } from '../../../../tests/helpers/db'
 import { addTx, makeInstrument, makePortfolio, setFx, setPrice } from '../../../../tests/helpers/factories'
-import { actionItems, journalEntries } from '@/db/schema'
+import { actionItems, aiReports, journalEntries } from '@/db/schema'
 import { addDays, todayBkk } from '@/domain/dates'
 import { upsertAction } from '@/server/core/inbox'
 import { AppError } from '@/server/errors'
@@ -128,6 +128,42 @@ describe('getDashboard', () => {
     expect(d.portfolios.find((p) => p.id === bucket.id)!.status).toBe('GREEN')
     expect(d.actions).toMatchObject({ open: 1, critical: 1 })
     expect(d.chart.at(-1)?.d).toBe(today)
+  })
+
+  it('DASH-05: macro / earnings events come from the latest Claude report that has any', async () => {
+    const today = todayBkk()
+    const userId = await t.user()
+    const p = await makePortfolio(userId, { name: 'TH' })
+    const held = await makeInstrument()
+    await addTx(userId, p.id, 'BUY', addDays(today, -20), { instrumentId: held.id, quantity: 100, price: 10 })
+    await setPrice(held.id, addDays(today, -1), 11)
+
+    const report = (reportId: string, receivedAt: Date, payload: Record<string, unknown>) =>
+      t.db
+        .insert(aiReports)
+        .values({ userId, reportId, type: 'WEEKLY_PORTFOLIO_REVIEW', summary: ['s'], payload: { report_id: reportId, ...payload }, receivedAt })
+        .returning({ id: aiReports.id })
+    const now = Date.now()
+    await report('old', new Date(now - 14 * 86_400_000), { upcoming_events: [{ kind: 'MACRO', date: addDays(today, 3), title: 'รายการเก่า' }] })
+    const [latest] = await report('latest', new Date(now - 7 * 86_400_000), {
+      upcoming_events: [
+        { kind: 'MACRO', date: addDays(today, 2), time: '20:30', title: 'CPI สหรัฐ', importance: 'HIGH', note: 'กระทบหุ้นเทค' },
+        { kind: 'EARNINGS', date: addDays(today, 4), symbol: held.symbol.toLowerCase() },
+        { kind: 'EARNINGS', date: addDays(today, 5), symbol: 'NOTINAPP' },
+        { kind: 'MACRO', date: addDays(today, 6), title: 'ไม่สำคัญ', importance: 'LOW' },
+        { kind: 'MACRO', date: 'broken', title: 'อ่านไม่ได้' },
+      ],
+    })
+    // a newer report without events (or an empty list) does not wipe the calendar
+    await report('newer-none', new Date(now - 86_400_000), {})
+    await report('newer-empty', new Date(now - 3_600_000), { upcoming_events: [] })
+
+    const d = await getDashboard(userId)
+    const market = d.upcoming.filter((e) => e.kind === 'MACRO' || e.kind === 'EARNINGS')
+    expect(market.map((e) => `${e.kind} ${e.name}`)).toEqual(['MACRO CPI สหรัฐ', `EARNINGS ${held.symbol}`, 'EARNINGS NOTINAPP'])
+    expect(market[0]).toMatchObject({ time: '20:30', detail: 'กระทบหุ้นเทค', entity: { type: 'AI_REPORT', id: latest!.id } })
+    expect(market[1]!.entity).toEqual({ type: 'INSTRUMENT', id: held.id })
+    expect(market[2]!.entity).toEqual({ type: 'AI_REPORT', id: latest!.id })
   })
 
   it('DASH-03: no portfolios and nothing to do → friendly empty state data', async () => {

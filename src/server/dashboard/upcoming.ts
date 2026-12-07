@@ -19,6 +19,10 @@ export type UpcomingKind =
   | 'THESIS_REVIEW'
   /** monthly DCA day from the IPS (GOAL-03) */
   | 'DCA'
+  /** economic release / central-bank decision, from the latest Claude report */
+  | 'MACRO'
+  /** results date of a company, from the latest Claude report */
+  | 'EARNINGS'
 
 export type UpcomingEvent = {
   id: string
@@ -31,7 +35,11 @@ export type UpcomingEvent = {
   /** expected money involved (dividend estimate, bucket target, contribution, DCA) */
   amount: number | null
   currency: Currency
-  entity: { type: 'INSTRUMENT' | 'BUCKET' | 'PORTFOLIO'; id: string }
+  entity: { type: 'INSTRUMENT' | 'BUCKET' | 'PORTFOLIO' | 'AI_REPORT'; id: string }
+  /** Bangkok time "HH:mm" (MACRO / EARNINGS, when known) */
+  time?: string | null
+  /** one line from Claude: why it matters (MACRO / EARNINGS) */
+  detail?: string | null
 }
 
 export type UpcomingInput = {
@@ -58,6 +66,21 @@ export type UpcomingInput = {
   }[]
   theses: { instrumentId: string; symbol: string; nextReviewDate: ISODate | null }[]
   policies: { portfolioId: string; portfolioName: string; monthlyDca: number | string | null; dcaDay: number | null }[]
+  /** `upcoming_events` of the latest Claude report that has any; LOW importance is skipped */
+  marketEvents?: {
+    reportId: string
+    events: {
+      kind: 'MACRO' | 'EARNINGS'
+      date: ISODate
+      time?: string | null
+      /** already worded for display: macro title or company symbol */
+      name: string
+      importance?: 'HIGH' | 'MEDIUM' | 'LOW'
+      note?: string | null
+      /** EARNINGS of an instrument known to the app */
+      instrumentId?: string | null
+    }[]
+  } | null
 }
 
 /** Next date on/after `from` that falls on day-of-month `day` (clamped to the month's length). */
@@ -75,6 +98,8 @@ const ORDER: Record<UpcomingKind, number> = {
   BUCKET_CONTRIBUTION: 3,
   DCA: 4,
   THESIS_REVIEW: 5,
+  EARNINGS: 6,
+  MACRO: 7,
 }
 
 export function buildUpcoming(input: UpcomingInput): UpcomingEvent[] {
@@ -139,5 +164,28 @@ export function buildUpcoming(input: UpcomingInput): UpcomingEvent[] {
     }
   }
 
-  return out.sort((a, b) => a.date.localeCompare(b.date) || ORDER[a.kind] - ORDER[b.kind] || a.name.localeCompare(b.name))
+  const market = input.marketEvents
+  const seen = new Set<string>()
+  for (const e of market?.events ?? []) {
+    if (e.importance === 'LOW' || !inWindow(e.date) || !e.name) continue
+    const id = `${e.kind === 'MACRO' ? 'macro' : 'earn'}:${e.name}:${e.date}`
+    if (seen.has(id)) continue
+    seen.add(id)
+    push({
+      id,
+      kind: e.kind,
+      date: e.date,
+      name: e.name,
+      amount: null,
+      currency: 'THB',
+      entity: e.instrumentId ? { type: 'INSTRUMENT', id: e.instrumentId } : { type: 'AI_REPORT', id: market!.reportId },
+      time: e.time ?? null,
+      detail: e.note ?? null,
+    })
+  }
+
+  return out.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) || ORDER[a.kind] - ORDER[b.kind] || (a.time ?? '').localeCompare(b.time ?? '') || a.name.localeCompare(b.name),
+  )
 }

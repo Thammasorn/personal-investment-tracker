@@ -58,6 +58,39 @@ describe('upcoming events builder', () => {
     expect(events.some((e) => e.kind === 'BUCKET_CONTRIBUTION' && e.name === 'ประกัน')).toBe(false)
   })
 
+  it('DASH-05: macro and earnings events from the latest Claude report join the list; LOW and out-of-window ones do not', () => {
+    const events = buildUpcoming({
+      today: TODAY,
+      dividends: [],
+      buckets: [],
+      theses: [{ instrumentId: 'i-dis', symbol: 'DIS', nextReviewDate: '2026-12-11' }],
+      policies: [],
+      marketEvents: {
+        reportId: 'r-1',
+        events: [
+          { kind: 'MACRO', date: '2026-12-11', time: '20:30', name: 'CPI สหรัฐ', importance: 'HIGH', note: 'กระทบหุ้นเทค' },
+          { kind: 'MACRO', date: '2026-12-11', time: '08:00', name: 'GDP จีน', importance: 'MEDIUM' },
+          { kind: 'EARNINGS', date: '2026-12-09', name: 'TSLA', instrumentId: 'i-tsla' },
+          { kind: 'EARNINGS', date: '2026-12-10', name: 'AAPL', instrumentId: null },
+          { kind: 'MACRO', date: '2026-12-08', name: 'ยอดค้าปลีก', importance: 'LOW' },
+          { kind: 'MACRO', date: '2026-12-04', name: 'เมื่อวาน' },
+          { kind: 'MACRO', date: '2026-12-30', name: 'ไกลเกิน' },
+          { kind: 'MACRO', date: '2026-12-11', time: '20:30', name: 'CPI สหรัฐ', importance: 'HIGH' },
+        ],
+      },
+    })
+    expect(events.map((e) => `${e.date} ${e.kind} ${e.name}`)).toEqual([
+      '2026-12-09 EARNINGS TSLA',
+      '2026-12-10 EARNINGS AAPL',
+      '2026-12-11 THESIS_REVIEW DIS',
+      '2026-12-11 MACRO GDP จีน',
+      '2026-12-11 MACRO CPI สหรัฐ',
+    ])
+    expect(events[0]).toMatchObject({ entity: { type: 'INSTRUMENT', id: 'i-tsla' }, amount: null, daysLeft: 4 })
+    expect(events[1]!.entity).toEqual({ type: 'AI_REPORT', id: 'r-1' })
+    expect(events[4]).toMatchObject({ time: '20:30', detail: 'กระทบหุ้นเทค', entity: { type: 'AI_REPORT', id: 'r-1' } })
+  })
+
   it('DASH-05: nothing scheduled → empty list', () => {
     expect(buildUpcoming({ today: TODAY, dividends: [], buckets: [], theses: [], policies: [] })).toEqual([])
   })

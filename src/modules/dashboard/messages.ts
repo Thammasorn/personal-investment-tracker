@@ -73,7 +73,7 @@ export const dashboardMessages = defineMessages({
     upcoming: {
       title: (days: number) => `${days} วันข้างหน้า`,
       empty: 'ยังไม่มีกำหนดการในช่วงนี้',
-      emptyHint: 'วัน XD, กำหนดจ่ายของเงินพัก, รอบ DCA และรอบทบทวนจะแสดงที่นี่',
+      emptyHint: 'วัน XD, กำหนดจ่ายของเงินพัก, รอบ DCA, รอบทบทวน และเหตุการณ์ตลาดจากรายงาน Claude จะแสดงที่นี่',
       today: 'วันนี้',
       tomorrow: 'พรุ่งนี้',
       inDays: (n: number) => `อีก ${n} วัน`,
@@ -84,6 +84,8 @@ export const dashboardMessages = defineMessages({
         BUCKET_CONTRIBUTION: (name: string) => `เติมเงินเข้า ${name}`,
         THESIS_REVIEW: (name: string) => `ทบทวนเหตุผลที่ถือ ${name}`,
         DCA: (name: string) => `รอบ DCA: ${name}`,
+        EARNINGS: (name: string) => `${name} ประกาศงบ`,
+        MACRO: (name: string) => name,
       },
       hint: {
         XD: 'ปันผลประมาณ',
@@ -92,6 +94,8 @@ export const dashboardMessages = defineMessages({
         BUCKET_CONTRIBUTION: 'ยอดเติมประจำเดือน',
         THESIS_REVIEW: 'ยังเป็นจริงตามที่คิดไว้ไหม',
         DCA: 'ตามแผนการลงทุน',
+        EARNINGS: 'ราคาอาจผันผวนช่วงประกาศงบ',
+        MACRO: 'ตัวเลขเศรษฐกิจที่อาจทำให้ตลาดผันผวน',
       },
     },
 
@@ -372,7 +376,7 @@ export const dashboardMessages = defineMessages({
     upcoming: {
       title: (days: number) => `Next ${days} days`,
       empty: 'Nothing scheduled in this period',
-      emptyHint: 'XD dates, sinking-fund due dates, DCA days and review dates show up here',
+      emptyHint: 'XD dates, sinking-fund due dates, DCA days, review dates and market events from Claude’s reports show up here',
       today: 'Today',
       tomorrow: 'Tomorrow',
       inDays: (n: number) => `in ${n} days`,
@@ -383,6 +387,8 @@ export const dashboardMessages = defineMessages({
         BUCKET_CONTRIBUTION: (name: string) => `Top up ${name}`,
         THESIS_REVIEW: (name: string) => `Review your thesis for ${name}`,
         DCA: (name: string) => `DCA day: ${name}`,
+        EARNINGS: (name: string) => `${name} reports earnings`,
+        MACRO: (name: string) => name,
       },
       hint: {
         XD: 'Dividend about',
@@ -391,6 +397,8 @@ export const dashboardMessages = defineMessages({
         BUCKET_CONTRIBUTION: 'Monthly top-up',
         THESIS_REVIEW: 'Is it still true?',
         DCA: 'From your investment plan',
+        EARNINGS: 'The price may swing around results',
+        MACRO: 'Economic data that can move markets',
       },
     },
 

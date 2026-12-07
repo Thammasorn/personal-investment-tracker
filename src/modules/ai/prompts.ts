@@ -25,6 +25,10 @@ export const RECOMMENDED_SCHEDULE: Record<AiReportType, ScheduleHint> = {
   AD_HOC: { cron: null, th: 'เมื่อต้องการ', en: 'On demand' },
 }
 
+/** DASH-05: the dashboard's "next 14 days" shows these next to the user's own dates. */
+const UPCOMING_EVENTS_FOCUS =
+  'ปฏิทิน 14 วันข้างหน้า ใส่ใน upcoming_events: (1) kind = "MACRO" ตัวเลขเศรษฐกิจ/การประชุมธนาคารกลางที่กระทบพอร์ตนี้ เช่น การจ้างงานนอกภาคเกษตร (Non-farm Payrolls), เงินเฟ้อ CPI/PCE, การประชุม FOMC, กนง. (2) kind = "EARNINGS" วันประกาศงบของหุ้นที่ถือหรือมีแผนซื้อ (symbol ตาม snapshot) — ใส่ date, time เป็นเวลาไทย HH:mm ถ้าทราบ, title ภาษาไทยสั้น ๆ, country, importance HIGH/MEDIUM (ไม่ต้องใส่ LOW) และ note 1 บรรทัดว่ากระทบพอร์ตอย่างไร พร้อม sources; ใส่เฉพาะวันที่ยืนยันแล้ว ไม่เกิน 15 รายการ'
+
 const FOCUS: Record<AiReportType, string[]> = {
   WEEKLY_PORTFOLIO_REVIEW: [
     'ตรวจทุกพอร์ตเทียบกับ Investment Policy (ips): drift เทียบ rebalance_band_pct, drawdown เทียบ drawdown_limit_pct, จำนวนหลักทรัพย์เทียบ max_holdings',
@@ -32,6 +36,7 @@ const FOCUS: Record<AiReportType, string[]> = {
     'กองลดหย่อน (tax.funds): เทียบผลงานกับ peers ที่ same_type = true และระบุว่าควรพิจารณาสับเปลี่ยนหรือไม่ พร้อมเหตุผลและความเสี่ยง',
     'Sinking fund (buckets): ตรวจว่าการวางเงินสอดคล้องกับ months_left และ ladder.max_risky_pct หรือไม่',
     'ตรวจเงื่อนไข AI_CHECK ของแผนซื้อใน snapshot.watchlist แต่ละข้อ ระบุ met true/false/null พร้อมเหตุผลและแหล่งอ้างอิง แล้วใส่ใน watchlist_signals (ใช้ condition_id จาก snapshot, null = ข้อมูลไม่พอ)',
+    UPCOMING_EVENTS_FOCUS,
   ],
   MONTHLY_STRATEGY_REVIEW: [
     'ทบทวนความคืบหน้าเป้าหมาย (goals) — verdict, progress_pct, required_monthly_thb — และบอกว่าแผนออมรายเดือนยังพอหรือไม่',
@@ -94,6 +99,14 @@ export function schemaExample(type: AiReportType): string {
       ],
       ...(type === 'WEEKLY_PORTFOLIO_REVIEW'
         ? { watchlist_signals: [{ symbol: 'XXXX', market: 'US', condition_id: '<id จาก snapshot.watchlist>', met: true, value: 'P/E 22.4', note: 'เหตุผลสั้น ๆ', sources: ['https://...'] }] }
+        : {}),
+      ...(type === 'WEEKLY_PORTFOLIO_REVIEW'
+        ? {
+            upcoming_events: [
+              { kind: 'MACRO', date: 'YYYY-MM-DD', time: '20:30', title: 'ตัวเลขเงินเฟ้อสหรัฐ (CPI)', country: 'US', importance: 'HIGH', note: 'ถ้าสูงกว่าคาด หุ้นเทคในพอร์ต US อาจผันผวน', sources: ['https://...'] },
+              { kind: 'EARNINGS', date: 'YYYY-MM-DD', symbol: 'XXXX', market: 'US', importance: 'MEDIUM', note: 'น้ำหนักในพอร์ต 8%', sources: ['https://...'] },
+            ],
+          }
         : {}),
       disclaimer: 'ข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน',
     },

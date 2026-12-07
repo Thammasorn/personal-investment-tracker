@@ -22,6 +22,7 @@ import { pastel, type PastelName } from '@/theme/tokens'
 import { EmptyState, PastelIcon, SectionCard } from '@/ui/Cards'
 import { SeverityChip, StatusChip } from '@/ui/Chips'
 import { DeltaChip, Money } from '@/ui/Money'
+import { AiDisclaimer } from '@/ui/Notices'
 import { PORTFOLIO_TYPE_ICON, kindLabel, kindMeta } from './kinds'
 import { dashboardMessages, type DashboardMessages } from './messages'
 import { useMaskAmounts } from './privacy'
@@ -293,9 +294,12 @@ const UPCOMING_TONE: Record<UpcomingEvent['kind'], PastelName> = {
   BUCKET_CONTRIBUTION: 'peach',
   THESIS_REVIEW: 'lilac',
   DCA: 'sky',
+  EARNINGS: 'pink',
+  MACRO: 'butter',
 }
 
 function eventHref(e: UpcomingEvent): string {
+  if (e.entity.type === 'AI_REPORT') return routes.aiReport(e.entity.id)
   if (e.entity.type === 'BUCKET') return routes.bucket(e.entity.id)
   if (e.entity.type === 'PORTFOLIO') return e.kind === 'DCA' ? routes.strategy(e.entity.id) : routes.portfolio(e.entity.id)
   return routes.instrument(e.entity.id)
@@ -304,7 +308,8 @@ function eventHref(e: UpcomingEvent): string {
 export function UpcomingCard({ events, days }: { events: UpcomingEvent[]; days: number }) {
   const t = useT(dashboardMessages)
   const locale = useLocale()
-  const shown = events.slice(0, 6)
+  const shown = events.slice(0, 8)
+  const fromAi = shown.some((e) => e.kind === 'MACRO' || e.kind === 'EARNINGS')
   return (
     <SectionCard dense title={t.upcoming.title(days)} sx={{ height: '100%' }}>
       {events.length === 0 ? (
@@ -330,13 +335,14 @@ export function UpcomingCard({ events, days }: { events: UpcomingEvent[]; days: 
                   <Typography sx={{ fontWeight: 600, fontSize: '0.88rem', lineHeight: 1.35, ...clamp(2) }}>{t.upcoming.kind[e.kind](e.name)}</Typography>
                   <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.25 }}>
                     {when}
+                    {e.time && ` · ${e.time}`}
                     {e.amount !== null && (
                       <>
                         {' · '}
                         {t.upcoming.hint[e.kind]} <Money value={e.amount} currency={e.currency} dp={e.amount >= 1000 ? 0 : 2} />
                       </>
                     )}
-                    {e.amount === null && ` · ${t.upcoming.hint[e.kind]}`}
+                    {e.amount === null && ` · ${e.detail || t.upcoming.hint[e.kind]}`}
                   </Typography>
                 </Box>
               </RowLink>
@@ -346,6 +352,12 @@ export function UpcomingCard({ events, days }: { events: UpcomingEvent[]; days: 
             <Typography variant="caption" color="text.secondary" sx={{ px: 2.5, py: 0.75 }}>
               +{events.length - shown.length}
             </Typography>
+          )}
+          {/* AI-08: macro / earnings rows come from Claude */}
+          {fromAi && (
+            <Box sx={{ px: 2, pt: 1 }}>
+              <AiDisclaimer dense locale={locale} />
+            </Box>
           )}
         </Stack>
       )}
