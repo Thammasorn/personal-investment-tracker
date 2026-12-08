@@ -118,6 +118,7 @@ export function ActionDetail({
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
             <SeverityChip severity={item.severity} locale={locale} />
             {isAi && <PastelChip tone="lilac">✨ {t.inbox.fromAi}</PastelChip>}
+            {item.source === 'RULE' && <PastelChip tone="grey">⚙️ {t.inbox.fromRule}</PastelChip>}
             {item.status !== 'OPEN' && <StatusPill status={item.status} />}
           </Stack>
         </Box>

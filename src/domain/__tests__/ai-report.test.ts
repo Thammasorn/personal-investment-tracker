@@ -11,6 +11,7 @@ import {
   parseUpcomingEvents,
   portfolioRefs,
   primarySymbol,
+  recActionFor,
   recBody,
   recSymbols,
   recTitle,
@@ -243,5 +244,29 @@ describe('upcoming_events (DASH-05 market calendar)', () => {
     expect(md).toContain('## เหตุการณ์ที่ต้องจับตา\n- **2026-12-09** TSLA ประกาศงบ\n- **2026-12-11 20:30** CPI สหรัฐ (US) — กระทบหุ้นเทค')
     expect(collectSources(data)).toContain('https://bls.example')
     expect(collectSources(data)).not.toContain('ftp://bad')
+  })
+})
+
+describe('recActionFor (WATCH-03 / TAX-06 AI view of a flagged holding)', () => {
+  it('WATCH-03: a two-leg REBALANCE is TRIM on the sell leg and ADD on the buy leg', () => {
+    const rec = { kind: 'REBALANCE', target: { trades: [{ symbol: 'MSFT', side: 'SELL', amount_thb: 5000 }, { symbol: 'tsm', side: 'BUY' }] } }
+    expect(recActionFor(rec, 'MSFT')).toEqual({ action: 'TRIM', counterpart: 'tsm' })
+    expect(recActionFor(rec, 'TSM')).toEqual({ action: 'ADD', counterpart: 'MSFT' })
+    expect(recActionFor(rec, 'CRWD')).toBeNull()
+  })
+
+  it('WATCH-03: TRIM of 100 % is SELL; HOLD / ADD / REVIEW_THESIS need the holding as subject', () => {
+    expect(recActionFor({ kind: 'TRIM', target: { symbol: 'CRWD', pct: 100 } }, 'crwd')).toEqual({ action: 'SELL', counterpart: null })
+    expect(recActionFor({ kind: 'TRIM', target: { symbol: 'CRWD', pct: 30 } }, 'CRWD')?.action).toBe('TRIM')
+    expect(recActionFor({ kind: 'HOLD', target: {} }, 'KO')).toBeNull()
+    expect(recActionFor({ kind: 'HOLD', target: {} }, 'KO', true)?.action).toBe('HOLD')
+    expect(recActionFor({ kind: 'REVIEW_THESIS', target: { symbol: 'KO' } }, 'KO')?.action).toBe('REVIEW')
+  })
+
+  it('TAX-06: SWITCH_FUND is SWITCH on the fund it leaves and BUY on the one it enters', () => {
+    const rec = { kind: 'SWITCH_FUND', target: { from: 'K-USA-RMF', to: 'SCBRMS&P500' } }
+    expect(recActionFor(rec, 'K-USA-RMF')).toEqual({ action: 'SWITCH', counterpart: 'SCBRMS&P500' })
+    expect(recActionFor(rec, 'SCBRMS&P500')).toEqual({ action: 'BUY', counterpart: 'K-USA-RMF' })
+    expect(recActionFor({ kind: 'MOVE_BUCKET_TO_SAFE', target: { symbol: 'X' } }, 'X')).toBeNull()
   })
 })

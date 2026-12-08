@@ -118,8 +118,9 @@ describe('WATCH-03 monthly hygiene check', () => {
     const report = await getHealthReport(userId, (await ctxFor(userId)).valuation)
     const h = report.hygiene.find((x) => x.portfolioId === pf.id)!
     expect(h.counts).toEqual({ TOO_SMALL: 2, OVERLAP: 0, THESIS_STALE: 3, TOO_MANY: 1 })
-    expect(h.flags.filter((f) => f.type === 'TOO_SMALL').every((f) => f.suggestion === 'MERGE' && f.mergeInto === etf.symbol)).toBe(true)
-    expect(h.flags.find((f) => f.type === 'TOO_MANY')).toMatchObject({ suggestion: 'CUT', symbols: [expect.any(String)] })
+    // facts only — the rule never picks a holding to merge into or to cut (that is Claude's call)
+    expect(h.flags.every((f) => !('mergeInto' in f) && !('suggestion' in f))).toBe(true)
+    expect(h.flags.find((f) => f.type === 'TOO_MANY')).toMatchObject({ symbols: [expect.any(String)] })
 
     await run(userId)
     await run(userId)
@@ -133,7 +134,12 @@ describe('WATCH-03 monthly hygiene check', () => {
     expect(a.body).toContain(tiny2.symbol)
     expect(a.body).toContain(fall.symbol)
     expect(a.body).toContain('ถือ 5 ตัว แผนกำหนดไม่เกิน 4 ตัว')
-    const payload = a.payload as { symbols: string[]; tooSmall: string[]; thesisStale: string[] }
+    expect(a.title).toContain('ควรทบทวน')
+    expect(a.title).not.toContain('รวม/ตัด')
+    expect(a.body).not.toContain('พิจารณารวมเข้า')
+    expect(a.body).toContain('Claude จะเสนอ')
+    const payload = a.payload as { symbols: string[]; tooSmall: string[]; thesisStale: string[]; flags: Record<string, unknown>[] }
+    expect(payload.flags.every((f) => Object.keys(f).sort().join() === 'flagType,reason,symbols')).toBe(true)
     expect(payload.tooSmall.sort()).toEqual([tiny1.symbol, tiny2.symbol].sort())
     expect(payload.thesisStale).toContain(fall.symbol)
 

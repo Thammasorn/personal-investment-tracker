@@ -222,6 +222,14 @@ const th = {
   settingsSaved: 'บันทึกแล้ว — ใช้ในรอบถัดไป',
   settingsChars: (n: number, max: number) => `${n.toLocaleString()} / ${max.toLocaleString()} ตัวอักษร`,
   settingsPortfolioHint: 'ใช้ในรายงานประจำสัปดาห์และประจำเดือน (ภาพรวมทีละชั้น + แผนโยกย้าย)',
+  /** WATCH-03 / TAX-06: Claude's latest call on a flagged holding */
+  aiView: {
+    prefix: 'AI',
+    review: 'ทบทวน thesis',
+    into: (s: string) => `→ ${s}`,
+    from: (s: string) => `จาก ${s}`,
+    none: 'ยังไม่มีความเห็นจาก AI — Claude จะเสนอในรายงานรอบถัดไป',
+  },
 }
 
 export const researchMessages = defineMessages({
@@ -403,6 +411,13 @@ export const researchMessages = defineMessages({
     settingsSaved: 'Saved — used from the next run',
     settingsChars: (n: number, max: number) => `${n.toLocaleString()} / ${max.toLocaleString()} characters`,
     settingsPortfolioHint: 'Used by the weekly and monthly reports (level-by-level review + rotation plan)',
+    aiView: {
+      prefix: 'AI',
+      review: 'Review thesis',
+      into: (s: string) => `→ ${s}`,
+      from: (s: string) => `from ${s}`,
+      none: 'No AI view yet — Claude will propose one in its next report',
+    },
   },
 })
 

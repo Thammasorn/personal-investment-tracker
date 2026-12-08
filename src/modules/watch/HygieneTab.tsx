@@ -3,10 +3,11 @@ import Box from '@mui/material/Box'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import type { HygieneFlagType, HygieneSuggestion } from '@/domain/health'
+import type { HygieneFlagType } from '@/domain/health'
 import { useLocale, useT } from '@/i18n/client'
 import { formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
+import { AiViewChip, type AiViewData } from '@/modules/ai/ResearchChips'
 import type { HealthReport, PortfolioHygiene } from '@/server/watch/health'
 import { pastel, type PastelName } from '@/theme/tokens'
 import { EmptyState, PastelIcon, SectionCard } from '@/ui/Cards'
@@ -17,9 +18,8 @@ import { watchMessages, type WatchMessages } from './messages'
 const FLAG_ICON: Record<HygieneFlagType, string> = { TOO_SMALL: '🔍', OVERLAP: '👯', THESIS_STALE: '⏰', TOO_MANY: '📦' }
 const FLAG_TONE: Record<HygieneFlagType, PastelName> = { TOO_SMALL: 'sky', OVERLAP: 'lilac', THESIS_STALE: 'butter', TOO_MANY: 'peach' }
 const TYPE_ORDER: HygieneFlagType[] = ['TOO_MANY', 'TOO_SMALL', 'OVERLAP', 'THESIS_STALE']
-const SUGGESTION_TONE: Record<HygieneSuggestion, PastelName> = { MERGE: 'lavender', CUT: 'coral', KEEP: 'mint' }
 
-function PortfolioCard({ p, t }: { p: PortfolioHygiene; t: WatchMessages }) {
+function PortfolioCard({ p, t, aiViews }: { p: PortfolioHygiene; t: WatchMessages; aiViews: Record<string, AiViewData> }) {
   const locale = useLocale()
   const clean = p.flags.length === 0
   return (
@@ -65,11 +65,6 @@ function PortfolioCard({ p, t }: { p: PortfolioHygiene; t: WatchMessages }) {
                             {s}
                           </Box>
                         ))}
-                        <Box sx={{ flex: 1 }} />
-                        <PastelChip tone={SUGGESTION_TONE[f.suggestion]}>
-                          {t.hygiene.suggestion[f.suggestion]}
-                          {f.mergeInto ? ` · ${t.hygiene.mergeInto(f.mergeInto)}` : ''}
-                        </PastelChip>
                       </Stack>
                       <Typography variant="body2">{f.reason[locale]}</Typography>
                       {f.advice[locale] !== flags[i + 1]?.advice[locale] && (
@@ -77,6 +72,7 @@ function PortfolioCard({ p, t }: { p: PortfolioHygiene; t: WatchMessages }) {
                           {f.advice[locale]}
                         </Typography>
                       )}
+                      {type !== 'THESIS_STALE' && <AiViews ids={f.instrumentIds} symbols={f.symbols} aiViews={aiViews} />}
                     </Box>
                   ))}
                 </Stack>
@@ -99,8 +95,31 @@ function PortfolioCard({ p, t }: { p: PortfolioHygiene; t: WatchMessages }) {
   )
 }
 
-/** WATCH-03 / Flow D: monthly hygiene check per stock portfolio — flags with merge / cut / keep advice. */
-export function HygieneTab({ report }: { report: HealthReport }) {
+/** Claude's latest call on the flagged holdings, or a note that it has not weighed in yet. */
+function AiViews({ ids, symbols, aiViews }: { ids: string[]; symbols: string[]; aiViews: Record<string, AiViewData> }) {
+  const t = useT(watchMessages)
+  const seen = ids.map((id, i) => ({ id, symbol: symbols[i], view: aiViews[id] })).filter((x) => x.view)
+  if (seen.length === 0)
+    return (
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>
+        ✨ {t.hygiene.aiPending}
+      </Typography>
+    )
+  return (
+    <Stack direction="row" spacing={0.5} sx={{ mt: 0.75, flexWrap: 'wrap', rowGap: 0.5 }} data-testid="hygiene-ai-views">
+      {seen.map((x) => (
+        <AiViewChip key={x.id} view={x.view} symbol={x.symbol} />
+      ))}
+    </Stack>
+  )
+}
+
+/**
+ * WATCH-03 / Flow D: monthly hygiene check per stock portfolio. The rule only flags (too small,
+ * overlap, stale thesis, over the limit); what to keep / merge / cut is Claude's call, shown
+ * next to each flag, and the user decides.
+ */
+export function HygieneTab({ report, aiViews }: { report: HealthReport; aiViews: Record<string, AiViewData> }) {
   const t = useT(watchMessages)
   if (report.hygiene.length === 0) {
     return (
@@ -132,7 +151,7 @@ export function HygieneTab({ report }: { report: HealthReport }) {
       <Grid container spacing={2}>
         {sorted.map((p) => (
           <Grid key={p.portfolioId} size={{ xs: 12, lg: p.flags.length ? 12 : 6 }}>
-            <PortfolioCard p={p} t={t} />
+            <PortfolioCard p={p} t={t} aiViews={aiViews} />
           </Grid>
         ))}
       </Grid>

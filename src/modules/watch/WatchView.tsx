@@ -14,6 +14,7 @@ import { PageHeader } from '@/ui/Cards'
 import { DataAsOf } from '@/ui/Notices'
 import { ConcentrationTab } from './ConcentrationTab'
 import { HealthTab } from './HealthTab'
+import type { AiViewData } from '@/modules/ai/ResearchChips'
 import { HygieneTab } from './HygieneTab'
 import { watchMessages } from './messages'
 import { ThesisTab } from './ThesisTab'
@@ -38,11 +39,14 @@ function Badge({ n, tone }: { n: number; tone: 'coral' | 'butter' | 'mint' }) {
 /** /watch — WATCH-01…05 in tabs (`?tab=`); switching tabs stays on the client. */
 export function WatchView({
   health,
+  aiViews,
   theses,
   watchlist,
   concentration,
 }: {
   health: HealthReport
+  /** WATCH-03: Claude's latest view per flagged instrument id */
+  aiViews: Record<string, AiViewData>
   theses: ThesisView[]
   watchlist: WatchItemView[]
   concentration: ConcentrationView
@@ -89,7 +93,7 @@ export function WatchView({
         ))}
       </Tabs>
       {tab === 'health' && <HealthTab report={health} />}
-      {tab === 'hygiene' && <HygieneTab report={health} />}
+      {tab === 'hygiene' && <HygieneTab report={health} aiViews={aiViews} />}
       {tab === 'thesis' && <ThesisTab theses={theses} />}
       {tab === 'watchlist' && <WatchlistTab items={watchlist} />}
       {tab === 'concentration' && <ConcentrationTab data={concentration} />}

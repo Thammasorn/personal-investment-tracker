@@ -22,6 +22,7 @@ import { toast } from 'sonner'
 import { useLocale, useT } from '@/i18n/client'
 import { formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
+import { AiViewChip, type AiViewData } from '@/modules/ai/ResearchChips'
 import type { FundMonitor, MonitorFund, PerfView } from '@/server/tax'
 import { addFundPeerAction, removeFundPeerAction, setPeerScopeAction } from '@/server/tax/actions'
 import { DataAsOf, EmptyState, FormDialog, InstrumentPicker, Money, PastelChip, Pct, SectionCard, type InstrumentOption } from '@/ui'
@@ -40,7 +41,8 @@ type RowData = {
   sameAmc: boolean
   sameType: boolean
   source: 'SELF' | 'USER' | 'AUTO'
-  isTarget: boolean
+  /** a comparable fund that did better over the signal window (data, not a pick) */
+  isBetter: boolean
 }
 
 function reasonTexts(fund: MonitorFund, t: TaxMessages): string[] {
@@ -77,18 +79,18 @@ function PerfCell({ value, leader }: { value: number | null | undefined; leader:
   )
 }
 
-function FundBlock({ fund, thresholdsNote }: { fund: MonitorFund; thresholdsNote: string }) {
+function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresholdsNote: string; aiView: AiViewData | undefined }) {
   const t = useT(taxMessages)
   const router = useRouter()
   const [adding, setAdding] = useState(false)
   const [pick, setPick] = useState<InstrumentOption | null>(null)
   const [pending, start] = useTransition()
-  const targetId = fund.signal.targetPeerId
-  const target = targetId ? fund.peers.find((p) => p.instrumentId === targetId) : undefined
+  const betterIds = new Set(fund.signal.betterPeers.map((b) => b.peerId))
+  const better = fund.peers.filter((p) => betterIds.has(p.instrumentId))
   const triggered = fund.signal.triggered
 
   const rows: RowData[] = [
-    { id: fund.instrumentId, symbol: fund.symbol, name: fund.name, amc: fund.amc, perf: fund.perf, self: true, sameAmc: true, sameType: true, source: 'SELF', isTarget: false },
+    { id: fund.instrumentId, symbol: fund.symbol, name: fund.name, amc: fund.amc, perf: fund.perf, self: true, sameAmc: true, sameType: true, source: 'SELF', isBetter: false },
     ...fund.peers.map((p) => ({
       id: p.instrumentId,
       symbol: p.symbol,
@@ -99,7 +101,7 @@ function FundBlock({ fund, thresholdsNote }: { fund: MonitorFund; thresholdsNote
       sameAmc: p.sameAmc,
       sameType: p.sameType,
       source: p.source,
-      isTarget: triggered && p.instrumentId === targetId,
+      isBetter: triggered && betterIds.has(p.instrumentId),
     })),
   ]
   // who is ahead in each column (only among funds one could really hold: same type)
@@ -142,7 +144,7 @@ function FundBlock({ fund, thresholdsNote }: { fund: MonitorFund; thresholdsNote
             <PastelChip tone="lavender">{fund.fundType}</PastelChip>
             {fund.amc && <PastelChip tone="grey">{fund.amc}</PastelChip>}
             {triggered ? (
-              <PastelChip tone={target ? 'coral' : 'butter'}>{target ? t.signalReview : t.signalWatch}</PastelChip>
+              <PastelChip tone={better.length ? 'coral' : 'butter'}>{better.length ? t.signalReview : t.signalWatch}</PastelChip>
             ) : (
               <PastelChip tone="mint">{t.signalOk}</PastelChip>
             )}
@@ -175,16 +177,25 @@ function FundBlock({ fund, thresholdsNote }: { fund: MonitorFund; thresholdsNote
       </Stack>
 
       {triggered && (
-        <Box sx={{ mt: 1.5, p: 1.75, borderRadius: 3, bgcolor: target ? 'var(--pt-coral-bg)' : 'var(--pt-butter-bg)' }}>
-          <Typography variant="subtitle2" sx={{ color: target ? 'var(--pt-coral-fg)' : 'var(--pt-butter-fg)' }}>
-            {target ? t.signalTitleTarget(fund.symbol, target.symbol) : t.signalTitleNoTarget(fund.symbol)}
+        <Box sx={{ mt: 1.5, p: 1.75, borderRadius: 3, bgcolor: better.length ? 'var(--pt-coral-bg)' : 'var(--pt-butter-bg)' }}>
+          <Typography variant="subtitle2" sx={{ color: better.length ? 'var(--pt-coral-fg)' : 'var(--pt-butter-fg)' }}>
+            {better.length ? t.signalTitleBetter(fund.symbol, better.slice(0, 3).map((p) => p.symbol).join(', ')) : t.signalTitleNoTarget(fund.symbol)}
           </Typography>
           <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5, fontSize: '0.875rem' }}>
             {reasonTexts(fund, t).map((r) => (
               <li key={r}>{r}</li>
             ))}
           </Box>
-          {target && (
+          {aiView ? (
+            <Box sx={{ mt: 1 }}>
+              <AiViewChip view={aiView} />
+            </Box>
+          ) : (
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+              {t.signalAiNote}
+            </Typography>
+          )}
+          {better.length > 0 && (
             <Grid container spacing={0.5} sx={{ mt: 1 }}>
               <Grid size={12}>
                 <Typography variant="caption" sx={{ fontWeight: 700 }}>
@@ -219,7 +230,7 @@ function FundBlock({ fund, thresholdsNote }: { fund: MonitorFund; thresholdsNote
           </TableHead>
           <TableBody>
             {rows.map((r) => (
-              <TableRow key={r.id} sx={r.self ? { bgcolor: 'var(--pt-lavender-bg)' } : r.isTarget ? { bgcolor: 'var(--pt-mint-bg)' } : undefined}>
+              <TableRow key={r.id} sx={r.self ? { bgcolor: 'var(--pt-lavender-bg)' } : r.isBetter ? { bgcolor: 'var(--pt-mint-bg)' } : undefined}>
                 <TableCell sx={{ minWidth: 200 }}>
                   <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }}>
                     <Typography variant="body2" sx={{ fontWeight: r.self ? 700 : 600 }}>
@@ -283,7 +294,7 @@ function FundBlock({ fund, thresholdsNote }: { fund: MonitorFund; thresholdsNote
 }
 
 /** TAX-05 fund monitor + the TAX-06 rule-based switch signal, per held tax-saving fund. */
-export function FundMonitorCard({ monitor }: { monitor: FundMonitor }) {
+export function FundMonitorCard({ monitor, aiViews = {} }: { monitor: FundMonitor; aiViews?: Record<string, AiViewData> }) {
   const t = useT(taxMessages)
   const locale = useLocale()
   const router = useRouter()
@@ -318,7 +329,7 @@ export function FundMonitorCard({ monitor }: { monitor: FundMonitor }) {
           </Box>
           <Box sx={{ '& > * + *': { borderTop: '1px solid', borderColor: 'divider' } }}>
             {monitor.funds.map((f) => (
-              <FundBlock key={f.instrumentId} fund={f} thresholdsNote={note} />
+              <FundBlock key={f.instrumentId} fund={f} thresholdsNote={note} aiView={aiViews[f.instrumentId]} />
             ))}
           </Box>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 2.5, py: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>

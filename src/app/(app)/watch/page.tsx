@@ -1,3 +1,4 @@
+import { getAiViewsFor } from '@/server/ai'
 import { getValuation } from '@/server/core/valuation'
 import { getConcentration, getHealthReport, listTheses, listWatchlist } from '@/server/watch'
 import { requireUser } from '@/server/session'
@@ -16,5 +17,8 @@ export default async function WatchPage({ searchParams }: { searchParams: Promis
     listWatchlist(user.id, valuation),
     getConcentration(user.id, pf ?? null, valuation),
   ])
-  return <WatchView health={health} theses={theses} watchlist={watchlist} concentration={concentration} />
+  // WATCH-03: the rule only flags — show Claude's latest call next to each flagged holding
+  const flagged = health.hygiene.flatMap((h) => h.flags.flatMap((f) => f.instrumentIds.map((instrumentId, i) => ({ instrumentId, symbol: f.symbols[i] ?? '' }))))
+  const aiViews = Object.fromEntries(await getAiViewsFor(user.id, [...new Map(flagged.map((x) => [x.instrumentId, x])).values()]))
+  return <WatchView health={health} aiViews={aiViews} theses={theses} watchlist={watchlist} concentration={concentration} />
 }

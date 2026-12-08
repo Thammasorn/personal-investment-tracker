@@ -22,6 +22,7 @@ import { onAcceptAiAction } from '../accept'
 import { resetRateLimits } from '../http'
 import { evaluate } from '../rules'
 import { createApiToken, revokeApiToken } from '../tokens'
+import { getAiViewsFor } from '../views'
 
 // AI-14: spy on the WATCH contract but keep its real behaviour (stub today, implemented in parallel)
 const watchSpy = vi.hoisted(() => ({ apply: null as null | ReturnType<typeof vi.fn> }))
@@ -159,6 +160,17 @@ describe('snapshot (AI-01)', () => {
     expect(text).not.toContain('56789')
     expect(text).not.toMatch(/@example\.com/)
   })
+
+  it('AI-01 / WATCH-03 / TAX-06: carries the rule flags as facts (hygiene_flags, switch_reasons) for Claude to decide on', async () => {
+    const s = await setup()
+    const snap = await (await snapshotGet(req('/api/ai/snapshot', await token(s.userId)))).json()
+    const usPf = snap.portfolios.find((p: { ref: string }) => p.ref === 'us-stock-1')
+    // TSLA held > 90 days without a thesis
+    expect(usPf.hygiene_flags).toEqual([expect.objectContaining({ type: 'THESIS_STALE', overlap_kind: null, symbols: [s.tsla.symbol] })])
+    expect(Object.keys(usPf.hygiene_flags[0]).sort()).toEqual(['overlap_kind', 'reason', 'symbols', 'type'])
+    const fund = snap.tax.funds.find((f: { symbol: string }) => f.symbol === s.fundA.symbol)
+    expect(fund).toMatchObject({ switch_signal: true, switch_reasons: ['DRAWDOWN'] })
+  })
 })
 
 describe('report ingest (AI-02, AI-03, AI-12, NOTE-08, BR-N3, BR-N4)', () => {
@@ -219,6 +231,18 @@ describe('report ingest (AI-02, AI-03, AI-12, NOTE-08, BR-N3, BR-N4)', () => {
 
     const list = await (await reportsGet(req('/api/ai/reports', tok))).json()
     expect(list.reports).toHaveLength(1)
+
+    // WATCH-03 / TAX-06: pages that show rule flags show Claude's call per instrument
+    const views = await getAiViewsFor(s.userId, [
+      { instrumentId: s.fundA.id, symbol: s.fundA.symbol },
+      { instrumentId: s.fundB.id, symbol: s.fundB.symbol },
+      { instrumentId: s.tsla.id, symbol: s.tsla.symbol },
+      { instrumentId: s.etf.id, symbol: s.etf.symbol },
+    ])
+    expect(views.get(s.fundA.id)).toEqual({ action: 'SWITCH', counterpart: s.fundB.symbol, asOf: today, href: `/ai/${out.id}#rec-1` })
+    expect(views.get(s.fundB.id)).toMatchObject({ action: 'BUY', counterpart: s.fundA.symbol })
+    expect(views.get(s.tsla.id)).toMatchObject({ action: 'REVIEW', href: `/ai/${out.id}#rec-2` })
+    expect(views.has(s.etf.id)).toBe(false)
   })
 
   it('AI-02: 422 when report_id, type or summary is missing; 400 on malformed JSON', async () => {

@@ -34,11 +34,16 @@ const UPCOMING_EVENTS_FOCUS =
 const ALLOCATION_FOCUS =
   'ภาพรวมพอร์ตทีละชั้น (ทุกพอร์ตรวมกัน → แต่ละพอร์ต → รายตัว) ตามกรอบใน snapshot.allocation_framework (ผู้ใช้แก้ได้ในแอป) — ใช้ตัวเลขการกระจุกตัวจาก snapshot.exposures (look-through ETF/กองทุนแล้ว, flags = เกินเกณฑ์ของผู้ใช้) ใส่ผลใน allocation_review.levels และแผนโยกย้ายใน allocation_review.rotation_plan (NOW = ควรทำเลย → แอปสร้างงานให้, PREPARE = เตรียมไว้พร้อม trigger → แอปนัดให้คุณเช็คทุกวัน)'
 
+/** WATCH-03: the app only flags; Claude decides keep / add / merge / cut per flagged holding. */
+const HYGIENE_FOCUS =
+  'พอร์ตที่มี hygiene_flags (ตัวเล็กเกินไป / ซ้ำซ้อน / thesis เก่า / เกินจำนวนตามแผน — แอปแค่ติดธงจากตัวเลข ไม่ได้เลือกแทน): ตัดสินทีละตัวว่า เก็บ / เพิ่ม / รวม / ตัด โดยดูธุรกิจจริง thesis และข่าว — รวมเข้าตัวอื่น = kind "REBALANCE" พร้อม target.trades ขาย/ซื้อ 2 ขา (symbol + amount_thb), ตัด = kind "TRIM" พร้อม target.symbol และ pct 100, เพิ่ม = kind "ADD", เก็บไว้ = kind "HOLD" พร้อมเหตุผล; ห้ามแนะนำรวมหุ้นต่างธุรกิจกันเพียงเพราะอยู่ sector เดียวกัน'
+
 const FOCUS: Record<AiReportType, string[]> = {
   WEEKLY_PORTFOLIO_REVIEW: [
     'ตรวจทุกพอร์ตเทียบกับ Investment Policy (ips): drift เทียบ rebalance_band_pct, drawdown เทียบ drawdown_limit_pct, จำนวนหลักทรัพย์เทียบ max_holdings',
+    HYGIENE_FOCUS,
     'ข่าวสำคัญของ holding แต่ละตัวในสัปดาห์นี้ (งบ, คำแนะนำนักวิเคราะห์, เหตุการณ์บริษัท) และผลต่อ thesis ที่ผู้ใช้เขียนไว้',
-    'กองลดหย่อน (tax.funds): เทียบผลงานกับ peers ที่ same_type = true และระบุว่าควรพิจารณาสับเปลี่ยนหรือไม่ พร้อมเหตุผลและความเสี่ยง',
+    'กองลดหย่อน (tax.funds): เทียบผลงานกับ peers ที่ same_type = true และระบุว่าควรพิจารณาสับเปลี่ยนหรือไม่ (โดยเฉพาะกองที่ switch_signal = true) ถ้าแนะนำ ใช้ kind "SWITCH_FUND" พร้อม target from/to/amount_thb เหตุผลและความเสี่ยง',
     'Sinking fund (buckets): ตรวจว่าการวางเงินสอดคล้องกับ months_left และ ladder.max_risky_pct หรือไม่',
     'ตรวจเงื่อนไข AI_CHECK ของแผนซื้อใน snapshot.watchlist แต่ละข้อ ระบุ met true/false/null พร้อมเหตุผลและแหล่งอ้างอิง แล้วใส่ใน watchlist_signals (ใช้ condition_id จาก snapshot, null = ข้อมูลไม่พอ)',
     UPCOMING_EVENTS_FOCUS,
@@ -48,12 +53,13 @@ const FOCUS: Record<AiReportType, string[]> = {
     'ทบทวนความคืบหน้าเป้าหมาย (goals) — verdict, progress_pct, required_monthly_thb — และบอกว่าแผนออมรายเดือนยังพอหรือไม่',
     'ทบทวน IPS ของแต่ละพอร์ต: สัดส่วนเป้าหมายยังเหมาะกับ risk_level และระยะเวลาหรือไม่ ควรปรับอะไร',
     'ประเมินการกระจุกตัว (น้ำหนักรายตัว/รายอุตสาหกรรม) และ health_score ที่ต่ำ',
+    `${HYGIENE_FOCUS} — รอบรายเดือนให้ครบทุกตัวที่ติดธง`,
     'thesis ที่ next_review_date เลยมาแล้ว: ระบุว่าเหตุผลที่ถือยังเป็นจริงหรือไม่',
     `${ALLOCATION_FOCUS} — รอบรายเดือนให้ละเอียดกว่ารายสัปดาห์ ใส่สถานการณ์จำลอง (scenarios) 2–4 แบบในชั้นรวม`,
   ],
   TAX_FUND_SWITCH_REVIEW: [
     'ดู tax.rooms และ total_room_thb: ปีนี้ยังซื้อกองลดหย่อนได้อีกเท่าไร ก่อน cutoff_date',
-    'tax.funds: เทียบผลตอบแทน 3/6/12 เดือนกับ peers ที่ same_type = true เท่านั้น (ต่างประเภทสับเปลี่ยนไม่ได้)',
+    'tax.funds: เทียบผลตอบแทน 3/6/12 เดือนกับ peers ที่ same_type = true เท่านั้น (ต่างประเภทสับเปลี่ยนไม่ได้) — กองที่ switch_signal = true แอปเตือนจากตัวเลข (switch_reasons) แต่ไม่ได้เลือกกองปลายทาง ให้คุณตัดสินว่าควรสับเปลี่ยนไหม ไปกองไหน โดยดูค่าธรรมเนียม นโยบายการลงทุน และความเสี่ยงประกอบ ไม่ใช่ผลตอบแทนช่วงสั้นอย่างเดียว',
     'ถ้าแนะนำสับเปลี่ยน ใช้ kind = "SWITCH_FUND" และ target = { "from": "<กองเดิม>", "to": "<กองใหม่>", "amount_thb": <จำนวน> } พร้อม risks ที่ระบุค่าธรรมเนียม เวลาตัดรอบ และระยะเวลาเงินออก–เข้า',
     'tax.lots: ห้ามแนะนำขายหน่วยที่ยังไม่ครบเงื่อนไข (eligible_sell_date ยังไม่ถึง)',
   ],

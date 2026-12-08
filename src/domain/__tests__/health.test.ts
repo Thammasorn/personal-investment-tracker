@@ -116,32 +116,37 @@ const hh = (symbol: string, weightPct: number, extra: Partial<HygieneHolding> = 
 const OPTS = { minWeightPct: 2, thesisStaleDays: 90 }
 
 describe('WATCH-03 portfolio hygiene check', () => {
-  it('flags holdings below the weight threshold and suggests merging into the core ETF', () => {
+  it('flags holdings below the weight threshold as a fact, without picking what to merge into', () => {
     const r = hygieneCheck([hh('VOO', 60, { assetClass: 'ETF' }), hh('AAPL', 38.5), hh('PLTR', 1.5)], OPTS)
     expect(r.byType.TOO_SMALL).toHaveLength(1)
     const f = r.byType.TOO_SMALL[0]!
-    expect(f).toMatchObject({ symbols: ['PLTR'], suggestion: 'MERGE', mergeInto: 'VOO' })
+    expect(f).toMatchObject({ symbols: ['PLTR'] })
+    expect(f).not.toHaveProperty('mergeInto')
+    expect(f).not.toHaveProperty('suggestion')
     expect(f.reason.th).toContain('1.5%')
     expect(r.flaggedSymbols).toEqual(['PLTR'])
     expect(r.holdingCount).toBe(3)
   })
 
-  it('without an ETF a tiny stock merges into a bigger name of the same sector, else it is cut', () => {
+  it('advice says what to check — it never names a holding to merge into or tells the user to cut', () => {
     const r = hygieneCheck(
       [hh('AAPL', 50, { sector: 'Technology' }), hh('AMD', 1, { sector: 'Technology' }), hh('KO', 48), hh('DIS', 1, { sector: 'Media' })],
       OPTS,
     )
-    expect(r.byType.TOO_SMALL.map((f) => [f.symbols[0], f.suggestion, f.mergeInto])).toEqual([
-      ['AMD', 'MERGE', 'AAPL'],
-      ['DIS', 'CUT', undefined],
-    ])
+    expect(r.byType.TOO_SMALL.map((f) => f.symbols[0])).toEqual(['AMD', 'DIS'])
+    for (const f of r.flags) {
+      expect(f.advice.th).not.toMatch(/รวมเข้า|ตัดออก/)
+      expect(f.advice.th).not.toContain('AAPL')
+    }
   })
 
-  it('flags a crowded sector (overlap) and names the one to merge into', () => {
+  it('flags a crowded sector (overlap) without naming a holding to merge into', () => {
     const tech = { sector: 'Technology' }
     const r = hygieneCheck([hh('AAPL', 12, tech), hh('MSFT', 10, tech), hh('NVDA', 9, tech), hh('KO', 30, { sector: 'Staples' }), hh('PG', 39, { sector: 'Staples' })], OPTS)
     expect(r.byType.OVERLAP).toHaveLength(1)
-    expect(r.byType.OVERLAP[0]).toMatchObject({ overlapKind: 'SECTOR', symbols: ['AAPL', 'MSFT', 'NVDA'], suggestion: 'MERGE', mergeInto: 'AAPL' })
+    expect(r.byType.OVERLAP[0]).toMatchObject({ overlapKind: 'SECTOR', symbols: ['AAPL', 'MSFT', 'NVDA'] })
+    expect(r.byType.OVERLAP[0]!.reason.th).toContain('31.0%')
+    expect(r.byType.OVERLAP[0]).not.toHaveProperty('mergeInto')
     // three names that together are small are not "crowded"
     expect(hygieneCheck([hh('A', 5, tech), hh('B', 5, tech), hh('C', 5, tech), hh('D', 85)], OPTS).byType.OVERLAP).toHaveLength(0)
   })
@@ -153,7 +158,7 @@ describe('WATCH-03 portfolio hygiene check', () => {
     )
     const f = r.byType.OVERLAP.find((x) => x.overlapKind === 'ETF')!
     expect(f.symbols).toEqual(['KO', 'META'])
-    expect(f.mergeInto).toBe('VOO')
+    expect(f.reason.th).toContain('VOO')
     // a small ETF position is not a "core" yet
     expect(hygieneCheck([hh('VOO', 10, { assetClass: 'ETF' }), hh('AAPL', 87), hh('META', 3)], OPTS).byType.OVERLAP).toHaveLength(0)
   })
@@ -171,7 +176,6 @@ describe('WATCH-03 portfolio hygiene check', () => {
       OPTS,
     )
     expect(r.byType.THESIS_STALE.map((f) => f.symbols[0])).toEqual(['TSLA', 'AMD', 'OLD'])
-    expect(r.byType.THESIS_STALE.every((f) => f.suggestion === 'KEEP')).toBe(true)
     expect(r.byType.THESIS_STALE[0]!.reason.th).toContain('200 วัน')
     expect(needsThesis('ETF')).toBe(true)
     expect(needsThesis('FUND_EQUITY')).toBe(false)
@@ -180,10 +184,27 @@ describe('WATCH-03 portfolio hygiene check', () => {
   it('flags more holdings than the IPS allows and lists the smallest as candidates', () => {
     const r = hygieneCheck([hh('A', 40), hh('B', 30), hh('C', 20), hh('D', 6), hh('E', 4), hh('GONE', 0)], { ...OPTS, maxHoldings: 3 })
     expect(r.byType.TOO_MANY).toHaveLength(1)
-    expect(r.byType.TOO_MANY[0]).toMatchObject({ symbols: ['D', 'E'], suggestion: 'CUT' })
+    expect(r.byType.TOO_MANY[0]).toMatchObject({ symbols: ['D', 'E'] })
     expect(r.byType.TOO_MANY[0]!.reason.th).toContain('5 ตัว')
     expect(hygieneCheck([hh('A', 60), hh('B', 40)], { ...OPTS, maxHoldings: 3 }).flags).toEqual([])
     expect(hygieneCheck([hh('A', 60), hh('B', 40)], { ...OPTS, maxHoldings: null }).flags).toEqual([])
+  })
+
+  it('ETF overlap is grouped per market — a SET stock is never compared with a US ETF', () => {
+    const r = hygieneCheck(
+      [
+        hh('VOO', 30, { assetClass: 'ETF' }),
+        hh('SET50', 30, { assetClass: 'ETF', market: 'SET' }),
+        hh('AAPL', 30),
+        hh('META', 3),
+        hh('PTT', 3.5, { market: 'SET' }),
+      ],
+      OPTS,
+    )
+    const etf = r.byType.OVERLAP.filter((x) => x.overlapKind === 'ETF')
+    expect(etf.map((f) => f.symbols)).toEqual([['PTT'], ['META']])
+    expect(etf[0]!.reason.th).toContain('SET50')
+    expect(etf[1]!.reason.th).toContain('VOO')
   })
 
   it('thresholds of 0 switch the corresponding checks off', () => {

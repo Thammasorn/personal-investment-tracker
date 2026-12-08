@@ -59,6 +59,7 @@ function InboxCard({ item, onOpen }: { item: ActionView; onOpen: (id: string) =>
           <Stack direction="row" sx={{ mt: 1, alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5 }}>
             {item.status === 'OPEN' ? <SeverityChip severity={item.severity} locale={locale} /> : <StatusPill status={item.status} />}
             {item.source === 'AI' && <PastelChip tone="lilac">✨ {t.inbox.fromAi}</PastelChip>}
+            {item.source === 'RULE' && <PastelChip tone="grey">⚙️ {t.inbox.fromRule}</PastelChip>}
             <Typography variant="caption" color="text.secondary">
               {kindLabel(t, item.kind)}
               {item.status === 'SNOOZED' && item.snoozedUntil

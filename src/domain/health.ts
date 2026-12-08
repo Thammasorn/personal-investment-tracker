@@ -228,19 +228,20 @@ export type HygieneHolding = {
 }
 
 export type HygieneFlagType = 'TOO_SMALL' | 'OVERLAP' | 'THESIS_STALE' | 'TOO_MANY'
-/** รวม / ตัด / เก็บ */
-export type HygieneSuggestion = 'MERGE' | 'CUT' | 'KEEP'
 
+/**
+ * A flag states a fact about the portfolio. It deliberately carries no "merge into X / cut"
+ * verdict: which holding to keep, merge or cut is an investment call that Claude makes in its
+ * weekly / monthly report (the flags travel in the AI snapshot) and the user decides.
+ */
 export type HygieneFlag = {
   type: HygieneFlagType
   /** OVERLAP only */
   overlapKind?: 'SECTOR' | 'ETF'
   symbols: string[]
   instrumentIds: string[]
-  suggestion: HygieneSuggestion
-  /** symbol to merge into, when the suggestion is MERGE */
-  mergeInto?: string
   reason: LText
+  /** what to look at — never a pick */
   advice: LText
 }
 
@@ -271,7 +272,8 @@ const isBroadFund = (h: HygieneHolding) => h.assetClass === 'ETF' || h.assetClas
 export const needsThesis = (assetClass: AssetClass) => assetClass === 'EQUITY' || assetClass === 'ETF'
 
 /**
- * WATCH-03 monthly hygiene check for one portfolio. Heuristics only (no ETF look-through data):
+ * WATCH-03 monthly hygiene check for one portfolio. Heuristics only (no ETF look-through data);
+ * it flags, it does not pick what to merge or cut (see `HygieneFlag`):
  *  - TOO_SMALL    weight below the threshold
  *  - OVERLAP      a crowded sector, or small single stocks next to a broad ETF of the same market
  *  - THESIS_STALE thesis not reviewed for N days (or never written although held that long)
@@ -292,28 +294,24 @@ export function hygieneCheck(holdings: HygieneHolding[], opts: HygieneOptions): 
     const weight = sameMarket.reduce((a, f) => a + f.weightPct, 0)
     return weight >= etfCore ? sameMarket[0] : undefined
   }
-  const biggerInSector = (h: HygieneHolding) =>
-    byWeight.find((x) => x.instrumentId !== h.instrumentId && isSingleStock(x) && !!h.sector && x.sector === h.sector && x.weightPct >= opts.minWeightPct)
 
   // 1 — too small to matter
   const small = new Set<string>()
   for (const h of byWeight) {
     if (opts.minWeightPct <= 0 || h.weightPct >= opts.minWeightPct) continue
     small.add(h.instrumentId)
-    const into = (isSingleStock(h) ? (coreFundFor(h) ?? biggerInSector(h)) : undefined)?.symbol
     flags.push({
       type: 'TOO_SMALL',
       symbols: [h.symbol],
       instrumentIds: [h.instrumentId],
-      suggestion: into ? 'MERGE' : 'CUT',
-      mergeInto: into,
       reason: {
         th: `${h.symbol} หนักแค่ ${pct(h.weightPct)}% ของพอร์ต (เกณฑ์ ${pct(opts.minWeightPct)}%) — ขึ้นหรือลงแรงแค่ไหนก็แทบไม่มีผล`,
         en: `${h.symbol} is only ${pct(h.weightPct)}% of the portfolio (threshold ${pct(opts.minWeightPct)}%) — it barely moves the result`,
       },
-      advice: into
-        ? { th: `รวมเข้า ${into} หรือเพิ่มน้ำหนักถ้ายังเชื่อมั่นจริง`, en: `Fold it into ${into}, or add to it if conviction is high` }
-        : { th: 'ตัดออก หรือเพิ่มน้ำหนักให้ถึงเกณฑ์ถ้ายังเชื่อมั่น', en: 'Cut it, or build it up to a meaningful size' },
+      advice: {
+        th: 'ถามตัวเองว่ายังเชื่อมั่นพอจะถือให้มีน้ำหนักไหม — ถ้าไม่ ตัวนี้อาจไม่คุ้มที่จะตาม',
+        en: 'Ask whether you believe in it enough to hold a meaningful size — if not, it may not be worth tracking',
+      },
     })
   }
 
@@ -326,44 +324,43 @@ export function hygieneCheck(holdings: HygieneHolding[], opts: HygieneOptions): 
   for (const [sector, list] of sectors) {
     const weight = list.reduce((a, h) => a + h.weightPct, 0)
     if (list.length < crowdCount || weight < crowdWeight) continue
-    const keep = list[0]!
     flags.push({
       type: 'OVERLAP',
       overlapKind: 'SECTOR',
       symbols: list.map((h) => h.symbol),
       instrumentIds: list.map((h) => h.instrumentId),
-      suggestion: 'MERGE',
-      mergeInto: keep.symbol,
       reason: {
         th: `กลุ่ม ${sector} มี ${list.length} ตัว รวม ${pct(weight)}% ของพอร์ต — มักขึ้นลงพร้อมกัน จึงกระจายความเสี่ยงได้น้อยกว่าที่คิด`,
         en: `${list.length} holdings in ${sector} add up to ${pct(weight)}% — they tend to move together`,
       },
       advice: {
-        th: `เก็บตัวที่มั่นใจที่สุด แล้วรวมตัวเล็กเข้า ${keep.symbol}`,
-        en: `Keep the ones you trust most and fold the small ones into ${keep.symbol}`,
+        th: 'กลุ่มเดียวกันไม่ได้แปลว่าธุรกิจซ้ำกัน — ดูว่าแต่ละตัวมีเหตุผลการถือที่ต่างกันจริงไหม',
+        en: 'Same sector does not mean the same business — check that each one has its own reason to be held',
       },
     })
   }
 
-  // 2b — small single stocks sitting next to a broad ETF of the same market
+  // 2b — small single stocks sitting next to a broad ETF of the same market (one flag per market)
   const dupLimit = opts.minWeightPct * 2
-  const dup = byWeight.filter((h) => isSingleStock(h) && !small.has(h.instrumentId) && h.weightPct < dupLimit && coreFundFor(h))
-  if (dup.length > 0) {
+  const dupByMarket = new Map<Market, HygieneHolding[]>()
+  for (const h of byWeight) {
+    if (!isSingleStock(h) || small.has(h.instrumentId) || h.weightPct >= dupLimit || !coreFundFor(h)) continue
+    dupByMarket.set(h.market, [...(dupByMarket.get(h.market) ?? []), h])
+  }
+  for (const dup of dupByMarket.values()) {
     const etf = coreFundFor(dup[0]!)!
     flags.push({
       type: 'OVERLAP',
       overlapKind: 'ETF',
       symbols: dup.map((h) => h.symbol),
       instrumentIds: dup.map((h) => h.instrumentId),
-      suggestion: 'MERGE',
-      mergeInto: etf.symbol,
       reason: {
         th: `${dup.map((h) => h.symbol).join(', ')} ถือน้อยกว่า ${pct(dupLimit)}% ทั้งที่มี ${etf.symbol} เป็นแกนอยู่แล้ว — หุ้นใหญ่ส่วนมากอยู่ใน ETF ตลาดเดียวกันอยู่แล้ว`,
         en: `${dup.map((h) => h.symbol).join(', ')} are each under ${pct(dupLimit)}% while ${etf.symbol} already covers the market`,
       },
       advice: {
-        th: `รวมเข้า ${etf.symbol} หรือถือให้มากพอจนต่างจาก ETF จริง ๆ`,
-        en: `Fold into ${etf.symbol}, or hold enough for it to differ from the ETF`,
+        th: `ดูว่าถือแยกเพราะเหตุผลอะไรที่ ${etf.symbol} ให้ไม่ได้ — ถ้าไม่มี ก็แค่ซ้ำกับ ETF`,
+        en: `Check what holding it separately gives you that ${etf.symbol} does not — if nothing, it only duplicates the ETF`,
       },
     })
   }
@@ -376,7 +373,6 @@ export function hygieneCheck(holdings: HygieneHolding[], opts: HygieneOptions): 
         type: 'THESIS_STALE',
         symbols: [h.symbol],
         instrumentIds: [h.instrumentId],
-        suggestion: 'KEEP',
         reason: {
           th: `${h.symbol} ไม่ได้ทบทวน thesis มา ${h.daysSinceReview} วัน (เกณฑ์ ${opts.thesisStaleDays} วัน)`,
           en: `${h.symbol}: thesis not reviewed for ${h.daysSinceReview} days (limit ${opts.thesisStaleDays})`,
@@ -391,7 +387,6 @@ export function hygieneCheck(holdings: HygieneHolding[], opts: HygieneOptions): 
         type: 'THESIS_STALE',
         symbols: [h.symbol],
         instrumentIds: [h.instrumentId],
-        suggestion: 'KEEP',
         reason: h.hasThesis
           ? {
               th: `${h.symbol} ถือมา ${h.heldDays} วัน มี thesis แต่ยังไม่เคยทบทวน`,
@@ -418,14 +413,13 @@ export function hygieneCheck(holdings: HygieneHolding[], opts: HygieneOptions): 
       type: 'TOO_MANY',
       symbols: candidates.map((h) => h.symbol),
       instrumentIds: candidates.map((h) => h.instrumentId),
-      suggestion: 'CUT',
       reason: {
         th: `ถืออยู่ ${held.length} ตัว เกินที่กำหนดไว้ในแผน (ไม่เกิน ${max} ตัว) อยู่ ${extra} ตัว`,
         en: `${held.length} holdings — ${extra} more than the ${max} your policy allows`,
       },
       advice: {
-        th: `ตัวที่เล็กที่สุดคือ ${candidates.map((h) => h.symbol).join(', ')} — พิจารณาตัดหรือรวมเข้าตัวหลัก`,
-        en: `The smallest are ${candidates.map((h) => h.symbol).join(', ')} — consider cutting or merging them`,
+        th: `ตัวที่เล็กที่สุดคือ ${candidates.map((h) => h.symbol).join(', ')} — ดูว่าตัวไหนยังมีเหตุผลการถือที่ชัดเจน`,
+        en: `The smallest are ${candidates.map((h) => h.symbol).join(', ')} — check which still have a clear reason to be held`,
       },
     })
   }

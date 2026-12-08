@@ -469,6 +469,12 @@ export async function getInstrumentAnalysis(userId: string, instrumentId: string
   }
 }
 
+/** Latest analysis per instrument: action and date only (AI view chips, ./views). */
+export async function getLatestAnalyses(userId: string, instrumentIds: string[]): Promise<Map<string, { action: AssetAction; asOf: ISODate }>> {
+  const { latest } = await latestRows(userId, instrumentIds)
+  return new Map([...latest].map(([id, r]) => [id, { action: r.action, asOf: r.asOf }]))
+}
+
 /** Latest action per instrument (chips in the holdings table). */
 export async function getLatestActions(userId: string, instrumentIds: string[]): Promise<Map<string, { action: AssetAction; asOf: ISODate; changed: boolean }>> {
   const { latest } = await latestRows(userId, instrumentIds)

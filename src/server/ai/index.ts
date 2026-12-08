@@ -10,6 +10,7 @@
  *   withApiToken(scope, handler)          bearer-auth wrapper for /api/ai/* route handlers
  *   buildResearchQueue / listAssetRows / getInstrumentAnalysis / getLatestActions / getLatestCompositions
  *                                         AI-15 daily asset research (./research), follow-ups (./followups)
+ *   getAiViewsFor(userId, items)          newest AI action per instrument for rule-flag pages (./views)
  *
  * Action items raised: `ai:rec:<recommendationId>` (AI_RECOMMENDATION | SWITCH_FUND, source AI),
  * `ai:stale:<type>:<last report date|none>` (AI_STALE, from ./rules).
@@ -33,5 +34,6 @@ export {
   type InstrumentAnalysis,
 } from './research'
 export { listFollowUps, type FollowUpView } from './followups'
+export { getAiViewsFor, type AiView } from './views'
 export { createApiToken, listApiTokens, revokeApiToken, listAuditLog, hashToken, TOKEN_PREFIX, type TokenView, type AuditView } from './tokens'
 export { withApiToken, reply, type ApiCtx } from './http'

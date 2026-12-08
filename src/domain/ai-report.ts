@@ -19,6 +19,7 @@ import {
   PORTFOLIO_STATUSES,
   type AiRecommendationKind,
   type AiReportType,
+  type AssetAction,
   type Market,
   type Severity,
 } from './enums'
@@ -252,6 +253,51 @@ export function normaliseConfidence(c: number | null | undefined): number | null
 /** Action Inbox kind of a recommendation. */
 export function actionKindFor(kind: AiRecommendationKind): 'SWITCH_FUND' | 'AI_RECOMMENDATION' {
   return kind === 'SWITCH_FUND' ? 'SWITCH_FUND' : 'AI_RECOMMENDATION'
+}
+
+/** What Claude says about one instrument: an asset-analysis action, or REVIEW for REVIEW_THESIS. */
+export type AiViewAction = AssetAction | 'REVIEW'
+
+/**
+ * What a stored recommendation means for one instrument (WATCH-03 / TAX-06 "AI view" chips):
+ * a two-leg REBALANCE is TRIM on the sell leg and ADD on the buy leg, a SWITCH_FUND is SWITCH on
+ * the fund it leaves and BUY on the one it enters, TRIM of 100 % is SELL. `counterpart` is the
+ * other side of a move. Null when the recommendation is not about the instrument. `isSubject`
+ * marks a recommendation the ingest already resolved to this instrument.
+ */
+export function recActionFor(
+  rec: { kind: string; target: Record<string, unknown> },
+  symbol: string,
+  isSubject = false,
+): { action: AiViewAction; counterpart: string | null } | null {
+  const sym = symbol.trim().toUpperCase()
+  const t = rec.target
+  const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+  const is = (v: unknown) => str(v)?.toUpperCase() === sym
+  const trades = Array.isArray(t.trades) ? t.trades.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null) : []
+  const subject = isSubject || is(t.symbol) || is(t.from)
+  switch (rec.kind) {
+    case 'SWITCH_FUND':
+      if (is(t.to)) return { action: 'BUY', counterpart: str(t.from) }
+      return subject ? { action: 'SWITCH', counterpart: str(t.to) } : null
+    case 'REBALANCE': {
+      const leg = trades.find((x) => is(x.symbol))
+      const other = (side: string) => str(trades.find((x) => !is(x.symbol) && String(x.side ?? '').toUpperCase() === side)?.symbol)
+      if (leg) return String(leg.side ?? '').toUpperCase() === 'SELL' ? { action: 'TRIM', counterpart: other('BUY') } : { action: 'ADD', counterpart: other('SELL') }
+      if (is(t.to)) return { action: 'ADD', counterpart: str(t.from) }
+      return subject ? { action: 'TRIM', counterpart: str(t.to) } : null
+    }
+    case 'TRIM':
+      return subject ? { action: Number(t.pct) >= 100 ? 'SELL' : 'TRIM', counterpart: null } : null
+    case 'ADD':
+      return subject ? { action: 'ADD', counterpart: null } : null
+    case 'HOLD':
+      return subject ? { action: 'HOLD', counterpart: null } : null
+    case 'REVIEW_THESIS':
+      return subject ? { action: 'REVIEW', counterpart: null } : null
+    default:
+      return null
+  }
 }
 
 export function severityFor(rec: Pick<AiRecommendationInput, 'kind' | 'severity'>): Severity {
@@ -648,6 +694,11 @@ export type SnapshotPortfolio = {
     targets: { label: string; symbol: string | null; target_pct: number; actual_pct: number | null; drift_pct: number | null }[]
   } | null
   drift: { out_of_band: boolean; max_abs_drift_pct: number } | null
+  /**
+   * WATCH-03 monthly hygiene flags (facts only: too small / overlap / stale thesis / over the IPS
+   * limit). The app does not pick what to merge or cut — Claude does, as TRIM / REBALANCE / HOLD.
+   */
+  hygiene_flags: { type: string; overlap_kind: string | null; symbols: string[]; reason: string }[]
   holdings: SnapshotHolding[]
 }
 
@@ -695,6 +746,8 @@ export type SnapshotTax = {
     return_6m_pct: number | null
     return_1y_pct: number | null
     switch_signal: boolean
+    /** why the rule flagged it (DRAWDOWN / UNDERPERFORM) — the rule picks no destination; Claude does */
+    switch_reasons: string[]
     peers: { symbol: string; same_type: boolean; return_3m_pct: number | null; return_6m_pct: number | null; return_1y_pct: number | null }[]
   }[]
 }

@@ -132,36 +132,57 @@ function reasonText(r: SwitchReason, fund: MonitorFund, peerSymbol: string | und
   return `${fund.symbol} ให้ผลตอบแทนแพ้ ${peerSymbol ?? 'กองเทียบ'} ติดต่อกัน ${r.months} เดือน (${pct(r.fundReturnPct)} เทียบกับ ${pct(r.peerReturnPct)})`
 }
 
+/** short trigger for the title */
+function triggerText(s: MonitorFund['signal']): string {
+  const under = s.reasons.find((r) => r.code === 'UNDERPERFORM')
+  const parts = [
+    ...(s.reasons.some((r) => r.code === 'DRAWDOWN') ? ['ลดลงเกินเกณฑ์'] : []),
+    ...(under && under.code === 'UNDERPERFORM' ? [`แพ้กองเทียบเคียง ${under.months} เดือนติด`] : []),
+  ]
+  return parts.join(' · ')
+}
+
+/**
+ * TAX-06 rule path: flags a fund to review and lists the comparable funds that did better, as
+ * data. It does not name a destination — whether to switch, into which fund and how much is an
+ * investment call that Claude makes in its tax review (an AI `SWITCH_FUND` item that drafts the
+ * SWITCH_OUT / SWITCH_IN pair on accept).
+ */
 function switchAction(fund: MonitorFund, month: string, taxYear: number): ActionDraft | null {
   const s = fund.signal
   if (!s.triggered) return null
-  const target = s.targetPeerId ? fund.peers.find((p) => p.instrumentId === s.targetPeerId) : undefined
-  const reasons = s.reasons.map((r) => reasonText(r, fund, target?.symbol))
+  const peerOf = new Map(fund.peers.map((p) => [p.instrumentId, p]))
+  const better = s.betterPeers.flatMap((b) => {
+    const p = peerOf.get(b.peerId)
+    return p ? [{ ...b, peer: p }] : []
+  })
+  const reasons = s.reasons.map((r) => reasonText(r, fund, r.code === 'UNDERPERFORM' ? peerOf.get(r.peerId)?.symbol : undefined))
   const numbers = [
     `${fund.symbol}: 3 เดือน ${pct(fund.perf?.ret3m)} · 6 เดือน ${pct(fund.perf?.ret6m)} · 1 ปี ${pct(fund.perf?.ret1y)} · ลดลงจากจุดสูงสุด ${formatPct(Math.abs(fund.drawdownPct), { dp: 1 })}`,
-    ...(target
-      ? [`${target.symbol}${target.amc ? ` (${target.amc})` : ''}: 3 เดือน ${pct(target.perf?.ret3m)} · 6 เดือน ${pct(target.perf?.ret6m)} · 1 ปี ${pct(target.perf?.ret1y)}`]
-      : []),
   ]
+  const peerLines = better
+    .slice(0, 3)
+    .map(({ peer: p }) => `${p.symbol}${p.amc ? ` (${p.amc})` : ''}: 3 เดือน ${pct(p.perf?.ret3m)} · 6 เดือน ${pct(p.perf?.ret6m)} · 1 ปี ${pct(p.perf?.ret1y)}`)
   return {
     source: 'RULE',
     kind: 'SWITCH_FUND',
-    severity: target ? 'NORMAL' : 'INFO',
+    severity: better.length ? 'NORMAL' : 'INFO',
     dedupeKey: `tax:switch:${fund.instrumentId}:${month}`,
-    title: target
-      ? `พิจารณาสับเปลี่ยนจากกอง ${fund.symbol} ไป ${target.symbol}`
-      : `ทบทวนกอง ${fund.symbol} — ลดลงมาก แต่ยังไม่พบกองเทียบที่ทำได้ดีกว่า`,
+    title: `ทบทวนกองลดหย่อน ${fund.symbol} — ${triggerText(s)}`,
     body: [
       'เหตุผล',
       ...reasons.map((r) => `• ${r}`),
       '',
       'ตัวเลขประกอบ',
       ...numbers.map((x) => `• ${x}`),
-      ...(target
-        ? []
-        : ['', 'กองในหมวดเดียวกันที่ติดตามอยู่ไม่ได้ทำได้ดีกว่า การลดลงอาจมาจากตลาดโดยรวม — ทบทวนเหตุผลที่ถือ หรือเพิ่มกองเทียบในหน้าลดหย่อนภาษี']),
       '',
-      'ข้อควรระวังก่อนสับเปลี่ยน',
+      ...(peerLines.length
+        ? [`กองประเภทเดียวกันที่ช่วง ${s.windowMonths} เดือนนี้ทำได้ดีกว่า (ข้อมูลประกอบ ไม่ใช่คำแนะนำให้ย้าย)`, ...peerLines.map((x) => `• ${x}`)]
+        : ['กองในหมวดเดียวกันที่ติดตามอยู่ไม่ได้ทำได้ดีกว่า การลดลงอาจมาจากตลาดโดยรวม — ทบทวนเหตุผลที่ถือ หรือเพิ่มกองเทียบในหน้าลดหย่อนภาษี']),
+      '',
+      'ข้อนี้เป็นการตรวจอัตโนมัติจากตัวเลข ไม่ได้เลือกกองปลายทางแทนคุณ — Claude จะเทียบค่าธรรมเนียม นโยบาย และความเสี่ยง แล้วเสนอว่าควรสับเปลี่ยนไหม ไปกองไหน เท่าไร ในรายงานกองลดหย่อนรอบถัดไป',
+      '',
+      'ข้อควรระวังถ้าจะสับเปลี่ยน',
       ...SWITCH_CAUTIONS.map((c) => `• ${c}`),
     ].join('\n'),
     ref: { instrumentId: fund.instrumentId, portfolioId: fund.portfolioIds[0], href: `${routes.tax(taxYear)}#monitor` },
@@ -169,18 +190,14 @@ function switchAction(fund: MonitorFund, month: string, taxYear: number): Action
       fundType: fund.fundType,
       fromInstrumentId: fund.instrumentId,
       fromSymbol: fund.symbol,
-      toInstrumentId: target?.instrumentId ?? null,
-      toSymbol: target?.symbol ?? null,
-      sameAmc: target?.sameAmc ?? null,
       reasons: s.reasons,
       reasonTexts: reasons,
+      betterPeers: better.map((b) => b.peer.symbol),
       numbers: {
         windowMonths: s.windowMonths,
         fundReturnPct: s.fundReturnPct,
-        targetReturnPct: s.targetReturnPct,
         drawdownPct: fund.drawdownPct,
         fund: fund.perf,
-        target: target?.perf ?? null,
       },
       cautions: SWITCH_CAUTIONS,
     },

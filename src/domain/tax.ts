@@ -678,11 +678,14 @@ export type SwitchReason =
 export type SwitchSignal = {
   triggered: boolean
   reasons: SwitchReason[]
-  /** the peer to consider switching into (null = no comparable fund is doing better) */
-  targetPeerId: string | null
-  /** cumulative return of the fund / target over the comparison window, % */
+  /**
+   * Comparable peers that did better over the window, best first — data for the user and for
+   * Claude. The rule does not pick a destination fund: whether to switch and into which fund
+   * (fees, policy, risk — not only a short-term return) is proposed in Claude's tax review.
+   */
+  betterPeers: { peerId: string; returnPct: number; streak: boolean }[]
+  /** cumulative return of the fund over the comparison window, % */
   fundReturnPct: number | null
-  targetReturnPct: number | null
   /** months compared */
   windowMonths: number
 }
@@ -709,12 +712,11 @@ function alignedTail(a: MonthlyReturn[], b: MonthlyReturn[], n: number): { month
 }
 
 /**
- * TAX-06 rule-based trigger. A switch is worth considering when
+ * TAX-06 rule-based trigger. A fund is worth reviewing when
  *  - the fund's drawdown is deeper than `drawdownPct` (a positive %, 0 = off), or
  *  - a comparable peer has beaten the fund in each of the last `underperformMonths`
  *    complete months (0 = off).
- * The suggested target is the peer with the best cumulative return over that window among
- * those that are ahead of the fund.
+ * Peers ahead over that window are listed as data (`betterPeers`); no destination is chosen.
  */
 export function evaluateSwitchSignal(input: {
   fund: FundSeries & { drawdownPct: number | null }
@@ -758,13 +760,11 @@ export function evaluateSwitchSignal(input: {
     })
   }
 
-  const target = best ?? ahead[0] ?? null
   return {
     triggered: reasons.length > 0,
     reasons,
-    targetPeerId: target?.peerId ?? null,
-    fundReturnPct: target?.fundRet ?? comparisons[0]?.fundRet ?? null,
-    targetReturnPct: target?.peerRet ?? null,
+    betterPeers: ahead.map((c) => ({ peerId: c.peerId, returnPct: c.peerRet, streak: c.streak && n > 0 })),
+    fundReturnPct: comparisons[0]?.fundRet ?? null,
     windowMonths: window,
   }
 }

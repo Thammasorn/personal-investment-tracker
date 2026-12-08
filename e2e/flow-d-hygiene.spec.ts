@@ -25,9 +25,9 @@ test('WATCH-02/WATCH-03: the hygiene tab lists flags per stock portfolio', async
   const flags = page.getByTestId('hygiene-flags').first()
   await expect(flags).toBeVisible()
   await expect(page.getByText(t.hygiene.flagsTotal).first()).toBeVisible()
-  // at least one flag group with a merge / cut / keep suggestion
+  // at least one flag group; the rule only flags — merge / cut / keep is Claude's (AI chip or "no AI view yet")
   await expect(flags).toContainText(new RegExp(Object.values(t.hygiene.type).join('|')))
-  await expect(flags).toContainText(new RegExp(Object.values(t.hygiene.suggestion).join('|')))
+  await expect(flags).toContainText('✨')
 
   // WATCH-02 — the health table is one tab away
   await page.getByTestId('watch-tab-health').click()

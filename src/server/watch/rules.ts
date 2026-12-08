@@ -30,8 +30,10 @@ const FLAG_TITLE: Record<HygieneFlagType, string> = {
 }
 
 /**
- * Title counts only real merge / cut candidates; a missing or stale thesis is a "keep but
- * review" nudge and is counted separately so a portfolio does not read as "13 to cut".
+ * Title counts holdings flagged as too small / overlapping / over the limit; a missing or stale
+ * thesis is counted separately so a portfolio does not read as "13 to review". The rule only
+ * states facts — what to keep, merge or cut is proposed by Claude (flags go out in the AI
+ * snapshot as `hygiene_flags`) and decided by the user.
  */
 export function hygieneTitle(
   portfolioName: string,
@@ -40,7 +42,7 @@ export function hygieneTitle(
 ): string {
   const cut = new Set(flags.filter((f) => f.type !== 'THESIS_STALE').flatMap((f) => f.symbols))
   const parts: string[] = []
-  if (cut.size) parts.push(`${cut.size} ตัวควรพิจารณารวม/ตัด`)
+  if (cut.size) parts.push(`${cut.size} ตัวควรทบทวน`)
   if (staleCount) parts.push(`${staleCount} ตัวควรทบทวน thesis`)
   return `ตรวจสุขภาพพอร์ต "${portfolioName}" ประจำเดือน — ${parts.join(' · ')}`
 }
@@ -62,7 +64,7 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
     const tooMany = h.flags.find((f) => f.type === 'TOO_MANY')
     const lines: string[] = []
     if (small.length) lines.push(`• ${FLAG_TITLE.TOO_SMALL} (น้ำหนักต่ำกว่า ${formatPct(minWeightPct, { dp: 0 })}) ${small.length} ตัว: ${small.join(', ')}`)
-    for (const f of overlap) lines.push(`• ${FLAG_TITLE.OVERLAP}: ${f.symbols.join(', ')}${f.mergeInto ? ` → พิจารณารวมเข้า ${f.mergeInto}` : ''}`)
+    for (const f of overlap) lines.push(`• ${FLAG_TITLE.OVERLAP}: ${f.symbols.join(', ')} — ${f.reason.th}`)
     if (stale.length) lines.push(`• ${FLAG_TITLE.THESIS_STALE}เกิน ${thesisStaleDays} วัน (หรือยังไม่เคยเขียน) ${stale.length} ตัว: ${stale.join(', ')}`)
     if (tooMany) lines.push(`• ${FLAG_TITLE.TOO_MANY}: ถือ ${h.holdingCount} ตัว แผนกำหนดไม่เกิน ${h.maxHoldings} ตัว — ตัวเล็กสุดคือ ${tooMany.symbols.join(', ')}`)
     const key = `hygiene:${h.portfolioId}:${month}`
@@ -75,7 +77,8 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
       title: hygieneTitle(h.portfolioName, h.flags, stale.length),
       body: [
         ...lines,
-        'หุ้นเยอะและเล็กเกินไปทำให้ตามไม่ไหวและไม่ช่วยผลตอบแทน — ไล่ดูทีละตัวแล้วเลือก เก็บ / รวม / ตัด (ใช้เวลาราว 10 นาที)',
+        'หุ้นเยอะและเล็กเกินไปทำให้ตามไม่ไหวและไม่ช่วยผลตอบแทน — ไล่ดูทีละตัวแล้วเลือก เก็บ / เพิ่ม / รวม / ตัด (ใช้เวลาราว 10 นาที)',
+        'ข้อนี้เป็นการตรวจอัตโนมัติจากตัวเลขในพอร์ต ไม่ได้เลือกแทนคุณ — Claude จะเสนอว่าตัวไหนควรรวมหรือตัดพร้อมจำนวนเงินในรายงานรอบถัดไป (ดูได้ที่แท็บจัดระเบียบพอร์ต)',
       ].join('\n'),
       ref: { portfolioId: h.portfolioId, href: routes.watchTab('hygiene', h.portfolioId) },
       payload: {
@@ -85,7 +88,7 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
         symbols: h.flaggedSymbols,
         tooSmall: small,
         thesisStale: stale,
-        flags: h.flags.map((f) => ({ type: f.type, symbols: f.symbols, suggestion: f.suggestion, mergeInto: f.mergeInto ?? null, reason: f.reason.th })),
+        flags: h.flags.map((f) => ({ flagType: FLAG_TITLE[f.type], symbols: f.symbols.join(', '), reason: f.reason.th })),
       },
     })
   }

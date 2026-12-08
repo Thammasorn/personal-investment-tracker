@@ -554,7 +554,7 @@ describe('TAX-06 rule-based switch signal', () => {
     expect(compoundReturns([-50, 100])).toBe(0)
   })
 
-  it('triggers when a comparable peer wins N months in a row and suggests the best one', () => {
+  it('triggers when a comparable peer wins N months in a row and lists the better peers as data, best first', () => {
     const s = evaluateSwitchSignal({
       fund: { id: 'A', monthly: months([1, -2, -3, -1]), drawdownPct: -4 },
       peers: [
@@ -565,11 +565,14 @@ describe('TAX-06 rule-based switch signal', () => {
       thresholds,
     })
     expect(s.triggered).toBe(true)
-    expect(s.targetPeerId).toBe('C')
+    expect(s).not.toHaveProperty('targetPeerId')
+    expect(s.betterPeers).toEqual([
+      { peerId: 'C', returnPct: compoundReturns([2, 2, 3]), streak: true },
+      { peerId: 'B', returnPct: compoundReturns([1, 1, 2]), streak: true },
+    ])
     expect(s.reasons).toHaveLength(1)
     expect(s.reasons[0]).toMatchObject({ code: 'UNDERPERFORM', months: 3, peerId: 'C' })
     expect(s.fundReturnPct).toBe(compoundReturns([-2, -3, -1]))
-    expect(s.targetReturnPct).toBe(compoundReturns([2, 2, 3]))
     expect(s.windowMonths).toBe(3)
   })
 
@@ -581,15 +584,15 @@ describe('TAX-06 rule-based switch signal', () => {
     })
     expect(s.triggered).toBe(false)
     expect(s.reasons).toEqual([])
-    // B is still ahead over the window, so it stays the reference for the comparison table
-    expect(s.targetPeerId).toBe('B')
+    // B is still ahead over the window — listed as data, without a streak
+    expect(s.betterPeers).toEqual([{ peerId: 'B', returnPct: compoundReturns([1, 1, 1]), streak: false }])
   })
 
   it('triggers on drawdown beyond the threshold, with or without a better peer', () => {
     const alone = evaluateSwitchSignal({ fund: { id: 'A', monthly: [], drawdownPct: -12.5 }, peers: [], thresholds })
     expect(alone.triggered).toBe(true)
     expect(alone.reasons).toEqual([{ code: 'DRAWDOWN', drawdownPct: -12.5, thresholdPct: 10 }])
-    expect(alone.targetPeerId).toBeNull()
+    expect(alone.betterPeers).toEqual([])
     expect(alone.fundReturnPct).toBeNull()
 
     const both = evaluateSwitchSignal({
@@ -598,7 +601,7 @@ describe('TAX-06 rule-based switch signal', () => {
       thresholds,
     })
     expect(both.reasons.map((r) => r.code)).toEqual(['DRAWDOWN', 'UNDERPERFORM'])
-    expect(both.targetPeerId).toBe('B')
+    expect(both.betterPeers.map((b) => b.peerId)).toEqual(['B'])
 
     const worsePeer = evaluateSwitchSignal({
       fund: { id: 'A', monthly: months([-4, -4, -4]), drawdownPct: -15 },
@@ -606,7 +609,7 @@ describe('TAX-06 rule-based switch signal', () => {
       thresholds,
     })
     expect(worsePeer.triggered).toBe(true)
-    expect(worsePeer.targetPeerId).toBeNull()
+    expect(worsePeer.betterPeers).toEqual([])
     expect(worsePeer.fundReturnPct).toBe(compoundReturns([-4, -4, -4]))
   })
 
@@ -629,6 +632,6 @@ describe('TAX-06 rule-based switch signal', () => {
       thresholds: { drawdownPct: 0, underperformMonths: 0 },
     })
     expect(off.triggered).toBe(false)
-    expect(off.targetPeerId).toBe('B')
+    expect(off.betterPeers).toEqual([{ peerId: 'B', returnPct: compoundReturns([2, 2, 2]), streak: false }])
   })
 })

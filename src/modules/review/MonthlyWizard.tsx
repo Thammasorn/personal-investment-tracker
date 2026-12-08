@@ -19,6 +19,7 @@ import type { HygieneStepItem, MonthlyReviewData } from '@/server/review/data'
 import type { HygieneDecision, HygieneEntry } from '@/server/review/state'
 import type { PastelName } from '@/theme/tokens'
 import { DataAsOf, EmptyState, LinkButton, Money, PastelChip, SectionCard } from '@/ui'
+import { AiViewChip } from '@/modules/ai/ResearchChips'
 import { reviewMessages } from './messages'
 import { ResultCard } from './ResultCard'
 import { useReviewSession } from './useReviewSession'
@@ -207,15 +208,20 @@ export function MonthlyWizard({ data }: { data: MonthlyReviewData }) {
                               {h.portfolioName} · {t.weight(formatPct(h.weightPct, { dp: 1 }))}
                             </Typography>
                           </Stack>
-                          <Typography variant="caption" sx={{ fontWeight: 600 }} component="div">
-                            {t.suggestion[h.suggestion]}
-                            {h.suggestion === 'MERGE' && h.mergeInto ? ` (${t.mergeInto(h.mergeInto)})` : ''}
-                          </Typography>
                           {h.reasons.map((r, i) => (
                             <Typography key={i} variant="caption" color="text.secondary" component="div">
                               • {r[locale]}
                             </Typography>
                           ))}
+                          <Box sx={{ mt: 0.5 }}>
+                            {h.ai ? (
+                              <AiViewChip view={h.ai} />
+                            ) : (
+                              <Typography variant="caption" color="text.secondary" component="div">
+                                ✨ {t.aiPending}
+                              </Typography>
+                            )}
+                          </Box>
                         </Box>
                         <Stack spacing={1} sx={{ minWidth: { md: 300 } }}>
                           <ToggleButtonGroup

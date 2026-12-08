@@ -84,6 +84,13 @@ curl -s -H "Authorization: Bearer $PORTRACKER_TOKEN" http://localhost:3210/api/a
              "max_holdings": 15, "monthly_dca_thb": 20000,
              "targets": [{ "label": "VOO", "symbol": "VOO", "target_pct": 30, "actual_pct": 33.4, "drift_pct": 3.4 }] },
     "drift": { "out_of_band": false, "max_abs_drift_pct": 3.4 },
+    // WATCH-03 monthly hygiene flags — facts only. The app does not pick what to merge or cut:
+    // decide per holding (merge = two-leg REBALANCE with target.trades, cut = TRIM pct 100,
+    // add = ADD, keep = HOLD with a reason). Same sector ≠ same business.
+    "hygiene_flags": [
+      { "type": "OVERLAP", "overlap_kind": "SECTOR", "symbols": ["TSM", "MSFT", "CRWD"], "reason": "กลุ่ม Technology มี 3 ตัว รวม 30.6% ของพอร์ต — …" },
+      { "type": "TOO_SMALL", "overlap_kind": null, "symbols": ["DIS"], "reason": "DIS หนักแค่ 1.0% ของพอร์ต (เกณฑ์ 2.0%) — …" }
+    ],
     "holdings": [{
       "symbol": "TSLA", "market": "US", "asset_class": "EQUITY", "currency": "USD", "sector": "Consumer Discretionary",
       "fund_type": null, "quantity": 24, "avg_cost": 231.5, "price": 410.65, "price_date": "2026-12-05",
@@ -100,6 +107,8 @@ curl -s -H "Authorization: Bearer $PORTRACKER_TOKEN" http://localhost:3210/api/a
     "funds": [{ "symbol": "K-TNZ-ThaiESG", "fund_type": "THAIESG", "amc": "KAsset", "value_thb": 121000,
                 "unrealized_pct": -9.8, "drawdown_pct": -14.2, "return_3m_pct": -4.1, "return_6m_pct": -7.9,
                 "return_1y_pct": -9.6, "switch_signal": true,
+                "switch_reasons": ["DRAWDOWN"],  // TAX-06 rule trigger only (DRAWDOWN / UNDERPERFORM) — no destination
+                                                 // is picked: recommend SWITCH_FUND from/to/amount_thb yourself
                 "peers": [{ "symbol": "B-TOP-THAIESG", "same_type": true, "return_3m_pct": 1.2, "return_6m_pct": 2.4, "return_1y_pct": 3.8 }] }]
   },
   "buckets": [{

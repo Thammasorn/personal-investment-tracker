@@ -17,6 +17,7 @@ import { ProfileCard } from '@/modules/tax/ProfileCard'
 import { RoomCards } from '@/modules/tax/RoomCards'
 import { SummaryStats } from '@/modules/tax/SummaryStats'
 import { YearSwitcher } from '@/modules/tax/YearSwitcher'
+import { getAiViewsFor } from '@/server/ai'
 import { getSettings } from '@/server/core/settings'
 import { getValuation } from '@/server/core/valuation'
 import { requireUser } from '@/server/session'
@@ -41,6 +42,13 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
     buildTaxPlanner(user.id, year, { valuation, facts }),
     buildFundMonitor(user.id, valuation, settings),
   ])
+  // TAX-06: the rule only flags a fund — show Claude's latest call on it (switch / hold …)
+  const aiViews = Object.fromEntries(
+    await getAiViewsFor(
+      user.id,
+      monitor.funds.filter((f) => f.signal.triggered).map((f) => ({ instrumentId: f.instrumentId, symbol: f.symbol })),
+    ),
+  )
   const pos = view.position
   const hasPurchases = view.purchases.some((p) => p.taxYear === year)
 
@@ -104,7 +112,7 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
           <LotsCard lots={view.lots} summary={view.lotsSummary} />
         </Grid>
         <Grid size={12}>
-          <FundMonitorCard monitor={monitor} />
+          <FundMonitorCard monitor={monitor} aiViews={aiViews} />
         </Grid>
       </Grid>
 

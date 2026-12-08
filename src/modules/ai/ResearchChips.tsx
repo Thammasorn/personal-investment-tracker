@@ -1,7 +1,10 @@
 'use client'
-/** Small shared bits of the AI-15 research UI: action chip, top-down chips. */
+/** Small shared bits of the AI-15 research UI: action chip, top-down chips, AI view chip. */
+import Box from '@mui/material/Box'
+import Link from 'next/link'
 import type { AssetAction, FundFlow, IndustryStage, PeerPosition, RiskLevel, ValuationVsPeers } from '@/domain/enums'
-import { useT } from '@/i18n/client'
+import { useLocale, useT } from '@/i18n/client'
+import { formatDate } from '@/lib/format'
 import { PastelChip } from '@/ui'
 import { ACTION_TONE, FLOW_TONE, POSITION_TONE, RISK_TONE, STAGE_TONE, VALUATION_TONE } from './labels'
 import { researchMessages } from './research-messages'
@@ -47,5 +50,29 @@ export function Dash() {
     <span aria-hidden style={{ opacity: 0.45 }}>
       —
     </span>
+  )
+}
+
+/** The AI view of one instrument as the server sends it (`AiView` from `@/server/ai`). */
+export type AiViewData = { action: AssetAction | 'REVIEW'; counterpart: string | null; asOf: string; href: string }
+
+/**
+ * WATCH-03 / TAX-06: "what Claude says" next to a rule flag — the rule only flags, the keep /
+ * merge / cut / switch call is Claude's. Links to the recommendation or the instrument research.
+ */
+export function AiViewChip({ view, symbol }: { view: AiViewData | undefined; symbol?: string }) {
+  const t = useT(researchMessages)
+  const locale = useLocale()
+  if (!view) return null
+  const label = view.action === 'REVIEW' ? t.aiView.review : t.action[view.action]
+  const cp = view.counterpart ? ` ${view.action === 'ADD' || view.action === 'BUY' ? t.aiView.from(view.counterpart) : t.aiView.into(view.counterpart)}` : ''
+  return (
+    <Box component={Link} href={view.href} sx={{ textDecoration: 'none', display: 'inline-flex' }}>
+      <PastelChip tone={view.action === 'REVIEW' ? 'butter' : ACTION_TONE[view.action]} icon={<span aria-hidden>✨</span>}>
+        {symbol ? `${symbol} · ` : ''}
+        {t.aiView.prefix}: {label}
+        {cp} · {formatDate(view.asOf, locale, 'dayMonth')}
+      </PastelChip>
+    </Box>
   )
 }

@@ -8,12 +8,13 @@ import { db } from '@/db'
 import { aiReports } from '@/db/schema'
 import { addDays, monthKey, todayBkk, type ISODate } from '@/domain/dates'
 import type { AiReportType, PortfolioType } from '@/domain/enums'
-import type { LText } from '@/domain/health'
+import type { HygieneFlagType, LText } from '@/domain/health'
 import { toNum } from '@/domain/money'
 import { aggregateSeries, changeSince } from '@/domain/snapshots'
 import { listActions } from '@/server/core/inbox'
 import { getSnapshotSeries } from '@/server/core/snapshots'
 import { getValuation, type Valuation } from '@/server/core/valuation'
+import type { AiView } from '@/server/ai'
 import { toActionView, type ActionView } from '@/server/dashboard/inbox'
 import { periodFor, periodFromKey, timingOf, type ReviewPeriod, type ReviewTiming, type WizardKind } from './periods'
 import { getSession, type SessionView } from './sessions'
@@ -183,9 +184,10 @@ export type HygieneStepItem = {
   symbol: string
   name: string
   weightPct: number
-  /** suggestion of the strongest flag: รวม / ตัด / เก็บ */
-  suggestion: 'MERGE' | 'CUT' | 'KEEP'
-  mergeInto: string | null
+  /** which checks flagged it (facts — the rule does not pick keep / merge / cut) */
+  flagTypes: HygieneFlagType[]
+  /** Claude's latest call on it (WATCH-03 — merge / cut / keep is the AI's and the user's) */
+  ai: AiView | null
   reasons: LText[]
   hasThesis: boolean
 }
@@ -233,8 +235,6 @@ export type MonthlyReviewData = Base & {
   ai: AiSummaryView | null
 }
 
-const SUGGESTION_RANK = { CUT: 0, MERGE: 1, KEEP: 2 } as const
-
 export async function getMonthlyReviewData(userId: string, periodKey?: string | null): Promise<MonthlyReviewData> {
   const { valuation, ...b } = await base(userId, 'MONTHLY', periodKey)
   // the review covers the month that just ended when it is done early in the month
@@ -276,23 +276,28 @@ export async function getMonthlyReviewData(userId: string, periodKey?: string | 
               symbol: row?.symbol ?? flag.symbols[i] ?? '?',
               name: row?.name ?? '',
               weightPct: row?.weightPct ?? 0,
-              suggestion: flag.suggestion,
-              mergeInto: flag.mergeInto ?? null,
+              flagTypes: [],
+              ai: null,
               reasons: [],
               hasThesis: !!row?.thesis,
             }
             items.set(key, item)
-          } else if (SUGGESTION_RANK[flag.suggestion] < SUGGESTION_RANK[item.suggestion]) {
-            item.suggestion = flag.suggestion
-            item.mergeInto = flag.mergeInto ?? item.mergeInto
           }
+          if (!item.flagTypes.includes(flag.type)) item.flagTypes.push(flag.type)
           item.reasons.push(flag.reason)
         })
       }
     }
-    hygiene = [...items.values()].sort(
-      (a, b) => SUGGESTION_RANK[a.suggestion] - SUGGESTION_RANK[b.suggestion] || a.weightPct - b.weightPct,
+    const list = [...items.values()]
+    const views = await safe('ai views', async () =>
+      (await import('@/server/ai')).getAiViewsFor(
+        userId,
+        list.map((x) => ({ instrumentId: x.instrumentId, symbol: x.symbol })),
+      ),
     )
+    for (const x of list) x.ai = views?.get(x.instrumentId) ?? null
+    // most flags first, then the smallest weight
+    hygiene = list.sort((a, b) => b.flagTypes.length - a.flagTypes.length || a.weightPct - b.weightPct)
   }
 
   return {

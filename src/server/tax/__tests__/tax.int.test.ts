@@ -489,7 +489,7 @@ describe('tax rules → Action Inbox', () => {
     expect((await actions(userId, 'tax:checklist:cert')).filter((r) => r.status === 'OPEN')).toHaveLength(0)
   })
 
-  it('SWITCH_FUND (TAX-06): trailing a comparable fund for N months → "พิจารณาสับเปลี่ยนจากกอง A ไป B"', async () => {
+  it('SWITCH_FUND (TAX-06): trailing a comparable fund for N months → "ทบทวนกอง A" with the better peers as data, no destination picked', async () => {
     const { userId, pf } = await saver()
     const a = await fund('THAIESG', { symbol: `ESG-A-${randomUUID().slice(0, 4)}`, amc: 'KAsset' })
     const b = await fund('THAIESG', { symbol: `ESG-B-${randomUUID().slice(0, 4)}`, amc: 'BBLAM' })
@@ -517,7 +517,8 @@ describe('tax rules → Action Inbox', () => {
       [wrongType.id, 'USER', false, false], // shown, but never a switch target
       [c.id, 'AUTO', true, true],
     ])
-    expect(f.signal).toMatchObject({ triggered: true, targetPeerId: b.id })
+    expect(f.signal.triggered).toBe(true)
+    expect(f.signal.betterPeers.map((p) => p.peerId)).toEqual([b.id, c.id])
 
     await runRules(userId)
     await runRules(userId)
@@ -525,12 +526,17 @@ describe('tax rules → Action Inbox', () => {
     expect(rows).toHaveLength(1)
     const item = rows[0]!
     expect(item).toMatchObject({ kind: 'SWITCH_FUND', severity: 'NORMAL', status: 'OPEN', dedupeKey: `tax:switch:${a.id}:2026-12` })
-    expect(item.title).toBe(`พิจารณาสับเปลี่ยนจากกอง ${a.symbol} ไป ${b.symbol}`)
+    expect(item.title).toBe(`ทบทวนกองลดหย่อน ${a.symbol} — แพ้กองเทียบเคียง 3 เดือนติด`)
     expect(item.body).toContain('ติดต่อกัน 3 เดือน')
+    expect(item.body).toContain(b.symbol)
+    expect(item.body).toContain('ไม่ใช่คำแนะนำให้ย้าย')
+    expect(item.body).toContain('Claude จะเทียบ')
     expect(item.body).toContain('ค่าธรรมเนียม')
     expect(item.body).toContain('ประเภทเดียวกัน')
     expect(item.ref).toMatchObject({ instrumentId: a.id, portfolioId: pf.id })
-    expect(item.payload).toMatchObject({ fromInstrumentId: a.id, toInstrumentId: b.id, fundType: 'THAIESG' })
+    expect(item.payload).toMatchObject({ fromInstrumentId: a.id, fundType: 'THAIESG', betterPeers: [b.symbol, c.symbol] })
+    expect(item.payload).not.toHaveProperty('toInstrumentId')
+    expect(item.payload).not.toHaveProperty('toSymbol')
     expect((item.payload as { cautions: string[] }).cautions.length).toBeGreaterThanOrEqual(4)
 
     // the fund catches up → the suggestion is withdrawn
@@ -552,7 +558,8 @@ describe('tax rules → Action Inbox', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ kind: 'SWITCH_FUND', severity: 'INFO' }) // no better peer known
     expect(rows[0]!.body).toContain('12.5%')
-    expect(rows[0]!.payload).toMatchObject({ toInstrumentId: null })
+    expect(rows[0]!.title).toContain('ลดลงเกินเกณฑ์')
+    expect(rows[0]!.payload).toMatchObject({ betterPeers: [] })
 
     // a looser threshold in settings → no longer true
     await db.update(userSettings).set({ thresholds: { fundDrawdownPct: 20 } }).where(eq(userSettings.userId, userId))

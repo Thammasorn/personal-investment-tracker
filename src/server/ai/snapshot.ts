@@ -79,6 +79,7 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
   const healthBy = new Map((health?.rows ?? []).map((h) => [`${h.portfolioId}:${h.instrumentId}`, h.score]))
   const thesisBy = new Map((theses ?? []).filter((t) => t.thesis).map((t) => [t.instrumentId, t.thesis!]))
   const driftBy = new Map((drift ?? []).map((d) => [d.portfolioId, d]))
+  const hygieneBy = new Map((health?.hygiene ?? []).map((h) => [h.portfolioId, h.flags]))
 
   const portfolios: SnapshotPortfolio[] = valuation.portfolios.map((p) => {
     const ips = policies?.get(p.id) ?? null
@@ -124,6 +125,12 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
           }
         : null,
       drift: d?.hasTargets ? { out_of_band: d.outOfBand, max_abs_drift_pct: r2(d.maxAbsDriftPct) } : null,
+      hygiene_flags: (hygieneBy.get(p.id) ?? []).map((f) => ({
+        type: f.type,
+        overlap_kind: f.overlapKind ?? null,
+        symbols: f.symbols,
+        reason: f.reason.th,
+      })),
       holdings: p.holdings.map((h) => {
         const th = thesisBy.get(h.instrumentId)
         return {
@@ -185,6 +192,7 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
         return_6m_pct: r2n(f.perf?.ret6m),
         return_1y_pct: r2n(f.perf?.ret1y),
         switch_signal: f.signal.triggered,
+        switch_reasons: f.signal.reasons.map((r) => r.code),
         peers: f.peers.map((p) => ({
           symbol: p.symbol,
           same_type: p.sameType,
