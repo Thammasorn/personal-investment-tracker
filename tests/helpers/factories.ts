@@ -52,6 +52,7 @@ export async function addTx(
     fxRate?: number | string
     status?: 'CONFIRMED' | 'PENDING_CONFIRM' | 'CANCELLED'
     linkGroupId?: string
+    actionItemId?: string
     meta?: Record<string, unknown>
     note?: string
   } = {},
@@ -74,6 +75,7 @@ export async function addTx(
       fxRate: s(f.fxRate) ?? '1',
       status: f.status ?? 'CONFIRMED',
       linkGroupId: f.linkGroupId,
+      actionItemId: f.actionItemId,
       meta: f.meta ?? {},
       note: f.note,
     })

@@ -144,7 +144,7 @@ export const dashboardMessages = defineMessages({
       tabs: { todo: 'ต้องทำ', snoozed: 'เลื่อนไว้', decided: 'ตัดสินใจแล้ว' },
       group: { CRITICAL: 'เร่งด่วน — ต้องตัดสินใจ', NORMAL: 'ควรพิจารณา', INFO: 'แจ้งให้ทราบ' },
       acceptedGroup: 'รับแล้ว รอทำ',
-      acceptedHint: 'ทำรายการจริงที่โบรกเกอร์/แอปธนาคารแล้วกลับมากด "ทำแล้ว"',
+      acceptedHint: 'ทำรายการจริงที่โบรกเกอร์/แอปธนาคาร แล้วกลับมายืนยันรายการร่าง — เรื่องที่ไม่มีรายการร่างให้กด "ทำแล้ว"',
       emptyTodo: 'วันนี้ไม่มีอะไรต้องทำ ✅',
       emptyTodoHint: 'เมื่อมีเรื่องที่ต้องตัดสินใจ ระบบจะนำมาไว้ที่นี่',
       emptySnoozed: 'ไม่มีรายการที่เลื่อนไว้',
@@ -180,6 +180,7 @@ export const dashboardMessages = defineMessages({
         done: 'ทำแล้ว',
         reopen: 'เปิดใหม่',
         unsnooze: 'นำกลับมาทำตอนนี้',
+        go: 'ไปจัดการ',
         snoozePreset: { TOMORROW: 'พรุ่งนี้', WEEK: '1 สัปดาห์', MONTH: '1 เดือน' },
       },
       mood: { CALM: '😌 ใจเย็น', CONFIDENT: '💪 มั่นใจ', ANXIOUS: '😟 กังวล', FOMO: '🏃 กลัวตกรถ', UNSURE: '🤔 ไม่แน่ใจ' },
@@ -192,9 +193,14 @@ export const dashboardMessages = defineMessages({
       },
       aiDraft: {
         title: 'ร่างรายการไว้ให้แล้ว — ยืนยันหลังทำรายการจริง',
-        body: 'ทำรายการที่โบรกเกอร์หรือแอป บลจ. ให้เรียบร้อย แล้วกลับมายืนยันรายการร่างเพื่ออัปเดตพอร์ต',
+        body: 'ทำรายการที่โบรกเกอร์หรือแอป บลจ. ให้เรียบร้อย แล้วกด "ทำแล้ว ยืนยัน" ที่รายการร่างด้านล่าง ยืนยันครบแล้วเรื่องนี้จะปิดให้เอง',
         cta: 'ดูรายการที่รอยืนยัน',
       },
+      noDraft: {
+        title: 'รับแล้ว — เรื่องนี้ไม่มีรายการร่าง',
+        body: 'ระบบร่างรายการให้ไม่ได้ (เช่น คำแนะนำให้ถือต่อ ยังไม่มีราคาล่าสุด หรือยังไม่รู้จักหลักทรัพย์ปลายทาง) ถ้าทำรายการจริง ให้บันทึกเองที่ปุ่ม "บันทึกรายการ" แล้วกลับมากด "ทำแล้ว"',
+      },
+      draftsCancelled: (n: number) => `ยกเลิกรายการร่าง ${n} รายการแล้ว`,
     },
 
     kind: {
@@ -455,7 +461,7 @@ export const dashboardMessages = defineMessages({
       tabs: { todo: 'To do', snoozed: 'Snoozed', decided: 'Decided' },
       group: { CRITICAL: 'Urgent — decision needed', NORMAL: 'Worth considering', INFO: 'For your information' },
       acceptedGroup: 'Accepted, waiting to be done',
-      acceptedHint: 'Do it at your broker / banking app, then come back and press "Done"',
+      acceptedHint: 'Do it at your broker / banking app, then come back and confirm the drafts — press "Done" when there are none',
       emptyTodo: 'Nothing to do today ✅',
       emptyTodoHint: 'When something needs a decision it will appear here',
       emptySnoozed: 'Nothing snoozed',
@@ -491,6 +497,7 @@ export const dashboardMessages = defineMessages({
         done: 'Done',
         reopen: 'Reopen',
         unsnooze: 'Bring back now',
+        go: 'Go do it',
         snoozePreset: { TOMORROW: 'Tomorrow', WEEK: '1 week', MONTH: '1 month' },
       },
       mood: { CALM: '😌 Calm', CONFIDENT: '💪 Confident', ANXIOUS: '😟 Anxious', FOMO: '🏃 FOMO', UNSURE: '🤔 Unsure' },
@@ -503,9 +510,14 @@ export const dashboardMessages = defineMessages({
       },
       aiDraft: {
         title: 'Draft transactions are ready — confirm after you have actually traded',
-        body: 'Place the order at your broker or fund app, then come back and confirm the drafts to update your portfolio',
+        body: 'Place the order at your broker or fund app, then press "Done — confirm" on the drafts below. Once all are confirmed this item closes by itself',
         cta: 'See drafts waiting for confirmation',
       },
+      noDraft: {
+        title: 'Accepted — nothing to draft for this one',
+        body: 'The app could not draft the trade (a "hold" recommendation, no recent price, or an unknown target). If you do trade, record it with "Add transaction", then come back and press "Done"',
+      },
+      draftsCancelled: (n: number) => `${n} draft transaction${n === 1 ? '' : 's'} cancelled`,
     },
 
     kind: {

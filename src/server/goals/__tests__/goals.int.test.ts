@@ -3,15 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { useTestDb } from '../../../../tests/helpers/db'
 import { addTx, makeInstrument, makePortfolio, setPrice } from '../../../../tests/helpers/factories'
 import { db } from '@/db'
-import { actionItems, alertRules, buckets, investmentPolicies, journalEntries } from '@/db/schema'
-import { listActions } from '@/server/core/inbox'
+import { actionItems, alertRules, buckets, instruments, investmentPolicies, journalEntries, transactions } from '@/db/schema'
+import { getAction, listActions } from '@/server/core/inbox'
+import { confirmTransaction } from '@/server/core/ledger-write'
 import type { RuleContext } from '@/server/core/rules'
 import { getSettings } from '@/server/core/settings'
 import { getPortfolioStatuses } from '@/server/core/status'
 import { computeValuation } from '@/server/core/valuation'
+import { decideInboxItem } from '@/server/dashboard/inbox'
 import {
   createGoal,
   deleteGoal,
+  draftRebalance,
   getDriftReport,
   getDriftReports,
   getGoalSummaries,
@@ -98,6 +101,58 @@ describe('GOAL-05 drift → REBALANCE action', () => {
     const report = await getDriftReport(userId, pf.id, (await ctxFor(userId)).valuation)
     expect(report!.outOfBand).toBe(false)
     expect(report!.items.find((i) => i.label === 'A')!.actualPct).toBe(30)
+  })
+
+  it('GOAL-05 / BR-08: accepting the Rebalance item drafts the plan; confirming the drafts finishes it', async () => {
+    const userId = await t.user()
+    const { pf, a, b } = await driftedPortfolio(userId)
+    await savePolicy(userId, pf.id, {
+      rebalanceBandPct: 5,
+      targetAllocation: [
+        { kind: 'INSTRUMENT', key: a.id, label: 'A', targetPct: 30 },
+        { kind: 'INSTRUMENT', key: b.id, label: 'B', targetPct: 70 },
+      ],
+    })
+    await run(userId)
+    const [action] = await actionsOf(userId, 'REBALANCE')
+
+    const res = await decideInboxItem(userId, { id: action!.id, decision: 'ACCEPT' })
+    expect(res.drafted).toBe(true)
+    expect(res.item.drafts).toHaveLength(2)
+    const drafts = await db.select().from(transactions).where(eq(transactions.actionItemId, action!.id))
+    expect(drafts.every((d) => d.status === 'PENDING_CONFIRM' && d.source === 'SYSTEM' && d.portfolioId === pf.id)).toBe(true)
+    expect(drafts.find((d) => d.type === 'SELL')).toMatchObject({ instrumentId: a.id, quantity: '60.00000000', price: '100.000000' })
+    expect(drafts.find((d) => d.type === 'BUY')).toMatchObject({ instrumentId: b.id, quantity: '60.00000000', price: '100.000000' })
+    // nothing moved yet (BR-08) and asking again does not draft twice
+    expect((await getDriftReport(userId, pf.id))!.outOfBand).toBe(true)
+    expect((await draftRebalance(userId, pf.id, { actionItemId: action!.id })).draftTransactionIds.sort()).toEqual(drafts.map((d) => d.id).sort())
+
+    for (const d of drafts) await confirmTransaction(userId, d.id)
+    expect((await getAction(userId, action!.id)).status).toBe('DONE')
+    expect((await getDriftReport(userId, pf.id))!.outOfBand).toBe(false)
+  })
+
+  it('GOAL-05: asset-class rows are not drafted (the app does not pick); an accepted item ends once drift is fixed by hand', async () => {
+    const userId = await t.user()
+    const { pf, a, b } = await driftedPortfolio(userId)
+    await t.db.update(instruments).set({ assetClass: 'ETF' }).where(eq(instruments.id, b.id))
+    await savePolicy(userId, pf.id, {
+      rebalanceBandPct: 5,
+      targetAllocation: [
+        { kind: 'ASSET_CLASS', key: 'EQUITY', targetPct: 30 },
+        { kind: 'ASSET_CLASS', key: 'ETF', targetPct: 70 },
+      ],
+    })
+    await run(userId)
+    const [action] = await actionsOf(userId, 'REBALANCE')
+    const res = await decideInboxItem(userId, { id: action!.id, decision: 'ACCEPT' })
+    expect(res).toMatchObject({ drafted: false, draftTransactionIds: [], item: { status: 'ACCEPTED' } })
+    expect((await draftRebalance(userId, pf.id)).skipped).toBe(2)
+
+    await addTx(userId, pf.id, 'SELL', TODAY, { instrumentId: a.id, quantity: 60, price: 100 })
+    await addTx(userId, pf.id, 'BUY', TODAY, { instrumentId: b.id, quantity: 60, price: 100 })
+    await run(userId)
+    expect((await getAction(userId, action!.id)).status).toBe('EXPIRED')
   })
 
   it('GOAL-05: with DCA-first the new money is used before anything is sold', async () => {

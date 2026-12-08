@@ -10,9 +10,9 @@
  * A decided item (ACCEPTED / REJECTED / DONE) is never reopened by the same dedupeKey — put
  * a period (e.g. '2026-12') in the key when the situation should be re-raised next period.
  */
-import { and, desc, eq, inArray, like, lte, ne, notInArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, like, lte, ne, notInArray, or, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { actionItems, type ActionRef } from '@/db/schema'
+import { actionItems, transactions, type ActionRef } from '@/db/schema'
 import { todayBkk, type ISODate } from '@/domain/dates'
 import type { ActionKind, ActionSource, ActionStatus, Severity } from '@/domain/enums'
 import { notFound } from '../errors'
@@ -104,8 +104,13 @@ export async function upsertAction(userId: string, draft: ActionDraft): Promise<
  * Expires OPEN/SNOOZED actions whose condition is no longer true: every action whose
  * dedupeKey starts with `prefix` and is not in `keepKeys` becomes EXPIRED.
  * Typical evaluator: compute current drafts → upsert each → resolveActions(prefix, keys).
+ *
+ * `includeAccepted`: also expire ACCEPTED items ("รับแล้ว รอทำ") once the condition is gone, so
+ * they do not wait forever for a "ทำแล้ว" — except while they still have draft transactions to
+ * confirm (BR-08).
  */
-export async function resolveActions(userId: string, prefix: string, keepKeys: string[]): Promise<number> {
+export async function resolveActions(userId: string, prefix: string, keepKeys: string[], opts: { includeAccepted?: boolean } = {}): Promise<number> {
+  const noPendingDrafts = sql`not exists (select 1 from ${transactions} where ${transactions.actionItemId} = ${actionItems.id} and ${transactions.status} = 'PENDING_CONFIRM')`
   const rows = await db
     .update(actionItems)
     .set({ status: 'EXPIRED' })
@@ -113,12 +118,42 @@ export async function resolveActions(userId: string, prefix: string, keepKeys: s
       and(
         eq(actionItems.userId, userId),
         like(actionItems.dedupeKey, `${prefix}%`),
-        inArray(actionItems.status, ['OPEN', 'SNOOZED']),
+        opts.includeAccepted
+          ? or(inArray(actionItems.status, ['OPEN', 'SNOOZED']), and(eq(actionItems.status, 'ACCEPTED'), noPendingDrafts))
+          : inArray(actionItems.status, ['OPEN', 'SNOOZED']),
         keepKeys.length ? notInArray(actionItems.dedupeKey, keepKeys) : undefined,
       ),
     )
     .returning({ id: actionItems.id })
   return rows.length
+}
+
+/**
+ * BR-08: keeps an ACCEPTED item in step with the draft transactions made for it. Called by the
+ * ledger after a draft is confirmed or cancelled:
+ *   no draft left to confirm, at least one confirmed → DONE (the user did it)
+ *   every draft cancelled                             → back to OPEN (decide again)
+ */
+export async function syncActionAfterDrafts(userId: string, actionItemId: string): Promise<ActionStatus | null> {
+  const [item] = await db
+    .select({ status: actionItems.status })
+    .from(actionItems)
+    .where(and(eq(actionItems.userId, userId), eq(actionItems.id, actionItemId)))
+  if (!item || item.status !== 'ACCEPTED') return null
+  const [n] = await db
+    .select({
+      pending: sql<number>`count(*) filter (where ${transactions.status} = 'PENDING_CONFIRM')::int`,
+      confirmed: sql<number>`count(*) filter (where ${transactions.status} = 'CONFIRMED')::int`,
+    })
+    .from(transactions)
+    .where(and(eq(transactions.userId, userId), eq(transactions.actionItemId, actionItemId)))
+  if (!n || n.pending > 0) return null
+  const status: ActionStatus = n.confirmed > 0 ? 'DONE' : 'OPEN'
+  await db
+    .update(actionItems)
+    .set({ status, decidedAt: status === 'DONE' ? new Date() : null })
+    .where(and(eq(actionItems.userId, userId), eq(actionItems.id, actionItemId)))
+  return status
 }
 
 /** Snoozed items whose date has passed return to OPEN. Called by the daily job. */

@@ -334,7 +334,7 @@ export function AiAnalysisCard({ instrumentId, data }: { instrumentId: string; d
             <Typography sx={{ fontWeight: 600, lineHeight: 1.5 }}>{a.headline}</Typography>
             {a.recommendationId && (
               <Box sx={{ mt: 1 }}>
-                <LinkButton href={routes.inbox()} size="small" variant="contained">
+                <LinkButton href={routes.inbox(data.latestActionItemId ?? undefined)} size="small" variant="contained">
                   {t.openInbox}
                 </LinkButton>
               </Box>

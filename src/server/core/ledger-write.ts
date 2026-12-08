@@ -26,6 +26,7 @@ import {
 import { D, ZERO } from '@/domain/money'
 import { buildLedger, positionKey } from '@/domain/positions'
 import { AppError, invalid, notFound } from '../errors'
+import { syncActionAfterDrafts } from './inbox'
 import { addJournalEntry } from './journal'
 import { loadLedger, toLedgerTx, type TransactionRow } from './ledger'
 import { getUsdThb } from './prices'
@@ -414,6 +415,8 @@ export async function confirmTransaction(
   }
   const from = out.reduce((min, r) => (r.tradeDate < min ? r.tradeDate : min), out[0]!.tradeDate)
   await afterLedgerChange(userId, [...new Set(out.map((r) => r.portfolioId))], from)
+  // the last draft of an accepted action item is confirmed → the item is done
+  for (const actionItemId of new Set(out.map((r) => r.actionItemId))) if (actionItemId) await syncActionAfterDrafts(userId, actionItemId)
   return out
 }
 
@@ -431,6 +434,20 @@ export async function cancelTransaction(userId: string, id: string): Promise<voi
         draft.linkGroupId ? eq(transactions.linkGroupId, draft.linkGroupId) : eq(transactions.id, id),
       ),
     )
+  if (draft.actionItemId) await syncActionAfterDrafts(userId, draft.actionItemId)
+}
+
+/**
+ * Cancels every draft made for an action item (the user rejected or reopened it after
+ * accepting). Does not touch the item itself — the caller is deciding it.
+ */
+export async function cancelDraftsForAction(userId: string, actionItemId: string): Promise<number> {
+  const rows = await db
+    .update(transactions)
+    .set({ status: 'CANCELLED' })
+    .where(and(eq(transactions.userId, userId), eq(transactions.actionItemId, actionItemId), eq(transactions.status, 'PENDING_CONFIRM')))
+    .returning({ id: transactions.id })
+  return rows.length
 }
 
 /** Quantity of an instrument held in a portfolio right now (CONFIRMED rows only). */

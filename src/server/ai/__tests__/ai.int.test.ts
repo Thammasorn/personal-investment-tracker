@@ -287,7 +287,7 @@ describe('accept flow (AI-05, BR-08)', () => {
     const sw = (await listActions(s.userId)).find((a) => a.kind === 'SWITCH_FUND' && a.ref.aiReportId === out.id)!
 
     const res = await decideInboxItem(s.userId, { id: sw.id, decision: 'ACCEPT', note: 'ตกลงสับเปลี่ยน' })
-    expect(res.aiDraft).toBe(true)
+    expect(res.drafted).toBe(true)
     expect(res.draftTransactionIds).toHaveLength(2)
     expect((await getAction(s.userId, sw.id)).status).toBe('ACCEPTED')
     const drafts = await db.select().from(transactions).where(eq(transactions.actionItemId, sw.id))

@@ -10,7 +10,7 @@
  */
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { aiAssetAnalyses } from '@/db/schema'
+import { aiAssetAnalyses, aiRecommendations } from '@/db/schema'
 import { safeSources } from '@/domain/ai-report'
 import {
   analysisToRecommendation,
@@ -438,6 +438,8 @@ export async function listAssetRows(userId: string): Promise<{ rows: AssetRow[];
 
 export type InstrumentAnalysis = {
   latest: AnalysisView | null
+  /** inbox item of the recommendation the latest analysis raised — for the "decide" deep link */
+  latestActionItemId: string | null
   lastFull: AnalysisView | null
   history: { asOf: ISODate; action: AssetAction; depth: ResearchDepth; headline: string }[]
   followUps: FollowUpView[]
@@ -460,8 +462,12 @@ export async function getInstrumentAnalysis(userId: string, instrumentId: string
   ])
   const l = latest.get(instrumentId)
   const f = lastFull.get(instrumentId)
+  const [rec] = l?.recommendationId
+    ? await db.select({ actionItemId: aiRecommendations.actionItemId }).from(aiRecommendations).where(eq(aiRecommendations.id, l.recommendationId))
+    : []
   return {
     latest: l ? toAnalysisView(l) : null,
+    latestActionItemId: rec?.actionItemId ?? null,
     lastFull: f ? toAnalysisView(f) : null,
     history,
     followUps: followUps.filter((x) => x.status === 'OPEN' || (x.resolvedAt && x.resolvedAt >= new Date(Date.now() - 30 * 86_400_000).toISOString())),

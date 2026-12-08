@@ -300,6 +300,19 @@ export async function listPendingTransactions(userId: string, portfolioId?: stri
   return rows.map(toView)
 }
 
+/** BR-08: the drafts still waiting that were made for these action items (inbox detail). */
+export async function listDraftsForActions(userId: string, actionItemIds: string[]): Promise<TxView[]> {
+  if (actionItemIds.length === 0) return []
+  const rows = await db
+    .select(txSelect)
+    .from(transactions)
+    .innerJoin(portfolios, eq(portfolios.id, transactions.portfolioId))
+    .leftJoin(instruments, eq(instruments.id, transactions.instrumentId))
+    .where(and(eq(transactions.userId, userId), eq(transactions.status, 'PENDING_CONFIRM'), inArray(transactions.actionItemId, actionItemIds)))
+    .orderBy(asc(transactions.createdAt), asc(transactions.type))
+  return rows.map(toView)
+}
+
 export async function getTransactionView(userId: string, id: string): Promise<TxView> {
   const [row] = await db
     .select(txSelect)

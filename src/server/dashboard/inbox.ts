@@ -7,9 +7,12 @@ import type { ActionRef } from '@/db/schema'
 import { addDays, addMonths, isValidISODate, todayBkk, type ISODate } from '@/domain/dates'
 import type { ActionSource, ActionStatus, Severity } from '@/domain/enums'
 import { onAcceptAiAction } from '@/server/ai/accept'
-import { onAcceptRuleAction } from '@/server/watch/buy-plans'
 import { decideAction, getAction, listActions, type ActionItem, type Decision } from '@/server/core/inbox'
+import { cancelDraftsForAction } from '@/server/core/ledger-write'
 import { AppError, invalid } from '@/server/errors'
+import { onAcceptRebalanceAction } from '@/server/goals'
+import { listDraftsForActions, type TxView } from '@/server/portfolio'
+import { onAcceptRuleAction } from '@/server/watch/buy-plans'
 
 /** Client-safe view of an action item. */
 export type ActionView = {
@@ -27,9 +30,11 @@ export type ActionView = {
   decidedAt: string | null
   decisionNote: string | null
   createdAt: string
+  /** BR-08: draft transactions made for this item that still wait for the user's confirmation */
+  drafts: TxView[]
 }
 
-export function toActionView(a: ActionItem): ActionView {
+export function toActionView(a: ActionItem, drafts: TxView[] = []): ActionView {
   return {
     id: a.id,
     source: a.source,
@@ -45,7 +50,13 @@ export function toActionView(a: ActionItem): ActionView {
     decidedAt: a.decidedAt?.toISOString() ?? null,
     decisionNote: a.decisionNote,
     createdAt: a.createdAt.toISOString(),
+    drafts,
   }
+}
+
+/** Only an accepted item can have drafts waiting. */
+async function withDrafts(userId: string, a: ActionItem): Promise<ActionView> {
+  return toActionView(a, a.status === 'ACCEPTED' ? await listDraftsForActions(userId, [a.id]) : [])
 }
 
 export type InboxData = {
@@ -67,11 +78,12 @@ export async function getInbox(userId: string): Promise<InboxData> {
   ])
   const byRecent = (a: ActionItem, b: ActionItem) =>
     (b.decidedAt ?? b.updatedAt).getTime() - (a.decidedAt ?? a.updatedAt).getTime()
+  const drafts = await listDraftsForActions(userId, accepted.map((a) => a.id))
   return {
-    open: open.map(toActionView),
-    accepted: accepted.sort(byRecent).map(toActionView),
-    snoozed: snoozed.sort((a, b) => (a.snoozedUntil ?? '9999').localeCompare(b.snoozedUntil ?? '9999')).map(toActionView),
-    decided: decided.sort(byRecent).slice(0, 100).map(toActionView),
+    open: open.map((a) => toActionView(a)),
+    accepted: accepted.sort(byRecent).map((a) => toActionView(a, drafts.filter((d) => d.actionItemId === a.id))),
+    snoozed: snoozed.sort((a, b) => (a.snoozedUntil ?? '9999').localeCompare(b.snoozedUntil ?? '9999')).map((a) => toActionView(a)),
+    decided: decided.sort(byRecent).slice(0, 100).map((a) => toActionView(a)),
   }
 }
 
@@ -79,7 +91,7 @@ export async function getInbox(userId: string): Promise<InboxData> {
 export async function getInboxItem(userId: string, id: string): Promise<ActionView | null> {
   if (!z.uuid().safeParse(id).success) return null
   try {
-    return toActionView(await getAction(userId, id))
+    return await withDrafts(userId, await getAction(userId, id))
   } catch (err) {
     if (err instanceof AppError && err.code === 'NOT_FOUND') return null
     throw err
@@ -108,9 +120,11 @@ export type DecideInput = z.output<typeof decideInput>
 
 export type DecideResult = {
   item: ActionView
-  /** ACCEPT on an AI recommendation: draft transactions were prepared (AI-05, BR-08) */
-  aiDraft: boolean
+  /** ACCEPT drafted the trades the item implies (AI-05, WATCH-14, GOAL-05) — false when there was nothing to draft */
+  drafted: boolean
   draftTransactionIds: string[]
+  /** REJECT / REOPEN of an accepted item: drafts that were waiting and are now cancelled */
+  cancelledDrafts: number
 }
 
 const ALLOWED: Record<Decision, ActionStatus[]> = {
@@ -138,14 +152,19 @@ export async function decideInboxItem(userId: string, input: DecideInput, today:
   let draftTransactionIds: string[] = []
   const accepting = input.decision === 'ACCEPT'
   if (accepting && item.source === 'AI') draftTransactionIds = (await onAcceptAiAction(userId, item)).draftTransactionIds
+  // GOAL-05: the IPS rebalance plan's instrument rows
+  else if (accepting && item.kind === 'REBALANCE') draftTransactionIds = (await onAcceptRebalanceAction(userId, item)).draftTransactionIds
   // WATCH-14: a READY buy plan drafts its BUY (no-op for every other rule action)
   else if (accepting && item.source === 'RULE') draftTransactionIds = (await onAcceptRuleAction(userId, item)).draftTransactionIds
-  const aiDraft = (accepting && item.source === 'AI') || draftTransactionIds.length > 0
+
+  // changing your mind after accepting: the drafts made for the item must not stay behind
+  const undoing = item.status === 'ACCEPTED' && (input.decision === 'REJECT' || input.decision === 'REOPEN')
+  const cancelledDrafts = undoing ? await cancelDraftsForAction(userId, item.id) : 0
 
   const row = await decideAction(userId, input.id, input.decision, {
     note: input.note || undefined,
     mood: input.note ? input.mood : undefined,
     snoozeUntil,
   })
-  return { item: toActionView(row), aiDraft, draftTransactionIds }
+  return { item: await withDrafts(userId, row), drafted: draftTransactionIds.length > 0, draftTransactionIds, cancelledDrafts }
 }

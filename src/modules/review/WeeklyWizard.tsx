@@ -230,6 +230,7 @@ export function WeeklyWizard({ data }: { data: WeeklyReviewData }) {
               recordDecision(opened, decision)
               if (!keepOpen) setOpenId(null)
             }}
+            onItemChanged={(item) => setItems((list) => list.map((x) => (x.id === item.id ? item : x)))}
           />
         )}
       </Drawer>

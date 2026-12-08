@@ -15,6 +15,10 @@
  *
  *   getPolicy / getCurrentPolicies / listPolicyVersions / savePolicy   IPS (GOAL-03/06)
  *
+ *   planRebalanceLegs / draftRebalance / onAcceptRebalanceAction
+ *       the plan's instrument rows as PENDING_CONFIRM drafts (BR-08) — used by the inbox accept
+ *       hook, the strategy page and the AI accept flow.
+ *
  * `valuation` is optional everywhere: pages rely on the request-memoised `getValuation`,
  * jobs / tests pass the one they already computed. All numbers in the views are display
  * numbers (rounded) — THB unless a field says otherwise. `monthlyDca` of an IPS is THB.
@@ -30,6 +34,7 @@ import { evaluate } from './rules'
 export * from './goals'
 export * from './policy'
 export * from './drift'
+export * from './rebalance-drafts'
 export { describePlan } from './rules'
 
 /** Re-evaluates the GOAL rules right away (after an IPS change) instead of waiting for the daily job. */

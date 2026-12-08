@@ -34,6 +34,17 @@ export function kindMeta(kind: string) {
   return KIND_META[kind] ?? KIND_META.OTHER!
 }
 
+/**
+ * Kinds that are a job to do somewhere else in the app (run the review, tick the checklist, fix
+ * the connection) rather than a yes / no decision: the detail leads with "ไปจัดการ" + "ทำแล้ว"
+ * instead of รับ / ปฏิเสธ.
+ */
+const TASK_KINDS = new Set(['REVIEW_DUE', 'TAX_CHECKLIST', 'DCA_DUE', 'DATA_STALE', 'AI_STALE', 'THESIS_REVIEW', 'PENDING_TRANSACTION'])
+
+export function isTaskKind(kind: string): boolean {
+  return TASK_KINDS.has(kind)
+}
+
 export function kindLabel(t: DashboardMessages, kind: string): string {
   return (t.kind as Record<string, string>)[kind] ?? t.kind.OTHER
 }

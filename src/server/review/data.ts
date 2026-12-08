@@ -146,7 +146,7 @@ export async function getWeeklyReviewData(userId: string, periodKey?: string | n
     listActions(userId, { status: ['OPEN', 'SNOOZED'], limit: 100 }),
     safe('ai report', () => latestAiReport(userId, WEEKLY_AI_TYPES)),
   ])
-  return { ...b, result, inbox: items.map(toActionView), ai }
+  return { ...b, result, inbox: items.map((a) => toActionView(a)), ai }
 }
 
 /* ───────────────────────────── monthly (REV-02) ───────────────────────────── */

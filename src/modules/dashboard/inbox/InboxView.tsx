@@ -277,6 +277,10 @@ export function InboxView({ data, linked, missing }: { data: InboxData; linked: 
               if (!keepOpen) close()
               router.refresh()
             }}
+            onItemChanged={(item) => {
+              setFresh(item)
+              router.refresh()
+            }}
           />
         )}
       </Drawer>

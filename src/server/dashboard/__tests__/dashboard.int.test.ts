@@ -2,9 +2,10 @@ import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { useTestDb } from '../../../../tests/helpers/db'
 import { addTx, makeInstrument, makePortfolio, setFx, setPrice } from '../../../../tests/helpers/factories'
-import { actionItems, aiReports, journalEntries } from '@/db/schema'
+import { actionItems, aiReports, journalEntries, transactions } from '@/db/schema'
 import { addDays, todayBkk } from '@/domain/dates'
-import { upsertAction } from '@/server/core/inbox'
+import { getAction, upsertAction } from '@/server/core/inbox'
+import { cancelTransaction, confirmTransaction } from '@/server/core/ledger-write'
 import { AppError } from '@/server/errors'
 import { getDashboard } from '..'
 import { decideInboxItem, getInbox, getInboxItem } from '../inbox'
@@ -31,7 +32,7 @@ describe('inbox decide flow (DASH-03, AI-05, Flow A)', () => {
     const id = await action(userId)
 
     let res = await decideInboxItem(userId, { id, decision: 'ACCEPT' }, TODAY)
-    expect(res).toMatchObject({ aiDraft: false, draftTransactionIds: [], item: { status: 'ACCEPTED' } })
+    expect(res).toMatchObject({ drafted: false, draftTransactionIds: [], item: { status: 'ACCEPTED', drafts: [] } })
     let inbox = await getInbox(userId)
     expect(inbox.open).toHaveLength(0)
     expect(inbox.accepted.map((a) => a.id)).toEqual([id])
@@ -76,12 +77,49 @@ describe('inbox decide flow (DASH-03, AI-05, Flow A)', () => {
     await expect(decideInboxItem(userId, { id, decision: 'ACCEPT' }, TODAY)).rejects.toMatchObject({ code: 'CONFLICT' })
   })
 
-  it('AI-05: accepting an AI recommendation goes through the AI draft hook', async () => {
+  it('AI-05: accepting an AI item with nothing to draft says so instead of promising drafts', async () => {
     const userId = await t.user()
     const id = await action(userId, { source: 'AI', kind: 'AI_RECOMMENDATION' })
     const res = await decideInboxItem(userId, { id, decision: 'ACCEPT' }, TODAY)
-    expect(res.aiDraft).toBe(true)
-    expect(Array.isArray(res.draftTransactionIds)).toBe(true)
+    expect(res).toMatchObject({ drafted: false, draftTransactionIds: [], item: { status: 'ACCEPTED', drafts: [] } })
+  })
+
+  it('BR-08: confirming the last draft finishes the accepted item; cancelling every draft opens it again', async () => {
+    const userId = await t.user()
+    const pf = await makePortfolio(userId)
+    const ins = await makeInstrument()
+    const draft = (actionItemId: string) =>
+      addTx(userId, pf.id, 'BUY', TODAY, { instrumentId: ins.id, quantity: 10, price: 20, status: 'PENDING_CONFIRM', actionItemId })
+
+    const done = await action(userId)
+    const [d1, d2] = [await draft(done), await draft(done)]
+    await decideInboxItem(userId, { id: done, decision: 'ACCEPT' }, TODAY)
+    const inbox = await getInbox(userId)
+    expect(inbox.accepted[0]!.drafts.map((d) => d.id).sort()).toEqual([d1.id, d2.id].sort())
+    await confirmTransaction(userId, d1.id)
+    expect((await getAction(userId, done)).status).toBe('ACCEPTED') // one draft still waits
+    await cancelTransaction(userId, d2.id)
+    expect((await getAction(userId, done)).status).toBe('DONE')
+    expect((await getInboxItem(userId, done))!.drafts).toEqual([])
+
+    const reopened = await action(userId)
+    const d3 = await draft(reopened)
+    await decideInboxItem(userId, { id: reopened, decision: 'ACCEPT' }, TODAY)
+    await cancelTransaction(userId, d3.id)
+    expect(await getAction(userId, reopened)).toMatchObject({ status: 'OPEN', decidedAt: null })
+  })
+
+  it('AI-05: changing your mind after accepting cancels the drafts made for the item', async () => {
+    const userId = await t.user()
+    const pf = await makePortfolio(userId)
+    const ins = await makeInstrument()
+    const id = await action(userId)
+    const d = await addTx(userId, pf.id, 'BUY', TODAY, { instrumentId: ins.id, quantity: 10, price: 20, status: 'PENDING_CONFIRM', actionItemId: id })
+    await decideInboxItem(userId, { id, decision: 'ACCEPT' }, TODAY)
+    const res = await decideInboxItem(userId, { id, decision: 'REOPEN' }, TODAY)
+    expect(res).toMatchObject({ cancelledDrafts: 1, item: { status: 'OPEN', drafts: [] } })
+    const [row] = await t.db.select().from(transactions).where(eq(transactions.id, d.id))
+    expect(row!.status).toBe('CANCELLED')
   })
 
   it('ALERT-06: the ?action= deep link only resolves the owner’s items', async () => {

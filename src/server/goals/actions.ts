@@ -6,9 +6,11 @@ import { isValidISODate } from '@/domain/dates'
 import { ASSET_CLASSES } from '@/domain/enums'
 import { routes } from '@/lib/routes'
 import { action } from '@/server/action'
+import { decideAction, listActions } from '@/server/core/inbox'
 import {
   createGoal,
   deleteGoal,
+  draftRebalance,
   linkBucketToGoal,
   linkPortfolioToGoal,
   runGoalRules,
@@ -117,4 +119,17 @@ export const savePolicyAction = action(policyInput, async ({ portfolioId, ...inp
   revalidatePath(routes.inbox())
   revalidatePath(routes.home())
   return { id: policy.id, version: policy.version }
+})
+
+/**
+ * GOAL-05 / BR-08: "ร่างรายการตามแผนนี้" on the strategy page — the plan's instrument rows become
+ * drafts to confirm after trading. Tied to the portfolio's REBALANCE action item when there is
+ * one, so confirming the drafts also finishes that item.
+ */
+export const draftRebalanceAction = action(z.object({ portfolioId: z.uuid(), dcaFirst: z.boolean().optional() }), async ({ portfolioId, dcaFirst }, { userId }) => {
+  const [item] = await listActions(userId, { status: ['OPEN', 'SNOOZED', 'ACCEPTED'], kinds: ['REBALANCE'], portfolioId, limit: 1 })
+  const res = await draftRebalance(userId, portfolioId, { actionItemId: item?.id, dcaFirst })
+  if (item && item.status !== 'ACCEPTED' && res.draftTransactionIds.length) await decideAction(userId, item.id, 'ACCEPT')
+  revalidatePath('/', 'layout')
+  return { drafts: res.draftTransactionIds.length, skipped: res.skipped }
 })

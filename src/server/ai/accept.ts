@@ -208,25 +208,11 @@ async function planLegs(
       // no explicit legs: use the IPS drift plan of the portfolio (GOAL module, optional)
       try {
         const goals = await import('@/server/goals')
-        const report = (await goals.getDriftReports(ctx.userId, ctx.v)).find((d) => d.portfolioId === portfolioId)
-        for (const tr of report?.plan.trades ?? []) {
-          if (tr.kind !== 'INSTRUMENT' || !tr.units) continue
-          const inst = await ctx.instrument({ id: tr.key })
-          if (!inst) continue
-          const price = await ctx.price(inst)
-          if (!price || price.lte(0)) continue
-          let qty = unitsFor(D(tr.units).times(price), price, inst.market)
-          if (tr.action === 'SELL') {
-            const h = ctx.holding(portfolioId, inst.id)
-            if (!h) continue
-            if (qty.gt(h.quantity)) qty = D(h.quantity)
-          }
-          legs.push({ side: tr.action, portfolioId, instrumentId: inst.id, quantity: qty, price })
-        }
+        return (await goals.planRebalanceLegs(ctx.userId, portfolioId, ctx.v)).legs
       } catch (e) {
         console.warn('[ai/accept] drift plan unavailable', e)
+        return []
       }
-      return legs
     }
     case 'MOVE_BUCKET_TO_SAFE': {
       let portfolioId = ref.portfolioId

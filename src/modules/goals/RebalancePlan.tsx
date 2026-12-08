@@ -1,12 +1,17 @@
 'use client'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Stack from '@mui/material/Stack'
 import Switch from '@mui/material/Switch'
 import Typography from '@mui/material/Typography'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { useT } from '@/i18n/client'
 import { formatMoney, formatPct, formatQty } from '@/lib/format'
+import { routes } from '@/lib/routes'
+import { draftRebalanceAction } from '@/server/goals/actions'
 import type { DriftReportView, TradeView } from '@/server/goals/drift'
 import { pastel } from '@/theme/tokens'
 import { EmptyState, SectionCard } from '@/ui/Cards'
@@ -16,7 +21,7 @@ import { usePrivacy } from '@/ui/PrivacyProvider'
 import { driftLabel } from './DriftTable'
 import { goalsMessages } from './messages'
 
-type Props = Pick<DriftReportView, 'planDcaFirst' | 'planSellFirst' | 'dcaFirst' | 'monthlyDcaThb' | 'outOfBand'>
+type Props = Pick<DriftReportView, 'portfolioId' | 'planDcaFirst' | 'planSellFirst' | 'dcaFirst' | 'monthlyDcaThb' | 'outOfBand'>
 
 /** GOAL-05: amounts / units to buy and sell, with the "use DCA money first" option. */
 export function RebalancePlan({ report }: { report: Props }) {
@@ -26,6 +31,21 @@ export function RebalancePlan({ report }: { report: Props }) {
   const plan = dcaFirst ? report.planDcaFirst : report.planSellFirst
   const money = (n: number) => (hidden ? '••••' : formatMoney(n, { dp: 0 }))
   const showPlan = plan.trades.length > 0 && (report.outOfBand || dcaFirst)
+  const router = useRouter()
+  const [drafting, setDrafting] = useState(false)
+
+  // BR-08: the trades become drafts to confirm after the user has really traded
+  const draft = async () => {
+    setDrafting(true)
+    const res = await draftRebalanceAction({ portfolioId: report.portfolioId, dcaFirst })
+    setDrafting(false)
+    if (!res.ok) return void toast.error(res.error)
+    if (res.data.drafts === 0) return void toast.info(t.plan.draftNone)
+    toast.success(t.plan.drafted(res.data.drafts), {
+      description: res.data.skipped > 0 ? t.plan.draftSkipped(res.data.skipped) : undefined,
+      action: { label: t.plan.draftedView, onClick: () => router.push(routes.transactions({ status: 'PENDING_CONFIRM', portfolioId: report.portfolioId })) },
+    })
+  }
 
   return (
     <SectionCard
@@ -79,6 +99,14 @@ export function RebalancePlan({ report }: { report: Props }) {
               </Typography>
               <Money value={plan.totalBuyThb} dp={0} sx={{ fontWeight: 700 }} />
             </Box>
+          </Stack>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 2, alignItems: { sm: 'center' } }}>
+            <Button variant="contained" onClick={draft} loading={drafting} sx={{ flexShrink: 0 }} data-testid="rebalance-draft">
+              {t.plan.draft}
+            </Button>
+            <Typography variant="caption" color="text.secondary">
+              {t.plan.draftHelp}
+            </Typography>
           </Stack>
         </>
       )}

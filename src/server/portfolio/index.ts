@@ -27,6 +27,7 @@ export {
   getPrefill,
   getQuickAddData,
   getTransactionView,
+  listDraftsForActions,
   listPendingTransactions,
   listTransactions,
   parseTxFilters,

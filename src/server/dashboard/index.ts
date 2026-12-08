@@ -287,7 +287,7 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
     portfolios: cards,
     actions: {
       // INFO items are FYIs, not to-dos: they stay in the inbox but not in "สิ่งที่ต้องทำวันนี้"
-      top: openActions.filter((a) => a.severity !== 'INFO').slice(0, 4).map(toActionView),
+      top: openActions.filter((a) => a.severity !== 'INFO').slice(0, 4).map((a) => toActionView(a)),
       open: openActions.filter((a) => a.severity !== 'INFO').length,
       critical: openActions.filter((a) => a.severity === 'CRITICAL').length,
       accepted: accepted.length,

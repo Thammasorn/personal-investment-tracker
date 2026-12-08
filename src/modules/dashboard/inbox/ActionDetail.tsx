@@ -22,14 +22,15 @@ import { addDays, addMonths, todayBkk } from '@/domain/dates'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { routes } from '@/lib/routes'
-import { decideAction } from '@/server/dashboard/actions'
+import { PendingDrafts } from '@/modules/portfolio/PendingSection'
+import { decideAction, getInboxItemAction } from '@/server/dashboard/actions'
 import type { ActionView, DecideResult } from '@/server/dashboard/inbox'
 import { pastel } from '@/theme/tokens'
 import { PastelIcon } from '@/ui/Cards'
 import { PastelChip, SeverityChip } from '@/ui/Chips'
 import { AiDisclaimer } from '@/ui/Notices'
 import { ReadableText } from '@/ui/ReadableText'
-import { kindLabel, kindMeta } from '../kinds'
+import { isTaskKind, kindLabel, kindMeta } from '../kinds'
 import { useMaskAmounts } from '../privacy'
 import { dashboardMessages } from '../messages'
 import { PayloadView } from './PayloadView'
@@ -54,11 +55,14 @@ export function ActionDetail({
   item,
   onClose,
   onDecided,
+  onItemChanged,
 }: {
   item: ActionView
   onClose: () => void
   /** called after a successful decision; `keepOpen` when the detail still has something to say */
   onDecided: (result: DecideResult, decision: Decision, keepOpen: boolean) => void
+  /** a draft of this item was confirmed or cancelled, so the item itself may have moved on (BR-08) */
+  onItemChanged: (item: ActionView) => void
 }) {
   const t = useT(dashboardMessages)
   const locale = useLocale()
@@ -73,6 +77,10 @@ export function ActionDetail({
   const undecided = item.status === 'OPEN' || item.status === 'SNOOZED'
   const isInfo = item.severity === 'INFO'
   const isAi = item.source === 'AI'
+  const hasDrafts = item.drafts.length > 0
+  const href = item.ref.href?.startsWith('/') ? item.ref.href : null
+  // a job to do on another page: lead with the way there instead of รับ / ปฏิเสธ
+  const isTask = undecided && !isInfo && isTaskKind(item.kind)
 
   async function decide(decision: Decision, preset?: Preset) {
     if (busy) return
@@ -90,14 +98,22 @@ export function ActionDetail({
       toast.error(res.error)
       return
     }
-    const keepOpen = res.data.aiDraft
+    // stay on the item while it still has something to say: the drafts, or why there are none
+    const keepOpen = decision === 'ACCEPT' && (res.data.drafted || isAi)
     if (decision === 'SNOOZE') toast.success(t.inbox.toast.SNOOZE(formatDate(res.data.item.snoozedUntil, locale, 'dayMonth')))
-    else if (res.data.aiDraft) toast.success(t.inbox.aiDraft.title)
+    else if (res.data.drafted) toast.success(t.inbox.aiDraft.title)
+    else if (decision === 'ACCEPT' && isAi) toast.success(t.inbox.noDraft.title)
+    else if (res.data.cancelledDrafts > 0) toast.success(t.inbox.draftsCancelled(res.data.cancelledDrafts))
     else toast.success(t.inbox.toast[decision])
     setNote('')
     setMood(null)
     setShowNote(false)
     onDecided(res.data, decision, keepOpen)
+  }
+
+  async function refreshItem() {
+    const res = await getInboxItemAction({ id: item.id })
+    if (res.ok && res.data) onItemChanged(res.data)
   }
 
   const presetDate = (p: Preset) => {
@@ -142,15 +158,22 @@ export function ActionDetail({
             </Typography>
           </Box>
 
-          {item.status === 'ACCEPTED' && isAi && (
-            <Alert severity="success" icon={false} sx={{ bgcolor: pastel.mint.bg, color: pastel.mint.fg }} data-testid="ai-draft-notice">
-              <AlertTitle sx={{ fontWeight: 600 }}>{t.inbox.aiDraft.title}</AlertTitle>
-              <Typography variant="body2" sx={{ mb: 1 }}>
-                {t.inbox.aiDraft.body}
-              </Typography>
-              <Button component={Link} href={routes.transactions({ status: 'PENDING_CONFIRM' })} size="small" variant="contained" color="success">
+          {item.status === 'ACCEPTED' && hasDrafts && (
+            <Box data-testid="ai-draft-notice">
+              <Alert severity="success" icon={false} sx={{ bgcolor: pastel.mint.bg, color: pastel.mint.fg, mb: 1.25 }}>
+                <AlertTitle sx={{ fontWeight: 600 }}>{t.inbox.aiDraft.title}</AlertTitle>
+                <Typography variant="body2">{t.inbox.aiDraft.body}</Typography>
+              </Alert>
+              <PendingDrafts drafts={item.drafts} today={todayBkk()} onChanged={refreshItem} />
+              <Button component={Link} href={routes.transactions({ status: 'PENDING_CONFIRM' })} size="small" color="inherit" sx={{ mt: 0.75, color: 'text.secondary' }}>
                 {t.inbox.aiDraft.cta}
               </Button>
+            </Box>
+          )}
+          {item.status === 'ACCEPTED' && isAi && !hasDrafts && (
+            <Alert severity="info" icon={false} sx={{ bgcolor: 'var(--pt-surface-2)', color: 'text.primary' }} data-testid="no-draft-notice">
+              <AlertTitle sx={{ fontWeight: 600 }}>{t.inbox.noDraft.title}</AlertTitle>
+              <Typography variant="body2">{t.inbox.noDraft.body}</Typography>
             </Alert>
           )}
 
@@ -167,10 +190,10 @@ export function ActionDetail({
 
           {isAi && <AiDisclaimer locale={locale} dense />}
 
-          {item.ref.href?.startsWith('/') && (
+          {href && !isTask && (
             <Button
               component={Link}
-              href={item.ref.href}
+              href={href}
               variant="outlined"
               endIcon={<OpenInNewRoundedIcon />}
               sx={{ alignSelf: 'flex-start' }}
@@ -263,7 +286,19 @@ export function ActionDetail({
                 {t.inbox.decide.acknowledge}
               </Button>
             )}
-            {undecided && !isInfo && (
+            {isTask && (
+              <>
+                {href && (
+                  <Button component={Link} href={href} fullWidth variant="contained" size="large" data-testid="decide-go">
+                    {t.inbox.decide.go}
+                  </Button>
+                )}
+                <Button fullWidth variant={href ? 'outlined' : 'contained'} size="large" color={href ? 'inherit' : 'primary'} loading={busy === 'DONE'} disabled={!!busy && busy !== 'DONE'} onClick={() => decide('DONE')} data-testid="decide-done">
+                  {t.inbox.decide.done}
+                </Button>
+              </>
+            )}
+            {undecided && !isInfo && !isTask && (
               <>
                 <Button fullWidth variant="contained" size="large" loading={busy === 'ACCEPT'} disabled={!!busy && busy !== 'ACCEPT'} onClick={() => decide('ACCEPT')} data-testid="decide-accept">
                   {t.inbox.decide.accept}
@@ -289,7 +324,8 @@ export function ActionDetail({
                 {t.inbox.decide.snooze}
               </Button>
             )}
-            {item.status === 'ACCEPTED' && (
+            {/* with drafts waiting, confirming them is what finishes the item */}
+            {item.status === 'ACCEPTED' && !hasDrafts && (
               <Button fullWidth variant="contained" size="large" loading={busy === 'DONE'} disabled={!!busy && busy !== 'DONE'} onClick={() => decide('DONE')} data-testid="decide-done">
                 {t.inbox.decide.done}
               </Button>

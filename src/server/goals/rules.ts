@@ -187,7 +187,8 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
     })
   }
 
-  await resolveActions(userId, 'drift:', keep.drift)
+  // an accepted rebalance / DCA reminder is finished once the condition is gone — no "ทำแล้ว" needed
+  await resolveActions(userId, 'drift:', keep.drift, { includeAccepted: true })
   await resolveActions(userId, 'drawdown:', keep.drawdown)
-  await resolveActions(userId, 'dca:', keep.dca)
+  await resolveActions(userId, 'dca:', keep.dca, { includeAccepted: true })
 }

@@ -32,7 +32,19 @@ function groupDrafts(rows: TxView[]): Group[] {
 }
 
 /** BR-08: confirm a draft with what really happened at the broker (date / quantity / price / fee). */
-function ConfirmDraftDialog({ draft, isPair, today, onClose }: { draft: TxView | null; isPair: boolean; today: ISODate; onClose: () => void }) {
+function ConfirmDraftDialog({
+  draft,
+  isPair,
+  today,
+  onClose,
+  onConfirmed,
+}: {
+  draft: TxView | null
+  isPair: boolean
+  today: ISODate
+  onClose: () => void
+  onConfirmed?: () => void
+}) {
   const t = useT(portfolioMessages)
   const [date, setDate] = useState(today)
   const [quantity, setQuantity] = useState('')
@@ -78,6 +90,7 @@ function ConfirmDraftDialog({ draft, isPair, today, onClose }: { draft: TxView |
     }
     toast.success(t.confirmed)
     onClose()
+    onConfirmed?.()
   }
 
   return (
@@ -123,13 +136,16 @@ function ConfirmDraftDialog({ draft, isPair, today, onClose }: { draft: TxView |
   )
 }
 
-/** "รอยืนยัน" — drafts created by accepting a recommendation; nothing counts until the user confirms (BR-08). */
-export function PendingSection({ drafts, today, onEdit }: { drafts: TxView[]; today: ISODate; onEdit?: (row: TxView) => void }) {
+/**
+ * The drafts themselves: one row per draft (a fund switch shows both legs) with "ทำแล้ว ยืนยัน" /
+ * "ไม่ทำแล้ว". Also used inside the inbox detail, where the drafts of one action item are confirmed
+ * without leaving the item. `onChanged` runs after a draft was confirmed or cancelled.
+ */
+export function PendingDrafts({ drafts, today, onEdit, onChanged }: { drafts: TxView[]; today: ISODate; onEdit?: (row: TxView) => void; onChanged?: () => void }) {
   const t = useT(portfolioMessages)
   const locale = useLocale()
   const confirm = useConfirm()
   const [confirming, setConfirming] = useState<{ draft: TxView; isPair: boolean } | null>(null)
-  if (drafts.length === 0) return null
   const groups = groupDrafts(drafts)
 
   const cancel = async (g: Group) => {
@@ -137,21 +153,11 @@ export function PendingSection({ drafts, today, onEdit }: { drafts: TxView[]; to
     const res = await cancelTransactionAction({ id: g.legs[0]!.id })
     if (!res.ok) return void toast.error(res.error)
     toast.success(t.cancelledDraft)
+    onChanged?.()
   }
 
   return (
-    <SectionCard
-      id="pending"
-      tone="butter"
-      title={
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <span>⏳ {t.pendingTitle}</span>
-          <PastelChip tone="peach">{groups.length}</PastelChip>
-        </Stack>
-      }
-      subtitle={t.pendingSubtitle}
-      sx={{ mb: 2 }}
-    >
+    <>
       <Stack spacing={1.25}>
         {groups.map((g) => {
           const waiting = diffDays(todayBkk(new Date(g.legs[0]!.createdAt)), today)
@@ -203,7 +209,35 @@ export function PendingSection({ drafts, today, onEdit }: { drafts: TxView[]; to
           )
         })}
       </Stack>
-      <ConfirmDraftDialog draft={confirming?.draft ?? null} isPair={confirming?.isPair ?? false} today={today} onClose={() => setConfirming(null)} />
+      <ConfirmDraftDialog
+        draft={confirming?.draft ?? null}
+        isPair={confirming?.isPair ?? false}
+        today={today}
+        onClose={() => setConfirming(null)}
+        onConfirmed={onChanged}
+      />
+    </>
+  )
+}
+
+/** "รอยืนยัน" — drafts created by accepting a recommendation; nothing counts until the user confirms (BR-08). */
+export function PendingSection({ drafts, today, onEdit }: { drafts: TxView[]; today: ISODate; onEdit?: (row: TxView) => void }) {
+  const t = useT(portfolioMessages)
+  if (drafts.length === 0) return null
+  return (
+    <SectionCard
+      id="pending"
+      tone="butter"
+      title={
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <span>⏳ {t.pendingTitle}</span>
+          <PastelChip tone="peach">{groupDrafts(drafts).length}</PastelChip>
+        </Stack>
+      }
+      subtitle={t.pendingSubtitle}
+      sx={{ mb: 2 }}
+    >
+      <PendingDrafts drafts={drafts} today={today} onEdit={onEdit} />
     </SectionCard>
   )
 }
