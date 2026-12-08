@@ -11,11 +11,13 @@ import { FundFactsCard } from '@/modules/portfolio/FundFactsCard'
 import { InstrumentActions, InstrumentBody } from '@/modules/portfolio/InstrumentDetail'
 import { portfolioMessages } from '@/modules/portfolio/messages'
 import BuyPlanCard from '@/modules/watch/BuyPlanCard'
+import { FollowButton } from '@/modules/watch/FollowButton'
 import ThesisCard from '@/modules/watch/ThesisCard'
 import { getInstrumentAnalysis } from '@/server/ai/research'
 import { getInstrumentPageData } from '@/server/portfolio/instrument'
 import { getQuickAddData } from '@/server/portfolio/transactions'
 import { requireUser } from '@/server/session'
+import { getFollow } from '@/server/watch'
 import { DataAsOf, PageHeader, PastelChip, PastelIcon, LinkButton } from '@/ui'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -33,12 +35,13 @@ export default async function InstrumentPage({ params }: { params: Promise<{ id:
   const user = await requireUser()
   const { id } = await params
   if (!UUID.test(id)) notFound()
-  const [data, quick, t, locale, analysis] = await Promise.all([
+  const [data, quick, t, locale, analysis, follow] = await Promise.all([
     getInstrumentPageData(user.id, id),
     getQuickAddData(user.id),
     getT(portfolioMessages),
     getLocale(),
     getInstrumentAnalysis(user.id, id),
+    getFollow(user.id, id),
   ])
   if (!data) notFound()
   const ins = data.instrument
@@ -71,7 +74,12 @@ export default async function InstrumentPage({ params }: { params: Promise<{ id:
             <span>{ins.name}</span>
           </Stack>
         }
-        actions={<InstrumentActions data={data} portfolios={quick.portfolios} holdings={quick.holdings} />}
+        actions={
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
+            <FollowButton instrumentId={ins.id} symbol={ins.symbol} following={!!follow} />
+            <InstrumentActions data={data} portfolios={quick.portfolios} holdings={quick.holdings} />
+          </Stack>
+        }
       />
       <Box sx={{ mb: 2, mt: -1 }}>
         <DataAsOf date={data.priceDate} locale={locale} stale={data.stale} />

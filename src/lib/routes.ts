@@ -33,8 +33,9 @@ export const routes = {
   /** buy plans tab with one plan opened (WATCH-07…16) */
   buyPlan: (planId: string) => `/watch?tab=watchlist&plan=${planId}`,
   hygiene: () => '/watch?tab=hygiene',
-  /** WATCH tabs: health | hygiene | thesis | watchlist | concentration */
-  watchTab: (tab: 'health' | 'hygiene' | 'thesis' | 'watchlist' | 'concentration', portfolioId?: string) =>
+  following: () => '/watch?tab=following',
+  /** WATCH tabs: health | following | hygiene | thesis | watchlist | concentration */
+  watchTab: (tab: 'health' | 'following' | 'hygiene' | 'thesis' | 'watchlist' | 'concentration', portfolioId?: string) =>
     `/watch?tab=${tab}${portfolioId ? `&pf=${portfolioId}` : ''}`,
   thesis: () => '/watch?tab=thesis',
 

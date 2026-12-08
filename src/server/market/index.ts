@@ -20,6 +20,7 @@ import {
   priceHistory,
   theses,
   transactions,
+  watchFollows,
   watchlistItems,
   type ProviderRef,
 } from '@/db/schema'
@@ -521,14 +522,15 @@ export async function ensureBenchmarkInstrument(benchmarkSymbol: string): Promis
  * item, a thesis or a fund-peer pair. (Benchmarks are added by `refreshPrices`.)
  */
 export async function trackedInstrumentIds(): Promise<string[]> {
-  const [tx, watch, thesis, peers] = await Promise.all([
+  const [tx, watch, follows, thesis, peers] = await Promise.all([
     db.selectDistinct({ id: transactions.instrumentId }).from(transactions).where(isNotNull(transactions.instrumentId)),
     db.selectDistinct({ id: watchlistItems.instrumentId }).from(watchlistItems),
+    db.selectDistinct({ id: watchFollows.instrumentId }).from(watchFollows),
     db.selectDistinct({ id: theses.instrumentId }).from(theses),
     db.select({ a: fundPeers.instrumentId, b: fundPeers.peerInstrumentId }).from(fundPeers),
   ])
   const ids = new Set<string>()
-  for (const r of [...tx, ...watch, ...thesis]) if (r.id) ids.add(r.id)
+  for (const r of [...tx, ...watch, ...follows, ...thesis]) if (r.id) ids.add(r.id)
   for (const r of peers) ids.add(r.a).add(r.b)
   return [...ids]
 }

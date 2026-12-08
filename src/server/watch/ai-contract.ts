@@ -6,6 +6,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
 import { instruments, watchlistConditions, watchlistItems } from '@/db/schema'
 import { ACTIVE_STATUSES, listBuyPlans, runBuyPlanRules } from './buy-plans'
+import { listFollowedInstruments } from './follows'
 
 export type AiWatchlistPlan = {
   symbol: string
@@ -27,12 +28,16 @@ export type AiWatchlistPlan = {
   }[]
 }
 
-/** AI-15: instruments of active buy plans — the daily research queue covers them too. */
+/** AI-15: instruments of active buy plans and followed instruments ("หุ้นที่ติดตาม") — the daily research queue covers them too. */
 export async function getWatchlistInstrumentsForAi(
   userId: string,
 ): Promise<{ instrumentId: string; symbol: string; market: string; name: string; assetClass: string; status: string }[]> {
-  const plans = (await listBuyPlans(userId)).filter((p) => ACTIVE_STATUSES.includes(p.status))
-  return plans.map((p) => ({ instrumentId: p.instrumentId, symbol: p.symbol, market: p.market, name: p.name, assetClass: p.assetClass, status: p.status }))
+  const [plans, follows] = await Promise.all([listBuyPlans(userId), listFollowedInstruments(userId)])
+  const out: { instrumentId: string; symbol: string; market: string; name: string; assetClass: string; status: string }[] = plans
+    .filter((p) => ACTIVE_STATUSES.includes(p.status))
+    .map((p) => ({ instrumentId: p.instrumentId, symbol: p.symbol, market: p.market, name: p.name, assetClass: p.assetClass, status: p.status }))
+  for (const f of follows) if (!out.some((p) => p.instrumentId === f.instrumentId)) out.push({ ...f, status: 'FOLLOWING' })
+  return out
 }
 
 /** Section of the AI snapshot: active plans (WATCHING / READY) with every condition; AI_CHECK ones are what Claude must evaluate. */

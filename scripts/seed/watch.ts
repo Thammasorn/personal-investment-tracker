@@ -13,6 +13,8 @@ import { getLatestPrices } from '@/server/core/prices'
 import { getSettings } from '@/server/core/settings'
 import { computeValuation } from '@/server/core/valuation'
 import { createBuyPlan, evaluateBuyPlans, updateBuyPlan, type BuyPlanInput } from '@/server/watch/buy-plans'
+import { followInstrument } from '@/server/watch/follows'
+import { saveThesis } from '@/server/watch/thesis'
 import type { SeedContext } from '../seed-demo'
 
 const r2 = (n: number) => Math.round(n * 100) / 100
@@ -100,4 +102,17 @@ export async function seed(ctx: SeedContext) {
 
   const [valuation, settings] = await Promise.all([computeValuation(userId, { today }), getSettings(userId)])
   await evaluateBuyPlans({ userId, today, valuation, settings })
+
+  // "หุ้นที่ติดตาม": two stocks followed without a plan (AVGO / BDMS show up through their plans)
+  const asml = ctx.instrumentId('ASML')
+  await followInstrument(userId, { instrumentId: asml, note: 'ผูกขาดเครื่อง EUV ที่ทุกโรงงานชิปต้องใช้ — อยากได้ถ้าราคาย่อแรง ๆ' })
+  await followInstrument(userId, { instrumentId: ctx.instrumentId('AOT'), note: 'รอดูนักท่องเที่ยวฟื้นเต็มที่ก่อน ยังไม่รีบ' })
+  await saveThesis(userId, {
+    instrumentId: asml,
+    role: 'GROWTH',
+    reason: 'ผู้ผลิตเครื่อง EUV รายเดียวในโลก ได้ประโยชน์ทุกครั้งที่มีโรงงานชิปใหม่',
+    targetPrice: r2(ctx.price('ASML', today) * 1.3),
+    exitCondition: null,
+    nextReviewDate: addDays(today, 60),
+  })
 }

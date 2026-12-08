@@ -6,6 +6,7 @@ import Tabs from '@mui/material/Tabs'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
+import type { FollowView } from '@/server/watch/follows'
 import type { ConcentrationView, HealthReport } from '@/server/watch/health'
 import type { ThesisView } from '@/server/watch/thesis'
 import type { WatchItemView } from '@/server/watch/watchlist'
@@ -13,6 +14,7 @@ import { pastel } from '@/theme/tokens'
 import { PageHeader } from '@/ui/Cards'
 import { DataAsOf } from '@/ui/Notices'
 import { ConcentrationTab } from './ConcentrationTab'
+import { FollowingTab } from './FollowingTab'
 import { HealthTab } from './HealthTab'
 import type { AiViewData } from '@/modules/ai/ResearchChips'
 import { HygieneTab } from './HygieneTab'
@@ -20,7 +22,7 @@ import { watchMessages } from './messages'
 import { ThesisTab } from './ThesisTab'
 import { WatchlistTab } from './WatchlistTab'
 
-export const WATCH_TABS = ['health', 'hygiene', 'thesis', 'watchlist', 'concentration'] as const
+export const WATCH_TABS = ['health', 'following', 'hygiene', 'thesis', 'watchlist', 'concentration'] as const
 export type WatchTab = (typeof WATCH_TABS)[number]
 
 function Badge({ n, tone }: { n: number; tone: 'coral' | 'butter' | 'mint' }) {
@@ -36,19 +38,22 @@ function Badge({ n, tone }: { n: number; tone: 'coral' | 'butter' | 'mint' }) {
   )
 }
 
-/** /watch — WATCH-01…05 in tabs (`?tab=`); switching tabs stays on the client. */
+/** /watch — WATCH-01…05 + "หุ้นที่ติดตาม" in tabs (`?tab=`); switching tabs stays on the client. */
 export function WatchView({
   health,
   aiViews,
   theses,
   watchlist,
+  follows,
   concentration,
 }: {
   health: HealthReport
-  /** WATCH-03: Claude's latest view per flagged instrument id */
+  /** Claude's latest view per instrument id (flagged holdings — WATCH-03 — and followed stocks) */
   aiViews: Record<string, AiViewData>
   theses: ThesisView[]
   watchlist: WatchItemView[]
+  /** "หุ้นที่ติดตาม" — not-held stocks (follows + open buy plans) */
+  follows: FollowView[]
   concentration: ConcentrationView
 }) {
   const t = useT(watchMessages)
@@ -58,12 +63,13 @@ export function WatchView({
   const tab: WatchTab = WATCH_TABS.includes(raw as WatchTab) ? (raw as WatchTab) : 'health'
   const badges: Record<WatchTab, React.ReactNode> = {
     health: <Badge n={health.counts.WEAK} tone="coral" />,
+    following: <Badge n={follows.length} tone="mint" />,
     hygiene: <Badge n={health.flagCount} tone="butter" />,
     thesis: <Badge n={theses.filter((v) => v.reviewDue || !v.thesis).length} tone="butter" />,
     watchlist: <Badge n={watchlist.filter((w) => w.hit).length} tone="mint" />,
     concentration: null,
   }
-  const asOf = tab === 'concentration' ? concentration.priceAsOf : health.priceAsOf
+  const asOf = tab === 'concentration' ? concentration.priceAsOf : tab === 'following' ? (follows.map((f) => f.priceDate).filter((d): d is string => !!d).sort()[0] ?? null) : health.priceAsOf
 
   return (
     <Box data-testid="watch">
@@ -93,6 +99,7 @@ export function WatchView({
         ))}
       </Tabs>
       {tab === 'health' && <HealthTab report={health} />}
+      {tab === 'following' && <FollowingTab items={follows} aiViews={aiViews} />}
       {tab === 'hygiene' && <HygieneTab report={health} aiViews={aiViews} />}
       {tab === 'thesis' && <ThesisTab theses={theses} />}
       {tab === 'watchlist' && <WatchlistTab items={watchlist} />}

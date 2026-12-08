@@ -483,6 +483,25 @@ export const watchlistItems = pgTable(
   (t) => [uniqueIndex('watchlist_user_instrument_uq').on(t.userId, t.instrumentId)],
 )
 
+/**
+ * "หุ้นที่ติดตาม" — an instrument the user follows without holding it or planning a buy (yet).
+ * Its prices are refreshed daily and the AI research covers it like a watch-list plan.
+ */
+export const watchFollows = pgTable(
+  'watch_follows',
+  {
+    id: pk(),
+    userId: userRef(),
+    instrumentId: uuid('instrument_id')
+      .notNull()
+      .references(() => instruments.id, { onDelete: 'cascade' }),
+    /** why it is interesting, in one line */
+    note: text('note'),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('watch_follows_user_instrument_uq').on(t.userId, t.instrumentId)],
+)
+
 export const BUY_CONDITION_TYPES = [
   'PRICE_AT_OR_BELOW', // { price }
   'PRICE_AT_OR_ABOVE', // { price }

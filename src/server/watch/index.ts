@@ -13,6 +13,7 @@
  *   getConcentration(userId, portfolioId?, valuation?)   WATCH-04 light (holding / sector / top-10)
  *   listTheses / getThesisView / saveThesis / markThesisReviewed / ensureThesisNote   WATCH-01, NOTE-07
  *   listWatchlist / addWatchlistItem / updateWatchlistItem / removeWatchlistItem      WATCH-05
+ *   listFollows / followInstrument / unfollowInstrument / getFollow    "หุ้นที่ติดตาม" (not held, no plan needed)
  *
  * `valuation` is optional: pages rely on the request-memoised `getValuation`, jobs / tests pass
  * their own. The latest AI recommendation per instrument (ai_recommendations, ≤ 45 days old) is
@@ -26,6 +27,7 @@ import { getSettings } from '@/server/core/settings'
 import { computeValuation } from '@/server/core/valuation'
 import { evaluate } from './rules'
 
+export * from './follows'
 export * from './health'
 export * from './thesis'
 export * from './watchlist'

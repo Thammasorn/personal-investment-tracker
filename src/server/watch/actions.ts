@@ -6,14 +6,18 @@ import { isValidISODate } from '@/domain/dates'
 import { THESIS_ROLES } from '@/domain/enums'
 import { routes } from '@/lib/routes'
 import { action } from '@/server/action'
+import { getLatestPrices } from '@/server/core/prices'
+import { refreshPrices } from '@/server/market'
 import {
   addWatchlistItem,
   deleteThesis,
   ensureThesisNote,
+  followInstrument,
   markThesisReviewed,
   removeWatchlistItem,
   runWatchRules,
   saveThesis,
+  unfollowInstrument,
   updateWatchlistItem,
 } from './index'
 
@@ -94,4 +98,30 @@ export const removeWatchlistItemAction = action(z.object({ id: z.uuid() }), asyn
   await removeWatchlistItem(userId, id)
   await refresh(userId)
   return { id }
+})
+
+/** "หุ้นที่ติดตาม": follow (or update the note of) an instrument that is not held. */
+export const followInstrumentAction = action(
+  z.object({ instrumentId: z.uuid(), note: z.string().max(300, 'ยาวไม่เกิน 300 ตัวอักษร').nullable().optional() }),
+  async (input, { userId }) => {
+    await followInstrument(userId, input)
+    // a newly searched instrument has no history yet — fetch it now instead of waiting for the daily job
+    if (!(await getLatestPrices([input.instrumentId])).has(input.instrumentId)) {
+      try {
+        await refreshPrices({ instrumentIds: [input.instrumentId] })
+      } catch (err) {
+        console.error('[watch] first price fetch failed', err)
+      }
+    }
+    revalidatePath(routes.watch())
+    revalidatePath(routes.instrument(input.instrumentId))
+    return { instrumentId: input.instrumentId }
+  },
+)
+
+export const unfollowInstrumentAction = action(z.object({ instrumentId: z.uuid() }), async ({ instrumentId }, { userId }) => {
+  await unfollowInstrument(userId, instrumentId)
+  revalidatePath(routes.watch())
+  revalidatePath(routes.instrument(instrumentId))
+  return { instrumentId }
 })

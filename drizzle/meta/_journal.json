@@ -22,6 +22,13 @@
       "when": 1796741819293,
       "tag": "0002_note_databases",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796745206968,
+      "tag": "0003_watch_follows",
+      "breakpoints": true
     }
   ]
 }

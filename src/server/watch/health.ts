@@ -100,7 +100,7 @@ function windowReturn(series: PricePoint[] | undefined, from: ISODate): number |
   return last.value.div(first.value).minus(1).times(100).toDecimalPlaces(2).toNumber()
 }
 
-async function resolveBenchmarks(symbols: string[]): Promise<Map<string, string>> {
+export async function resolveBenchmarks(symbols: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>()
   if (symbols.length === 0) return out
   const rows = await db

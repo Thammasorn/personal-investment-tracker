@@ -126,6 +126,9 @@ const DEFS: Def[] = [
   // watch-list only (not held) — WATCH-05 demo
   US('AVGO', 'Broadcom Inc.', 'Technology', 110, 0.35, 0.38),
   TH('BDMS', 'บริษัท กรุงเทพดุสิตเวชการ จำกัด (มหาชน)', 'Health Care', 28, 0.02, 0.16),
+  // followed only — "หุ้นที่ติดตาม" demo (scripts/seed/watch.ts)
+  US('ASML', 'ASML Holding N.V.', 'Technology', 700, 0.1, 0.35),
+  TH('AOT', 'บริษัท ท่าอากาศยานไทย จำกัด (มหาชน)', 'Industrials', 65, -0.12, 0.24),
   FUND('SCBRMS&P500', 'กองทุนเปิดไทยพาณิชย์ หุ้นยูเอส เพื่อการเลี้ยงชีพ', 'SCBAM', 'FUND_EQUITY', 'US Equity', 21.5, 0.12, 0.15, { fundType: 'RMF', riskLevel: 6 }),
   FUND('K-USXNDQRMF', 'กองทุนเปิดเค ยูเอส หุ้นทุน NDQ 100 Index เพื่อการเลี้ยงชีพ', 'KAsset', 'FUND_EQUITY', 'US Equity', 14.2, 0.15, 0.2, { fundType: 'RMF', riskLevel: 6 }),
   FUND('K-TNZ-ThaiESG', 'กองทุนเปิดเค Target Net Zero หุ้นไทยเพื่อความยั่งยืน', 'KAsset', 'FUND_EQUITY', 'Equity Large Cap', 10.0, -0.04, 0.14, { fundType: 'THAIESG', riskLevel: 6, slump: { at: 0.78, mu: -0.45 } }),

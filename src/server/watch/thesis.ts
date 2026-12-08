@@ -71,9 +71,9 @@ const detail = (t: ThesisRow, today: ISODate): ThesisDetail => ({
   notePageId: t.notePageId,
 })
 
-type InstrumentLite = { id: string; symbol: string; name: string; market: Market; assetClass: AssetClass; currency: Currency }
+export type InstrumentLite = { id: string; symbol: string; name: string; market: Market; assetClass: AssetClass; currency: Currency }
 
-function toView(
+export function thesisViewOf(
   inst: InstrumentLite,
   t: ThesisRow | undefined,
   held: { weightOfTotalPct: number; valueThb: number } | undefined,
@@ -135,14 +135,14 @@ export async function listTheses(userId: string, valuation?: Valuation): Promise
   }
   const out: ThesisView[] = []
   for (const h of held.values()) {
-    out.push(toView(h.inst, thesisBy.get(h.inst.id), h, { price: h.price, date: h.date }, today, settings.resolvedThresholds.thesisStaleDays))
+    out.push(thesisViewOf(h.inst, thesisBy.get(h.inst.id), h, { price: h.price, date: h.date }, today, settings.resolvedThresholds.thesisStaleDays))
   }
   const notHeld = rows.filter((t) => !held.has(t.instrumentId)).map((t) => t.instrumentId)
   if (notHeld.length) {
     const [insts, prices] = await Promise.all([db.select().from(instruments).where(inArray(instruments.id, notHeld)), getLatestPrices(notHeld)])
     for (const i of insts) {
       const q = prices.get(i.id)
-      out.push(toView(i, thesisBy.get(i.id), undefined, q ? { price: q.close.toNumber(), date: q.date } : undefined, today, settings.resolvedThresholds.thesisStaleDays))
+      out.push(thesisViewOf(i, thesisBy.get(i.id), undefined, q ? { price: q.close.toNumber(), date: q.date } : undefined, today, settings.resolvedThresholds.thesisStaleDays))
     }
   }
   const rank = (t: ThesisView) => (t.reviewDue ? 0 : !t.thesis ? 1 : t.stale ? 2 : 3)
@@ -167,7 +167,7 @@ export async function getThesisView(userId: string, instrumentId: string, valuat
     ? { weightOfTotalPct: holdings.reduce((a, h) => a + h.weightOfTotalPct, 0), valueThb: holdings.reduce((a, h) => a + h.valueThb, 0) }
     : undefined
   const q = prices.get(instrumentId)
-  return toView(inst, row, held, q ? { price: q.close.toNumber(), date: q.date } : undefined, v.today, settings.resolvedThresholds.thesisStaleDays)
+  return thesisViewOf(inst, row, held, q ? { price: q.close.toNumber(), date: q.date } : undefined, v.today, settings.resolvedThresholds.thesisStaleDays)
 }
 
 async function instrumentOrThrow(instrumentId: string) {
