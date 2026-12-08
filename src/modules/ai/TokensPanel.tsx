@@ -61,34 +61,48 @@ function CopyBlock({ text, label, testId }: { text: string; label: string; testI
   )
 }
 
-/** AI-16 (proposed): how to connect Claude Code to the MCP endpoint. */
-function McpCard() {
+/**
+ * AI-16 (proposed): the three steps to connect Claude Code to the MCP endpoint. With a freshly created `token` the
+ * command carries it and step 1 says whether its scopes cover every tool; without one it is the generic guide.
+ */
+function McpSteps({ token, scopes }: { token?: string; scopes?: ApiScope[] }) {
   const t = useT(aiMessages)
   const origin = useOrigin()
-  const steps = [t.mcpStep1, t.mcpStep2, t.mcpStep3]
+  const missing = scopes ? API_SCOPES.filter((s) => !scopes.includes(s)) : []
+  const step1 = !token ? t.mcpStep1 : missing.length ? t.mcpStep1Missing(missing.join(', ')) : t.mcpStep1Done
+  const steps = [step1, token ? t.mcpStep2Ready : t.mcpStep2, t.mcpStep3]
+  return (
+    <Stack spacing={2}>
+      {steps.map((step, i) => (
+        <Stack key={i} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+          <PastelIcon tone={i === 0 && token ? (missing.length ? 'butter' : 'mint') : 'lavender'} size={28}>
+            {i === 0 && token && !missing.length ? <CheckRoundedIcon sx={{ fontSize: 16 }} /> : <span className="tnum">{i + 1}</span>}
+          </PastelIcon>
+          <Box sx={{ minWidth: 0, flex: 1, pt: 0.25 }}>
+            <Typography variant="body2">{step}</Typography>
+            {i === 1 && (
+              <Box sx={{ mt: 1 }}>
+                <CopyBlock text={mcpCommand(origin, token ?? 'ptk_…')} label={t.copyCommand} testId={token ? 'mcp-command-token' : 'mcp-command'} />
+              </Box>
+            )}
+            {i === 2 && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                {t.mcpExample}
+              </Typography>
+            )}
+          </Box>
+        </Stack>
+      ))}
+    </Stack>
+  )
+}
+
+function McpCard() {
+  const t = useT(aiMessages)
   return (
     <SectionCard title={t.mcpTitle} subtitle={t.mcpSubtitle}>
       <Stack spacing={2}>
-        {steps.map((step, i) => (
-          <Stack key={step} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-            <PastelIcon tone="lavender" size={28}>
-              <span className="tnum">{i + 1}</span>
-            </PastelIcon>
-            <Box sx={{ minWidth: 0, flex: 1, pt: 0.25 }}>
-              <Typography variant="body2">{step}</Typography>
-              {i === 1 && (
-                <Box sx={{ mt: 1 }}>
-                  <CopyBlock text={mcpCommand(origin, 'ptk_…')} label={t.copyCommand} testId="mcp-command" />
-                </Box>
-              )}
-              {i === 2 && (
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                  {t.mcpExample}
-                </Typography>
-              )}
-            </Box>
-          </Stack>
-        ))}
+        <McpSteps />
         <Alert severity="info" icon={false}>
           {t.mcpNote}
         </Alert>
@@ -98,10 +112,11 @@ function McpCard() {
 }
 const STATUS_TONE = { ACTIVE: 'mint', EXPIRED: 'butter', REVOKED: 'grey' } as const
 
-function CreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (token: string) => void }) {
+function CreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (fresh: FreshToken) => void }) {
   const t = useT(aiMessages)
   const [name, setName] = useState('Claude')
-  const [scopes, setScopes] = useState<ApiScope[]>(['ai:read', 'ai:write'])
+  // all four by default: the MCP connection (AI-16) needs every scope for its full tool set
+  const [scopes, setScopes] = useState<ApiScope[]>([...API_SCOPES])
   const [expiry, setExpiry] = useState<number>(365)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -111,7 +126,7 @@ function CreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: ()
     const res = await createTokenAction({ name, scopes, expiresInDays: expiry || null })
     setBusy(false)
     if (!res.ok) return setError(res.error)
-    onCreated(res.data.token)
+    onCreated({ token: res.data.token, scopes: res.data.view.scopes })
   }
   return (
     <FormDialog open={open} onClose={onClose} title={t.newToken} onSubmit={submit} submitLabel={t.create} cancelLabel={t.cancel} busy={busy} disabled={!name.trim() || scopes.length === 0}>
@@ -154,9 +169,11 @@ function CreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: ()
   )
 }
 
-function ShowOnce({ token, onClose }: { token: string | null; onClose: () => void }) {
+type FreshToken = { token: string; scopes: ApiScope[] }
+
+function ShowOnce({ fresh, onClose }: { fresh: FreshToken | null; onClose: () => void }) {
   const t = useT(aiMessages)
-  const origin = useOrigin()
+  const token = fresh?.token ?? null
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     try {
@@ -177,11 +194,15 @@ function ShowOnce({ token, onClose }: { token: string | null; onClose: () => voi
         <Button variant="contained" onClick={copy} startIcon={copied ? <CheckRoundedIcon /> : <ContentCopyRoundedIcon />}>
           {copied ? t.copied : t.copy}
         </Button>
+        <Divider />
         <Box>
-          <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 0.75 }}>
-            {t.mcpCommandLabel}
+          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+            {t.mcpConnectTitle}
           </Typography>
-          <CopyBlock text={mcpCommand(origin, token ?? '')} label={t.copyCommand} />
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1.5 }}>
+            {t.mcpSubtitle}
+          </Typography>
+          {fresh && <McpSteps token={fresh.token} scopes={fresh.scopes} />}
         </Box>
         <LinkButton href={routes.aiPrompts()} variant="text">
           {t.howTo} →
@@ -197,7 +218,7 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
   const router = useRouter()
   const confirm = useConfirm()
   const [creating, setCreating] = useState(false)
-  const [fresh, setFresh] = useState<string | null>(null)
+  const [fresh, setFresh] = useState<FreshToken | null>(null)
 
   const revoke = async (tok: TokenView) => {
     if (!(await confirm({ title: t.revokeConfirm(tok.name), destructive: true, confirmLabel: t.revoke }))) return
@@ -302,7 +323,7 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
           }}
         />
       )}
-      <ShowOnce token={fresh} onClose={() => setFresh(null)} />
+      <ShowOnce fresh={fresh} onClose={() => setFresh(null)} />
     </>
   )
 }

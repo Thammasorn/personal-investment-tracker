@@ -140,7 +140,10 @@ export const aiMessages = defineMessages({
     mcpStep3: 'เปิด Claude Code แล้วถามได้เลย เช่น',
     mcpExample: '“ดูพอร์ตแล้วบอกว่า NVDA หนักเกินไปไหม แล้วจดสรุปไว้ที่หน้า NVDA”',
     mcpNote: 'Claude เห็นพอร์ตแบบไม่ระบุตัวตน โน้ตที่ผูกกับหุ้นจะขึ้นในการ์ด “โน้ตที่เกี่ยวข้อง” ของหน้าหุ้นนั้น สิ่งที่ควรทำจะเข้ากล่องงาน แอปไม่ส่งคำสั่งซื้อขายเอง',
-    mcpCommandLabel: 'คำสั่งเชื่อม Claude Code (มี token นี้อยู่แล้ว)',
+    mcpConnectTitle: 'เชื่อม Claude Code (ทำครั้งเดียว)',
+    mcpStep1Done: 'สร้าง token แล้ว — มีสิทธิ์ครบ 4 ข้อ Claude ใช้ได้ทุก tool',
+    mcpStep1Missing: (scopes: string) => `token นี้ยังขาดสิทธิ์ ${scopes} — Claude จะใช้ได้แค่บาง tool ถ้าอยากให้ครบ ให้สร้าง token ใหม่แล้วติ๊กครบ 4 ข้อ`,
+    mcpStep2Ready: 'รันคำสั่งนี้ใน Terminal ของเครื่องที่ใช้ Claude Code — ใส่ token นี้ไว้ให้แล้ว',
     copyCommand: 'คัดลอกคำสั่ง',
   },
   en: {
@@ -277,7 +280,10 @@ export const aiMessages = defineMessages({
     mcpStep3: 'Open Claude Code and ask, for example',
     mcpExample: '“Look at my portfolio, tell me whether NVDA is too heavy, and save the summary on the NVDA page”',
     mcpNote: 'Claude sees an anonymised portfolio. Notes linked to an instrument show in its “Related notes” card; anything to act on lands in the inbox. The app never places orders.',
-    mcpCommandLabel: 'Claude Code connect command (this token included)',
+    mcpConnectTitle: 'Connect Claude Code (once)',
+    mcpStep1Done: 'Token created with all 4 scopes — Claude can use every tool',
+    mcpStep1Missing: (scopes: string) => `This token lacks ${scopes} — Claude gets only some tools. For all of them, create a new token with all 4 scopes`,
+    mcpStep2Ready: 'Run this in a terminal on the machine with Claude Code — this token is already in it',
     copyCommand: 'Copy command',
   },
 })
