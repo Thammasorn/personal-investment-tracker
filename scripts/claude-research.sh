@@ -23,7 +23,9 @@
 #
 # The prompt comes from the app's Prompt Library (GET /api/ai/prompt) so it stays in sync with the
 # app. Claude reads the snapshot and posts the report itself with curl; the token is never written
-# into the prompt — Claude's curl expands $PORTRACKER_TOKEN from this environment.
+# into the prompt — it goes into a private curl config file (chmod 600, deleted on exit) that Claude
+# passes with `curl -K <file>`, because headless permission checks refuse commands that expand
+# shell variables such as $PORTRACKER_TOKEN.
 set -euo pipefail
 
 TYPE="${1:-WEEKLY_PORTFOLIO_REVIEW}"
@@ -40,6 +42,13 @@ command -v curl >/dev/null 2>&1 || { echo "[claude-research] curl not found" >&2
 
 echo "[claude-research] $(date '+%F %T') $TYPE → $URL"
 
+# private curl config holding the Authorization header — Claude references the file, never the token
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+chmod 700 "$WORK"
+CURLRC="$WORK/curlrc"
+(umask 077; printf 'header = "Authorization: Bearer %s"\n' "$PORTRACKER_TOKEN" > "$CURLRC")
+
 # 1. connectivity + token check (fails fast instead of spending a Claude run)
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $PORTRACKER_TOKEN" "$URL/api/ai/snapshot")
 if [[ "$code" != "200" ]]; then
@@ -49,7 +58,7 @@ fi
 
 # 2. the standard prompt for this report type
 json=$(curl -sf -G -H "Authorization: Bearer $PORTRACKER_TOKEN" \
-  --data-urlencode "type=$TYPE" --data-urlencode "app_url=$URL" --data-urlencode 'token=$PORTRACKER_TOKEN' \
+  --data-urlencode "type=$TYPE" --data-urlencode "app_url=$URL" --data-urlencode 'token=<มีใน curl config แล้ว>' \
   "$URL/api/ai/prompt")
 prompt=$(printf '%s' "$json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(!j.ok){console.error(j.error);process.exit(1)}process.stdout.write(j.prompt)})')
 
@@ -61,12 +70,14 @@ $EXTRA_INSTRUCTIONS"
 fi
 prompt="$prompt
 
-หมายเหตุการรัน: ใช้คำสั่ง curl ผ่าน Bash เพื่อเรียก API (ตัวแปร \$PORTRACKER_TOKEN ถูกตั้งไว้แล้วใน environment — อย่าพิมพ์ค่า token ออกมา) และตอบกลับสั้น ๆ ว่าส่งรายงานสำเร็จหรือไม่พร้อม HTTP status"
+หมายเหตุการรัน: ใช้คำสั่ง curl ผ่าน Bash เพื่อเรียก API และใส่ -K $CURLRC ในทุกคำสั่ง curl ที่เรียก $URL — ไฟล์นี้มี header Authorization อยู่แล้ว ไม่ต้องใส่ header Authorization เอง อย่าใช้ตัวแปร shell และอย่าอ่านหรือพิมพ์เนื้อหาไฟล์นั้น
+ส่ง JSON รายงาน: ใช้เครื่องมือ Write เขียนลงไฟล์ $WORK/report.json (เขียนได้เฉพาะในโฟลเดอร์นี้) แล้วส่งด้วย curl -s -K $CURLRC -X POST -H 'Content-Type: application/json' --data-binary @$WORK/report.json $URL/api/ai/reports
+ตอบกลับสั้น ๆ ว่าส่งรายงานสำเร็จหรือไม่พร้อม HTTP status"
 
-# 3. headless Claude Code run: may only use curl, web search and web fetch
-args=(-p "$prompt" --allowedTools "Bash(curl:*)" "WebSearch" "WebFetch" --output-format text)
+# 3. headless Claude Code run: may only use curl, web search, web fetch and write files inside $WORK
+#    (the report JSON is too large for a command line). Edit rules cover Write; `//` = absolute path.
+args=(-p "$prompt" --allowedTools "Bash(curl:*)" "WebSearch" "WebFetch" "Edit(/$WORK/**)" --add-dir "$WORK" --output-format text)
 [[ -n "${CLAUDE_MODEL:-}" ]] && args+=(--model "$CLAUDE_MODEL")
-export PORTRACKER_TOKEN
-"$CLAUDE" "${args[@]}"
+env -u PORTRACKER_TOKEN "$CLAUDE" "${args[@]}"
 
 echo "[claude-research] $(date '+%F %T') done"
