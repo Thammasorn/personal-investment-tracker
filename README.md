@@ -20,7 +20,7 @@ notebook and weekly research from Claude.
 | **เป้าหมาย & กลยุทธ์** | Goals with projections, Investment Policy per portfolio (templates, versions), drift + rebalance plan |
 | **ลดหย่อนภาษี** | Room left per fund type with estimated saving, lots with unlock dates, fund monitor vs peers, year-end checklist, sell warnings — all rules editable per tax year |
 | **เงินพักรอจ่าย** | Sinking funds (e.g. 18,000 / month for year-end tax funds): time-to-need ladder, placement plan with worst case, glide-down alerts, dividend calendar |
-| **AI Research** | Token-protected snapshot / report / notes API for Claude scheduled tasks, reports page, prompt library |
+| **AI Research** | Token-protected snapshot / report / notes API for Claude scheduled tasks, MCP server for ad-hoc questions from Claude Code, reports page, prompt library |
 | **โน้ต** | BlockNote editor, page tree, templates (idea, thesis, journal…), links to stocks/portfolios/goals, idea board, search, trash, Markdown |
 | **ทบทวน & รายงาน** | Weekly (5 min) and monthly (15 min) review wizards, journal, TWR/XIRR vs benchmark, dividends, printable tax summary |
 | **แจ้งเตือน** | Price / drawdown / XD rules, daily digest, quiet hours, Web Push |
@@ -71,6 +71,15 @@ With `ENABLE_SCHEDULER=1` the app runs (Asia/Bangkok) prices → snapshots → r
    `scripts/claude-research.sh` from cron on this machine.
 
 Reports land in AI Research, the inbox and the notebook. See [`docs/AI-INTEGRATION.md`](docs/AI-INTEGRATION.md).
+
+### Ask Claude ad hoc (MCP)
+
+Connect Claude Code once, then ask anything about the portfolio and let it save the research on the
+instrument pages or in a note (the token page shows the command with your URL):
+
+```bash
+claude mcp add --scope user --transport http portracker http://127.0.0.1:3102/api/mcp --header "Authorization: Bearer ptk_…"
+```
 
 ## Deploy (production on this machine)
 

@@ -3,8 +3,8 @@
 Portracker receives research from Claude (scheduled tasks / routines in the cloud, or Claude Code
 headless from cron on the same machine) and turns it into Action Inbox items and notebook pages.
 Requirements: AI-01…05, 07, 08, 10…14, SET-01, NOTE-08/09, BR-08, BR-N3/N4, NFR-03/04 — plus the
-proposed **AI-15** (daily asset research, AI follow-ups, level-by-level allocation review; not in
-`requirements.md` yet).
+proposed **AI-15** (daily asset research, AI follow-ups, level-by-level allocation review) and
+**AI-16** (MCP server for ad-hoc questions from Claude Code) — neither is in `requirements.md` yet.
 
 ```
 Claude ──GET /api/ai/snapshot──▶ anonymised JSON
@@ -19,6 +19,7 @@ Claude ──GET /api/ai/snapshot──▶ anonymised JSON
                                     └─ POST DAILY_ASSET_RESEARCH ─▶ ai_asset_analyses (instrument card, /ai/assets)
                                                                  ├─ action changed ─▶ recommendation ─▶ Action Inbox
                                                                  └─ follow_ups ─▶ ai_follow_ups (checked on their due date)
+Claude Code ──MCP POST /api/mcp──▶ the same services as tools (AI-16): ask about the portfolio, save notes on instrument pages
 User accepts an AI item ─▶ PENDING_CONFIRM draft transactions ─▶ user confirms after trading (AI-05, BR-08)
 ```
 
@@ -328,6 +329,43 @@ back under the line.
   table, the AI's view and scenarios, rotation plan with the status of each row.
 - `/ai/prompts#research-settings` — edit the four frameworks, full-refresh cadence, max FULL per
   run, include buy plans. Claude reads the frameworks at run time, so no prompt re-copy is needed.
+
+## AI-16 (proposed) — MCP server: ad-hoc questions from Claude
+
+`POST /api/mcp` is a remote MCP server (Streamable HTTP, stateless, plain JSON answers; protocol
+versions 2025-11-25 / 2025-06-18 / 2025-03-26). Use it to ask Claude anything about the portfolio
+and have it write the answer back into the app, without a scheduled prompt.
+
+```bash
+# once, on the machine with Claude Code (token from Settings → API token, all 4 scopes)
+claude mcp add --scope user --transport http portracker http://localhost:3210/api/mcp \
+  --header "Authorization: Bearer ptk_…"
+# production: http://127.0.0.1:3102/api/mcp (or the tunnel's https URL)
+```
+
+Then ask, e.g. *"ดูพอร์ตแล้วบอกว่า NVDA หนักเกินไปไหม แล้วจดสรุปไว้ที่หน้า NVDA"*.
+
+| Tool | Scope | What it does |
+|---|---|---|
+| `get_portfolio_snapshot` | `ai:read` | the AI-01 snapshot; `sections` / `portfolio` (ref or id) keep it small |
+| `get_instrument` | `ai:read` | one instrument by `symbol` (+ `market`): facts, price, position per portfolio, trades, dividends, buy plan, latest AI analysis + 30-day history + follow-ups, linked notes (with `notes:read`) |
+| `list_ai_reports` | `ai:read` | recent reports |
+| `search_notes` | `notes:read` | words in title / body; `symbol` → only notes linked to that instrument |
+| `read_note` | `notes:read` | a page as Markdown |
+| `create_note` | `notes:write` | new page; every instrument in `symbols` shows it in its "โน้ตที่เกี่ยวข้อง" card; default folder **งานวิจัยจาก Claude** |
+| `append_to_note` | `notes:write` | add Markdown to the end of a page |
+| `submit_report` | `ai:write` | the `POST /api/ai/reports` JSON (use `type: AD_HOC`): recommendations → inbox, `asset_analyses` → the instrument's AI card |
+
+- Same token, rate limit and audit log as the REST API; the audit path names the call
+  (`/api/mcp tools/call create_note`). Any active token connects; `tools/list` only shows the
+  tools its scopes allow, and calling another one returns a tool error naming the missing scope.
+- Tool failures (unknown symbol, validation) come back as `isError` results with a Thai message, so
+  Claude can correct the call. `GET` / `DELETE` → 405 (no server stream, no sessions). A request
+  with an `Origin` header of another host is refused (403).
+- The `initialize` answer carries instructions for Claude (write in Thai for a non-expert, link
+  symbols, send actions through `submit_report`, the app never trades).
+- Claude Desktop: `npx mcp-remote <url> --header "Authorization: Bearer ptk_…"` as a stdio server.
+  claude.ai web connectors need OAuth, which the app does not offer.
 
 ## `GET /api/ai/reports?limit=10` (`ai:read`)
 

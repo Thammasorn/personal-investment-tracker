@@ -16,7 +16,7 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { API_SCOPES, type ApiScope } from '@/domain/enums'
 import { useLocale, useT } from '@/i18n/client'
@@ -28,6 +28,74 @@ import { EmptyState, FormDialog, LinkButton, PageHeader, PastelChip, PastelIcon,
 import { aiMessages } from './messages'
 
 const EXPIRY = [30, 90, 180, 365, 0] as const
+
+/** AI-16: the app's own URL (client only — empty during SSR, so the command never hydrates differently). */
+const useOrigin = () =>
+  useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => '',
+  )
+const mcpCommand = (origin: string, token: string) =>
+  `claude mcp add --scope user --transport http portracker ${origin || 'https://<app>'}/api/mcp --header "Authorization: Bearer ${token}"`
+
+function CopyBlock({ text, label, testId }: { text: string; label: string; testId?: string }) {
+  const t = useT(aiMessages)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast.success(t.copied)
+    } catch {
+      toast.error('Clipboard unavailable')
+    }
+  }
+  return (
+    <Stack spacing={1}>
+      <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover', fontFamily: 'monospace', fontSize: '0.8rem', wordBreak: 'break-all' }} data-testid={testId}>
+        {text}
+      </Box>
+      <Button variant="outlined" size="small" onClick={copy} startIcon={<ContentCopyRoundedIcon />} sx={{ alignSelf: 'flex-start' }}>
+        {label}
+      </Button>
+    </Stack>
+  )
+}
+
+/** AI-16 (proposed): how to connect Claude Code to the MCP endpoint. */
+function McpCard() {
+  const t = useT(aiMessages)
+  const origin = useOrigin()
+  const steps = [t.mcpStep1, t.mcpStep2, t.mcpStep3]
+  return (
+    <SectionCard title={t.mcpTitle} subtitle={t.mcpSubtitle}>
+      <Stack spacing={2}>
+        {steps.map((step, i) => (
+          <Stack key={step} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+            <PastelIcon tone="lavender" size={28}>
+              <span className="tnum">{i + 1}</span>
+            </PastelIcon>
+            <Box sx={{ minWidth: 0, flex: 1, pt: 0.25 }}>
+              <Typography variant="body2">{step}</Typography>
+              {i === 1 && (
+                <Box sx={{ mt: 1 }}>
+                  <CopyBlock text={mcpCommand(origin, 'ptk_…')} label={t.copyCommand} testId="mcp-command" />
+                </Box>
+              )}
+              {i === 2 && (
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  {t.mcpExample}
+                </Typography>
+              )}
+            </Box>
+          </Stack>
+        ))}
+        <Alert severity="info" icon={false}>
+          {t.mcpNote}
+        </Alert>
+      </Stack>
+    </SectionCard>
+  )
+}
 const STATUS_TONE = { ACTIVE: 'mint', EXPIRED: 'butter', REVOKED: 'grey' } as const
 
 function CreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (token: string) => void }) {
@@ -88,6 +156,7 @@ function CreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: ()
 
 function ShowOnce({ token, onClose }: { token: string | null; onClose: () => void }) {
   const t = useT(aiMessages)
+  const origin = useOrigin()
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     try {
@@ -108,6 +177,12 @@ function ShowOnce({ token, onClose }: { token: string | null; onClose: () => voi
         <Button variant="contained" onClick={copy} startIcon={copied ? <CheckRoundedIcon /> : <ContentCopyRoundedIcon />}>
           {copied ? t.copied : t.copy}
         </Button>
+        <Box>
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 0.75 }}>
+            {t.mcpCommandLabel}
+          </Typography>
+          <CopyBlock text={mcpCommand(origin, token ?? '')} label={t.copyCommand} />
+        </Box>
         <LinkButton href={routes.aiPrompts()} variant="text">
           {t.howTo} →
         </LinkButton>
@@ -185,6 +260,8 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
             </Stack>
           )}
         </SectionCard>
+
+        <McpCard />
 
         <SectionCard title={t.auditTitle} subtitle={t.auditHint} dense>
           {audit.length === 0 ? (

@@ -90,9 +90,11 @@ export async function readAiNote(userId: string, id: string) {
   }
 }
 
-export async function searchAiNotes(userId: string, q: { q: string; type?: string | null; limit?: string | null }) {
+/** `instrumentId` keeps only the pages linked to that instrument (MCP `search_notes` by symbol). */
+export async function searchAiNotes(userId: string, q: { q: string; type?: string | null; limit?: string | null; instrumentId?: string }) {
   const type = q.type ? NOTE_TYPES.find((t) => t === q.type!.toUpperCase()) : undefined
   const limit = Math.min(50, Math.max(1, Number(q.limit) || 20))
-  const rows = await (await notes()).searchNotes(userId, q.q.slice(0, 200), { type, limit })
+  const entity = q.instrumentId ? { entityType: 'INSTRUMENT' as const, entityId: q.instrumentId } : {}
+  const rows = await (await notes()).searchNotes(userId, q.q.slice(0, 200), { type, limit, ...entity })
   return rows.map((r) => ({ id: r.id, title: r.title, type: r.type, excerpt: r.excerpt, updated_at: r.updatedAt.toISOString(), url: routes.note(r.id) }))
 }

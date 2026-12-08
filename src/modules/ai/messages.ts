@@ -132,6 +132,16 @@ export const aiMessages = defineMessages({
     noAudit: 'ยังไม่มีการเรียกใช้',
     bytes: (n: string) => `${n} ไบต์`,
     howTo: 'ดูวิธีตั้งค่าใน Prompt Library',
+    // MCP (AI-16 proposed)
+    mcpTitle: 'เชื่อม Claude ผ่าน MCP',
+    mcpSubtitle: 'ถาม Claude เรื่องพอร์ตได้ทุกเมื่อ แล้วให้จดผลวิจัยลงหน้าหุ้นแต่ละตัวหรือลงโน้ต',
+    mcpStep1: 'สร้าง token ที่ติ๊กสิทธิ์ครบ 4 ข้อ (ai:read, ai:write, notes:read, notes:write)',
+    mcpStep2: 'รันคำสั่งนี้ใน Terminal ของเครื่องที่ใช้ Claude Code — วาง token แทน ptk_…',
+    mcpStep3: 'เปิด Claude Code แล้วถามได้เลย เช่น',
+    mcpExample: '“ดูพอร์ตแล้วบอกว่า NVDA หนักเกินไปไหม แล้วจดสรุปไว้ที่หน้า NVDA”',
+    mcpNote: 'Claude เห็นพอร์ตแบบไม่ระบุตัวตน โน้ตที่ผูกกับหุ้นจะขึ้นในการ์ด “โน้ตที่เกี่ยวข้อง” ของหน้าหุ้นนั้น สิ่งที่ควรทำจะเข้ากล่องงาน แอปไม่ส่งคำสั่งซื้อขายเอง',
+    mcpCommandLabel: 'คำสั่งเชื่อม Claude Code (มี token นี้อยู่แล้ว)',
+    copyCommand: 'คัดลอกคำสั่ง',
   },
   en: {
     title: 'AI research',
@@ -260,6 +270,15 @@ export const aiMessages = defineMessages({
     noAudit: 'No calls yet',
     bytes: (n: string) => `${n} bytes`,
     howTo: 'See the setup guide in the Prompt Library',
+    mcpTitle: 'Connect Claude over MCP',
+    mcpSubtitle: 'Ask Claude about your portfolio any time and let it save the research on each instrument’s page or in a note',
+    mcpStep1: 'Create a token with all 4 scopes (ai:read, ai:write, notes:read, notes:write)',
+    mcpStep2: 'Run this in a terminal on the machine with Claude Code — put your token in place of ptk_…',
+    mcpStep3: 'Open Claude Code and ask, for example',
+    mcpExample: '“Look at my portfolio, tell me whether NVDA is too heavy, and save the summary on the NVDA page”',
+    mcpNote: 'Claude sees an anonymised portfolio. Notes linked to an instrument show in its “Related notes” card; anything to act on lands in the inbox. The app never places orders.',
+    mcpCommandLabel: 'Claude Code connect command (this token included)',
+    copyCommand: 'Copy command',
   },
 })
 
