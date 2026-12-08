@@ -112,7 +112,7 @@ export function LadderEditorDialog({ open, onClose, bucketId, ladder }: { open: 
         const until = i < rows.length - 1 ? rows[i + 1]!.minMonths : null
         return (
           <Box key={i} sx={{ p: 2, borderRadius: 3, bgcolor: pastel.grey.bg }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2.25 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 <Typography variant="subtitle2">{t.ladderRung(i + 1)}</Typography>
                 <Typography variant="caption" color="text.secondary">
@@ -126,12 +126,12 @@ export function LadderEditorDialog({ open, onClose, bucketId, ladder }: { open: 
               )}
             </Stack>
             {locked && (
-              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mb: 1.5, color: pastel.sky.fg }}>
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mb: 2.25, color: pastel.sky.fg }}>
                 <LockRoundedIcon sx={{ fontSize: 16 }} />
                 <Typography variant="caption">{t.ladderMinRungLocked}</Typography>
               </Stack>
             )}
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
               <NumberField
                 label={t.ladderFrom}
                 value={locked ? '0' : r.minMonths}

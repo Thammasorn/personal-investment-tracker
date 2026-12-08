@@ -80,12 +80,12 @@ export function ChannelsTab({ settings }: { settings: DeliverySettings }) {
       </SectionCard>
 
       <SectionCard title={c.quiet.title} subtitle={c.quiet.hint}>
-        <Stack spacing={2}>
+        <Stack spacing={3}>
           <FormControlLabel
             control={<Switch checked={quietOn} onChange={(e) => setQuietOn(e.target.checked)} slotProps={{ input: { 'data-testid': 'quiet-toggle' } as object }} />}
             label={c.quiet.enable}
           />
-          <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap', rowGap: 1.5 }}>
+          <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', rowGap: 3 }}>
             {timeField(c.quiet.from, quietStart, setQuietStart, 'quiet-start', !quietOn)}
             {timeField(c.quiet.to, quietEnd, setQuietEnd, 'quiet-end', !quietOn)}
           </Stack>

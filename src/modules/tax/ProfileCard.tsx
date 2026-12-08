@@ -194,7 +194,7 @@ function ProfileDialog({
           {t.prefilledFrom(profile.suggestedFrom.taxYear)}
         </Typography>
       )}
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
         <NumberField
           label={t.income}
           value={income}
@@ -226,7 +226,7 @@ function ProfileDialog({
       </Box>
 
       {rows.map((r) => (
-        <Stack key={r.id} direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
+        <Stack key={r.id} direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 2.5, sm: 1.5 }} sx={{ alignItems: { sm: 'center' } }}>
           <TextField label={t.deductionLabel} value={r.label} onChange={(e) => patch(r.id, { label: e.target.value })} size="small" sx={{ flex: 2 }} />
           <Stack direction="row" spacing={1} sx={{ flex: 3, alignItems: 'center' }}>
             <NumberField label={t.deductionAmount} value={r.amount} onValueChange={(v) => patch(r.id, { amount: v })} unit="฿" unitPosition="start" size="small" sx={{ flex: 1 }} />

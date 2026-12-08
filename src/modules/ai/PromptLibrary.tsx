@@ -159,7 +159,7 @@ export function PromptLibrary({ defaultAppUrl, schedule, last }: { defaultAppUrl
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 1.5 }}>
                 {t.step2Body}
               </Typography>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
                 <TextField size="small" fullWidth label={t.appUrl} value={appUrl} onChange={(e) => setAppUrl(e.target.value)} helperText={t.appUrlHint} />
                 <TextField
                   size="small"

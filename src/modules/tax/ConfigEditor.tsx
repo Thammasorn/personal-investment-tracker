@@ -103,10 +103,10 @@ export function GeneralRulesCard({ view }: { view: TaxConfigView }) {
       <Stack spacing={3}>
         <Box>
           <Typography variant="subtitle2">{t.cfgBracketsTitle}</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2.25 }}>
             {t.cfgBracketsHelp}
           </Typography>
-          <Stack spacing={1.25}>
+          <Stack spacing={2.5}>
             {form.brackets.map((b) => (
               <Stack key={b.id} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
                 <NumberField
@@ -148,7 +148,7 @@ export function GeneralRulesCard({ view }: { view: TaxConfigView }) {
           </Button>
         </Box>
 
-        <Grid container spacing={2}>
+        <Grid container rowSpacing={3} columnSpacing={2}>
           <Grid size={{ xs: 12, sm: 4 }}>
             <NumberField fullWidth size="small" label={t.cfgExpensePct} unit="%" value={form.expensePct} onValueChange={(v) => patch({ expensePct: v })} />
           </Grid>
@@ -162,10 +162,10 @@ export function GeneralRulesCard({ view }: { view: TaxConfigView }) {
 
         <Box>
           <Typography variant="subtitle2">{t.cfgGroupsTitle}</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2.25 }}>
             {t.cfgGroupsHelp}
           </Typography>
-          <Stack spacing={1.25}>
+          <Stack spacing={2.5}>
             {form.groups.map((g) => (
               <Stack key={g.id} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
                 <TextField

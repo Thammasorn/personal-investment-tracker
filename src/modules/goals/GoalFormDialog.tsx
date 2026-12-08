@@ -97,7 +97,7 @@ export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose
         required
         fullWidth
       />
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
         <TextField select label={t.form.category} value={d.category} onChange={(e) => set('category', e.target.value)} fullWidth>
           {CATEGORIES.map((c) => (
             <MenuItem key={c} value={c}>
@@ -133,7 +133,7 @@ export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose
           })}
         </Stack>
       </Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
         <NumberField
           label={t.form.targetAmount}
           value={d.targetAmount}
@@ -156,7 +156,7 @@ export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose
           fullWidth
         />
       </Stack>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
         <NumberField label={t.form.monthly} value={d.monthlyContribution} onValueChange={(v) => set('monthlyContribution', v)} unit={t.form.baht} fullWidth />
         <NumberField
           label={t.form.expectedReturn}

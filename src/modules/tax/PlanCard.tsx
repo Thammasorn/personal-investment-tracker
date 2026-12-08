@@ -256,7 +256,7 @@ function PlanDialog({ taxYear, plan, rooms, onClose }: { taxYear: number; plan: 
                 </>
               }
             />
-            <Button size="small" onClick={() => setTargets((s) => ({ ...s, [r.fundType]: String(Math.floor(max)) }))} sx={{ mt: 0.5, flexShrink: 0 }}>
+            <Button size="small" onClick={() => setTargets((s) => ({ ...s, [r.fundType]: String(Math.floor(max)) }))} sx={{ mt: 0.75, flexShrink: 0 }}>
               {t.planFillMax}
             </Button>
           </Stack>

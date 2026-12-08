@@ -142,7 +142,7 @@ export function TransactionsView({
             </Typography>
           </Stack>
           <Collapse in={showFilters}>
-            <Grid container spacing={1.5} sx={{ pt: 1.5 }}>
+            <Grid container rowSpacing={3} columnSpacing={1.5} sx={{ pt: 2 }}>
               <Grid size={{ xs: 12, sm: 6, md: 3 }}>
                 <TextField select label={t.filterPortfolio} value={filters.portfolioId ?? ''} onChange={(e) => go({ portfolioId: e.target.value || undefined, page: undefined })}>
                   <MenuItem value="">{t.all}</MenuItem>

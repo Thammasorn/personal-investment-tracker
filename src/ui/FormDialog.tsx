@@ -62,8 +62,10 @@ export function FormDialog({
             <CloseRoundedIcon />
           </IconButton>
         </DialogTitle>
-        <DialogContent sx={{ pt: '8px !important' }}>
-          <Stack spacing={2}>{children}</Stack>
+        {/* top padding leaves room for the first field's floating label; 24px between fields keeps each
+            label clearly attached to its own box rather than the one above */}
+        <DialogContent sx={{ pt: '14px !important' }}>
+          <Stack spacing={3}>{children}</Stack>
         </DialogContent>
         {!hideActions && (
           <DialogActions sx={{ justifyContent: extraActions ? 'space-between' : 'flex-end' }}>

@@ -124,7 +124,7 @@ export function ManualEntry({
         }}
         data-testid="manual-price-form"
       >
-        <Stack spacing={2}>
+        <Stack spacing={3}>
           <Autocomplete<ManualInstrumentOption>
             size="small"
             options={options}
@@ -177,7 +177,7 @@ export function ManualEntry({
               />
             )}
           />
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
             <TextField
               size="small"
               type="date"
@@ -228,8 +228,8 @@ export function ManualEntry({
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
           {t.fxSubtitle}
         </Typography>
-        <Stack spacing={2}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <Stack spacing={3}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
             <TextField
               size="small"
               type="date"

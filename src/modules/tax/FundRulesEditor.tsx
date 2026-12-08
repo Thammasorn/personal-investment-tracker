@@ -190,7 +190,7 @@ export function FundRulesEditor({ view }: { view: TaxConfigView }) {
           ) : undefined
         }
       >
-        <Grid container spacing={2} sx={{ pt: 0.5 }}>
+        <Grid container rowSpacing={3} columnSpacing={2}>
           <Grid size={{ xs: 12, sm: 5 }}>
             <TextField
               fullWidth

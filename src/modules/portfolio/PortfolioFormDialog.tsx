@@ -187,7 +187,7 @@ export function PortfolioFormDialog({
         slotProps={{ htmlInput: { maxLength: 80 } }}
       />
       <Stack spacing={0.75}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
           <TextField
             label={t.fInstitution}
             placeholder={t.fInstitutionPh}

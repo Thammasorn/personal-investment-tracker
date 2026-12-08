@@ -254,7 +254,7 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
           <Typography color="text.secondary">{t.plan.loading}</Typography>
         </Stack>
       ) : (
-        <Stack spacing={2.25} data-testid="buy-plan-editor">
+        <Stack spacing={3} data-testid="buy-plan-editor">
           {(!editing || (instrument && lastPrice !== null && data.priceDate)) && (
             <Stack spacing={0.75}>
               {editing ? null : (
@@ -279,7 +279,7 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
           )}
           <TextField label={t.plan.fReason} placeholder={t.plan.fReasonPh} value={reason} onChange={(e) => setReason(e.target.value)} multiline minRows={2} fullWidth />
 
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
             <TextField select label={t.plan.fPortfolio} value={portfolioId} onChange={(e) => setPortfolioId(e.target.value)} fullWidth>
               <MenuItem value="">{t.plan.fNoPortfolio}</MenuItem>
               {portfolios.map((p) => (
@@ -344,13 +344,13 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
             {conds.map((c, i) => {
               const explain = explainFor(c.type)
               return (
-                <Box key={c.key} sx={{ p: 1.5, borderRadius: 2, bgcolor: pastel.grey.bg }} data-testid="buy-condition-draft">
+                <Box key={c.key} sx={{ p: 2, borderRadius: 2, bgcolor: pastel.grey.bg }} data-testid="buy-condition-draft">
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-                    <Typography variant="caption" className="tnum" sx={{ fontWeight: 700, mt: 1.25, minWidth: 16 }}>
+                    <Typography variant="caption" className="tnum" sx={{ fontWeight: 700, mt: 1.5, minWidth: 16 }}>
                       {i + 1}.
                     </Typography>
                     <Stack spacing={1.25} sx={{ flex: 1, minWidth: 0 }}>
-                      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 2.5, sm: 1.5 }}>
                         <TextField
                           select
                           size="small"
@@ -423,9 +423,9 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
             <Typography variant="caption" color="text.secondary">
               {t.plan.tranchesHelp}
             </Typography>
-            <Stack spacing={1.25} sx={{ mt: tranches.length ? 1.25 : 0 }}>
+            <Stack spacing={{ xs: 3, sm: 2 }} sx={{ mt: tranches.length ? 2 : 0 }}>
               {tranches.map((x, i) => (
-                <Stack key={x.id ?? i} direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
+                <Stack key={x.id ?? i} direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 2.5, sm: 1.5 }} sx={{ alignItems: { sm: 'center' } }}>
                   <Stack direction="row" spacing={1} sx={{ flex: { sm: '0 0 280px' } }}>
                     <TextField
                       size="small"
@@ -485,7 +485,7 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
           </Box>
 
           <Divider />
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
             <TextField
               type="date"
               label={t.plan.fExpiry}

@@ -131,7 +131,7 @@ export function ChecklistCard({
               )
             return (
               <Row key={i.key} status={i.status} title={t.ckCutoff} right={chip}>
-                <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1 }}>
+                <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1.75 }}>
                   {t.ckCutoffHelp}
                 </Typography>
                 <TextField

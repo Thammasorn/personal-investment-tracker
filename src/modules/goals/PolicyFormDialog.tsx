@@ -182,7 +182,7 @@ export function PolicyFormDialog({
 
       <TextField label={f.objective} placeholder={f.objectivePlaceholder} value={d.objective} onChange={(e) => set('objective', e.target.value)} multiline minRows={2} fullWidth />
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>
+      <Box sx={{ display: 'grid', columnGap: 2, rowGap: 3, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>
         <NumberField label={f.horizonYears} value={d.horizonYears} onValueChange={(v) => set('horizonYears', v)} unit={f.years} size="small" />
         <NumberField label={f.band} value={d.band} onValueChange={(v) => set('band', v)} unit="± %" size="small" error={!!errors.rebalanceBandPct} helperText={errors.rebalanceBandPct} />
         <NumberField label={f.maxHoldings} value={d.maxHoldings} onValueChange={(v) => set('maxHoldings', v)} unit={f.holdingsUnit} size="small" />
@@ -192,7 +192,7 @@ export function PolicyFormDialog({
         {f.bandHelp} · {f.drawdownHelp}
       </Typography>
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', md: '2fr 1fr' } }}>
+      <Box sx={{ display: 'grid', columnGap: 2, rowGap: 3, gridTemplateColumns: { xs: '1fr 1fr', md: '2fr 1fr' } }}>
         <NumberField label={f.dca} value={d.dca} onValueChange={(v) => set('dca', v)} unit={f.dcaUnit} size="small" />
         <NumberField label={f.dcaDay} value={d.dcaDay} onValueChange={(v) => set('dcaDay', v.replace(/\D/g, ''))} size="small" error={!!errors.dcaDay} helperText={errors.dcaDay ?? '1–28'} />
       </Box>
@@ -280,7 +280,7 @@ export function PolicyFormDialog({
           )}
         </Stack>
         {searching && (
-          <Box sx={{ mt: 1.5 }}>
+          <Box sx={{ mt: 2.5 }}>
             <InstrumentPicker
               value={null}
               autoFocus

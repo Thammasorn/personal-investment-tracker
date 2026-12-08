@@ -312,7 +312,7 @@ export function ImportWizard({
       <Typography variant="body2" color="text.secondary">
         {t.impFileRead(parsed.fileName, parsed.records.length, parsed.headers.length)}
       </Typography>
-      <Grid container spacing={2}>
+      <Grid container rowSpacing={3} columnSpacing={2}>
         <Grid size={{ xs: 12, sm: 4 }}>
           <TextField select fullWidth size="small" label={t.impDefaultPortfolio} helperText={t.impDefaultPortfolioHelp} value={portfolioId} onChange={(e) => setPortfolioId(e.target.value)}>
             {portfolios.map((p) => (
@@ -520,7 +520,7 @@ export function ImportWizard({
           <FormControlLabel control={<Checkbox checked={skipInvalid} onChange={(e) => setSkipInvalid(e.target.checked)} />} label={t.impSkipInvalid} />
         )}
         <FormControlLabel control={<Checkbox checked={allowOversell} onChange={(e) => setAllowOversell(e.target.checked)} />} label={t.impAllowOversell} />
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 2, sm: 1.5 }} sx={{ alignItems: { sm: 'center' } }}>
           <FormControlLabel control={<Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)} />} label={t.impSaveMapping} />
           {remember && <TextField size="small" label={t.impMappingName} value={saveAs} onChange={(e) => setSaveAs(e.target.value)} slotProps={{ htmlInput: { maxLength: 60 } }} />}
         </Stack>

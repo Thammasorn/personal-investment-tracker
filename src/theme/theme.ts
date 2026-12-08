@@ -92,12 +92,34 @@ export const theme = createTheme({
     },
     MuiTextField: { defaultProps: { size: 'small', fullWidth: true } },
     MuiSelect: { defaultProps: { size: 'small' } },
+    // Small fields get MUI's 40px default → 44px: Thai vowel/tone marks need the air, and it is a
+    // comfortable tap target. The resting label is re-centred to match (MUI: translate(14px, 9px)).
     MuiOutlinedInput: {
       styleOverrides: {
-        root: { borderRadius: 12 },
+        root: {
+          borderRadius: 12,
+          '&.MuiInputBase-sizeSmall .MuiInputBase-input': { paddingTop: 11, paddingBottom: 11 },
+          '&.MuiInputBase-sizeSmall.MuiInputBase-multiline': { paddingTop: 11, paddingBottom: 11 },
+          '&.MuiInputBase-sizeSmall.MuiInputBase-multiline .MuiInputBase-input': { paddingTop: 0, paddingBottom: 0 },
+        },
         notchedOutline: { borderColor: 'var(--pt-border)' },
       },
     },
+    MuiInputLabel: {
+      styleOverrides: {
+        sizeSmall: { '&.MuiInputLabel-outlined:not(.MuiInputLabel-shrink)': { transform: 'translate(14px, 11px) scale(1)' } },
+      },
+    },
+    MuiAutocomplete: {
+      styleOverrides: {
+        // Autocomplete pads the root (6px) + input (2.5px); top it up to the same 44px as a TextField
+        root: { '& .MuiOutlinedInput-root.MuiInputBase-sizeSmall': { paddingTop: 8.5, paddingBottom: 8.5 } },
+      },
+    },
+    MuiFormHelperText: {
+      styleOverrides: { root: { marginTop: 6, '&.MuiFormHelperText-sizeSmall': { marginTop: 6 } } },
+    },
+    MuiFormControlLabel: { styleOverrides: { label: { lineHeight: 1.5 } } },
     MuiDialog: {
       styleOverrides: { paper: { borderRadius: 20, border: '1px solid var(--pt-border)' } },
     },

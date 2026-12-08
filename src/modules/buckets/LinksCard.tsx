@@ -58,8 +58,8 @@ function PoliciesDialog({ open, onClose, bucketId, policies, dueDate, target }: 
   return (
     <FormDialog open={open} onClose={onClose} title={t.policiesEdit} onSubmit={submit} busy={busy} submitLabel={t.save} cancelLabel={t.cancel} maxWidth="md">
       {rows.map((r, i) => (
-        <Box key={i} sx={{ p: 1.5, borderRadius: 3, bgcolor: pastel.grey.bg }}>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ alignItems: { md: 'center' } }}>
+        <Box key={i} sx={{ p: 2, borderRadius: 3, bgcolor: pastel.grey.bg }}>
+          <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 3, md: 2 }} sx={{ alignItems: { md: 'center' } }}>
             <TextField label={t.policyName} value={r.name} onChange={(e) => patch(i, { name: e.target.value })} size="small" sx={{ flex: 2 }} />
             <TextField select label={t.policyKind} value={r.kind} onChange={(e) => patch(i, { kind: e.target.value as Row['kind'] })} size="small" sx={{ flex: 1, minWidth: 110 }}>
               {(['LIFE', 'HEALTH', 'OTHER'] as const).map((k) => (

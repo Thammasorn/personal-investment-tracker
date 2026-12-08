@@ -270,7 +270,7 @@ function AddEntryDialog({
 
   return (
     <FormDialog open={open} onClose={onClose} title={t.jAdd} onSubmit={submit} busy={busy} disabled={!note.trim()}>
-      <Stack spacing={2} sx={{ pt: 1 }}>
+      <Stack spacing={3}>
         <TextField select label={t.jKind} value={kind} onChange={(e) => setKind(e.target.value as (typeof KINDS)[number])}>
           {KINDS.map((k) => (
             <MenuItem key={k} value={k}>

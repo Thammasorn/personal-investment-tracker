@@ -203,7 +203,7 @@ export function BucketFormDialog({
           </MenuItem>
         ))}
       </TextField>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
         <NumberField
           label={t.fTarget}
           value={v.targetAmount}
@@ -267,8 +267,8 @@ export function BucketFormDialog({
           {t.moreOptions}
         </Button>
         <Collapse in={more} unmountOnExit>
-          <Stack spacing={2} sx={{ pt: 1.5 }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <Stack spacing={3} sx={{ pt: 2.5 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
               <TextField
                 label={t.fStart}
                 type="date"
@@ -289,7 +289,7 @@ export function BucketFormDialog({
                 fullWidth
               />
             </Stack>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
               <TextField select label={t.fTaxYear} value={v.linkedTaxYear} onChange={(e) => set('linkedTaxYear', e.target.value)} fullWidth>
                 <MenuItem value="">{t.none}</MenuItem>
                 {[...new Set([thisYear - 1, thisYear, thisYear + 1, ...(v.linkedTaxYear ? [Number(v.linkedTaxYear)] : [])])].sort().map((y) => (

@@ -47,7 +47,7 @@ function CreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: ()
   }
   return (
     <FormDialog open={open} onClose={onClose} title={t.newToken} onSubmit={submit} submitLabel={t.create} cancelLabel={t.cancel} busy={busy} disabled={!name.trim() || scopes.length === 0}>
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         {error && <Alert severity="error">{error}</Alert>}
         <TextField label={t.tokenName} value={name} onChange={(e) => setName(e.target.value)} placeholder={t.tokenNameHint} fullWidth autoFocus slotProps={{ htmlInput: { maxLength: 60 } }} />
         <Box>

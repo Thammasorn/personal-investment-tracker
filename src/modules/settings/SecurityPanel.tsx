@@ -111,7 +111,7 @@ function ChangePasswordCard() {
   return (
     <SectionCard title={s.passwordTitle} subtitle={s.passwordSubtitle}>
       <Stack
-        spacing={2}
+        spacing={3}
         component="form"
         noValidate
         onSubmit={(e) => {

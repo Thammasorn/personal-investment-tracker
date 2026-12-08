@@ -187,10 +187,10 @@ export function QuickAddDialog({ open, onClose }: { open: boolean; onClose: () =
         )}
       </Box>
       <Box>
-        <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
+        <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.75 }}>
           {t.quickSearch}
         </Typography>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
           <Box sx={{ flex: 1 }}>
             <InstrumentPicker
               value={null}
@@ -258,7 +258,7 @@ export function QuickAddDialog({ open, onClose }: { open: boolean; onClose: () =
           slotProps={{ htmlInput: { 'data-testid': 'quick-amount' } }}
         />
       ) : (
-        <Stack direction="row" spacing={1.5}>
+        <Stack direction="row" spacing={2}>
           <NumberField
             label={t.txQty}
             value={qty}

@@ -94,7 +94,7 @@ export function ThesisDialog({ open, onClose, target, thesis }: { open: boolean;
         minRows={2}
         fullWidth
       />
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
         <NumberField
           label={t.thesis.targetPrice}
           value={d.targetPrice}

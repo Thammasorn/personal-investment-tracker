@@ -363,7 +363,7 @@ export function TransactionFormDialog({
   ) : (
     <>
       {edit?.status === 'PENDING_CONFIRM' && <Alert severity="info">{t.txDraftBadge}</Alert>}
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
         <TextField select label={t.txPortfolio} value={portfolioId} onChange={(e) => changePortfolio(e.target.value)} disabled={!!edit}>
           {portfolios.map((pf) => (
             <MenuItem key={pf.id} value={pf.id}>
@@ -404,7 +404,7 @@ export function TransactionFormDialog({
       {showInstrument && !isSwitch && (
         <Box>
           {(isSell || pfHoldings.length > 0) && !edit && (
-            <Box sx={{ mb: 1.25 }}>
+            <Box sx={{ mb: 2.5 }}>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>
                 {t.txPickHolding}
               </Typography>
@@ -506,8 +506,8 @@ export function TransactionFormDialog({
           <Typography variant="caption" color="text.secondary">
             {t.txSwitchHelp}
           </Typography>
-          <Box sx={{ p: 1.5, borderRadius: 3, border: '1px solid var(--pt-border)' }}>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+          <Box sx={{ p: 2, borderRadius: 3, border: '1px solid var(--pt-border)' }}>
+            <Typography variant="subtitle2" sx={{ mb: 1.75 }}>
               {t.txSwitchFrom}
             </Typography>
             {pfHoldings.length > 0 ? (
@@ -522,7 +522,7 @@ export function TransactionFormDialog({
                 {errors.instrumentId}
               </Typography>
             )}
-            <Stack direction="row" spacing={2} sx={{ mt: 1.5 }}>
+            <Stack direction="row" spacing={2} sx={{ mt: 2.5 }}>
               <NumberField
                 label={t.txSwitchUnitsOut}
                 value={quantity}
@@ -543,8 +543,8 @@ export function TransactionFormDialog({
               />
             </Stack>
           </Box>
-          <Box sx={{ p: 1.5, borderRadius: 3, border: '1px solid var(--pt-border)' }}>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>
+          <Box sx={{ p: 2, borderRadius: 3, border: '1px solid var(--pt-border)' }}>
+            <Typography variant="subtitle2" sx={{ mb: 1.75 }}>
               {t.txSwitchTo}
             </Typography>
             <InstrumentPicker
@@ -558,7 +558,7 @@ export function TransactionFormDialog({
               error={!!errors.toInstrumentId}
               helperText={errors.toInstrumentId}
             />
-            <Stack direction="row" spacing={2} sx={{ mt: 1.5 }}>
+            <Stack direction="row" spacing={2} sx={{ mt: 2.5 }}>
               <NumberField label={t.txSwitchUnitsIn} value={toQuantity} onValueChange={setToQuantity} error={!!errors.toQuantity} />
               <NumberField
                 label={t.txSwitchNavIn}
@@ -705,7 +705,7 @@ export function TransactionFormDialog({
             <ExpandMoreRoundedIcon sx={{ transform: journalOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s', color: 'text.secondary' }} />
           </Box>
           <Collapse in={journalOpen}>
-            <Stack spacing={1.5} sx={{ px: 1.5, pb: 1.5 }}>
+            <Stack spacing={2.5} sx={{ px: 1.5, pt: 1.25, pb: 1.75 }}>
               <TextField
                 label={t.txJournalNote}
                 placeholder={t.txJournalPh}

@@ -65,7 +65,7 @@ export function SnapshotUpdateDialog({ open, onClose, portfolio, today }: { open
       <Typography variant="body2" color="text.secondary">
         {t.snapIntro}
       </Typography>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }} sx={{ alignItems: { sm: 'center' } }}>
         <TextField
           type="date"
           label={t.snapDate}
