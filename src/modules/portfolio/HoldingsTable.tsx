@@ -11,10 +11,12 @@ import TableRow from '@mui/material/TableRow'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import Link from 'next/link'
+import type { AssetAction } from '@/domain/enums'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatMoney, formatPct, formatQty } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { HoldingView, PortfolioView } from '@/server/core/valuation'
+import { ActionChip } from '@/modules/ai/ResearchChips'
 import { Money, PastelChip, Pct } from '@/ui'
 import { portfolioMessages } from './messages'
 
@@ -34,13 +36,16 @@ function Head({ label, help }: { label: string; help?: string }) {
 
 /**
  * PORT-04 / PORT-05: one row per holding — quantity, average cost, price + date, value,
- * unrealized ฿ / %, weight, day change, drawdown. USD holdings show USD and THB, and split the
- * THB gain into the part from the share price and the part from the exchange rate.
+ * unrealized gain / %, weight, day change, drawdown. A USD portfolio shows USD first, with the
+ * THB value and THB gain (which includes the exchange-rate effect) in a small line below.
  */
-export function HoldingsTable({ portfolio }: { portfolio: PortfolioView }) {
+/** AI-15: latest AI advice per instrument id (chip next to the symbol). */
+export type HoldingAiActions = Record<string, { action: AssetAction; changed: boolean }>
+
+export function HoldingsTable({ portfolio, aiActions }: { portfolio: PortfolioView; aiActions?: HoldingAiActions }) {
   const t = useT(portfolioMessages)
   const locale = useLocale()
-  const usd = portfolio.currency === 'USD'
+  const usd = !!portfolio.native
   const rows = portfolio.holdings
 
   const name = (h: HoldingView) => (
@@ -55,6 +60,11 @@ export function HoldingsTable({ portfolio }: { portfolio: PortfolioView }) {
           {h.symbol}
         </Typography>
         {h.stale && <PastelChip tone="butter">{t.staleBadge}</PastelChip>}
+        {aiActions?.[h.instrumentId] && aiActions[h.instrumentId]!.action !== 'HOLD' && (
+          <Link href={`${routes.instrument(h.instrumentId)}#ai-analysis`} style={{ textDecoration: 'none' }} aria-label="AI">
+            <ActionChip action={aiActions[h.instrumentId]!.action} />
+          </Link>
+        )}
       </Stack>
       <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', maxWidth: { xs: 190, md: 210 } }}>
         {h.name}
@@ -71,10 +81,31 @@ export function HoldingsTable({ portfolio }: { portfolio: PortfolioView }) {
       </Typography>
     </>
   )
-  const fxSplit = (h: HoldingView) =>
-    h.currency === 'USD' ? (
+  const small = { display: 'block', fontSize: '0.75rem', color: 'text.secondary' } as const
+  const value = (h: HoldingView, sx: object) =>
+    usd ? (
+      <>
+        <Money value={h.valueNative} currency={h.currency} sx={sx} />
+        <Money value={h.valueThb} dp={0} sx={small} />
+      </>
+    ) : (
+      <Money value={h.valueThb} sx={sx} />
+    )
+  const pnl = (h: HoldingView, sx: object) =>
+    usd ? (
+      <>
+        <Money value={h.unrealizedNative} currency={h.currency} sign colored sx={sx} /> <Pct value={h.unrealizedNativePct} sx={{ fontSize: '0.8rem' }} />
+      </>
+    ) : (
+      <>
+        <Money value={h.unrealizedThb} sign colored sx={sx} /> <Pct value={h.unrealizedPct} sx={{ fontSize: '0.8rem' }} />
+      </>
+    )
+  // USD portfolios: the THB gain, which also moves with the exchange rate
+  const thbPnl = (h: HoldingView) =>
+    usd ? (
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', whiteSpace: 'nowrap' }} className="tnum">
-        {t.priceEffect} <Money value={h.priceEffectThb} sign colored compact dp={1} /> · {t.fxEffect} <Money value={h.fxEffectThb} sign colored compact dp={1} />
+        {t.inThb} <Money value={h.unrealizedThb} sign colored dp={0} /> <Pct value={h.unrealizedPct} dp={1} />
       </Typography>
     ) : null
 
@@ -91,7 +122,7 @@ export function HoldingsTable({ portfolio }: { portfolio: PortfolioView }) {
               <TableCell align="right">{t.hPrice}</TableCell>
               <TableCell align="right">{t.hValue}</TableCell>
               <TableCell align="right">
-                <Head label={t.hPnl} help={usd ? t.fxSplitHelp : undefined} />
+                <Head label={t.hPnl} help={usd ? t.nativePnlHelp : undefined} />
               </TableCell>
               <TableCell align="right">{t.hWeight}</TableCell>
               <TableCell align="right">{t.hDay}</TableCell>
@@ -111,13 +142,10 @@ export function HoldingsTable({ portfolio }: { portfolio: PortfolioView }) {
                   {formatMoney(h.avgCost, { currency: h.currency, dp: priceDp(h.avgCost) })}
                 </TableCell>
                 <TableCell align="right">{priceLine(h)}</TableCell>
+                <TableCell align="right">{value(h, { fontWeight: 600 })}</TableCell>
                 <TableCell align="right">
-                  <Money value={h.valueThb} sx={{ fontWeight: 600 }} />
-                  {h.currency === 'USD' && <Money value={h.valueNative} currency="USD" sx={{ display: 'block', fontSize: '0.75rem', color: 'text.secondary' }} />}
-                </TableCell>
-                <TableCell align="right">
-                  <Money value={h.unrealizedThb} sign colored sx={{ fontWeight: 600 }} /> <Pct value={h.unrealizedPct} sx={{ fontSize: '0.8rem' }} />
-                  {fxSplit(h)}
+                  {pnl(h, { fontWeight: 600 })}
+                  {thbPnl(h)}
                 </TableCell>
                 <TableCell align="right" className="tnum">
                   {formatPct(h.weightPct, { dp: 1 })}
@@ -139,8 +167,14 @@ export function HoldingsTable({ portfolio }: { portfolio: PortfolioView }) {
                 </TableCell>
                 <TableCell colSpan={3} />
                 <TableCell align="right">
-                  <Money value={portfolio.cashThb} sx={{ fontWeight: 600 }} />
-                  {usd && <Money value={portfolio.cash} currency="USD" sx={{ display: 'block', fontSize: '0.75rem', color: 'text.secondary' }} />}
+                  {usd ? (
+                    <>
+                      <Money value={portfolio.cash} currency={portfolio.currency} sx={{ fontWeight: 600 }} />
+                      <Money value={portfolio.cashThb} dp={0} sx={small} />
+                    </>
+                  ) : (
+                    <Money value={portfolio.cashThb} sx={{ fontWeight: 600 }} />
+                  )}
                 </TableCell>
                 <TableCell />
                 <TableCell align="right" className="tnum">
@@ -160,13 +194,15 @@ export function HoldingsTable({ portfolio }: { portfolio: PortfolioView }) {
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
               {name(h)}
               <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
-                <Money value={h.valueThb} sx={{ fontWeight: 700 }} />
-                <Box sx={{ fontSize: '0.8rem' }}>
-                  <Money value={h.unrealizedThb} sign colored dp={0} /> <Pct value={h.unrealizedPct} />
-                </Box>
+                <Money value={usd ? h.valueNative : h.valueThb} currency={usd ? h.currency : 'THB'} sx={{ fontWeight: 700 }} />
+                <Box sx={{ fontSize: '0.8rem' }}>{pnl(h, {})}</Box>
               </Box>
             </Stack>
-            {fxSplit(h)}
+            {usd && (
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'right' }} className="tnum">
+                <Money value={h.valueThb} dp={0} /> · {t.inThb} <Money value={h.unrealizedThb} sign colored dp={0} /> <Pct value={h.unrealizedPct} dp={1} />
+              </Typography>
+            )}
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, mt: 1 }}>
               {(
                 [
@@ -195,7 +231,7 @@ export function HoldingsTable({ portfolio }: { portfolio: PortfolioView }) {
             <Typography variant="body2" sx={{ fontWeight: 700 }}>
               💵 {t.cashLine}
             </Typography>
-            <Money value={portfolio.cashThb} sx={{ fontWeight: 700 }} />
+            <Money value={usd ? portfolio.cash : portfolio.cashThb} currency={usd ? portfolio.currency : 'THB'} sx={{ fontWeight: 700 }} />
           </Stack>
         )}
       </Stack>

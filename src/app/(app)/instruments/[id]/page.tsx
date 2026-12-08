@@ -5,11 +5,13 @@ import Stack from '@mui/material/Stack'
 import { notFound } from 'next/navigation'
 import { getLocale, getT } from '@/i18n/server'
 import { routes } from '@/lib/routes'
+import { AiAnalysisCard } from '@/modules/ai/AiAnalysisCard'
 import RelatedNotes from '@/modules/notes/RelatedNotes'
 import { InstrumentActions, InstrumentBody } from '@/modules/portfolio/InstrumentDetail'
 import { portfolioMessages } from '@/modules/portfolio/messages'
 import BuyPlanCard from '@/modules/watch/BuyPlanCard'
 import ThesisCard from '@/modules/watch/ThesisCard'
+import { getInstrumentAnalysis } from '@/server/ai/research'
 import { getInstrumentPageData } from '@/server/portfolio/instrument'
 import { getQuickAddData } from '@/server/portfolio/transactions'
 import { requireUser } from '@/server/session'
@@ -25,16 +27,17 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: data?.instrument.symbol ?? 'หลักทรัพย์' }
 }
 
-/** Instrument / holding page: price + trades, positions across portfolios, open lots, dividends, thesis, notes. */
+/** Instrument / holding page: price + trades, positions across portfolios, open lots, dividends, AI analysis (AI-15), thesis, notes. */
 export default async function InstrumentPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser()
   const { id } = await params
   if (!UUID.test(id)) notFound()
-  const [data, quick, t, locale] = await Promise.all([
+  const [data, quick, t, locale, analysis] = await Promise.all([
     getInstrumentPageData(user.id, id),
     getQuickAddData(user.id),
     getT(portfolioMessages),
     getLocale(),
+    getInstrumentAnalysis(user.id, id),
   ])
   if (!data) notFound()
   const ins = data.instrument
@@ -76,6 +79,9 @@ export default async function InstrumentPage({ params }: { params: Promise<{ id:
       <InstrumentBody data={data} />
 
       <Grid container spacing={2}>
+        <Grid size={{ xs: 12 }}>
+          <AiAnalysisCard instrumentId={ins.id} data={analysis} />
+        </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
           <Stack spacing={2}>
             <ThesisCard instrumentId={ins.id} />

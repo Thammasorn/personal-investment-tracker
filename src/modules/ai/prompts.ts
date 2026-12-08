@@ -23,11 +23,16 @@ export const RECOMMENDED_SCHEDULE: Record<AiReportType, ScheduleHint> = {
   SINKING_FUND_PLAN: { cron: '0 8 26 * *', th: 'วันที่ 26 ของทุกเดือน (หลังวันเติมเงิน)', en: '26th of every month (after the top-up day)' },
   EARNINGS_DIGEST: { cron: '0 8 * * 0', th: 'ทุกวันอาทิตย์ช่วงประกาศงบ', en: 'Sundays during earnings season' },
   AD_HOC: { cron: null, th: 'เมื่อต้องการ', en: 'On demand' },
+  DAILY_ASSET_RESEARCH: { cron: '30 6 * * *', th: 'ทุกวัน 06:30 (หลังตลาด US ปิด)', en: 'Every day 06:30 (after the US close)' },
 }
 
 /** DASH-05: the dashboard's "next 14 days" shows these next to the user's own dates. */
 const UPCOMING_EVENTS_FOCUS =
   'ปฏิทิน 14 วันข้างหน้า ใส่ใน upcoming_events: (1) kind = "MACRO" ตัวเลขเศรษฐกิจ/การประชุมธนาคารกลางที่กระทบพอร์ตนี้ เช่น การจ้างงานนอกภาคเกษตร (Non-farm Payrolls), เงินเฟ้อ CPI/PCE, การประชุม FOMC, กนง. (2) kind = "EARNINGS" วันประกาศงบของหุ้นที่ถือหรือมีแผนซื้อ (symbol ตาม snapshot) — ใส่ date, time เป็นเวลาไทย HH:mm ถ้าทราบ, title ภาษาไทยสั้น ๆ, country, importance HIGH/MEDIUM (ไม่ต้องใส่ LOW) และ note 1 บรรทัดว่ากระทบพอร์ตอย่างไร พร้อม sources; ใส่เฉพาะวันที่ยืนยันแล้ว ไม่เกิน 15 รายการ'
+
+/** AI-15: the multi-level review in the weekly / monthly reports. */
+const ALLOCATION_FOCUS =
+  'ภาพรวมพอร์ตทีละชั้น (ทุกพอร์ตรวมกัน → แต่ละพอร์ต → รายตัว) ตามกรอบใน snapshot.allocation_framework (ผู้ใช้แก้ได้ในแอป) — ใช้ตัวเลขการกระจุกตัวจาก snapshot.exposures (look-through ETF/กองทุนแล้ว, flags = เกินเกณฑ์ของผู้ใช้) ใส่ผลใน allocation_review.levels และแผนโยกย้ายใน allocation_review.rotation_plan (NOW = ควรทำเลย → แอปสร้างงานให้, PREPARE = เตรียมไว้พร้อม trigger → แอปนัดให้คุณเช็คทุกวัน)'
 
 const FOCUS: Record<AiReportType, string[]> = {
   WEEKLY_PORTFOLIO_REVIEW: [
@@ -37,12 +42,14 @@ const FOCUS: Record<AiReportType, string[]> = {
     'Sinking fund (buckets): ตรวจว่าการวางเงินสอดคล้องกับ months_left และ ladder.max_risky_pct หรือไม่',
     'ตรวจเงื่อนไข AI_CHECK ของแผนซื้อใน snapshot.watchlist แต่ละข้อ ระบุ met true/false/null พร้อมเหตุผลและแหล่งอ้างอิง แล้วใส่ใน watchlist_signals (ใช้ condition_id จาก snapshot, null = ข้อมูลไม่พอ)',
     UPCOMING_EVENTS_FOCUS,
+    ALLOCATION_FOCUS,
   ],
   MONTHLY_STRATEGY_REVIEW: [
     'ทบทวนความคืบหน้าเป้าหมาย (goals) — verdict, progress_pct, required_monthly_thb — และบอกว่าแผนออมรายเดือนยังพอหรือไม่',
     'ทบทวน IPS ของแต่ละพอร์ต: สัดส่วนเป้าหมายยังเหมาะกับ risk_level และระยะเวลาหรือไม่ ควรปรับอะไร',
     'ประเมินการกระจุกตัว (น้ำหนักรายตัว/รายอุตสาหกรรม) และ health_score ที่ต่ำ',
     'thesis ที่ next_review_date เลยมาแล้ว: ระบุว่าเหตุผลที่ถือยังเป็นจริงหรือไม่',
+    `${ALLOCATION_FOCUS} — รอบรายเดือนให้ละเอียดกว่ารายสัปดาห์ ใส่สถานการณ์จำลอง (scenarios) 2–4 แบบในชั้นรวม`,
   ],
   TAX_FUND_SWITCH_REVIEW: [
     'ดู tax.rooms และ total_room_thb: ปีนี้ยังซื้อกองลดหย่อนได้อีกเท่าไร ก่อน cutoff_date',
@@ -59,6 +66,7 @@ const FOCUS: Record<AiReportType, string[]> = {
     'สรุปงบการเงินล่าสุดของหุ้นที่ถืออยู่ซึ่งประกาศในช่วงนี้: รายได้ กำไร guidance เทียบกับคาดการณ์',
     'บอกว่าผลประกอบการสนับสนุนหรือขัดกับ thesis.reason / exit_condition ของผู้ใช้ ถ้าขัด ใช้ kind = "REVIEW_THESIS"',
   ],
+  DAILY_ASSET_RESEARCH: [],
   AD_HOC: [
     'วิจัยหัวข้อที่ผู้ใช้ระบุ (เช่น เจาะลึกหุ้นหนึ่งตัว) โดยใช้ snapshot เป็นบริบทของพอร์ต',
     'ถ้าเป็นงานวิจัยอิสระที่ไม่ต้องมีคำแนะนำ ให้บันทึกลงสมุดโน้ตด้วย POST {APP_URL}/api/ai/notes แทนการส่งรายงาน',
@@ -72,6 +80,31 @@ const REPORT_ID_HINT: Record<AiReportType, string> = {
   SINKING_FUND_PLAN: '<ปี>-<เดือน>-sinking เช่น 2026-12-sinking',
   EARNINGS_DIGEST: '<ปี>-W<สัปดาห์>-earnings',
   AD_HOC: 'adhoc-<วันที่>-<หัวข้อสั้น ๆ>',
+  DAILY_ASSET_RESEARCH: '<ปี>-<เดือน>-<วัน>-daily-assets เช่น 2026-12-08-daily-assets',
+}
+
+const FOLLOW_UP_EXAMPLE = [
+  { key: 'xxxx-q4-earnings', symbol: 'XXXX', market: 'US', due_date: 'YYYY-MM-DD', task: 'เช็คงบ Q4: รายได้ data center ยังโต > 50% ไหม', reason: 'เป็นตัวชี้ว่า thesis ยังจริง', check_depth: 'FULL', sources: ['https://...'] },
+  { key: 'set-foreign-flow-banks', due_date: 'YYYY-MM-DD', task: 'สิ้นเดือนเช็คว่าเงินต่างชาติกลับเข้ากลุ่มธนาคารไทยหรือยัง', check_depth: 'NEWS' },
+]
+const FOLLOW_UP_RESULT_EXAMPLE = [
+  { id: '<id จาก follow_ups_due>', status: 'DONE | RESCHEDULE | CANCEL', result: 'ผลที่เช็คได้ 1–2 บรรทัด', new_due_date: 'YYYY-MM-DD (เฉพาะ RESCHEDULE)' },
+]
+const ALLOCATION_EXAMPLE = {
+  levels: [
+    {
+      level: 'TOTAL',
+      verdict: 'GREEN | YELLOW | RED',
+      headline: 'ทุกพอร์ตรวมกันกระจุกในหุ้นเทค US มากเกินไป',
+      concentrations: [{ dimension: 'SINGLE_NAME | SECTOR | COUNTRY | CURRENCY | ASSET_CLASS', key: 'NVDA', weight_pct: 18.5, verdict: 'OK | WATCH | TOO_HIGH', comment: 'ถือตรง 12% + อยู่ใน QQQ/กองเทค 6.5%' }],
+      risks: [{ type: 'CONCENTRATION', level: 'HIGH', text: '...' }],
+      scenarios: [{ name: 'หุ้นเทคร่วง 30%', impact_pct: -14, note: '...' }],
+    },
+    { level: 'PORTFOLIO', portfolio_ref: '<ref จาก snapshot>', verdict: 'YELLOW', headline: '...' },
+  ],
+  rotation_plan: [
+    { from: { symbol: 'XXXX', portfolio_ref: '<ref>' }, to: { symbol: 'VOO', category: 'ETF ทั้งตลาด US' }, amount_thb: 50000, reason: '...', risks: '...', priority: 'NOW | PREPARE', trigger: '(PREPARE) ถ้า XXXX เกิน 20% ของพอร์ต', confidence: 0.6, sources: ['https://...'] },
+  ],
 }
 
 export function schemaExample(type: AiReportType): string {
@@ -97,6 +130,9 @@ export function schemaExample(type: AiReportType): string {
           sources: ['https://...'],
         },
       ],
+      ...(type === 'WEEKLY_PORTFOLIO_REVIEW' || type === 'MONTHLY_STRATEGY_REVIEW' ? { allocation_review: ALLOCATION_EXAMPLE } : {}),
+      follow_ups: FOLLOW_UP_EXAMPLE,
+      follow_up_results: FOLLOW_UP_RESULT_EXAMPLE,
       ...(type === 'WEEKLY_PORTFOLIO_REVIEW'
         ? { watchlist_signals: [{ symbol: 'XXXX', market: 'US', condition_id: '<id จาก snapshot.watchlist>', met: true, value: 'P/E 22.4', note: 'เหตุผลสั้น ๆ', sources: ['https://...'] }] }
         : {}),
@@ -115,10 +151,126 @@ export function schemaExample(type: AiReportType): string {
   )
 }
 
+/** AI-15: tasks for the future self — the same rules in every prompt. */
+const FOLLOW_UP_RULES = [
+  'งานนัดตัวเองในอนาคต (follow-ups)',
+  '- snapshot.follow_ups คือสิ่งที่คุณ (หรือผู้ใช้) นัดไว้ — ตัวที่ due_date ถึงแล้ว ให้เช็คแล้วตอบใน follow_up_results (DONE พร้อมผล, RESCHEDULE พร้อม new_due_date ถ้ายังไม่ถึงเวลา, CANCEL ถ้าไม่เกี่ยวแล้ว)',
+  '- เมื่อเจอเหตุการณ์ในอนาคตที่ควรกลับมาดู (วันประกาศงบ ประชุมธนาคารกลาง ผลคดี/อนุมัติยา เปิดตัวสินค้า ครบกำหนดเงื่อนไข) ให้สร้าง follow_ups: due_date = วันที่ควรเช็ค, task = สิ่งที่ต้องเช็คให้ชัดว่าวัดอะไร, check_depth = FULL ถ้าต้องวิเคราะห์ใหม่ทั้งตัว',
+  '- ใส่ key ที่คงที่ (เช่น "nvda-2027q1-earnings") เพื่อไม่ให้ซ้ำ ดูของเดิมก่อนสร้างใหม่ ไม่เกิน 10 รายการต่อหลักทรัพย์',
+]
+
+function dailyPrompt(url: string, token: string): string {
+  return [
+    'คุณคือผู้ช่วยวิจัยการลงทุนส่วนตัว ไล่ดูหลักทรัพย์ทุกตัวของผู้ใช้ทุกเช้า ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',
+    '',
+    `1. เรียก GET ${url}/api/ai/research-queue พร้อม header "Authorization: Bearer ${token}"`,
+    '   ได้ items = หลักทรัพย์ที่ต้องดูวันนี้ แต่ละตัวมี kind (STOCK / ETF / FUND), depth (NEWS / FULL), last_action, last_headline,',
+    '   instructions (คำสั่งเฉพาะตัวจากผู้ใช้ — ต้องทำตาม), follow_ups_due (งานที่นัดไว้ซึ่งครบกำหนด) และ frameworks = กรอบวิเคราะห์ที่ผู้ใช้ตั้งไว้',
+    `2. เรียก GET ${url}/api/ai/snapshot (header เดียวกัน) เพื่อดูบริบท: น้ำหนักในพอร์ต ต้นทุน เหตุผลที่ถือ (thesis) ระดับความเสี่ยง`,
+    '3. ทุกตัว: ค้นข่าว 1–3 วันล่าสุด สรุปข่าวที่มีผลจริง (news: date, title, summary, impact POS/NEG/NEUTRAL, url) แล้วให้ action + headline 1 บรรทัด',
+    '   depth = FULL: วิเคราะห์ครบตาม frameworks.STOCK / frameworks.ETF / frameworks.FUND ตาม kind แล้วใส่ top_down (หุ้น/ETF) หรือ fund (กองทุน) และ composition (ETF/กองทุน)',
+    '   depth = NEWS แต่มีข่าวใหญ่ (งบ, M&A, guidance เปลี่ยน, ผู้บริหารลาออก, คดี) ให้ยกระดับเป็น FULL เองและใส่ depth = "FULL"',
+    '4. ตอบ follow_ups_due ทุกข้อ (และ general_follow_ups_due) ใน follow_up_results และสร้าง follow_ups ใหม่ตามกติกาด้านล่าง (ดู open_follow_ups ก่อน)',
+    '5. ค้นจากแหล่งที่เชื่อถือได้ (เว็บไซต์บริษัท ตลาดหลักทรัพย์ บลจ. สำนักข่าวการเงิน) แนบลิงก์ใน sources ของทุกตัว',
+    `6. POST JSON ไปที่ ${url}/api/ai/reports พร้อม header "Authorization: Bearer ${token}" และ "Content-Type: application/json"`,
+    `   report_id: ${REPORT_ID_HINT.DAILY_ASSET_RESEARCH} — ถ้าได้ 422 ให้แก้ตามข้อความ error แล้วส่งใหม่; ได้ 200/201 = บันทึกแล้ว (ดู assets.ignored ว่ามีสัญลักษณ์ที่แอปไม่รู้จักไหม)`,
+    '',
+    'ความหมายของ action',
+    '- BUY ซื้อ (ตัวที่ยังไม่ถือ/อยู่ในแผนซื้อ) · ADD ซื้อเพิ่ม (ใส่ amount_thb ถ้ามีตัวเลขที่เหมาะ) · HOLD ถือต่อ · TRIM ลดน้ำหนัก (ใส่ pct = % ของจำนวนที่ถือ)',
+    '- SELL ขายทั้งหมด · SWITCH สับเปลี่ยนกองทุน (ใส่ switch_to = กองปลายทางประเภทเดียวกัน) · WATCH เฝ้าดู ยังไม่ทำอะไร · AVOID ยังไม่ควรซื้อ',
+    '',
+    'กติกาที่ต้องทำตาม',
+    '- action ที่ต่างจาก last_action จะขึ้นเป็นงานให้ผู้ใช้ตัดสินใจ เปลี่ยนเมื่อมีเหตุผลใหม่จริงเท่านั้น อย่าแกว่งไปมาตามราคารายวัน',
+    '- conviction 1–5 (ความมั่นใจ), risk_level LOW/MEDIUM/HIGH, risks แยกรายด้าน; headline บอกว่าเกิดอะไรขึ้นและควรทำอะไร',
+    '- ถ้าวันนี้ไม่มีข่าวสำคัญ ให้ news = [] และคง action เดิม พร้อม headline สั้น ๆ ว่าไม่มีอะไรเปลี่ยน',
+    '- summary 3 บรรทัด: ภาพรวมวันนี้ ตัวที่เปลี่ยนคำแนะนำ และสิ่งที่ต้องจับตา',
+    '- ห้ามแนะนำให้ใช้เงินจาก bucket ที่ครบกำหนดภายใน 3 เดือนไปลงสินทรัพย์ผันผวน, กองลดหย่อนสับเปลี่ยนได้เฉพาะประเภทเดียวกัน, ห้ามแนะนำขาย lot ที่ยังไม่ครบเงื่อนไขภาษี',
+    '- ไม่ต้องสั่งซื้อขายใด ๆ แอปจะร่างรายการให้ผู้ใช้ยืนยันเอง; ระบุชัดว่าเป็นข้อมูลประกอบการตัดสินใจ',
+    '',
+    ...FOLLOW_UP_RULES,
+    '',
+    'JSON schema (ตัวอย่าง):',
+    dailySchemaExample(),
+  ].join('\n')
+}
+
+export function dailySchemaExample(): string {
+  return JSON.stringify(
+    {
+      report_id: 'YYYY-MM-DD-daily-assets',
+      type: 'DAILY_ASSET_RESEARCH',
+      period: { start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' },
+      generated_at: 'YYYY-MM-DDTHH:mm:ss+07:00',
+      summary: ['ภาพรวมวันนี้', 'ตัวที่เปลี่ยนคำแนะนำ', 'สิ่งที่ต้องจับตา'],
+      asset_analyses: [
+        {
+          symbol: 'XXXX',
+          market: 'US',
+          kind: 'STOCK',
+          depth: 'FULL',
+          action: 'BUY | ADD | HOLD | TRIM | SELL | SWITCH | WATCH | AVOID',
+          conviction: 4,
+          headline: 'งบออกมาดีกว่าคาด อุตสาหกรรมยังโต แต่ราคาแพงกว่ากลุ่ม — ถือต่อ ไม่ไล่ซื้อ',
+          pct: null,
+          amount_thb: null,
+          news: [{ date: 'YYYY-MM-DD', title: '...', summary: '...', impact: 'POS | NEG | NEUTRAL', url: 'https://...' }],
+          top_down: {
+            industry: 'Semiconductors',
+            stage: 'EMERGING | GROWTH | MATURE | DECLINE',
+            stage_evidence: '...',
+            flow: 'INFLOW | NEUTRAL | OUTFLOW',
+            flow_evidence: 'SMH มีเงินไหลเข้า 3 เดือนติด, กลุ่มชนะ S&P 500 8% ใน 6 เดือน',
+            position: 'LEADER | CHALLENGER | LAGGARD',
+            position_evidence: '...',
+            valuation_vs_peers: 'CHEAP | FAIR | EXPENSIVE',
+            valuation_evidence: '...',
+            metrics: { pe: 45.2, fwd_pe: 32.1, ev_ebitda: 38, ps: 25, peg: 1.4, div_yield: 0.03 },
+            peers: [{ symbol: 'AMD', pe: 120, fwd_pe: 35, growth_pct: 18, note: '...' }],
+            fair_value: 150,
+            upside_pct: 8.5,
+          },
+          risks: [{ type: 'BUSINESS | FINANCIAL | VALUATION | MACRO | REGULATORY | LIQUIDITY | CONCENTRATION | OTHER', level: 'LOW | MEDIUM | HIGH', text: '...' }],
+          risk_level: 'MEDIUM',
+          thesis_check: 'เหตุผลที่ถือยังจริง เพราะ...',
+          rationale: '...',
+          sources: ['https://...'],
+        },
+        {
+          symbol: 'K-XXXX-RMF',
+          market: 'TH_FUND',
+          kind: 'FUND',
+          depth: 'FULL',
+          action: 'SWITCH',
+          switch_to: 'B-YYYY-RMF',
+          conviction: 3,
+          headline: '...',
+          fund: { category: 'Global Equity', underlying: 'กองแม่ ...', master_fund: '...', peer_rank: 'ล่าง 25%', fee_pct: 1.8, return_1y_pct: 4.1, return_3y_pct: 3.2, volatility_pct: 15, max_drawdown_pct: -22, sharpe: 0.4, aum_trend: 'OUTFLOW', peers: [{ symbol: 'B-YYYY-RMF', return_1y_pct: 12.5, fee_pct: 1.1 }] },
+          composition: {
+            as_of: 'YYYY-MM-DD',
+            top_holdings: [{ symbol: 'MSFT', name: 'Microsoft', weight_pct: 7.2 }],
+            sectors: [{ key: 'Technology', weight_pct: 32 }],
+            countries: [{ key: 'US', weight_pct: 68 }],
+            currencies: [{ key: 'USD', weight_pct: 70 }],
+          },
+          risks: [],
+          sources: ['https://...'],
+        },
+        { symbol: 'YYYY', market: 'SET', kind: 'STOCK', depth: 'NEWS', action: 'HOLD', headline: 'ไม่มีข่าวสำคัญ ถือต่อตามแผน', news: [], sources: [] },
+      ],
+      follow_ups: FOLLOW_UP_EXAMPLE,
+      follow_up_results: FOLLOW_UP_RESULT_EXAMPLE,
+      disclaimer: 'ข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน',
+    },
+    null,
+    2,
+  )
+}
+
 /** The full prompt for one report type, with the app URL and token filled in. */
 export function buildPrompt(type: AiReportType, vars: PromptVars): string {
   const url = vars.appUrl.replace(/\/+$/, '')
   const token = vars.token.trim() || TOKEN_PLACEHOLDER
+  if (type === 'DAILY_ASSET_RESEARCH') return dailyPrompt(url, token)
   const focus = FOCUS[type].map((f, i) => `   ${String.fromCharCode(97 + i)}) ${f.replace('{APP_URL}', url)}`)
   return [
     'คุณคือผู้ช่วยวิจัยพอร์ตการลงทุนส่วนตัว ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',
@@ -140,6 +292,8 @@ export function buildPrompt(type: AiReportType, vars: PromptVars): string {
     '- ไม่ต้องสั่งซื้อขายใด ๆ แอปจะร่างรายการให้ผู้ใช้ยืนยันเอง',
     '- ระบุชัดว่าเป็นข้อมูลประกอบการตัดสินใจ ผู้ใช้เป็นผู้ตัดสินใจเอง',
     '- ถ้าไม่มีอะไรควรทำ ให้ส่ง recommendations เป็น HOLD หรือ [] และบอกเหตุผลใน summary',
+    '',
+    ...FOLLOW_UP_RULES,
     '',
     'JSON schema (ตัวอย่าง):',
     schemaExample(type),
@@ -171,5 +325,6 @@ export function cronExample(appUrl: string): string {
     `0 7 1 * *   /path/to/portracker/scripts/claude-research.sh MONTHLY_STRATEGY_REVIEW >> ~/claude-research.log 2>&1`,
     `0 8 2 1-9 * /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW >> ~/claude-research.log 2>&1`,
     `0 8 * 10-12 6 /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW >> ~/claude-research.log 2>&1`,
+    `30 6 * * *  /path/to/portracker/scripts/claude-research.sh DAILY_ASSET_RESEARCH >> ~/claude-research.log 2>&1`,
   ].join('\n')
 }

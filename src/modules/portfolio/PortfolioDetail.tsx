@@ -25,7 +25,7 @@ import { routes } from '@/lib/routes'
 import type { PortfolioView } from '@/server/core/valuation'
 import type { IncomeSummary, QuickHolding, TxView } from '@/server/portfolio/transactions'
 import { EmptyState, Money, PastelChip, SectionCard } from '@/ui'
-import { HoldingsTable } from './HoldingsTable'
+import { HoldingsTable, type HoldingAiActions } from './HoldingsTable'
 import { portfolioMessages } from './messages'
 import { PendingSection } from './PendingSection'
 import { PortfolioFormDialog, type PortfolioFormValue } from './PortfolioFormDialog'
@@ -91,6 +91,7 @@ export function PortfolioTabs({
   portfolios,
   holdings,
   today,
+  aiActions,
 }: {
   portfolio: PortfolioView
   transactions: TxView[]
@@ -100,12 +101,17 @@ export function PortfolioTabs({
   portfolios: TxFormPortfolio[]
   holdings: QuickHolding[]
   today: ISODate
+  /** AI-15: latest AI advice per instrument */
+  aiActions?: HoldingAiActions
 }) {
   const t = useT(portfolioMessages)
   const locale = useLocale()
   const [tab, setTab] = useState<TabKey>('holdings')
   const [editing, setEditing] = useState<TxView | null>(null)
-  const maxYear = Math.max(1, ...income.byYear.map((y) => Math.abs(y.netThb)))
+  // USD portfolios total their income in USD (every transaction is in the portfolio currency)
+  const ccy = portfolio.native?.currency ?? 'THB'
+  const net = (x: { net: number; netThb: number }) => (portfolio.native ? x.net : x.netThb)
+  const maxYear = Math.max(1, ...income.byYear.map((y) => Math.abs(net(y))))
 
   return (
     <>
@@ -130,7 +136,7 @@ export function PortfolioTabs({
               }
             />
           ) : (
-            <HoldingsTable portfolio={portfolio} />
+            <HoldingsTable portfolio={portfolio} aiActions={aiActions} />
           ))}
 
         {tab === 'transactions' &&
@@ -166,9 +172,9 @@ export function PortfolioTabs({
                           {locale === 'th' ? y.year + 543 : y.year}
                         </Typography>
                         <Box sx={{ flex: 1, height: 10, borderRadius: 999, bgcolor: 'var(--pt-grey-bg)', overflow: 'hidden' }}>
-                          <Box sx={{ width: `${(Math.abs(y.netThb) / maxYear) * 100}%`, height: '100%', borderRadius: 999, bgcolor: 'var(--pt-butter)' }} />
+                          <Box sx={{ width: `${(Math.abs(net(y)) / maxYear) * 100}%`, height: '100%', borderRadius: 999, bgcolor: 'var(--pt-butter)' }} />
                         </Box>
-                        <Money value={y.netThb} dp={0} sx={{ width: 84, textAlign: 'right', fontWeight: 600, fontSize: '0.875rem' }} />
+                        <Money value={net(y)} currency={ccy} dp={0} sx={{ width: 84, textAlign: 'right', fontWeight: 600, fontSize: '0.875rem' }} />
                       </Stack>
                     ))}
                   </Stack>
@@ -181,7 +187,7 @@ export function PortfolioTabs({
                     {income.bySymbol.map((s) => (
                       <PastelChip key={s.instrumentId ?? 'cash'} tone="butter" size="medium">
                         {s.symbol || t.txTypeShort.INTEREST}&nbsp;
-                        <Money value={s.netThb} dp={0} />
+                        <Money value={net(s)} currency={ccy} dp={0} />
                       </PastelChip>
                     ))}
                   </Stack>

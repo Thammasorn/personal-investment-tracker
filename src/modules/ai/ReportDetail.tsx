@@ -20,6 +20,8 @@ import { KIND_TONE, STATUS_TONE, TYPE_ICON, TYPE_TONE, kindLabel, typeLabel } fr
 import { MarkdownView } from './MarkdownView'
 import { aiMessages } from './messages'
 import { periodText } from './ReportList'
+import { ActionChip } from './ResearchChips'
+import { researchMessages } from './research-messages'
 
 function hostOf(url: string): string {
   try {
@@ -141,6 +143,7 @@ function RecCard({ r, index }: { r: RecommendationView; index: number }) {
 
 export function ReportDetail({ report }: { report: Detail }) {
   const t = useT(aiMessages)
+  const tr = useT(researchMessages)
   const locale = useLocale()
   const r = report
   return (
@@ -239,6 +242,88 @@ export function ReportDetail({ report }: { report: Detail }) {
                         </Typography>
                         <SourceLinks urls={h.sources} />
                       </Box>
+                    ))}
+                  </Stack>
+                </SectionCard>
+              )}
+
+              {r.assetAnalyses.length > 0 && (
+                <SectionCard
+                  title={tr.assetsTitle}
+                  action={
+                    <LinkButton href={routes.aiAssets()} size="small">
+                      {tr.assetsNav} →
+                    </LinkButton>
+                  }
+                >
+                  <Stack divider={<Divider flexItem />} spacing={1}>
+                    {r.assetAnalyses.map((a, i) => (
+                      <Stack key={i} direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }}>
+                        <Box sx={{ width: 96, flexShrink: 0 }}>
+                          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                            {a.instrumentId ? <Link href={routes.instrument(a.instrumentId)}>{a.symbol}</Link> : a.symbol}
+                          </Typography>
+                          {a.depth === 'FULL' && (
+                            <Typography variant="caption" color="text.secondary">
+                              {tr.depth.FULL}
+                            </Typography>
+                          )}
+                        </Box>
+                        <ActionChip action={a.action} />
+                        <Typography variant="body2" sx={{ minWidth: 0 }}>
+                          {a.headline}
+                        </Typography>
+                      </Stack>
+                    ))}
+                  </Stack>
+                </SectionCard>
+              )}
+
+              {r.allocationReview && (
+                <SectionCard
+                  title={tr.levelsTitle}
+                  action={
+                    <LinkButton href={routes.aiPortfolio()} size="small">
+                      {tr.portfolioNav} →
+                    </LinkButton>
+                  }
+                >
+                  <Stack spacing={1.25}>
+                    {(r.allocationReview.levels ?? []).map((l, i) => (
+                      <Stack key={i} direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap', rowGap: 0.5 }}>
+                        {l.verdict && <StatusChip status={l.verdict} locale={locale} />}
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                          {l.level === 'TOTAL' ? tr.levelTotal : (r.portfolioFindings.find((f) => f.ref === l.portfolio_ref)?.label ?? l.portfolio_ref)}
+                        </Typography>
+                        <Typography variant="body2">{l.headline}</Typography>
+                      </Stack>
+                    ))}
+                    {(r.allocationReview.rotation_plan ?? []).length > 0 && (
+                      <Box>
+                        <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
+                          {tr.rotationTitle}
+                        </Typography>
+                        {r.allocationReview.rotation_plan!.map((x, i) => (
+                          <Typography key={i} variant="body2">
+                            • <b>{x.from?.symbol ?? x.from?.label ?? x.from?.portfolio_ref ?? '?'} → {x.to?.symbol ?? x.to?.category ?? x.to?.label ?? '?'}</b> ({x.priority === 'NOW' ? tr.rotationNow : tr.rotationPrepare}) — {x.reason}
+                          </Typography>
+                        ))}
+                      </Box>
+                    )}
+                  </Stack>
+                </SectionCard>
+              )}
+
+              {r.followUps.length > 0 && (
+                <SectionCard title={tr.followUpsTitle} subtitle={tr.followUpsHint}>
+                  <Stack spacing={0.75}>
+                    {r.followUps.map((f, i) => (
+                      <Typography key={i} variant="body2">
+                        <span className="tnum" style={{ fontWeight: 600 }}>
+                          {formatDate(f.dueDate, locale, 'dayMonth')}
+                        </span>
+                        {f.symbol && ` · ${f.symbol}`} — {f.task}
+                      </Typography>
                     ))}
                   </Stack>
                 </SectionCard>

@@ -1,4 +1,15 @@
-import type { ActionStatus, AiRecommendationKind, AiReportType, Locale } from '@/domain/enums'
+import type {
+  ActionStatus,
+  AiRecommendationKind,
+  AiReportType,
+  AssetAction,
+  FundFlow,
+  IndustryStage,
+  Locale,
+  PeerPosition,
+  RiskLevel,
+  ValuationVsPeers,
+} from '@/domain/enums'
 import { REC_KIND_LABEL, REPORT_TYPE_LABEL } from '@/domain/ai-report'
 import type { PastelName } from '@/theme/tokens'
 
@@ -9,6 +20,7 @@ export const TYPE_TONE: Record<AiReportType, PastelName> = {
   SINKING_FUND_PLAN: 'peach',
   EARNINGS_DIGEST: 'butter',
   AD_HOC: 'lilac',
+  DAILY_ASSET_RESEARCH: 'pink',
 }
 
 export const TYPE_ICON: Record<AiReportType, string> = {
@@ -18,6 +30,7 @@ export const TYPE_ICON: Record<AiReportType, string> = {
   SINKING_FUND_PLAN: '🪣',
   EARNINGS_DIGEST: '📊',
   AD_HOC: '🔎',
+  DAILY_ASSET_RESEARCH: '☀️',
 }
 
 export const KIND_TONE: Record<AiRecommendationKind, PastelName> = {
@@ -41,3 +54,22 @@ export const STATUS_TONE: Record<ActionStatus, PastelName> = {
 
 export const typeLabel = (t: AiReportType, l: Locale) => REPORT_TYPE_LABEL[t][l]
 export const kindLabel = (k: AiRecommendationKind, l: Locale) => REC_KIND_LABEL[k]?.[l] ?? k
+
+/* ── AI-15 daily asset research ── */
+
+export const ACTION_TONE: Record<AssetAction, PastelName> = {
+  BUY: 'mint',
+  ADD: 'sky',
+  HOLD: 'grey',
+  TRIM: 'peach',
+  SELL: 'coral',
+  SWITCH: 'lilac',
+  WATCH: 'butter',
+  AVOID: 'pink',
+}
+
+export const STAGE_TONE: Record<IndustryStage, PastelName> = { EMERGING: 'lilac', GROWTH: 'mint', MATURE: 'sky', DECLINE: 'coral' }
+export const FLOW_TONE: Record<FundFlow, PastelName> = { INFLOW: 'mint', NEUTRAL: 'grey', OUTFLOW: 'coral' }
+export const POSITION_TONE: Record<PeerPosition, PastelName> = { LEADER: 'mint', CHALLENGER: 'sky', LAGGARD: 'peach' }
+export const VALUATION_TONE: Record<ValuationVsPeers, PastelName> = { CHEAP: 'mint', FAIR: 'sky', EXPENSIVE: 'coral' }
+export const RISK_TONE: Record<RiskLevel, PastelName> = { LOW: 'mint', MEDIUM: 'butter', HIGH: 'coral' }

@@ -4,7 +4,7 @@
 #
 # Usage:   scripts/claude-research.sh [REPORT_TYPE]        (default WEEKLY_PORTFOLIO_REVIEW)
 # Types:   WEEKLY_PORTFOLIO_REVIEW | MONTHLY_STRATEGY_REVIEW | TAX_FUND_SWITCH_REVIEW |
-#          SINKING_FUND_PLAN | EARNINGS_DIGEST | AD_HOC
+#          SINKING_FUND_PLAN | EARNINGS_DIGEST | AD_HOC | DAILY_ASSET_RESEARCH (AI-15: every holding, every morning)
 #
 # Environment
 #   PORTRACKER_TOKEN   required — API token (Settings → API token) with ai:read + ai:write (+ notes:* optional)
@@ -19,6 +19,7 @@
 #   0 7 1 * *     /path/to/portracker/scripts/claude-research.sh MONTHLY_STRATEGY_REVIEW  >> ~/claude-research.log 2>&1
 #   0 8 2 1-9 *   /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW   >> ~/claude-research.log 2>&1
 #   0 8 * 10-12 6 /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW   >> ~/claude-research.log 2>&1
+#   30 6 * * *    /path/to/portracker/scripts/claude-research.sh DAILY_ASSET_RESEARCH     >> ~/claude-research.log 2>&1
 #
 # The prompt comes from the app's Prompt Library (GET /api/ai/prompt) so it stays in sync with the
 # app. Claude reads the snapshot and posts the report itself with curl; the token is never written

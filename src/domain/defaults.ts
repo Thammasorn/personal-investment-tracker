@@ -9,6 +9,10 @@ export const DEFAULT_THRESHOLDS = {
   aiStaleGraceDays: 2,
   fundUnderperformMonths: 3,
   fundDrawdownPct: 10,
+  maxSingleNamePct: 15,
+  maxSectorPct: 35,
+  maxCountryPct: 70,
+  maxCurrencyPct: 70,
 } as const
 
 export type ThresholdValues = { -readonly [K in keyof typeof DEFAULT_THRESHOLDS]: number }

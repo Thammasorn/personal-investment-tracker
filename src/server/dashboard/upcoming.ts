@@ -23,6 +23,8 @@ export type UpcomingKind =
   | 'MACRO'
   /** results date of a company, from the latest Claude report */
   | 'EARNINGS'
+  /** something Claude (or the user) scheduled for a future research run (AI-15) */
+  | 'AI_FOLLOW_UP'
 
 export type UpcomingEvent = {
   id: string
@@ -35,7 +37,7 @@ export type UpcomingEvent = {
   /** expected money involved (dividend estimate, bucket target, contribution, DCA) */
   amount: number | null
   currency: Currency
-  entity: { type: 'INSTRUMENT' | 'BUCKET' | 'PORTFOLIO' | 'AI_REPORT'; id: string }
+  entity: { type: 'INSTRUMENT' | 'BUCKET' | 'PORTFOLIO' | 'AI_REPORT' | 'AI_FOLLOW_UP'; id: string }
   /** Bangkok time "HH:mm" (MACRO / EARNINGS, when known) */
   time?: string | null
   /** one line from Claude: why it matters (MACRO / EARNINGS) */
@@ -81,6 +83,8 @@ export type UpcomingInput = {
       instrumentId?: string | null
     }[]
   } | null
+  /** AI-15: open follow-ups (what the AI will check on that day) */
+  followUps?: { id: string; dueDate: ISODate; task: string; symbol: string | null; instrumentId: string | null }[]
 }
 
 /** Next date on/after `from` that falls on day-of-month `day` (clamped to the month's length). */
@@ -100,6 +104,7 @@ const ORDER: Record<UpcomingKind, number> = {
   THESIS_REVIEW: 5,
   EARNINGS: 6,
   MACRO: 7,
+  AI_FOLLOW_UP: 8,
 }
 
 export function buildUpcoming(input: UpcomingInput): UpcomingEvent[] {
@@ -181,6 +186,20 @@ export function buildUpcoming(input: UpcomingInput): UpcomingEvent[] {
       entity: e.instrumentId ? { type: 'INSTRUMENT', id: e.instrumentId } : { type: 'AI_REPORT', id: market!.reportId },
       time: e.time ?? null,
       detail: e.note ?? null,
+    })
+  }
+
+  for (const f of input.followUps ?? []) {
+    if (!inWindow(f.dueDate)) continue
+    push({
+      id: `followup:${f.id}`,
+      kind: 'AI_FOLLOW_UP',
+      date: f.dueDate,
+      name: f.symbol ?? 'AI',
+      amount: null,
+      currency: 'THB',
+      entity: f.instrumentId ? { type: 'INSTRUMENT', id: f.instrumentId } : { type: 'AI_FOLLOW_UP', id: f.id },
+      detail: f.task,
     })
   }
 

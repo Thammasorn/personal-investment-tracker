@@ -6,6 +6,10 @@
  *   2. one `ai_recommendations` row + one Action Inbox item per recommendation (source AI)
  *   3. a NOTE-08 note page "งานวิจัยจาก Claude / <YYYY-MM>" linked to the instruments / portfolios
  *   4. a notification "รายงานใหม่พร้อมแล้ว: N เรื่องควรพิจารณา"
+ *   5. AI-15: `asset_analyses` → ai_asset_analyses (an action change → one more recommendation),
+ *      `follow_ups` / `follow_up_results` → ai_follow_ups, `allocation_review.rotation_plan`
+ *      NOW → recommendations, PREPARE → follow-ups. DAILY_ASSET_RESEARCH creates no note page and
+ *      notifies only when an action changed.
  * Posting the same report_id again returns the stored report and creates nothing (a missing note
  * page from an earlier partial failure is repaired).
  */
@@ -29,6 +33,7 @@ import {
   type AiRecommendationInput,
   type AiReportInput,
 } from '@/domain/ai-report'
+import { rotationToFollowUp, rotationToRecommendation, type FollowUpInput } from '@/domain/ai-research'
 import { todayBkk, type ISODate } from '@/domain/dates'
 import type { AiReportType, NoteLinkEntity } from '@/domain/enums'
 import { formatDate } from '@/lib/format'
@@ -38,6 +43,8 @@ import { notify } from '@/server/core/notify'
 import { getLatestPrices } from '@/server/core/prices'
 import { computeValuation, type Valuation } from '@/server/core/valuation'
 import { applyAiWatchlistSignals } from '@/server/watch/ai-contract'
+import { applyFollowUps, type ApplyFollowUpsResult } from './followups'
+import { prepareAssetAnalyses, storeAssetAnalyses, type PreparedAnalysis } from './research'
 
 export type IngestResult = {
   status: 'created' | 'duplicate'
@@ -50,6 +57,10 @@ export type IngestResult = {
   url: string
   /** AI-14: result of applying `watchlist_signals` to the buy plans */
   watchlist: { applied: number; ignored: { symbol: string; reason: string }[] }
+  /** AI-15: stored per-instrument analyses, how many changed action, unknown symbols */
+  assets: { stored: number; changed: number; ignored: { symbol: string; reason: string }[] }
+  /** AI-15: follow-ups created / resolved */
+  followUps: ApplyFollowUpsResult
 }
 
 type InstrumentRow = Pick<typeof instruments.$inferSelect, 'id' | 'symbol' | 'market' | 'currency' | 'fundType' | 'taxEligible'>
@@ -76,6 +87,15 @@ async function buildResolver(userId: string, report: AiReportInput, valuation: V
   const wanted = new Set<string>()
   for (const r of report.recommendations ?? []) for (const s of recSymbols(r)) wanted.add(s.toUpperCase())
   for (const h of report.holding_findings ?? []) wanted.add(h.symbol.toUpperCase())
+  for (const a of report.asset_analyses ?? []) {
+    wanted.add(a.symbol.toUpperCase())
+    if (a.switch_to) wanted.add(a.switch_to.toUpperCase())
+  }
+  for (const f of report.follow_ups ?? []) if (f.symbol) wanted.add(f.symbol.toUpperCase())
+  for (const r of report.allocation_review?.rotation_plan ?? []) {
+    if (r.from?.symbol) wanted.add(r.from.symbol.toUpperCase())
+    if (r.to?.symbol) wanted.add(r.to.symbol.toUpperCase())
+  }
 
   const held = new Map<string, InstrumentRow>()
   for (const p of valuation.portfolios) {
@@ -185,6 +205,16 @@ function resolveRec(rec: AiRecommendationInput, rs: Resolver): ResolvedRec {
   return { rec, instrument, from, to, portfolioId, bucket, sameFundType }
 }
 
+/** A NOW rotation between two tax funds of the same type is a switch (keeps the tax lots), not a sell + buy. */
+function upgradeRotation(rec: AiRecommendationInput, rs: Resolver): AiRecommendationInput {
+  const legs = rec.target?.trades ?? []
+  if (rec.kind !== 'REBALANCE' || legs.length !== 2) return rec
+  const a = rs.instrument(legs[0]!.symbol)
+  const b = rs.instrument(legs[1]!.symbol)
+  if (!a || !b || !a.taxEligible || !b.taxEligible || !a.fundType || a.fundType !== b.fundType) return rec
+  return { ...rec, kind: 'SWITCH_FUND', target: { from: a.symbol, to: b.symbol, market: a.market, amount_thb: rec.target?.amount_thb, portfolio_ref: rec.target?.portfolio_ref } }
+}
+
 function payloadFor(x: ResolvedRec, recId: string, reportUuid: string): Record<string, unknown> {
   const { rec } = x
   const t = rec.target ?? {}
@@ -280,12 +310,39 @@ export async function ingestReport(
 
   const valuation = opts.valuation ?? (await computeValuation(userId))
   const rs = await buildResolver(userId, report, valuation)
-  const recs = (report.recommendations ?? []).map((r) => resolveRec(r, rs))
+  const asOf: ISODate = report.period?.end ?? todayBkk()
+  const isDaily = report.type === 'DAILY_ASSET_RESEARCH'
+
+  // AI-15: analyses whose action changed add a recommendation; NOW rotations too
+  const recInputs: AiRecommendationInput[] = [...(report.recommendations ?? [])]
+  let assets: { items: PreparedAnalysis[]; ignored: { symbol: string; reason: string }[] } = { items: [], ignored: [] }
+  if (report.asset_analyses?.length) {
+    assets = await prepareAssetAnalyses(userId, report.asset_analyses, asOf, (sym, market) => rs.instrument(sym, market))
+  }
+  const recIndexOfAsset = new Map<number, number>()
+  assets.items.forEach((a, i) => {
+    if (!a.rec) return
+    recIndexOfAsset.set(i, recInputs.length)
+    recInputs.push(a.rec)
+  })
+  const prepareFollowUps: FollowUpInput[] = []
+  for (const [i, r] of (report.allocation_review?.rotation_plan ?? []).entries()) {
+    if (r.priority === 'NOW') {
+      const rec = rotationToRecommendation(r)
+      // rotation_index links the inbox item back to its plan row (/ai/portfolio)
+      if (rec) {
+        const up = upgradeRotation(rec, rs)
+        recInputs.push({ ...up, target: { ...up.target, rotation_index: i } })
+      }
+    } else prepareFollowUps.push(rotationToFollowUp(r, todayBkk()))
+  }
+  const recs = recInputs.map((r) => resolveRec(r, rs))
 
   const instrumentIds = [...new Set(recs.flatMap((x) => [x.instrument?.id, x.to?.id]).filter((v): v is string => !!v))]
   const prices = await getLatestPrices(instrumentIds)
 
   const actionItemIds: string[] = []
+  const recIds: string[] = []
   const recTitles: string[] = []
   for (let i = 0; i < recs.length; i++) {
     const x = recs[i]!
@@ -308,6 +365,7 @@ export async function ingestReport(
         priceAtRec: price ? price.close.toFixed(6) : null,
       })
       .returning({ id: aiRecommendations.id })
+    recIds.push(recRow!.id)
 
     const title = recTitle(rec, {
       symbol: x.instrument?.symbol,
@@ -329,7 +387,7 @@ export async function ingestReport(
         instrumentId: x.instrument?.id,
         portfolioId: x.portfolioId ?? undefined,
         bucketId: x.bucket?.id,
-        href: `${routes.aiReport(inserted.id)}#rec-${i + 1}`,
+        href: isDaily && x.instrument ? routes.instrument(x.instrument.id) : `${routes.aiReport(inserted.id)}#rec-${i + 1}`,
       },
       payload: payloadFor(x, recRow!.id, inserted.id),
       dedupeKey: `ai:rec:${recRow!.id}`,
@@ -339,7 +397,26 @@ export async function ingestReport(
     actionItemIds.push(action.id)
   }
 
-  // NOTE-08 page — linked to every instrument / portfolio the report mentions
+  if (assets.items.length) {
+    await storeAssetAnalyses(
+      userId,
+      inserted.id,
+      asOf,
+      assets.items.map((a, i) => ({ ...a, recommendationId: recIndexOfAsset.has(i) ? (recIds[recIndexOfAsset.get(i)!] ?? null) : null })),
+    )
+  }
+
+  let followUps: ApplyFollowUpsResult = { created: 0, resolved: 0, ignored: [] }
+  if (report.follow_ups?.length || report.follow_up_results?.length || prepareFollowUps.length) {
+    followUps = await applyFollowUps(
+      userId,
+      inserted.id,
+      { followUps: [...(report.follow_ups ?? []), ...prepareFollowUps], results: report.follow_up_results },
+      (sym, market) => (sym ? rs.instrument(sym, market) : null),
+    )
+  }
+
+  // NOTE-08 page — linked to every instrument / portfolio the report mentions (not for the daily run: one page a day is noise)
   const noteInstruments = new Set(instrumentIds)
   for (const h of report.holding_findings ?? []) {
     const ins = rs.instrument(h.symbol, h.market)
@@ -350,12 +427,14 @@ export async function ingestReport(
     const id = rs.portfolio(f.portfolio_ref)
     if (id) notePortfolios.add(id)
   }
-  const notePageId = await createNote(userId, inserted, report, {
-    instrumentIds: [...noteInstruments],
-    portfolioIds: [...notePortfolios],
-    recTitles,
-    portfolioLabel: (ref) => rs.portfolioName(rs.portfolio(ref)),
-  })
+  const notePageId = isDaily
+    ? null
+    : await createNote(userId, inserted, report, {
+        instrumentIds: [...noteInstruments],
+        portfolioIds: [...notePortfolios],
+        recTitles,
+        portfolioLabel: (ref) => rs.portfolioName(rs.portfolio(ref)),
+      })
 
   // AI-14 / WATCH-10: Claude's verdicts on buy-plan AI_CHECK conditions (WATCH module contract)
   let watchlist: IngestResult['watchlist'] = { applied: 0, ignored: [] }
@@ -380,8 +459,19 @@ export async function ingestReport(
     }
   }
 
-  if (opts.notify !== false) {
-    const n = actionableCount(report.recommendations)
+  const changed = recIndexOfAsset.size
+  if (opts.notify !== false && isDaily) {
+    if (changed > 0) {
+      await notify(userId, {
+        kind: 'AI_REPORT_NEW',
+        severity: 'NORMAL',
+        title: `AI ไล่ดูวันนี้: ${changed} ตัวเปลี่ยนคำแนะนำ`,
+        body: report.summary[0]?.slice(0, 300) ?? '',
+        href: routes.aiAssets(),
+      })
+    }
+  } else if (opts.notify !== false) {
+    const n = actionableCount(recInputs)
     await notify(userId, {
       kind: 'AI_REPORT_NEW',
       severity: 'NORMAL',
@@ -400,6 +490,8 @@ export async function ingestReport(
     notePageId,
     url: routes.aiReport(inserted.id),
     watchlist,
+    assets: { stored: assets.items.length, changed, ignored: assets.ignored },
+    followUps,
   }
 }
 
@@ -415,7 +507,7 @@ async function duplicate(userId: string, report: AiReportInput): Promise<IngestR
     .where(eq(aiRecommendations.aiReportId, row.id))
     .orderBy(asc(aiRecommendations.position))
   let notePageId = row.notePageId
-  if (!notePageId) {
+  if (!notePageId && row.type !== 'DAILY_ASSET_RESEARCH') {
     // repair a page that failed to be created the first time (createNotePage is idempotent per report)
     const stored = row.payload
     const parsed = parseAiReport(stored)
@@ -430,6 +522,8 @@ async function duplicate(userId: string, report: AiReportInput): Promise<IngestR
     notePageId,
     url: routes.aiReport(row.id),
     watchlist: { applied: 0, ignored: [] },
+    assets: { stored: 0, changed: 0, ignored: [] },
+    followUps: { created: 0, resolved: 0, ignored: [] },
   }
 }
 

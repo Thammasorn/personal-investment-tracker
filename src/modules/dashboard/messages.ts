@@ -86,6 +86,7 @@ export const dashboardMessages = defineMessages({
         DCA: (name: string) => `รอบ DCA: ${name}`,
         EARNINGS: (name: string) => `${name} ประกาศงบ`,
         MACRO: (name: string) => name,
+        AI_FOLLOW_UP: (name: string) => (name === 'AI' ? 'AI นัดเช็ค' : `AI นัดเช็ค ${name}`),
       },
       hint: {
         XD: 'ปันผลประมาณ',
@@ -96,6 +97,7 @@ export const dashboardMessages = defineMessages({
         DCA: 'ตามแผนการลงทุน',
         EARNINGS: 'ราคาอาจผันผวนช่วงประกาศงบ',
         MACRO: 'ตัวเลขเศรษฐกิจที่อาจทำให้ตลาดผันผวน',
+        AI_FOLLOW_UP: 'สิ่งที่ AI จะกลับมาเช็คให้',
       },
     },
 
@@ -213,6 +215,7 @@ export const dashboardMessages = defineMessages({
       DIVIDEND: 'ปันผล',
       AI_RECOMMENDATION: 'AI แนะนำ',
       AI_STALE: 'รายงาน AI',
+      CONCENTRATION: 'กระจุกตัว',
       REVIEW_DUE: 'รอบทบทวน',
       PENDING_TRANSACTION: 'รอยืนยันรายการ',
       DATA_STALE: 'ข้อมูลไม่อัปเดต',
@@ -389,6 +392,7 @@ export const dashboardMessages = defineMessages({
         DCA: (name: string) => `DCA day: ${name}`,
         EARNINGS: (name: string) => `${name} reports earnings`,
         MACRO: (name: string) => name,
+        AI_FOLLOW_UP: (name: string) => (name === 'AI' ? 'AI follow-up' : `AI follow-up: ${name}`),
       },
       hint: {
         XD: 'Dividend about',
@@ -399,6 +403,7 @@ export const dashboardMessages = defineMessages({
         DCA: 'From your investment plan',
         EARNINGS: 'The price may swing around results',
         MACRO: 'Economic data that can move markets',
+        AI_FOLLOW_UP: 'What the AI will check for you',
       },
     },
 
@@ -516,6 +521,7 @@ export const dashboardMessages = defineMessages({
       DIVIDEND: 'Dividend',
       AI_RECOMMENDATION: 'AI suggestion',
       AI_STALE: 'AI report',
+      CONCENTRATION: 'Concentration',
       REVIEW_DUE: 'Review due',
       PENDING_TRANSACTION: 'Needs confirmation',
       DATA_STALE: 'Stale data',

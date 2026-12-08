@@ -9,7 +9,7 @@ import { goals, portfolios, transactions } from '@/db/schema'
 import { addDays, type ISODate } from '@/domain/dates'
 import { CURRENCIES, PORTFOLIO_TYPES, type Currency, type PortfolioStatus, type PortfolioType } from '@/domain/enums'
 import { toNum } from '@/domain/money'
-import { getSnapshotSeries, rebuildSnapshots } from '@/server/core/snapshots'
+import { getNativeSeries, getSnapshotSeries, rebuildSnapshots } from '@/server/core/snapshots'
 import { getPortfolioStatuses, type PortfolioStatusInfo } from '@/server/core/status'
 import { getValuation, type PortfolioView, type Valuation } from '@/server/core/valuation'
 import { AppError, invalid, notFound } from '@/server/errors'
@@ -179,7 +179,7 @@ export type PortfolioCard = {
   statusInfo: PortfolioStatusInfo | null
   accountLast4: string | null
   goalName: string | null
-  /** last ~90 days of value (THB), oldest first — for the sparkline */
+  /** last ~90 days of value (portfolio currency), oldest first — for the sparkline */
   spark: number[]
 }
 
@@ -207,19 +207,28 @@ function downsample(values: number[], n: number): number[] {
 export async function getPortfolioListData(userId: string): Promise<PortfolioListData> {
   const valuation = await getValuation(userId)
   const ids = valuation.portfolios.map((p) => p.id)
-  const [statuses, series, rows, goalRows] = await Promise.all([
+  const sparkFrom = addDays(valuation.today, -SPARK_DAYS)
+  const yesterday = addDays(valuation.today, -1)
+  const [statuses, series, rows, goalRows, nativeSeries] = await Promise.all([
     getPortfolioStatuses(userId, valuation),
-    getSnapshotSeries(ids, addDays(valuation.today, -SPARK_DAYS)),
+    getSnapshotSeries(ids, sparkFrom),
     db.select().from(portfolios).where(eq(portfolios.userId, userId)).orderBy(desc(portfolios.archivedAt)),
     listGoalOptions(userId),
+    Promise.all(
+      valuation.portfolios
+        .filter((p) => p.native)
+        .map(async (p) => [p.id, (await getNativeSeries(userId, p.id, yesterday)).filter((s) => s.date >= sparkFrom)] as const),
+    ).then((pairs) => new Map(pairs)),
   ])
   const byId = new Map(rows.map((r) => [r.id, r]))
   const goalName = new Map(goalRows.map((g) => [g.id, `${g.icon ? `${g.icon} ` : ''}${g.name}`]))
 
   const cards: PortfolioCard[] = valuation.portfolios.map((view) => {
     const info = statuses.get(view.id) ?? null
-    const stored = (series.get(view.id) ?? []).filter((s) => s.date < valuation.today).map((s) => toNum(s.valueThb, 2))
-    const spark = view.hasTransactions ? downsample([...stored, view.valueThb], SPARK_POINTS) : []
+    // USD portfolios chart in USD (the native series' `valueThb` is in the portfolio currency)
+    const history = view.native ? (nativeSeries.get(view.id) ?? []) : (series.get(view.id) ?? [])
+    const stored = history.filter((s) => s.date < valuation.today).map((s) => toNum(s.valueThb, 2))
+    const spark = view.hasTransactions ? downsample([...stored, view.native?.value ?? view.valueThb], SPARK_POINTS) : []
     return {
       view,
       status: info?.status ?? 'GREEN',
@@ -262,8 +271,10 @@ export type PortfolioDetailData = {
   accountLast4: string | null
   goal: GoalOption | null
   goals: GoalOption[]
-  /** full daily history (THB) with today's live value as the last point */
+  /** full daily history with today's live value as the last point — in `seriesCurrency` */
   series: ValuePoint[]
+  /** THB, or the portfolio currency when it has a native view (USD portfolios chart in USD) */
+  seriesCurrency: Currency
 }
 
 /** null when the portfolio does not exist, belongs to someone else or is archived. */
@@ -271,16 +282,19 @@ export async function getPortfolioDetailData(userId: string, id: string): Promis
   const valuation = await getValuation(userId)
   const view = valuation.portfolios.find((p) => p.id === id)
   if (!view) return null
+  const native = view.native
   const [statuses, series, row, goalRows] = await Promise.all([
     getPortfolioStatuses(userId, valuation),
-    getSnapshotSeries([id]),
+    native ? getNativeSeries(userId, id, addDays(valuation.today, -1)) : getSnapshotSeries([id]).then((m) => m.get(id) ?? []),
     getPortfolioRow(userId, id),
     listGoalOptions(userId),
   ])
-  const points: ValuePoint[] = (series.get(id) ?? [])
+  const points: ValuePoint[] = series
     .filter((s) => s.date < valuation.today)
     .map((s) => ({ date: s.date, value: toNum(s.valueThb, 2), cost: toNum(s.costThb, 2) }))
-  if (view.hasTransactions) points.push({ date: valuation.today, value: view.valueThb, cost: view.costThb })
+  if (view.hasTransactions) {
+    points.push({ date: valuation.today, value: native?.value ?? view.valueThb, cost: native?.cost ?? view.costThb })
+  }
   const info = statuses.get(id) ?? null
   return {
     valuation,
@@ -291,6 +305,7 @@ export async function getPortfolioDetailData(userId: string, id: string): Promis
     goal: goalRows.find((g) => g.id === view.goalId) ?? null,
     goals: goalRows,
     series: points,
+    seriesCurrency: native?.currency ?? 'THB',
   }
 }
 

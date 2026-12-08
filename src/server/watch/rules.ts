@@ -5,6 +5,7 @@
  *   THESIS_REVIEW  review date of a held stock passed       NORMAL  thesis:<instrumentId>:<reviewDate>
  *   WATCHLIST_HIT  buy-plan conditions met (READY)          NORMAL  watchlist:<itemId>:<trancheId|plan>:<YYYY-MM-DD>
  *                  re-raised no more often than the plan's cooldown (./buy-plans)
+ *   CONCENTRATION  all portfolios over a threshold          NORMAL  concentration:<dimension>:<key>  (./exposure)
  *
  * Everything that is no longer true is expired through `resolveActions`.
  */
@@ -18,6 +19,7 @@ import { routes } from '@/lib/routes'
 import { resolveActions, upsertAction } from '@/server/core/inbox'
 import type { RuleContext } from '@/server/core/rules'
 import { evaluateBuyPlans } from './buy-plans'
+import { evaluateConcentration } from './exposure'
 import { getHealthReport } from './health'
 
 const FLAG_TITLE: Record<HygieneFlagType, string> = {
@@ -125,4 +127,7 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
 
   /* ── WATCHLIST_HIT (WATCH-13/14): conditional buy plans, see ./buy-plans ── */
   await evaluateBuyPlans(ctx)
+
+  /* ── CONCENTRATION (WATCH-04 / AI-15): look-through exposure of all portfolios ── */
+  await evaluateConcentration(ctx)
 }

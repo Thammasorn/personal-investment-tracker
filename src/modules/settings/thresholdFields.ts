@@ -22,6 +22,10 @@ export type ThresholdField = {
 export const THRESHOLD_FIELDS: readonly ThresholdField[] = [
   { key: 'minWeightPct', group: 'watch', unit: 'pct', min: 0, max: 20, integer: false },
   { key: 'thesisStaleDays', group: 'watch', unit: 'days', min: 7, max: 730, integer: true },
+  { key: 'maxSingleNamePct', group: 'watch', unit: 'pct', min: 1, max: 100, integer: false },
+  { key: 'maxSectorPct', group: 'watch', unit: 'pct', min: 5, max: 100, integer: false },
+  { key: 'maxCountryPct', group: 'watch', unit: 'pct', min: 10, max: 100, integer: false },
+  { key: 'maxCurrencyPct', group: 'watch', unit: 'pct', min: 10, max: 100, integer: false },
   { key: 'defaultDrawdownPct', group: 'portfolio', unit: 'pct', min: 1, max: 80, integer: false },
   { key: 'defaultRebalanceBandPct', group: 'portfolio', unit: 'pct', min: 1, max: 50, integer: false },
   { key: 'fundUnderperformMonths', group: 'tax', unit: 'months', min: 1, max: 36, integer: true },

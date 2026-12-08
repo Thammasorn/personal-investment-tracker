@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { useTestDb } from '../../../../tests/helpers/db'
 import { addTx, makeInstrument, makePortfolio, setFx, setPrice } from '../../../../tests/helpers/factories'
 import { decideAction, listActions, resolveActions, upsertAction, wakeSnoozed, countOpenActions } from '../inbox'
-import { rebuildSnapshots, getSnapshotSeries } from '../snapshots'
+import { getNativeSeries, getSnapshotSeries, rebuildSnapshots } from '../snapshots'
 import { computeValuation } from '../valuation'
 
 const t = useTestDb()
@@ -108,6 +108,44 @@ describe('valuation service', () => {
     const at = (d: string) => series.find((s) => s.date === d)!.valueThb.toNumber()
     expect(at('2026-06-08')).toBe(3500)
     expect(at('2026-06-09')).toBe(3850)
+  })
+
+  it('PORT-05: a USD portfolio also gets a native view in USD (price only; FX stays in THB)', async () => {
+    const userId = await t.user()
+    const pf = await makePortfolio(userId, { type: 'US_STOCK', currency: 'USD' })
+    const thb = await makePortfolio(userId)
+    const inst = await makeInstrument({ market: 'US', currency: 'USD' })
+    await setFx('2026-01-01', 35)
+    await setFx('2026-06-01', 30) // dollar weakens
+    await addTx(userId, pf.id, 'BUY', '2026-01-05', { instrumentId: inst.id, quantity: 10, price: 100, currency: 'USD', fxRate: 35 })
+    await addTx(userId, pf.id, 'DIVIDEND', '2026-03-02', { instrumentId: inst.id, amount: 5, tax: 0.75, currency: 'USD', fxRate: 33 })
+    await setPrice(inst.id, '2026-01-05', 100)
+    await setPrice(inst.id, '2026-05-29', 120)
+    await setPrice(inst.id, TODAY, 130)
+    await addTx(userId, thb.id, 'DEPOSIT', '2026-01-05', { amount: 1000 })
+
+    const v = await computeValuation(userId, { today: TODAY })
+    const p = v.portfolios.find((x) => x.id === pf.id)!
+    expect(v.portfolios.find((x) => x.id === thb.id)!.native).toBeNull()
+    const n = p.native!
+    expect(n.currency).toBe('USD')
+    expect(n.value).toBe(1300)
+    expect(n.cost).toBe(1000)
+    expect(n.unrealized).toBe(300)
+    expect(n.unrealizedPct).toBe(30)
+    expect(n.dividendsNet).toBe(4.25)
+    // THB view: cost stays at the purchase rate, value moves with today's rate
+    expect(p.unrealizedThb).toBeCloseTo(1300 * v.usdThb - 35_000, 2)
+    expect(p.holdings[0]!.unrealizedNativePct).toBe(30)
+    // MTD base: 31 May values the Friday 29 May close (120) → +100 USD
+    expect(n.mtd.pnl).toBe(100)
+    expect(n.mtd.pct).toBeCloseTo(8.3333, 3)
+    expect(n.ytd.pnl).toBe(304.25)
+    expect(n.drawdownPct).toBe(0)
+
+    const series = await getNativeSeries(userId, pf.id, '2026-06-09')
+    expect(series[0]!.date).toBe('2026-01-05')
+    expect(series.find((s) => s.date === '2026-05-31')!.valueThb.toNumber()).toBe(1200) // USD
   })
 })
 

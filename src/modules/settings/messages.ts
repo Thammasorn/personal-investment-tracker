@@ -301,6 +301,22 @@ const th: SettingsDict = {
         label: 'เหตุผลการถือ (thesis) เก่าเกิน',
         helper: 'ถ้าไม่ได้ทบทวนเหตุผลที่ถือหุ้นตัวหนึ่งนานกว่านี้ ระบบจะเตือนให้กลับมาอ่านและยืนยัน',
       },
+      maxSingleNamePct: {
+        label: 'บริษัทเดียวไม่ควรเกิน',
+        helper: 'นับรวมทุกพอร์ต รวมส่วนที่อยู่ใน ETF/กองทุนด้วย (เช่น NVDA ที่ถือเอง + อยู่ใน QQQ) ถ้าเกินจะเตือนว่ากระจุกตัว',
+      },
+      maxSectorPct: {
+        label: 'กลุ่มอุตสาหกรรมเดียวไม่ควรเกิน',
+        helper: 'ถ้าเงินกองอยู่ในกลุ่มเดียวมากเกินนี้ ข่าวร้ายของกลุ่มนั้นจะกระทบทั้งพอร์ต',
+      },
+      maxCountryPct: {
+        label: 'ประเทศเดียวไม่ควรเกิน',
+        helper: 'ดูจากทุกพอร์ตรวมกัน รวมประเทศที่กองทุนไปลงทุนด้วย',
+      },
+      maxCurrencyPct: {
+        label: 'เงินตราต่างประเทศสกุลเดียวไม่ควรเกิน',
+        helper: 'ค่าเงินบาทไม่นับ — ถ้าถือ USD มากเกินนี้ บาทแข็งค่าจะทำให้พอร์ตลดลงพร้อมกันหมด',
+      },
       defaultDrawdownPct: {
         label: 'เตือนเมื่อพอร์ตลดลงจากจุดสูงสุด',
         helper: 'พอร์ตที่มูลค่าลดลงจากจุดสูงสุดเกินนี้จะขึ้นสถานะแดง ให้ตัดสินใจว่าจะทำอย่างไร',
@@ -617,6 +633,22 @@ const en: SettingsDict = {
       thesisStaleDays: {
         label: 'Thesis considered stale after',
         helper: 'If you have not reviewed why you hold a stock for longer than this, you are asked to re-read and confirm it',
+      },
+      maxSingleNamePct: {
+        label: 'Max in one company',
+        helper: 'Across all portfolios, including what sits inside ETFs / funds (e.g. NVDA held directly + inside QQQ)',
+      },
+      maxSectorPct: {
+        label: 'Max in one sector',
+        helper: 'Too much in one sector means one piece of bad news hits the whole portfolio',
+      },
+      maxCountryPct: {
+        label: 'Max in one country',
+        helper: 'All portfolios together, including the countries funds invest in',
+      },
+      maxCurrencyPct: {
+        label: 'Max in one foreign currency',
+        helper: 'THB is not counted — with too much USD a stronger baht pulls everything down at once',
       },
       defaultDrawdownPct: {
         label: 'Alert when a portfolio falls from its peak by',

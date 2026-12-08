@@ -11,6 +11,7 @@
  * No IO here. Thai is the primary voice of every generated text.
  */
 import { z } from 'zod'
+import { allocationReviewSchema, assetAnalysisSchema, followUpResultSchema, followUpSchema } from './ai-research'
 import { diffDays, isValidISODate, type ISODate } from './dates'
 import {
   AI_RECOMMENDATION_KINDS,
@@ -176,6 +177,14 @@ export const aiReportSchema = z.looseObject({
     .optional(),
   /** DASH-05: macro releases and earnings dates in the coming weeks (dashboard "next 14 days") */
   upcoming_events: z.array(aiUpcomingEventSchema).max(50).optional(),
+  /** AI-15: per-instrument daily research (news + action; top-down / valuation on FULL days) */
+  asset_analyses: z.array(assetAnalysisSchema).max(150).optional(),
+  /** AI-15: tasks Claude schedules for its future self */
+  follow_ups: z.array(followUpSchema).max(30).optional(),
+  /** AI-15: answers to the follow-ups that were due */
+  follow_up_results: z.array(followUpResultSchema).max(60).optional(),
+  /** AI-15: multi-level concentration / risk review and the rotation plan */
+  allocation_review: allocationReviewSchema.optional(),
   disclaimer: z.string().trim().max(2000).optional(),
 })
 
@@ -210,6 +219,7 @@ export const REPORT_TYPE_LABEL: Record<AiReportType, { th: string; en: string }>
   SINKING_FUND_PLAN: { th: 'แผนเงินพักรอจ่าย', en: 'Sinking fund plan' },
   EARNINGS_DIGEST: { th: 'สรุปงบการเงิน', en: 'Earnings digest' },
   AD_HOC: { th: 'งานวิจัยเฉพาะเรื่อง', en: 'Ad-hoc research' },
+  DAILY_ASSET_RESEARCH: { th: 'AI ไล่ดูรายตัวประจำวัน', en: 'Daily asset research' },
 }
 
 export const REC_KIND_LABEL: Record<AiRecommendationKind, { th: string; en: string }> = {
@@ -339,6 +349,8 @@ export function collectSources(r: AiReportInput): string[] {
     ...(r.holding_findings ?? []).flatMap((h) => h.sources ?? []),
     ...(r.recommendations ?? []).flatMap((x) => x.sources ?? []),
     ...(r.upcoming_events ?? []).flatMap((e) => e.sources ?? []),
+    ...(r.asset_analyses ?? []).flatMap((a) => [...(a.sources ?? []), ...(a.news ?? []).map((n) => n.url ?? '')]),
+    ...(r.allocation_review?.rotation_plan ?? []).flatMap((x) => x.sources ?? []),
   ])
 }
 
@@ -398,6 +410,36 @@ export function buildReportMarkdown(
     }
     out.push('')
   }
+  const review = r.allocation_review
+  if (review?.levels?.length) {
+    out.push('## ภาพรวมพอร์ตทีละชั้น')
+    for (const l of review.levels) {
+      const label = l.level === 'TOTAL' ? 'ทุกพอร์ตรวมกัน' : (l.portfolio_ref && ctx.portfolioLabel?.(l.portfolio_ref)) || l.portfolio_ref || 'พอร์ต'
+      out.push(`- **${label}**${l.verdict ? ` ${STATUS_TH[l.verdict] ?? l.verdict}` : ''} — ${oneLine(l.headline)}`)
+      for (const c of l.concentrations ?? []) {
+        if (c.verdict === 'OK') continue
+        out.push(`  - ${c.key}${c.weight_pct !== undefined ? ` ${c.weight_pct}%` : ''}${c.comment ? ` — ${oneLine(c.comment)}` : ''}`)
+      }
+    }
+    out.push('')
+  }
+  if (review?.rotation_plan?.length) {
+    out.push('## แผนโยกย้าย')
+    for (const x of review.rotation_plan) {
+      const from = x.from?.symbol || x.from?.label || x.from?.portfolio_ref || '?'
+      const to = x.to?.symbol || x.to?.category || x.to?.label || '?'
+      const when = x.priority === 'NOW' ? 'ทำเลย' : `เตรียมไว้${x.trigger ? ` (เมื่อ ${oneLine(x.trigger)})` : ''}`
+      out.push(`- **${from} → ${to}**${x.amount_thb ? ` ~${baht(x.amount_thb)}` : ''} · ${when} — ${oneLine(x.reason)}`)
+    }
+    out.push('')
+  }
+  if (r.follow_ups?.length) {
+    out.push('## AI นัดกลับมาเช็ค')
+    for (const f of [...r.follow_ups].sort((a, b) => a.due_date.localeCompare(b.due_date))) {
+      out.push(`- **${f.due_date}**${f.symbol ? ` ${f.symbol}` : ''} — ${oneLine(f.task)}`)
+    }
+    out.push('')
+  }
   if (r.body_markdown?.trim()) out.push('## บทวิเคราะห์ฉบับเต็ม', r.body_markdown.trim(), '')
   const all = collectSources(r)
   if (all.length) out.push('## แหล่งอ้างอิง', ...all.map((u) => `- ${u}`), '')
@@ -449,6 +491,7 @@ export const DEFAULT_AI_SCHEDULE: AiScheduleMap = {
   SINKING_FUND_PLAN: { enabled: false, everyDays: 31 },
   EARNINGS_DIGEST: { enabled: false, everyDays: 7 },
   AD_HOC: { enabled: false, everyDays: 0 },
+  DAILY_ASSET_RESEARCH: { enabled: false, everyDays: 1 },
 }
 
 /** AI-10: a report may be this many days late before the user is warned. */
@@ -530,7 +573,42 @@ export type AiSnapshot = {
   recent_reports: { report_id: string; type: AiReportType; received: ISODate }[]
   /** AI-14: active buy plans; conditions of type AI_CHECK are the ones Claude must evaluate */
   watchlist: SnapshotWatchPlan[]
+  /** AI-15: open follow-ups (the ones due today are what this run should answer) */
+  follow_ups: SnapshotFollowUp[]
+  /** AI-15: look-through concentration computed by the app, level by level */
+  exposures: SnapshotExposures | null
+  /** AI-15: the user's framework for the multi-level portfolio review (editable in the app) */
+  allocation_framework: string
   notes: string[]
+}
+
+export type SnapshotFollowUp = {
+  id: string
+  key: string | null
+  symbol: string | null
+  due_date: ISODate
+  due: boolean
+  task: string
+  reason: string | null
+  check_depth: 'NEWS' | 'FULL'
+}
+
+export type SnapshotExposureLevel = {
+  level: 'TOTAL' | 'PORTFOLIO'
+  portfolio_ref: string | null
+  value_thb: number
+  effective_holdings: number
+  top5_pct: number
+  dimensions: Record<'ASSET_CLASS' | 'SECTOR' | 'COUNTRY' | 'CURRENCY' | 'SINGLE_NAME', { key: string; weight_pct: number; via_pct: number }[]>
+  flags: { dimension: string; key: string; weight_pct: number; limit_pct: number }[]
+}
+
+export type SnapshotExposures = {
+  thresholds: { max_single_name_pct: number; max_sector_pct: number; max_country_pct: number; max_currency_pct: number }
+  levels: SnapshotExposureLevel[]
+  look_through: { key: string; total_pct: number; direct_pct: number; via: { symbol: string; pct: number }[] }[]
+  /** ETFs / funds whose composition is unknown (a FULL analysis with `composition` fills it) */
+  unknown_composition: { symbol: string; weight_pct: number }[]
 }
 
 export type SnapshotWatchPlan = {

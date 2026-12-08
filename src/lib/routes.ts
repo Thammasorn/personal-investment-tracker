@@ -47,6 +47,10 @@ export const routes = {
   ai: () => '/ai',
   aiReport: (id: string) => `/ai/${id}`,
   aiPrompts: () => '/ai/prompts',
+  /** AI-15: daily research of every holding / buy-plan instrument */
+  aiAssets: () => '/ai/assets',
+  /** AI-15: concentration / risk level by level (all portfolios → one portfolio) and the rotation plan */
+  aiPortfolio: (portfolioId?: string) => (portfolioId ? `/ai/portfolio?pf=${portfolioId}` : '/ai/portfolio'),
 
   notes: () => '/notes',
   note: (id: string) => `/notes/${id}`,

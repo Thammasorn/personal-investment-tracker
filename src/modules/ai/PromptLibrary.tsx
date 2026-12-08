@@ -25,7 +25,9 @@ import { saveAiScheduleAction } from '@/server/ai/actions'
 import { AiDisclaimer, LinkButton, NumberField, PageHeader, PastelChip, PastelIcon, SectionCard } from '@/ui'
 import { TYPE_ICON, TYPE_TONE, typeLabel } from './labels'
 import { aiMessages } from './messages'
+import type { ResearchSettings } from '@/domain/ai-research'
 import { RECOMMENDED_SCHEDULE, buildPrompt, cronExample, curlReport, curlSnapshot } from './prompts'
+import { ResearchSettingsCard } from './ResearchSettingsCard'
 
 function CopyButton({ text, size = 'small' }: { text: string; size?: 'small' | 'medium' }) {
   const t = useT(aiMessages)
@@ -119,7 +121,17 @@ function ScheduleRow({ type, initial, last }: { type: AiReportType; initial: AiS
   )
 }
 
-export function PromptLibrary({ defaultAppUrl, schedule, last }: { defaultAppUrl: string; schedule: AiScheduleMap; last: Partial<Record<AiReportType, string>> }) {
+export function PromptLibrary({
+  defaultAppUrl,
+  schedule,
+  last,
+  research,
+}: {
+  defaultAppUrl: string
+  schedule: AiScheduleMap
+  last: Partial<Record<AiReportType, string>>
+  research: ResearchSettings
+}) {
   const t = useT(aiMessages)
   const locale = useLocale()
   const [appUrl, setAppUrl] = useState(defaultAppUrl)
@@ -200,6 +212,8 @@ export function PromptLibrary({ defaultAppUrl, schedule, last }: { defaultAppUrl
             </Grid>
           </Grid>
         </SectionCard>
+
+        <ResearchSettingsCard initial={research} />
 
         <Box>
           <Typography variant="h6" component="h2" sx={{ mb: 1, px: 0.5 }}>

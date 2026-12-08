@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { D } from '../money'
-import { buildLedger, drawdownPct, positionKey, sortLedgerTxs, valuePosition } from '../positions'
+import { atNativeFx, buildLedger, drawdownPct, positionKey, sortLedgerTxs, valuePosition } from '../positions'
 import { tx } from '../testing'
 
 const untracked = { costMethod: 'WAVG' as const, trackCash: () => false }
@@ -153,6 +153,23 @@ describe('PORT-05 USD holdings — price effect vs FX effect (BR-01)', () => {
     )
     expect(pos(l).realizedNative.toNumber()).toBe(100)
     expect(pos(l).realizedThb.toNumber()).toBe(1100 * 33 - 34_000)
+  })
+
+  it('PORT-05: folding at native FX gives totals and flows in USD', () => {
+    const txs = [
+      tx('FX_CONVERT', '2026-01-02', { instrumentId: null, amount: 34_000, quantity: 1000, currency: 'USD', fxRate: 34 }),
+      tx('BUY', '2026-01-05', { quantity: 10, price: 80, fee: 1, currency: 'USD', fxRate: 34 }),
+      tx('SELL', '2026-06-05', { quantity: 5, price: 100, currency: 'USD', fxRate: 33 }),
+      tx('DIVIDEND', '2026-07-01', { amount: 10, tax: 1.5, currency: 'USD', fxRate: 32 }),
+    ]
+    const l = buildLedger(atNativeFx(txs), tracked)
+    const totals = l.totalsOf('p1')
+    expect(totals.cash.toNumber()).toBe(1000 - 801 + 500 + 8.5)
+    expect(totals.realizedThb.toNumber()).toBe(500 - 400.5) // USD here
+    expect(totals.dividendsNetThb.toNumber()).toBe(8.5)
+    expect(pos(l).costThb.eq(pos(l).costNative)).toBe(true)
+    expect(l.flows.map((f) => f.amountThb.toNumber())).toEqual([1000]) // USD received, not THB paid
+    expect(txs[0]!.amount!.toNumber()).toBe(34_000) // input untouched
   })
 })
 

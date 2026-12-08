@@ -1,0 +1,209 @@
+/**
+ * AI-15 (proposed) — follow-ups: tasks Claude (or the user) schedules for a future research run,
+ * e.g. "12 ม.ค. เช็คงบ Q4 ของ NVDA ว่า data center ยังโต > 50% ไหม".
+ *
+ *   report.follow_ups          → new OPEN rows (idempotent on `key`; ≤ 10 open per instrument)
+ *   report.follow_up_results   → DONE / CANCELLED, or RESCHEDULE to a new due date
+ *   research queue / snapshot  → OPEN rows; the due ones are what today's run must answer
+ *   daily rules (`expireFollowUps`) → OPEN rows overdue by 14 days without an answer → EXPIRED
+ */
+import { and, asc, count, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm'
+import { db } from '@/db'
+import { aiFollowUps, instruments } from '@/db/schema'
+import {
+  FOLLOW_UP_EXPIRE_DAYS,
+  MAX_OPEN_FOLLOW_UPS_PER_INSTRUMENT,
+  type FollowUpInput,
+  type FollowUpResultInput,
+} from '@/domain/ai-research'
+import { safeSources } from '@/domain/ai-report'
+import { addDays, todayBkk, type ISODate } from '@/domain/dates'
+import type { FollowUpStatus, ResearchDepth } from '@/domain/enums'
+import { notFound } from '../errors'
+
+export type FollowUpView = {
+  id: string
+  instrumentId: string | null
+  symbol: string | null
+  key: string | null
+  dueDate: ISODate
+  task: string
+  reason: string | null
+  checkDepth: ResearchDepth
+  status: FollowUpStatus
+  createdBy: 'AI' | 'USER'
+  result: string | null
+  sources: string[]
+  createdAt: string
+  resolvedAt: string | null
+  createdReportId: string | null
+  resolvedReportId: string | null
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function toView(r: typeof aiFollowUps.$inferSelect, symbol: string | null): FollowUpView {
+  return {
+    id: r.id,
+    instrumentId: r.instrumentId,
+    symbol,
+    key: r.key,
+    dueDate: r.dueDate,
+    task: r.task,
+    reason: r.reason,
+    checkDepth: r.checkDepth,
+    status: r.status,
+    createdBy: r.createdBy,
+    result: r.result,
+    sources: r.sources,
+    createdAt: r.createdAt.toISOString(),
+    resolvedAt: r.resolvedAt?.toISOString() ?? null,
+    createdReportId: r.createdReportId,
+    resolvedReportId: r.resolvedReportId,
+  }
+}
+
+export async function listFollowUps(
+  userId: string,
+  opts: { status?: FollowUpStatus[]; instrumentId?: string; dueBy?: ISODate; limit?: number } = {},
+): Promise<FollowUpView[]> {
+  const rows = await db
+    .select({ f: aiFollowUps, symbol: instruments.symbol })
+    .from(aiFollowUps)
+    .leftJoin(instruments, eq(instruments.id, aiFollowUps.instrumentId))
+    .where(
+      and(
+        eq(aiFollowUps.userId, userId),
+        opts.status ? inArray(aiFollowUps.status, opts.status) : undefined,
+        opts.instrumentId ? eq(aiFollowUps.instrumentId, opts.instrumentId) : undefined,
+        opts.dueBy ? lte(aiFollowUps.dueDate, opts.dueBy) : undefined,
+      ),
+    )
+    .orderBy(asc(aiFollowUps.dueDate), asc(aiFollowUps.createdAt))
+    .limit(opts.limit ?? 200)
+  return rows.map((r) => toView(r.f, r.symbol))
+}
+
+export type ApplyFollowUpsResult = {
+  created: number
+  resolved: number
+  ignored: { task: string; reason: string }[]
+}
+
+/**
+ * Applies a report's `follow_ups` / `follow_up_results`. `instrumentOf` resolves a symbol to the
+ * user's instrument (same resolver as the rest of the ingest).
+ */
+export async function applyFollowUps(
+  userId: string,
+  reportUuid: string | null,
+  input: { followUps?: FollowUpInput[]; results?: FollowUpResultInput[]; createdBy?: 'AI' | 'USER' },
+  instrumentOf: (symbol: string | undefined, market: string | undefined) => { id: string } | null,
+  today: ISODate = todayBkk(),
+): Promise<ApplyFollowUpsResult> {
+  const out: ApplyFollowUpsResult = { created: 0, resolved: 0, ignored: [] }
+
+  for (const r of input.results ?? []) {
+    const where = UUID.test(r.id) ? or(eq(aiFollowUps.id, r.id), eq(aiFollowUps.key, r.id)) : eq(aiFollowUps.key, r.id)
+    const patch =
+      r.status === 'RESCHEDULE'
+        ? { dueDate: r.new_due_date && r.new_due_date > today ? r.new_due_date : addDays(today, 7), result: r.result ?? null }
+        : { status: (r.status === 'DONE' ? 'DONE' : 'CANCELLED') as FollowUpStatus, result: r.result ?? null, resolvedAt: new Date(), resolvedReportId: reportUuid }
+    const rows = await db
+      .update(aiFollowUps)
+      .set(patch)
+      .where(and(eq(aiFollowUps.userId, userId), eq(aiFollowUps.status, 'OPEN'), where))
+      .returning({ id: aiFollowUps.id })
+    if (rows.length) out.resolved += rows.length
+    else out.ignored.push({ task: r.id, reason: 'ไม่พบ follow-up ที่ยังเปิดอยู่ด้วย id/key นี้' })
+  }
+
+  for (const f of input.followUps ?? []) {
+    if (f.due_date < today) {
+      out.ignored.push({ task: f.task, reason: 'due_date อยู่ในอดีต' })
+      continue
+    }
+    const ins = f.symbol ? instrumentOf(f.symbol, f.market) : null
+    if (f.symbol && !ins) {
+      out.ignored.push({ task: f.task, reason: `ไม่รู้จักสัญลักษณ์ ${f.symbol}` })
+      continue
+    }
+    const [{ n } = { n: 0 }] = await db
+      .select({ n: count() })
+      .from(aiFollowUps)
+      .where(
+        and(
+          eq(aiFollowUps.userId, userId),
+          eq(aiFollowUps.status, 'OPEN'),
+          ins ? eq(aiFollowUps.instrumentId, ins.id) : isNull(aiFollowUps.instrumentId),
+        ),
+      )
+    if (n >= MAX_OPEN_FOLLOW_UPS_PER_INSTRUMENT) {
+      out.ignored.push({ task: f.task, reason: `มี follow-up ที่ยังเปิดอยู่ครบ ${MAX_OPEN_FOLLOW_UPS_PER_INSTRUMENT} รายการแล้ว` })
+      continue
+    }
+    const values = {
+      userId,
+      instrumentId: ins?.id ?? null,
+      key: f.key ?? null,
+      dueDate: f.due_date,
+      task: f.task,
+      reason: f.reason ?? null,
+      checkDepth: f.check_depth ?? 'NEWS',
+      createdBy: input.createdBy ?? 'AI',
+      createdReportId: reportUuid,
+      sources: safeSources(f.sources),
+    }
+    if (f.key) {
+      // same key again: refresh an open one, never resurrect a closed one
+      const [existing] = await db.select().from(aiFollowUps).where(and(eq(aiFollowUps.userId, userId), eq(aiFollowUps.key, f.key)))
+      if (existing) {
+        if (existing.status === 'OPEN') {
+          await db
+            .update(aiFollowUps)
+            .set({ dueDate: values.dueDate, task: values.task, reason: values.reason, checkDepth: values.checkDepth, sources: values.sources })
+            .where(eq(aiFollowUps.id, existing.id))
+        } else out.ignored.push({ task: f.task, reason: `key "${f.key}" ถูกปิดไปแล้ว` })
+        continue
+      }
+    }
+    await db.insert(aiFollowUps).values(values).onConflictDoNothing()
+    out.created++
+  }
+  return out
+}
+
+/** The user adds a follow-up by hand (instrument page / follow-up list). */
+export async function addUserFollowUp(
+  userId: string,
+  input: { instrumentId: string | null; dueDate: ISODate; task: string; checkDepth: ResearchDepth },
+): Promise<FollowUpView> {
+  if (input.instrumentId) {
+    const [ins] = await db.select({ id: instruments.id }).from(instruments).where(eq(instruments.id, input.instrumentId))
+    if (!ins) throw notFound('ไม่พบหลักทรัพย์นี้')
+  }
+  const [row] = await db
+    .insert(aiFollowUps)
+    .values({ userId, instrumentId: input.instrumentId, dueDate: input.dueDate, task: input.task, checkDepth: input.checkDepth, createdBy: 'USER' })
+    .returning()
+  return toView(row!, null)
+}
+
+export async function cancelFollowUp(userId: string, id: string): Promise<void> {
+  const rows = await db
+    .update(aiFollowUps)
+    .set({ status: 'CANCELLED', resolvedAt: new Date(), result: 'ยกเลิกโดยผู้ใช้' })
+    .where(and(eq(aiFollowUps.userId, userId), eq(aiFollowUps.id, id), eq(aiFollowUps.status, 'OPEN')))
+    .returning({ id: aiFollowUps.id })
+  if (!rows.length) throw notFound('ไม่พบนัดที่ยังเปิดอยู่')
+}
+
+/** Daily: OPEN follow-ups overdue by more than FOLLOW_UP_EXPIRE_DAYS → EXPIRED. */
+export async function expireFollowUps(userId: string, today: ISODate): Promise<number> {
+  const rows = await db
+    .update(aiFollowUps)
+    .set({ status: 'EXPIRED', resolvedAt: new Date(), result: sql`coalesce(${aiFollowUps.result}, 'ไม่ได้รับผลการเช็คภายในเวลา')` })
+    .where(and(eq(aiFollowUps.userId, userId), eq(aiFollowUps.status, 'OPEN'), lte(aiFollowUps.dueDate, addDays(today, -FOLLOW_UP_EXPIRE_DAYS))))
+    .returning({ id: aiFollowUps.id })
+  return rows.length
+}

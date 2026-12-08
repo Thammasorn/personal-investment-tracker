@@ -27,6 +27,14 @@ export type AiWatchlistPlan = {
   }[]
 }
 
+/** AI-15: instruments of active buy plans — the daily research queue covers them too. */
+export async function getWatchlistInstrumentsForAi(
+  userId: string,
+): Promise<{ instrumentId: string; symbol: string; market: string; name: string; assetClass: string; status: string }[]> {
+  const plans = (await listBuyPlans(userId)).filter((p) => ACTIVE_STATUSES.includes(p.status))
+  return plans.map((p) => ({ instrumentId: p.instrumentId, symbol: p.symbol, market: p.market, name: p.name, assetClass: p.assetClass, status: p.status }))
+}
+
 /** Section of the AI snapshot: active plans (WATCHING / READY) with every condition; AI_CHECK ones are what Claude must evaluate. */
 export async function getWatchlistForAi(userId: string): Promise<AiWatchlistPlan[]> {
   const plans = (await listBuyPlans(userId)).filter((p) => ACTIVE_STATUSES.includes(p.status))

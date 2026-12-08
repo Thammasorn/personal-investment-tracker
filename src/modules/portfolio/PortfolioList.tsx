@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography'
 import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import type { Currency } from '@/domain/enums'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatNumber } from '@/lib/format'
 import { routes } from '@/lib/routes'
@@ -25,14 +26,14 @@ import { PORTFOLIO_EMOJI, portfolioTone } from './meta'
 import { PortfolioFormDialog, type PortfolioFormValue } from './PortfolioFormDialog'
 import { Sparkline } from './Sparkline'
 
-function Period({ label, pnl, pct }: { label: string; pnl: number; pct: number }) {
+function Period({ label, pnl, pct, currency }: { label: string; pnl: number; pct: number; currency: Currency }) {
   return (
     <Box sx={{ minWidth: 0 }}>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }} noWrap>
         {label}
       </Typography>
       <Pct value={pct} sx={{ fontWeight: 600, fontSize: '0.875rem' }} />
-      <Money value={pnl} sign colored compact dp={1} sx={{ display: 'block', fontSize: '0.72rem', opacity: 0.85 }} />
+      <Money value={pnl} currency={currency} sign colored compact dp={1} sx={{ display: 'block', fontSize: '0.72rem', opacity: 0.85 }} />
     </Box>
   )
 }
@@ -42,6 +43,9 @@ function Card({ card, onEdit }: { card: PortfolioCard; onEdit: () => void }) {
   const locale = useLocale()
   const p = card.view
   const tone = portfolioTone(p)
+  // USD portfolios show USD; the account totals at the top stay in THB
+  const n = p.native
+  const ccy = n?.currency ?? 'THB'
   return (
     <Paper
       variant="outlined"
@@ -89,20 +93,25 @@ function Card({ card, onEdit }: { card: PortfolioCard; onEdit: () => void }) {
             <Typography variant="caption" color="text.secondary">
               {t.value}
             </Typography>
-            <Money value={p.valueThb} component="div" sx={{ fontSize: '1.4rem', fontWeight: 700, lineHeight: 1.25 }} />
+            <Money value={n ? n.value : p.valueThb} currency={ccy} component="div" sx={{ fontSize: '1.4rem', fontWeight: 700, lineHeight: 1.25 }} />
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
-              <Money value={p.unrealizedThb} sign colored sx={{ fontSize: '0.85rem', fontWeight: 600 }} />
-              <Pct value={p.unrealizedPct} sx={{ fontSize: '0.8rem' }} />
+              <Money value={n ? n.unrealized : p.unrealizedThb} currency={ccy} sign colored sx={{ fontSize: '0.85rem', fontWeight: 600 }} />
+              <Pct value={n ? n.unrealizedPct : p.unrealizedPct} sx={{ fontSize: '0.8rem' }} />
             </Stack>
+            {n && (
+              <Typography variant="caption" color="text.secondary" component="div" className="tnum">
+                ≈ <Money value={p.valueThb} dp={0} />
+              </Typography>
+            )}
           </Box>
           <Sparkline data={card.spark} width={104} height={44} label={t.last90} />
         </Stack>
 
         <Box sx={{ flex: 1 }} />
         <Stack direction="row" spacing={2} sx={{ pt: 1.25, borderTop: '1px solid var(--pt-border)', justifyContent: 'space-between' }}>
-          <Period label={t.latestMove} pnl={p.lastMove.pnlThb} pct={p.lastMove.pct} />
-          <Period label={t.mtd} pnl={p.mtd.pnlThb} pct={p.mtd.pct} />
-          <Period label={t.ytd} pnl={p.ytd.pnlThb} pct={p.ytd.pct} />
+          <Period label={t.latestMove} pnl={n ? n.lastMove.pnl : p.lastMove.pnlThb} pct={n ? n.lastMove.pct : p.lastMove.pct} currency={ccy} />
+          <Period label={t.mtd} pnl={n ? n.mtd.pnl : p.mtd.pnlThb} pct={n ? n.mtd.pct : p.mtd.pct} currency={ccy} />
+          <Period label={t.ytd} pnl={n ? n.ytd.pnl : p.ytd.pnlThb} pct={n ? n.ytd.pct : p.ytd.pct} currency={ccy} />
         </Stack>
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
           <Typography variant="caption" color="text.secondary" noWrap>

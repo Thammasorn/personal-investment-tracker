@@ -13,6 +13,7 @@ import { ingestReport } from '@/server/ai/ingest'
 import { createApiToken } from '@/server/ai/tokens'
 import { getWatchlistForAi } from '@/server/watch/ai-contract'
 import type { SeedContext } from '../seed-demo'
+import { seedResearch } from './ai-research'
 
 export async function seed(ctx: SeedContext) {
   const { userId, today } = ctx
@@ -187,4 +188,7 @@ export async function seed(ctx: SeedContext) {
 
   const [tok] = await db.select({ id: apiTokens.id }).from(apiTokens).where(and(eq(apiTokens.userId, userId), isNull(apiTokens.revokedAt)))
   if (!tok) await createApiToken(userId, { name: 'Claude weekly (demo)', scopes: ['ai:read', 'ai:write', 'notes:read', 'notes:write'], expiresAt: null })
+
+  // AI-15: daily asset research, follow-ups, allocation review
+  await seedResearch(ctx)
 }

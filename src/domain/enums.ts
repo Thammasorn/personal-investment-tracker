@@ -111,6 +111,7 @@ export const ACTION_KINDS = [
   'DIVIDEND',
   'AI_RECOMMENDATION',
   'AI_STALE',
+  'CONCENTRATION',
   'REVIEW_DUE',
   'PENDING_TRANSACTION',
   'DATA_STALE',
@@ -127,8 +128,50 @@ export const AI_REPORT_TYPES = [
   'SINKING_FUND_PLAN',
   'EARNINGS_DIGEST',
   'AD_HOC',
+  'DAILY_ASSET_RESEARCH',
 ] as const
 export type AiReportType = (typeof AI_REPORT_TYPES)[number]
+
+/* ── daily asset research (AI-15 proposed) ── */
+
+/** Which analysis framework applies to an instrument. */
+export const ASSET_RESEARCH_KINDS = ['STOCK', 'ETF', 'FUND'] as const
+export type AssetResearchKind = (typeof ASSET_RESEARCH_KINDS)[number]
+
+/** Editable prompt frameworks: one per asset kind + the multi-level portfolio review. */
+export const RESEARCH_FRAMEWORK_KEYS = ['STOCK', 'ETF', 'FUND', 'PORTFOLIO'] as const
+export type ResearchFrameworkKey = (typeof RESEARCH_FRAMEWORK_KEYS)[number]
+
+export const RESEARCH_DEPTHS = ['NEWS', 'FULL'] as const
+export type ResearchDepth = (typeof RESEARCH_DEPTHS)[number]
+
+export const ASSET_ACTIONS = ['BUY', 'ADD', 'HOLD', 'TRIM', 'SELL', 'SWITCH', 'WATCH', 'AVOID'] as const
+export type AssetAction = (typeof ASSET_ACTIONS)[number]
+
+export const INDUSTRY_STAGES = ['EMERGING', 'GROWTH', 'MATURE', 'DECLINE'] as const
+export type IndustryStage = (typeof INDUSTRY_STAGES)[number]
+
+export const FUND_FLOWS = ['INFLOW', 'NEUTRAL', 'OUTFLOW'] as const
+export type FundFlow = (typeof FUND_FLOWS)[number]
+
+export const PEER_POSITIONS = ['LEADER', 'CHALLENGER', 'LAGGARD'] as const
+export type PeerPosition = (typeof PEER_POSITIONS)[number]
+
+export const VALUATION_VS_PEERS = ['CHEAP', 'FAIR', 'EXPENSIVE'] as const
+export type ValuationVsPeers = (typeof VALUATION_VS_PEERS)[number]
+
+export const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH'] as const
+export type RiskLevel = (typeof RISK_LEVELS)[number]
+
+export const RISK_TYPES = ['BUSINESS', 'FINANCIAL', 'VALUATION', 'MACRO', 'REGULATORY', 'LIQUIDITY', 'CONCENTRATION', 'OTHER'] as const
+export type RiskType = (typeof RISK_TYPES)[number]
+
+export const FOLLOW_UP_STATUSES = ['OPEN', 'DONE', 'CANCELLED', 'EXPIRED'] as const
+export type FollowUpStatus = (typeof FOLLOW_UP_STATUSES)[number]
+
+/** Dimensions of the multi-level exposure view. */
+export const EXPOSURE_DIMENSIONS = ['ASSET_CLASS', 'SECTOR', 'COUNTRY', 'CURRENCY', 'SINGLE_NAME'] as const
+export type ExposureDimension = (typeof EXPOSURE_DIMENSIONS)[number]
 
 export const AI_RECOMMENDATION_KINDS = [
   'SWITCH_FUND',

@@ -29,6 +29,7 @@ import { evaluate } from './rules'
 export * from './health'
 export * from './thesis'
 export * from './watchlist'
+export { getExposure, type ExposureOverview } from './exposure'
 
 /** Re-evaluates the WATCH rules right away (after a thesis review / watchlist change). */
 export async function runWatchRules(userId: string): Promise<void> {

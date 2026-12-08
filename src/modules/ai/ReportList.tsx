@@ -1,9 +1,11 @@
 'use client'
+import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded'
 import ArticleRoundedIcon from '@mui/icons-material/ArticleRounded'
 import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded'
 import InboxRoundedIcon from '@mui/icons-material/InboxRounded'
 import KeyRoundedIcon from '@mui/icons-material/KeyRounded'
 import MarkEmailUnreadRoundedIcon from '@mui/icons-material/MarkEmailUnreadRounded'
+import WbSunnyRoundedIcon from '@mui/icons-material/WbSunnyRounded'
 import Box from '@mui/material/Box'
 import CardActionArea from '@mui/material/CardActionArea'
 import Grid from '@mui/material/Grid'
@@ -19,6 +21,7 @@ import type { ReportListItem } from '@/server/ai/reports'
 import { AiDisclaimer, EmptyState, LinkButton, PageHeader, PastelChip, PastelIcon, SectionCard, StatCard } from '@/ui'
 import { TYPE_ICON, TYPE_TONE, typeLabel } from './labels'
 import { aiMessages, type AiMessages } from './messages'
+import { researchMessages } from './research-messages'
 
 export function periodText(r: Pick<ReportListItem, 'periodStart' | 'periodEnd' | 'received'>, locale: Locale): string {
   if (r.periodStart && r.periodEnd && r.periodStart !== r.periodEnd) {
@@ -68,9 +71,16 @@ function ReportCard({ r, t, locale }: { r: ReportListItem; t: AiMessages; locale
 
 export function ReportList({ reports, openAiActions }: { reports: ReportListItem[]; openAiActions: number }) {
   const t = useT(aiMessages)
+  const tr = useT(researchMessages)
   const locale = useLocale()
   const actions = (
     <>
+      <LinkButton href={routes.aiAssets()} variant="contained" startIcon={<WbSunnyRoundedIcon />}>
+        {tr.assetsNav}
+      </LinkButton>
+      <LinkButton href={routes.aiPortfolio()} variant="outlined" startIcon={<AccountTreeRoundedIcon />}>
+        {tr.portfolioNav}
+      </LinkButton>
       <LinkButton href={routes.aiPrompts()} variant="outlined" startIcon={<AutoAwesomeRoundedIcon />}>
         {t.promptsButton}
       </LinkButton>

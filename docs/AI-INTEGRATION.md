@@ -2,7 +2,9 @@
 
 Portracker receives research from Claude (scheduled tasks / routines in the cloud, or Claude Code
 headless from cron on the same machine) and turns it into Action Inbox items and notebook pages.
-Requirements: AI-01…05, 07, 08, 10…14, SET-01, NOTE-08/09, BR-08, BR-N3/N4, NFR-03/04.
+Requirements: AI-01…05, 07, 08, 10…14, SET-01, NOTE-08/09, BR-08, BR-N3/N4, NFR-03/04 — plus the
+proposed **AI-15** (daily asset research, AI follow-ups, level-by-level allocation review; not in
+`requirements.md` yet).
 
 ```
 Claude ──GET /api/ai/snapshot──▶ anonymised JSON
@@ -13,6 +15,10 @@ Claude ──GET /api/ai/snapshot──▶ anonymised JSON
                                             ├─ dashboard "next 14 days": macro releases + earnings dates (upcoming_events, DASH-05)
                                             └─ notification "รายงานใหม่พร้อมแล้ว: N เรื่องควรพิจารณา"
        ──POST/GET /api/ai/notes…──▶ free research in the notebook (AI-11)
+       ──GET /api/ai/research-queue──▶ what to look at this morning (AI-15)
+                                    └─ POST DAILY_ASSET_RESEARCH ─▶ ai_asset_analyses (instrument card, /ai/assets)
+                                                                 ├─ action changed ─▶ recommendation ─▶ Action Inbox
+                                                                 └─ follow_ups ─▶ ai_follow_ups (checked on their due date)
 User accepts an AI item ─▶ PENDING_CONFIRM draft transactions ─▶ user confirms after trading (AI-05, BR-08)
 ```
 
@@ -29,7 +35,7 @@ Authorization: Bearer ptk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 | Scope         | Allows                                                    |
 |---------------|-----------------------------------------------------------|
-| `ai:read`     | `GET /api/ai/snapshot`, `GET /api/ai/reports`, `GET /api/ai/prompt` |
+| `ai:read`     | `GET /api/ai/snapshot`, `GET /api/ai/reports`, `GET /api/ai/prompt`, `GET /api/ai/research-queue` |
 | `ai:write`    | `POST /api/ai/reports`                                    |
 | `notes:read`  | `GET /api/ai/notes/{id}`, `GET /api/ai/notes/search`      |
 | `notes:write` | `POST /api/ai/notes`, `POST /api/ai/notes/{id}/append`    |
@@ -141,6 +147,9 @@ string split on new lines). Enum values are case-insensitive; numbers may be num
 | `recommendations[]` | see below | each → one inbox item |
 | `watchlist_signals[]` | `{ symbol, market?, condition_id?, met: true\|false\|null, value?, note?, sources?[] }` | AI-14: verdicts on AI_CHECK conditions of buy plans; `null` = not enough data |
 | `upcoming_events[]` | `{ kind: MACRO\|EARNINGS, date, time?: "HH:mm" (Bangkok), title?, symbol?, market?, country?, importance?: HIGH\|MEDIUM\|LOW, note?, sources?[] }` | DASH-05: market calendar; `title` or `symbol` required. See below |
+| `asset_analyses[]` | see AI-15 below | per-instrument research (any report type; `DAILY_ASSET_RESEARCH` is made for it) |
+| `follow_ups[]` / `follow_up_results[]` | see AI-15 below | tasks for a future run / answers to the due ones |
+| `allocation_review` | see AI-15 below | level-by-level concentration review + rotation plan (weekly / monthly) |
 | `disclaimer` | string | |
 
 Unknown extra fields are kept in the stored raw payload.
@@ -198,6 +207,118 @@ curl -s -X POST http://localhost:3210/api/ai/reports \
        "rationale":"…","risks":"…","confidence":0.7,"sources":["https://…"]}],
        "watchlist_signals":[{"symbol":"AMD","condition_id":"c2","met":false,"value":"P/E 31.8","note":"…","sources":["https://…"]}]}'
 ```
+
+## AI-15 (proposed) — daily asset research, follow-ups, allocation review
+
+Every morning Claude Code (local cron, `scripts/claude-research.sh DAILY_ASSET_RESEARCH`, 06:30)
+looks at every held stock / ETF / Thai fund and every active buy plan, summarises the news, gives an
+action, and once a week per instrument runs a full **top-down** analysis: industry cycle stage,
+money flowing in or out, leader / laggard vs peers, cheap / expensive vs peers (funds: what they
+invest in, peer rank in the AIMC category, fees, drawdown, AUM trend). The user edits the analysis
+frameworks (stock / ETF / fund / portfolio) and per-instrument instructions in the app.
+
+### `GET /api/ai/research-queue` (`ai:read`)
+
+```jsonc
+{
+  "ok": true, "version": 1, "as_of": "2026-12-08", "enabled": true,
+  "settings": { "full_refresh_days": 7, "max_full_per_run": 5, "include_watchlist": true },
+  "frameworks": { "STOCK": "…", "ETF": "…", "FUND": "…", "PORTFOLIO": "…" },   // user-edited or default
+  "items": [{
+    "symbol": "NVDA", "market": "US", "name": "NVIDIA", "kind": "STOCK",      // STOCK | ETF | FUND
+    "source": "HOLDING", "portfolio_refs": ["us-stock-1"], "weight_of_total_pct": 5.1,
+    "depth": "FULL",                                                          // NEWS | FULL
+    "last_full_date": "2026-11-30", "last_action": "HOLD", "last_headline": "…",
+    "instructions": "เทียบกับ AMD และ AVGO เสมอ",                              // per-instrument, from the user
+    "follow_ups_due": [{ "id": "…", "due_date": "2026-12-08", "task": "เช็คงบ Q3", "check_depth": "FULL" }]
+  }],
+  "general_follow_ups_due": [{ "id": "…", "due_date": "…", "task": "ผลประชุม FOMC", "reason": null }],
+  "open_follow_ups": [{ "id": "…", "key": "fomc-2026-12", "symbol": null, "due_date": "…", "task": "…" }]
+}
+```
+
+Depth is decided by the app: due follow-ups with `check_depth: FULL` always, then never-analysed
+instruments, then the oldest FULL older than `full_refresh_days` (larger weight first) — at most
+`max_full_per_run` per run; everything else is NEWS. Claude may raise a NEWS item to FULL on big
+news. Cash-like holdings (money market, deposits, cash) are not researched.
+
+### `asset_analyses[]`
+
+| Field | Notes |
+|---|---|
+| `symbol`, `market` | as in the queue; unknown symbols come back in `assets.ignored` |
+| `kind`, `depth` | `STOCK`/`ETF`/`FUND`, `NEWS`/`FULL` |
+| `action` **required** | `BUY ADD HOLD TRIM SELL SWITCH WATCH AVOID` (aliases: REDUCE→TRIM, ACCUMULATE→ADD, …) |
+| `headline` **required** | one Thai line: what happened, what to do |
+| `conviction` | 1–5 |
+| `pct` / `amount_thb` / `switch_to` | TRIM % of the position · ADD / BUY amount · SWITCH destination fund (same tax type) |
+| `news[]` | `{ date, title, summary, impact: POS|NEG|NEUTRAL, url }` |
+| `top_down` | `{ industry, stage: EMERGING|GROWTH|MATURE|DECLINE, flow: INFLOW|NEUTRAL|OUTFLOW, position: LEADER|CHALLENGER|LAGGARD, valuation_vs_peers: CHEAP|FAIR|EXPENSIVE, *_evidence, metrics{}, peers[], fair_value, upside_pct }` |
+| `fund` | `{ category, underlying, master_fund, peer_rank, fee_pct, return_1y_pct, return_3y_pct, volatility_pct, max_drawdown_pct, sharpe, aum_trend, peers[] }` |
+| `composition` | ETF / fund look-through: `{ top_holdings[{symbol,weight_pct}], sectors[{key,weight_pct}], countries[], currencies[] }` |
+| `risks[]`, `risk_level`, `thesis_check`, `rationale`, `sources[]` | |
+
+Descriptive labels Claude spells differently are dropped instead of failing the report; only
+`symbol`, `action` and `headline` are strict. One row per instrument per day
+(`ai_asset_analyses`, a same-day re-run updates it). When the action **changes into something to
+do** (BUY / ADD / TRIM / SELL / SWITCH, compared with the latest earlier day) a recommendation is
+created through the normal path (Action Inbox item linking to the instrument page, drafts on
+accept); repeating the same advice the next day creates nothing. `DAILY_ASSET_RESEARCH` creates no
+note page and notifies only when an action changed (`AI ไล่ดูวันนี้: N ตัวเปลี่ยนคำแนะนำ`).
+Response: `assets: { stored, changed, ignored[] }`.
+
+### `follow_ups[]` / `follow_up_results[]` (any report type)
+
+```jsonc
+"follow_ups": [{ "key": "nvda-2027q1-earnings", "symbol": "NVDA", "due_date": "2027-02-26",
+                 "task": "เช็คงบ: รายได้ data center ยังโต > 50% ไหม", "reason": "…", "check_depth": "FULL" }],
+"follow_up_results": [{ "id": "<id or key>", "status": "DONE | RESCHEDULE | CANCEL", "result": "…", "new_due_date": "…" }]
+```
+
+`key` makes creation idempotent (an open one is refreshed, a closed one is never reopened); past
+dates and unknown symbols are ignored; at most 10 open per instrument (and 10 general). Open
+follow-ups overdue by 14 days without an answer expire (daily AI rules). The user can add / cancel
+follow-ups on the instrument page and on `/ai/assets`; the next 14 days show on the dashboard.
+Response: `follow_ups: { created, resolved, ignored[] }`.
+
+### `allocation_review` (weekly / monthly)
+
+The snapshot carries `exposures` computed by the app — all portfolios together and each portfolio,
+by asset class / sector / country / currency / company, ETFs and funds looked through with the
+latest `composition`, and `flags` over the user's thresholds (`maxSingleNamePct` 15,
+`maxSectorPct` 35, `maxCountryPct` 70, `maxCurrencyPct` 70 for one foreign currency — Settings →
+thresholds) — and `allocation_framework` (the user's PORTFOLIO framework).
+
+```jsonc
+"allocation_review": {
+  "levels": [{ "level": "TOTAL | PORTFOLIO", "portfolio_ref": "us-stock-1", "verdict": "GREEN | YELLOW | RED",
+               "headline": "…", "concentrations": [{ "dimension": "SECTOR", "key": "Technology", "weight_pct": 31, "verdict": "OK | WATCH | TOO_HIGH", "comment": "…" }],
+               "risks": [{ "type": "CONCENTRATION", "level": "HIGH", "text": "…" }],
+               "scenarios": [{ "name": "หุ้นเทคร่วง 30%", "impact_pct": -12.5, "note": "…" }] }],
+  "rotation_plan": [{ "from": { "symbol": "TSLA", "portfolio_ref": "us-stock-1" }, "to": { "symbol": "VOO", "category": "ETF ทั้งตลาด US" },
+                      "amount_thb": 90000, "pct": null, "reason": "…", "risks": "…",
+                      "priority": "NOW | PREPARE", "trigger": "(PREPARE) ถ้า …", "due_date": "…", "confidence": 0.6 }]
+}
+```
+
+`NOW` rows become recommendations (two-leg REBALANCE; between tax funds of the same type a
+SWITCH_FUND; without a destination symbol a TRIM). `PREPARE` rows become follow-ups
+(`key = rotation:<from>:<to>`, due in 7 days unless `due_date`) that the daily run checks until the
+trigger happens. The block stays in the raw payload; `/ai/portfolio` reads the latest report that
+has one. Independently of Claude, the WATCH rules raise a **CONCENTRATION** inbox item
+(`concentration:<dimension>:<key>`) for every total-level flag and expire it when the weight is
+back under the line.
+
+### Pages
+
+- `/ai/assets` — table (phones: cards) of every researched instrument: advice (+ changed badge),
+  latest headline, industry stage, flows, leader / laggard, valuation vs peers, risk; follow-ups.
+- `/instruments/<id>` — card "AI วิเคราะห์ล่าสุด": advice, news, top-down tiles, peers, risks,
+  30-day advice history, follow-ups, "คำสั่งเฉพาะตัวนี้" (per-instrument instructions).
+- `/ai/portfolio[?pf=<id>]` — level by level: exposure bars with the threshold line, look-through
+  table, the AI's view and scenarios, rotation plan with the status of each row.
+- `/ai/prompts#research-settings` — edit the four frameworks, full-refresh cadence, max FULL per
+  run, include buy plans. Claude reads the frameworks at run time, so no prompt re-copy is needed.
 
 ## `GET /api/ai/reports?limit=10` (`ai:read`)
 
@@ -268,6 +389,7 @@ from `/api/ai/prompt`, and runs `claude -p` with only `curl`, web search and web
 export PORTRACKER_TOKEN=ptk_…            # ai:read + ai:write
 export PORTRACKER_URL=http://localhost:3210
 scripts/claude-research.sh WEEKLY_PORTFOLIO_REVIEW
+scripts/claude-research.sh DAILY_ASSET_RESEARCH      # AI-15, every morning (30 6 * * *)
 ```
 
 See the header of the script for crontab lines.

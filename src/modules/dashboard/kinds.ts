@@ -22,6 +22,7 @@ const KIND_META: Record<string, { icon: string; tone: PastelName }> = {
   DIVIDEND: { icon: '💰', tone: 'mint' },
   AI_RECOMMENDATION: { icon: '✨', tone: 'lilac' },
   AI_STALE: { icon: '✨', tone: 'grey' },
+  CONCENTRATION: { icon: '🎯', tone: 'peach' },
   REVIEW_DUE: { icon: '🗓️', tone: 'sky' },
   PENDING_TRANSACTION: { icon: '📝', tone: 'butter' },
   DATA_STALE: { icon: '⏱️', tone: 'grey' },

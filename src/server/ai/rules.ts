@@ -6,6 +6,8 @@
  *
  * Dedupe key: `ai:stale:<type>:<date of last report | none>` — a new report changes the key and
  * the old warning expires.
+ *
+ * AI-15: open follow-ups overdue by FOLLOW_UP_EXPIRE_DAYS without an answer are expired here too.
  */
 import { eq, max, min, sql } from 'drizzle-orm'
 import { db } from '@/db'
@@ -16,11 +18,13 @@ import { AI_REPORT_TYPES, type AiReportType } from '@/domain/enums'
 import { routes } from '@/lib/routes'
 import { resolveActions, upsertAction } from '@/server/core/inbox'
 import type { RuleContext } from '@/server/core/rules'
+import { expireFollowUps } from './followups'
 
 const PREFIX = 'ai:stale:'
 
 export async function evaluate(ctx: RuleContext): Promise<void> {
   const { userId, today } = ctx
+  await expireFollowUps(userId, today)
   const [tok] = await db
     .select({ first: min(apiTokens.createdAt), active: sql<number>`count(*) filter (where ${apiTokens.revokedAt} is null and (${apiTokens.expiresAt} is null or ${apiTokens.expiresAt} > now()))::int` })
     .from(apiTokens)

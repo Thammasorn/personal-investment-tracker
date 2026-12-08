@@ -68,11 +68,29 @@ export type Thresholds = {
   fundUnderperformMonths: number
   /** TAX-06: tax-fund drawdown (%) that triggers a switch suggestion. */
   fundDrawdownPct: number
+  /** WATCH-04 / AI-15: one company across all portfolios, incl. inside ETFs / funds (%). */
+  maxSingleNamePct: number
+  /** WATCH-04 / AI-15: one sector (%). */
+  maxSectorPct: number
+  /** AI-15: one country, all portfolios together (%). */
+  maxCountryPct: number
+  /** AI-15: one foreign currency, all portfolios together (%). */
+  maxCurrencyPct: number
 }
 
 export type NotificationPrefs = {
   /** per alert/notification kind → enabled channels. Missing key = default (IN_APP + PUSH). */
   channels: Record<string, ('IN_APP' | 'PUSH' | 'EMAIL')[]>
+}
+
+/** AI-15: daily asset research settings — see `ResearchSettings` in `@/domain/ai-research` (resolved there). */
+export type AiResearchSettings = {
+  enabled?: boolean
+  frameworks?: Partial<Record<'STOCK' | 'ETF' | 'FUND' | 'PORTFOLIO', string>>
+  perInstrument?: Record<string, string>
+  fullRefreshDays?: number
+  maxFullPerRun?: number
+  includeWatchlist?: boolean
 }
 
 export type AiSchedule = Partial<
@@ -100,6 +118,7 @@ export const userSettings = pgTable('user_settings', {
     .notNull()
     .default({ channels: {} }),
   aiSchedule: jsonb('ai_schedule').$type<AiSchedule>().notNull().default({}),
+  aiResearch: jsonb('ai_research').$type<AiResearchSettings>().notNull().default({}),
   privacyMode: boolean('privacy_mode').notNull().default(false),
   onboardingDone: boolean('onboarding_done').notNull().default(false),
   createdAt: createdAt(),

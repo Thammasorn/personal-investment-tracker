@@ -426,6 +426,15 @@ export class Ledger {
   }
 }
 
+/**
+ * The same transactions at FX 1, so a fold yields every "THB" amount (cost, realized, dividends,
+ * flows, cash) in the portfolio's own currency — the native view of a USD portfolio. FX_CONVERT's
+ * THB leg is dropped, so its flow becomes the foreign amount received.
+ */
+export function atNativeFx<T extends LedgerTx>(txs: T[]): T[] {
+  return txs.map((t) => ({ ...t, fxRate: D(1), amount: t.type === 'FX_CONVERT' ? ZERO : t.amount }))
+}
+
 /** One-shot fold of a whole ledger. */
 export function buildLedger(txs: LedgerTx[], opts: LedgerOptions): Ledger {
   const ledger = new Ledger(opts)

@@ -1,10 +1,11 @@
 /** Read models of the AI pages (AI-04) and the dashboard card. */
 import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { actionItems, aiRecommendations, aiReports, instruments } from '@/db/schema'
+import { actionItems, aiFollowUps, aiRecommendations, aiReports, instruments } from '@/db/schema'
 import { actionableCount, collectSources, normaliseConfidence, parseAiReport, portfolioRefs, safeSources, type AiReportInput } from '@/domain/ai-report'
+import { parseAllocationReview, rotationToFollowUp, type AllocationReviewInput } from '@/domain/ai-research'
 import { todayBkk, type ISODate } from '@/domain/dates'
-import type { ActionStatus, AiRecommendationKind, AiReportType, PortfolioStatus, Severity } from '@/domain/enums'
+import type { ActionStatus, AiRecommendationKind, AiReportType, AssetAction, PortfolioStatus, ResearchDepth, Severity } from '@/domain/enums'
 import { getValuation } from '@/server/core/valuation'
 import { notFound } from '../errors'
 
@@ -90,6 +91,12 @@ export type ReportDetail = ReportListItem & {
   recommendations: RecommendationView[]
   /** AI-14: Claude's verdicts on buy-plan AI_CHECK conditions */
   watchlistSignals: { symbol: string; market: string | null; met: boolean | null; value: string | null; note: string | null; sources: string[]; instrumentId: string | null }[]
+  /** AI-15: per-instrument analyses of this report */
+  assetAnalyses: { symbol: string; instrumentId: string | null; action: AssetAction; depth: ResearchDepth | null; headline: string }[]
+  /** AI-15: level-by-level review */
+  allocationReview: AllocationReviewInput | null
+  /** AI-15: follow-ups this report scheduled */
+  followUps: { symbol: string | null; dueDate: ISODate; task: string }[]
   sources: string[]
 }
 
@@ -117,7 +124,7 @@ export async function getReportDetail(userId: string, id: string): Promise<Repor
     byRef.set(p.id, { id: p.id, name: p.name })
     byRef.set(refs.get(p.id)!, { id: p.id, name: p.name })
   }
-  const symbols = [...new Set([...(report?.holding_findings ?? []), ...(report?.watchlist_signals ?? [])].map((h) => h.symbol.toUpperCase()))]
+  const symbols = [...new Set([...(report?.holding_findings ?? []), ...(report?.watchlist_signals ?? []), ...(report?.asset_analyses ?? [])].map((h) => h.symbol.toUpperCase()))]
   const insts = symbols.length
     ? await db.select({ id: instruments.id, symbol: instruments.symbol }).from(instruments).where(inArray(sql`upper(${instruments.symbol})`, symbols))
     : []
@@ -170,6 +177,15 @@ export async function getReportDetail(userId: string, id: string): Promise<Repor
       sources: safeSources(w.sources),
       instrumentId: heldIds.get(w.symbol.toUpperCase()) ?? instBy.get(w.symbol.toUpperCase()) ?? null,
     })),
+    assetAnalyses: (report?.asset_analyses ?? []).map((a) => ({
+      symbol: a.symbol,
+      instrumentId: heldIds.get(a.symbol.toUpperCase()) ?? instBy.get(a.symbol.toUpperCase()) ?? null,
+      action: a.action,
+      depth: a.depth ?? null,
+      headline: a.headline,
+    })),
+    allocationReview: report?.allocation_review ? parseAllocationReview(report.allocation_review) : null,
+    followUps: (report?.follow_ups ?? []).map((f) => ({ symbol: f.symbol ?? null, dueDate: f.due_date, task: f.task })),
     sources: report ? collectSources(report) : [],
   }
 }
@@ -217,4 +233,53 @@ export async function lastReceivedByType(userId: string): Promise<Partial<Record
     .where(eq(aiReports.userId, userId))
     .groupBy(aiReports.type)
   return Object.fromEntries(rows.filter((r) => r.last).map((r) => [r.type, todayBkk(new Date(r.last))]))
+}
+
+export type AllocationReviewView = {
+  reportId: string
+  reportType: AiReportType
+  received: ISODate
+  review: AllocationReviewInput
+  /** per rotation_plan row: the inbox item (NOW) or the follow-up (PREPARE) it became */
+  rotationStatus: ({ kind: 'ACTION'; actionId: string; status: ActionStatus } | { kind: 'FOLLOW_UP'; status: string } | null)[]
+}
+
+/** AI-15: the latest report carrying an `allocation_review` (weekly / monthly), with what each rotation became. */
+export async function getLatestAllocationReview(userId: string): Promise<AllocationReviewView | null> {
+  const [row] = await db
+    .select({ id: aiReports.id, type: aiReports.type, receivedAt: aiReports.receivedAt, review: sql<unknown>`${aiReports.payload} -> 'allocation_review'` })
+    .from(aiReports)
+    .where(and(eq(aiReports.userId, userId), sql`jsonb_typeof(${aiReports.payload} -> 'allocation_review') = 'object'`))
+    .orderBy(desc(aiReports.receivedAt))
+    .limit(1)
+  if (!row) return null
+  const review = parseAllocationReview(row.review)
+  if (!review) return null
+  const recs = await db
+    .select({ target: aiRecommendations.target, actionId: actionItems.id, status: actionItems.status })
+    .from(aiRecommendations)
+    .innerJoin(actionItems, eq(actionItems.id, aiRecommendations.actionItemId))
+    .where(eq(aiRecommendations.aiReportId, row.id))
+  const byIndex = new Map(recs.filter((r) => typeof r.target.rotation_index === 'number').map((r) => [r.target.rotation_index as number, r]))
+  const received = todayBkk(row.receivedAt)
+  const keys = (review.rotation_plan ?? []).map((r) => (r.priority === 'NOW' ? null : rotationToFollowUp(r, received).key ?? null))
+  const wanted = keys.filter((k): k is string => !!k)
+  const fus = wanted.length
+    ? await db.select({ key: aiFollowUps.key, status: aiFollowUps.status }).from(aiFollowUps).where(and(eq(aiFollowUps.userId, userId), inArray(aiFollowUps.key, wanted)))
+    : []
+  const fuBy = new Map(fus.map((f) => [f.key, f.status]))
+  return {
+    reportId: row.id,
+    reportType: row.type,
+    received,
+    review,
+    rotationStatus: (review.rotation_plan ?? []).map((r, i) => {
+      if (r.priority === 'NOW') {
+        const rec = byIndex.get(i)
+        return rec ? { kind: 'ACTION' as const, actionId: rec.actionId, status: rec.status } : null
+      }
+      const st = keys[i] ? fuBy.get(keys[i]!) : undefined
+      return st ? { kind: 'FOLLOW_UP' as const, status: st } : null
+    }),
+  }
 }

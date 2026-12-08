@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography'
 import { LineChart } from '@mui/x-charts/LineChart'
 import { useMemo, useState } from 'react'
 import type { ISODate } from '@/domain/dates'
+import type { Currency } from '@/domain/enums'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatMoney } from '@/lib/format'
 import { CHART_COLORS } from '@/theme/tokens'
@@ -16,7 +17,7 @@ import { RangeToggle } from './RangeToggle'
 export type ValueChartPoint = { date: ISODate; value: number; cost: number }
 
 /** Portfolio value vs. money invested over time (from the daily snapshots), with a range toggle. */
-export function ValueChart({ series, today }: { series: ValueChartPoint[]; today: ISODate }) {
+export function ValueChart({ series, today, currency = 'THB' }: { series: ValueChartPoint[]; today: ISODate; currency?: Currency }) {
   const t = useT(portfolioMessages)
   const locale = useLocale()
   const [range, setRange] = useState<RangeKey>('1Y')
@@ -46,7 +47,7 @@ export function ValueChart({ series, today }: { series: ValueChartPoint[]; today
       ) : (
         <>
           <Stack direction="row" sx={{ alignItems: 'center', mb: 0.5, flexWrap: 'wrap', gap: 1 }}>
-            <Money value={gain} sign colored sx={{ fontWeight: 600 }} />
+            <Money value={gain} currency={currency} sign colored sx={{ fontWeight: 600 }} />
             <DeltaChip value={(gain / base) * 100} />
             <Typography variant="caption" color="text.secondary">
               {formatDate(first!.date, locale, 'short')} – {formatDate(last!.date, locale, 'short')}
@@ -86,7 +87,7 @@ export function ValueChart({ series, today }: { series: ValueChartPoint[]; today
                   area: true,
                   showMark: false,
                   curve: 'linear',
-                  valueFormatter: (v) => formatMoney(v),
+                  valueFormatter: (v) => formatMoney(v, { currency }),
                 },
                 {
                   id: 'cost',
@@ -95,7 +96,7 @@ export function ValueChart({ series, today }: { series: ValueChartPoint[]; today
                   color: CHART_COLORS[9],
                   showMark: false,
                   curve: 'stepAfter',
-                  valueFormatter: (v) => formatMoney(v),
+                  valueFormatter: (v) => formatMoney(v, { currency }),
                 },
               ]}
               grid={{ horizontal: true }}

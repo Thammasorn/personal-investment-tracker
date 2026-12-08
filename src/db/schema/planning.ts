@@ -22,11 +22,16 @@ import type {
   AiReportType,
   AlertRuleType,
   ApiScope,
+  AssetAction,
   AssetClass,
+  AssetResearchKind,
+  FollowUpStatus,
   BucketPurpose,
   BucketRecurrence,
   NotificationChannel,
+  ResearchDepth,
   ReviewKind,
+  RiskLevel,
   Severity,
 } from '@/domain/enums'
 import { createdAt, goals, instruments, money, pct, pk, portfolios, updatedAt, userRef } from './core'
@@ -355,6 +360,68 @@ export const aiRecommendations = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('ai_recs_report_idx').on(t.aiReportId)],
+)
+
+/**
+ * AI-15 (proposed): one row per instrument per day from DAILY_ASSET_RESEARCH (or any report with
+ * `asset_analyses`). Positions are not stored here — only Claude's view of the instrument.
+ */
+export const aiAssetAnalyses = pgTable(
+  'ai_asset_analyses',
+  {
+    id: pk(),
+    userId: userRef(),
+    instrumentId: uuid('instrument_id')
+      .notNull()
+      .references(() => instruments.id, { onDelete: 'cascade' }),
+    aiReportId: uuid('ai_report_id')
+      .notNull()
+      .references(() => aiReports.id, { onDelete: 'cascade' }),
+    asOf: date('as_of', { mode: 'string' }).notNull(),
+    kind: text('kind').$type<AssetResearchKind>(),
+    depth: text('depth').$type<ResearchDepth>().notNull().default('NEWS'),
+    action: text('action').$type<AssetAction>().notNull(),
+    /** previous action (for the "changed" badge and the inbox trigger) */
+    prevAction: text('prev_action').$type<AssetAction>(),
+    conviction: numeric('conviction', { precision: 3, scale: 1 }),
+    headline: text('headline').notNull(),
+    riskLevel: text('risk_level').$type<RiskLevel>(),
+    /** the validated `asset_analyses` item (news, top_down, fund, composition, risks…) */
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    sources: jsonb('sources').$type<string[]>().notNull().default([]),
+    /** recommendation created because the action changed */
+    recommendationId: uuid('recommendation_id').references(() => aiRecommendations.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('ai_asset_analyses_uq').on(t.userId, t.instrumentId, t.asOf),
+    index('ai_asset_analyses_user_date_idx').on(t.userId, t.asOf),
+  ],
+)
+
+/** AI-15 (proposed): tasks Claude (or the user) schedules for a future research run. */
+export const aiFollowUps = pgTable(
+  'ai_follow_ups',
+  {
+    id: pk(),
+    userId: userRef(),
+    instrumentId: uuid('instrument_id').references(() => instruments.id, { onDelete: 'cascade' }),
+    /** client key for idempotency (unique per user while set) */
+    key: text('key'),
+    dueDate: date('due_date', { mode: 'string' }).notNull(),
+    task: text('task').notNull(),
+    reason: text('reason'),
+    checkDepth: text('check_depth').$type<ResearchDepth>().notNull().default('NEWS'),
+    status: text('status').$type<FollowUpStatus>().notNull().default('OPEN'),
+    createdBy: text('created_by').$type<'AI' | 'USER'>().notNull().default('AI'),
+    createdReportId: uuid('created_report_id').references(() => aiReports.id, { onDelete: 'set null' }),
+    resolvedReportId: uuid('resolved_report_id').references(() => aiReports.id, { onDelete: 'set null' }),
+    result: text('result'),
+    sources: jsonb('sources').$type<string[]>().notNull().default([]),
+    createdAt: createdAt(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  },
+  (t) => [uniqueIndex('ai_follow_ups_key_uq').on(t.userId, t.key), index('ai_follow_ups_due_idx').on(t.userId, t.status, t.dueDate)],
 )
 
 /* ───────────────────────────── journal / reviews ───────────────────────────── */

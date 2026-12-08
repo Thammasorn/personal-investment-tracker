@@ -8,6 +8,8 @@
  *   getAiSchedule / saveAiSchedule        expected cadence (settings.aiSchedule)
  *   createApiToken / listApiTokens / revokeApiToken / listAuditLog   SET-01, NFR-03/04
  *   withApiToken(scope, handler)          bearer-auth wrapper for /api/ai/* route handlers
+ *   buildResearchQueue / listAssetRows / getInstrumentAnalysis / getLatestActions / getLatestCompositions
+ *                                         AI-15 daily asset research (./research), follow-ups (./followups)
  *
  * Action items raised: `ai:rec:<recommendationId>` (AI_RECOMMENDATION | SWITCH_FUND, source AI),
  * `ai:stale:<type>:<last report date|none>` (AI_STALE, from ./rules).
@@ -17,5 +19,19 @@ export { ingestReport, reportTitle, type IngestResult } from './ingest'
 export { onAcceptAiAction } from './accept'
 export { listReports, getReportDetail, markReportRead, getAiOverview, type ReportListItem, type ReportDetail, type RecommendationView, type AiOverview } from './reports'
 export { getAiSchedule, saveAiSchedule } from './schedule'
+export {
+  buildResearchQueue,
+  getResearchSettings,
+  saveResearchSettings,
+  listAssetRows,
+  getInstrumentAnalysis,
+  getLatestActions,
+  getLatestCompositions,
+  type ResearchQueue,
+  type AssetRow,
+  type AnalysisView,
+  type InstrumentAnalysis,
+} from './research'
+export { listFollowUps, type FollowUpView } from './followups'
 export { createApiToken, listApiTokens, revokeApiToken, listAuditLog, hashToken, TOKEN_PREFIX, type TokenView, type AuditView } from './tokens'
 export { withApiToken, reply, type ApiCtx } from './http'

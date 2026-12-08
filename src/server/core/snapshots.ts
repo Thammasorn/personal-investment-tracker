@@ -10,14 +10,26 @@ import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { portfolioSnapshots, portfolios } from '@/db/schema'
 import { addDays, todayBkk, type ISODate } from '@/domain/dates'
-import type { Currency } from '@/domain/enums'
+import type { CostMethod, Currency } from '@/domain/enums'
 import { D, ONE, toDb } from '@/domain/money'
+import { atNativeFx, type LedgerTx } from '@/domain/positions'
 import { ForwardFill, buildSnapshotSeries, type SnapshotPoint } from '@/domain/snapshots'
-import { loadLedger } from './ledger'
-import { FALLBACK_USDTHB, getFxSeries, getPriceSeries } from './prices'
+import { loadLedger, type InstrumentRow } from './ledger'
+import { FALLBACK_USDTHB, getFxSeries, getPriceSeries, type PricePoint } from './prices'
 import { getSettings } from './settings'
 
 export type RebuildResult = { portfolios: number; rows: number }
+
+/** `priceOn` for `buildSnapshotSeries`, with the Bangkok-day lag for US closes. */
+function priceLookup(priceSeries: Map<string, PricePoint[]>, instruments: Map<string, InstrumentRow>) {
+  const fills = new Map<string, ForwardFill>()
+  return (instrumentId: string, date: ISODate) => {
+    let ff = fills.get(instrumentId)
+    if (!ff) fills.set(instrumentId, (ff = new ForwardFill(priceSeries.get(instrumentId) ?? [])))
+    const lag = instruments.get(instrumentId)?.market === 'US' ? -1 : 0
+    return ff.at(addDays(date, lag))
+  }
+}
 
 /**
  * Recomputes snapshots for the user's portfolios through today.
@@ -50,7 +62,6 @@ export async function rebuildSnapshots(
       await db.delete(portfolioSnapshots).where(eq(portfolioSnapshots.portfolioId, pf.id))
       continue
     }
-    const fills = new Map<string, ForwardFill>()
     const fxFill = new ForwardFill(fxSeries)
     const series = buildSnapshotSeries({
       portfolio: { id: pf.id, currency: pf.currency, trackCash: pf.trackCash },
@@ -58,12 +69,7 @@ export async function rebuildSnapshots(
       costMethod: settings.costMethod,
       from: start,
       to: today,
-      priceOn: (instrumentId, date) => {
-        let ff = fills.get(instrumentId)
-        if (!ff) fills.set(instrumentId, (ff = new ForwardFill(priceSeries.get(instrumentId) ?? [])))
-        const lag = ledger.instruments.get(instrumentId)?.market === 'US' ? -1 : 0
-        return ff.at(addDays(date, lag))
-      },
+      priceOn: priceLookup(priceSeries, ledger.instruments),
       fxOn: (currency: Currency, date) =>
         currency === 'USD' ? (fxFill.at(date) ?? fxSeries[0]?.value ?? FALLBACK_USDTHB) : ONE,
     })
@@ -94,6 +100,48 @@ export async function rebuildSnapshots(
     written += rows.length
   }
   return { portfolios: ledger.portfolios.length, rows: written }
+}
+
+/**
+ * Daily series of a foreign-currency portfolio in its own currency (PORT-05): the ledger folded
+ * at FX 1, so the `*Thb` fields of each point hold amounts in the portfolio currency. Cheap
+ * enough to compute on demand, so it is not stored. Empty when nothing was traded by `to`.
+ */
+export async function buildNativeSeries(input: {
+  portfolio: { id: string; currency: Currency; trackCash: boolean }
+  /** CONFIRMED transactions of this portfolio */
+  txs: LedgerTx[]
+  instruments: Map<string, InstrumentRow>
+  costMethod: CostMethod
+  to: ISODate
+}): Promise<SnapshotPoint[]> {
+  const start = input.txs.reduce<ISODate | undefined>((min, t) => (!min || t.tradeDate < min ? t.tradeDate : min), undefined)
+  if (!start || start > input.to) return []
+  const ids = [...new Set(input.txs.map((t) => t.instrumentId).filter((x): x is string => !!x))]
+  const priceSeries = await getPriceSeries(ids, addDays(start, -14), input.to)
+  return buildSnapshotSeries({
+    portfolio: input.portfolio,
+    txs: atNativeFx(input.txs),
+    costMethod: input.costMethod,
+    from: start,
+    to: input.to,
+    priceOn: priceLookup(priceSeries, input.instruments),
+    fxOn: () => ONE,
+  })
+}
+
+/** `buildNativeSeries` for one portfolio of a user, loading what it needs. */
+export async function getNativeSeries(userId: string, portfolioId: string, to: ISODate): Promise<SnapshotPoint[]> {
+  const [settings, ledger] = await Promise.all([getSettings(userId), loadLedger(userId, { portfolioIds: [portfolioId] })])
+  const pf = ledger.portfolios[0]
+  if (!pf) return []
+  return buildNativeSeries({
+    portfolio: { id: pf.id, currency: pf.currency, trackCash: pf.trackCash },
+    txs: ledger.txs,
+    instruments: ledger.instruments,
+    costMethod: settings.costMethod,
+    to,
+  })
 }
 
 /**

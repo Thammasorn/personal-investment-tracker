@@ -145,7 +145,7 @@ async function loadUpcoming(userId: string, valuation: Valuation): Promise<Upcom
   const heldIds = [...held.keys()]
   const portfolioIds = valuation.portfolios.map((p) => p.id)
 
-  const [divs, bucketRows, thesisRows, policyRows, marketEvents] = await Promise.all([
+  const [divs, bucketRows, thesisRows, policyRows, marketEvents, followUps] = await Promise.all([
     heldIds.length
       ? db
           .select()
@@ -182,6 +182,7 @@ async function loadUpcoming(userId: string, valuation: Valuation): Promise<Upcom
           .where(and(inArray(investmentPolicies.portfolioId, portfolioIds), eq(investmentPolicies.isCurrent, true)))
       : Promise.resolve([]),
     loadMarketEvents(userId, valuation),
+    loadFollowUps(userId, today, until),
   ])
 
   return buildUpcoming({
@@ -207,7 +208,19 @@ async function loadUpcoming(userId: string, valuation: Valuation): Promise<Upcom
     theses: thesisRows,
     policies: policyRows,
     marketEvents,
+    followUps,
   })
+}
+
+/** AI-15: open follow-ups due in the window (AI module contract; empty when unavailable). */
+async function loadFollowUps(userId: string, today: ISODate, until: ISODate): Promise<NonNullable<UpcomingInput['followUps']>> {
+  try {
+    const list = await (await import('@/server/ai/followups')).listFollowUps(userId, { status: ['OPEN'], dueBy: until })
+    return list.filter((f) => f.dueDate >= today).map((f) => ({ id: f.id, dueDate: f.dueDate, task: f.task, symbol: f.symbol, instrumentId: f.instrumentId }))
+  } catch (e) {
+    console.warn('[dashboard] follow-ups unavailable', e)
+    return []
+  }
 }
 
 export async function getDashboard(userId: string): Promise<DashboardData> {

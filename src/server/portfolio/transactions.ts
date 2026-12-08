@@ -528,10 +528,10 @@ export type IncomeRow = {
 
 export type IncomeSummary = {
   rows: IncomeRow[]
-  /** net THB per calendar year, newest first */
-  byYear: { year: number; netThb: number }[]
-  /** net THB per instrument, largest first ('' = interest without an instrument) */
-  bySymbol: { instrumentId: string | null; symbol: string; netThb: number }[]
+  /** net per calendar year, newest first — THB and the portfolio currency (`net`) */
+  byYear: { year: number; netThb: number; net: number }[]
+  /** net per instrument, largest first ('' = interest without an instrument) */
+  bySymbol: { instrumentId: string | null; symbol: string; netThb: number; net: number }[]
   totalNetThb: number
 }
 
@@ -550,18 +550,21 @@ export async function getPortfolioIncome(userId: string, portfolioId: string): P
       ),
     )
     .orderBy(desc(transactions.tradeDate), desc(transactions.createdAt))
-  const years = new Map<number, ReturnType<typeof D>>()
-  const symbols = new Map<string, { instrumentId: string | null; symbol: string; net: ReturnType<typeof D> }>()
+  // every transaction of a portfolio is in the portfolio currency, so native sums are safe
+  const years = new Map<number, { thb: ReturnType<typeof D>; net: ReturnType<typeof D> }>()
+  const symbols = new Map<string, { instrumentId: string | null; symbol: string; thb: ReturnType<typeof D>; net: ReturnType<typeof D> }>()
   let total = D(0)
   const out: IncomeRow[] = rows.map(({ tx, symbol }) => {
     const gross = D(tx.amount)
     const net = gross.minus(D(tx.tax))
     const netThb = net.times(D(tx.fxRate))
     const year = Number(tx.tradeDate.slice(0, 4))
-    years.set(year, (years.get(year) ?? D(0)).plus(netThb))
+    const y = years.get(year) ?? { thb: D(0), net: D(0) }
+    years.set(year, { thb: y.thb.plus(netThb), net: y.net.plus(net) })
     const key = tx.instrumentId ?? ''
-    const cur = symbols.get(key) ?? { instrumentId: tx.instrumentId, symbol: symbol ?? '', net: D(0) }
-    cur.net = cur.net.plus(netThb)
+    const cur = symbols.get(key) ?? { instrumentId: tx.instrumentId, symbol: symbol ?? '', thb: D(0), net: D(0) }
+    cur.thb = cur.thb.plus(netThb)
+    cur.net = cur.net.plus(net)
     symbols.set(key, cur)
     total = total.plus(netThb)
     return {
@@ -579,10 +582,10 @@ export async function getPortfolioIncome(userId: string, portfolioId: string): P
   })
   return {
     rows: out,
-    byYear: [...years].sort((a, b) => b[0] - a[0]).map(([year, v]) => ({ year, netThb: toNum(v, 2) })),
+    byYear: [...years].sort((a, b) => b[0] - a[0]).map(([year, v]) => ({ year, netThb: toNum(v.thb, 2), net: toNum(v.net, 2) })),
     bySymbol: [...symbols.values()]
-      .sort((a, b) => b.net.cmp(a.net))
-      .map((s) => ({ instrumentId: s.instrumentId, symbol: s.symbol, netThb: toNum(s.net, 2) })),
+      .sort((a, b) => b.thb.cmp(a.thb))
+      .map((s) => ({ instrumentId: s.instrumentId, symbol: s.symbol, netThb: toNum(s.thb, 2), net: toNum(s.net, 2) })),
     totalNetThb: toNum(total, 2),
   }
 }

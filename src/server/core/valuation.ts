@@ -11,7 +11,7 @@ import { db } from '@/db'
 import { addDays, diffDays, startOfYear, todayBkk, type ISODate } from '@/domain/dates'
 import type { AssetClass, Currency, Market, PortfolioType } from '@/domain/enums'
 import { D, Decimal, ZERO, pctOf, safeDiv, toNum } from '@/domain/money'
-import { buildLedger, drawdownPct, valuePosition, type LedgerWarning, type Lot } from '@/domain/positions'
+import { atNativeFx, buildLedger, drawdownPct, valuePosition, type LedgerWarning, type Lot } from '@/domain/positions'
 import {
   aggregateSeries,
   dailyReturn,
@@ -22,9 +22,34 @@ import {
 import { loadLedger } from './ledger'
 import { fxFor, getLatestPrices, getUsdThb } from './prices'
 import { getSettings } from './settings'
-import { ensureSnapshotsFresh, getSnapshotSeries, getTwrPeaks } from './snapshots'
+import { buildNativeSeries, ensureSnapshotsFresh, getSnapshotSeries, getTwrPeaks } from './snapshots'
 
 export type PeriodView = { pnlThb: number; pct: number; since: ISODate | null }
+/** Same as PeriodView, P&L in the portfolio currency. */
+export type NativePeriodView = { pnl: number; pct: number; since: ISODate | null }
+
+/**
+ * PORT-05: a foreign-currency (USD) portfolio measured in its own currency — the ledger folded
+ * at FX 1, so price moves only; the exchange-rate effect lives in the THB fields.
+ */
+export type NativeView = {
+  currency: Currency
+  /** cash + holdings */
+  value: number
+  cost: number
+  unrealized: number
+  unrealizedPct: number
+  realized: number
+  dividendsNet: number
+  interestNet: number
+  fees: number
+  day: NativePeriodView
+  lastMove: NativePeriodView & { date: ISODate | null }
+  mtd: NativePeriodView
+  ytd: NativePeriodView
+  /** ≤ 0, from the all-time TWR-index peak in the portfolio currency */
+  drawdownPct: number
+}
 
 export type LotView = {
   txId: string
@@ -59,10 +84,14 @@ export type HoldingView = {
   prevClose: number | null
   dayChangePct: number
   dayChangeThb: number
+  dayChangeNative: number
   valueNative: number
   valueThb: number
   unrealizedNative: number
+  /** % in the instrument currency (price effect only) */
+  unrealizedNativePct: number
   unrealizedThb: number
+  /** % in THB (price + FX) */
   unrealizedPct: number
   /** PORT-05 */
   priceEffectThb: number
@@ -119,6 +148,8 @@ export type PortfolioView = {
   /** oldest price date among market-priced holdings — "ข้อมูล ณ วันที่" */
   priceAsOf: ISODate | null
   hasTransactions: boolean
+  /** null for THB portfolios */
+  native: NativeView | null
 }
 
 export type Valuation = {
@@ -148,6 +179,12 @@ const STALE_DAYS = 5
 
 const periodView = (p: PeriodChange): PeriodView => ({
   pnlThb: toNum(p.pnlThb, 2),
+  pct: toNum(p.pct, 4),
+  since: p.since,
+})
+// the native series reuses SnapshotPoint, so its `pnlThb` is in the portfolio currency
+const nativePeriodView = (p: PeriodChange): NativePeriodView => ({
+  pnl: toNum(p.pnlThb, 2),
   pct: toNum(p.pct, 4),
   since: p.since,
 })
@@ -226,6 +263,8 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
 
     let value = cashThb
     let cost = cashThb
+    let valueNative = cash
+    let costNative = cash
     let priceAsOf: ISODate | null = null
     const partial: (Omit<HoldingView, 'weightPct' | 'weightOfTotalPct'> & { _value: Decimal })[] = []
 
@@ -239,7 +278,8 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
       const v = valuePosition(p, price, fx)
       const prevClose = quote?.prevClose ?? null
       const dayPct = prevClose && prevClose.gt(0) ? price.div(prevClose).minus(1).times(100) : ZERO
-      const dayThb = prevClose ? p.quantity.times(price.minus(prevClose)).times(fx) : ZERO
+      const dayNative = prevClose ? p.quantity.times(price.minus(prevClose)) : ZERO
+      const dayThb = dayNative.times(fx)
       const peak = p.firstBuyDate ? (peaks.get(`${p.instrumentId}:${p.firstBuyDate}`) ?? null) : null
       const marketPriced = !inst.manualPrice && inst.market !== 'CASH'
       const stale = marketPriced && (!quote || diffDays(quote.date, today) > STALE_DAYS)
@@ -248,6 +288,8 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
 
       value = value.plus(v.valueThb)
       cost = cost.plus(p.costThb)
+      valueNative = valueNative.plus(v.valueNative)
+      costNative = costNative.plus(p.costNative)
       partial.push({
         _value: v.valueThb,
         portfolioId: pf.id,
@@ -269,9 +311,11 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
         prevClose: prevClose ? toNum(prevClose, 6) : null,
         dayChangePct: toNum(dayPct),
         dayChangeThb: toNum(dayThb, 2),
+        dayChangeNative: toNum(dayNative, 2),
         valueNative: toNum(v.valueNative),
         valueThb: toNum(v.valueThb),
         unrealizedNative: toNum(v.unrealizedNative),
+        unrealizedNativePct: toNum(pctOf(v.unrealizedNative, p.costNative)),
         unrealizedThb: toNum(v.unrealizedThb),
         unrealizedPct: toNum(v.unrealizedPct),
         priceEffectThb: toNum(v.priceEffectThb),
@@ -318,6 +362,49 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
     const peakIndex = storedPeak ? Decimal.max(D(storedPeak.peak), liveIndex) : liveIndex
     const pfDrawdown = drawdownPct(liveIndex, peakIndex)
 
+    let native: NativeView | null = null
+    if (pf.currency !== 'THB' && hasTx) {
+      const pfTxs = loaded.txs.filter((t) => t.portfolioId === pf.id)
+      const nLedger = buildLedger(atNativeFx(pfTxs), { costMethod: settings.costMethod, trackCash: () => pf.trackCash })
+      const nTotals = nLedger.totalsOf(pf.id)
+      const nHistory = await buildNativeSeries({
+        portfolio: { id: pf.id, currency: pf.currency, trackCash: pf.trackCash },
+        txs: pfTxs,
+        instruments: loaded.instruments,
+        costMethod: settings.costMethod,
+        to: addDays(today, -1),
+      })
+      const nPrev = nHistory[nHistory.length - 1]
+      const nFlowToday = nLedger.flows.filter((f) => f.date === today).reduce((acc, f) => acc.plus(f.amountThb), ZERO)
+      const nSeries: SnapshotPoint[] = [
+        ...nHistory,
+        {
+          date: today,
+          valueThb: valueNative,
+          costThb: costNative,
+          netFlowThb: nFlowToday,
+          twrIndex: (nPrev?.twrIndex ?? D(100)).times(dailyReturn(nPrev?.valueThb ?? ZERO, valueNative, nFlowToday).plus(1)),
+        },
+      ]
+      const n = summarizeSeries(nSeries)
+      native = {
+        currency: pf.currency,
+        value: toNum(valueNative),
+        cost: toNum(costNative),
+        unrealized: toNum(valueNative.minus(costNative)),
+        unrealizedPct: toNum(pctOf(valueNative.minus(costNative), costNative)),
+        realized: toNum(nTotals.realizedThb),
+        dividendsNet: toNum(nTotals.dividendsNetThb),
+        interestNet: toNum(nTotals.interestNetThb),
+        fees: toNum(nTotals.feesThb),
+        day: nativePeriodView(n.day),
+        lastMove: { ...nativePeriodView(n.lastMove), date: n.lastMove.date },
+        mtd: nativePeriodView(n.mtd),
+        ytd: nativePeriodView(n.ytd),
+        drawdownPct: toNum(n.drawdownPct),
+      }
+    }
+
     views.push({
       id: pf.id,
       name: pf.name,
@@ -353,6 +440,7 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
       weightOfTotalPct: 0,
       priceAsOf,
       hasTransactions: hasTx,
+      native,
     })
   }
 

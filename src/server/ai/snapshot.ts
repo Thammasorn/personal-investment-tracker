@@ -18,11 +18,15 @@ import {
   scrubText,
   type AiSnapshot,
   type SnapshotBucket,
+  type SnapshotExposureLevel,
+  type SnapshotExposures,
   type SnapshotGoal,
   type SnapshotPortfolio,
   type SnapshotTax,
 } from '@/domain/ai-report'
+import { frameworkText, resolveResearchSettings } from '@/domain/ai-research'
 import { todayBkk, yearOf } from '@/domain/dates'
+import type { ExposureLevel } from '@/domain/exposure'
 import { listActions } from '@/server/core/inbox'
 import { getSettings } from '@/server/core/settings'
 import { computeValuation, type Valuation } from '@/server/core/valuation'
@@ -67,6 +71,10 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
     optional('goals', notes, async () => (await import('@/server/goals')).getGoalSummaries?.(userId, valuation)),
   ])
   const watch = await optional('watchlist', notes, async () => (await import('@/server/watch/ai-contract')).getWatchlistForAi?.(userId))
+  const [exposure, followUps] = await Promise.all([
+    optional('exposures', notes, async () => (await import('@/server/watch/exposure')).getExposure?.(userId, { valuation })),
+    optional('follow_ups', notes, async () => (await import('./followups')).listFollowUps(userId, { status: ['OPEN'] })),
+  ])
 
   const healthBy = new Map((health?.rows ?? []).map((h) => [`${h.portfolioId}:${h.instrumentId}`, h.score]))
   const thesisBy = new Map((theses ?? []).filter((t) => t.thesis).map((t) => [t.instrumentId, t.thesis!]))
@@ -221,6 +229,31 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
     required_monthly_thb: r2(g.requiredMonthly),
   }))
 
+  const level = (l: ExposureLevel, ref: string | null): SnapshotExposureLevel => ({
+    level: ref ? 'PORTFOLIO' : 'TOTAL',
+    portfolio_ref: ref,
+    value_thb: r2(l.valueThb),
+    effective_holdings: l.effectiveHoldings,
+    top5_pct: l.top5Pct,
+    dimensions: Object.fromEntries(
+      Object.entries(l.dimensions).map(([k, list]) => [k, list.slice(0, 10).map((s) => ({ key: s.key, weight_pct: s.weightPct, via_pct: s.viaPct }))]),
+    ) as SnapshotExposureLevel['dimensions'],
+    flags: l.flags.map((f) => ({ dimension: f.dimension, key: f.key, weight_pct: f.weightPct, limit_pct: f.limitPct })),
+  })
+  const exposures: SnapshotExposures | null = exposure
+    ? {
+        thresholds: {
+          max_single_name_pct: exposure.thresholds.maxSingleNamePct,
+          max_sector_pct: exposure.thresholds.maxSectorPct,
+          max_country_pct: exposure.thresholds.maxCountryPct,
+          max_currency_pct: exposure.thresholds.maxCurrencyPct,
+        },
+        levels: [level(exposure.total, null), ...exposure.portfolios.map((p) => level(p.level, refs.get(p.id) ?? p.id))],
+        look_through: exposure.total.lookThrough.slice(0, 15).map((r) => ({ key: r.key, total_pct: r.totalPct, direct_pct: r.directPct, via: r.via })),
+        unknown_composition: exposure.total.unknownComposition.map((u) => ({ symbol: u.symbol, weight_pct: u.weightPct })),
+      }
+    : null
+
   const [open, recent] = await Promise.all([
     listActions(userId, { status: ['OPEN'], limit: 30 }),
     db
@@ -262,6 +295,18 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
       reason: scrub(w.reason),
       conditions: w.conditions.map((c) => ({ id: c.id, type: c.type, text: scrub(c.text) ?? '', state: c.state, current_value: c.currentValue })),
     })),
+    follow_ups: (followUps ?? []).map((f) => ({
+      id: f.id,
+      key: f.key,
+      symbol: f.symbol,
+      due_date: f.dueDate,
+      due: f.dueDate <= today,
+      task: scrub(f.task) ?? '',
+      reason: scrub(f.reason),
+      check_depth: f.checkDepth,
+    })),
+    exposures,
+    allocation_framework: frameworkText(resolveResearchSettings(settings.aiResearch), 'PORTFOLIO'),
     notes,
   }
 }

@@ -296,10 +296,12 @@ const UPCOMING_TONE: Record<UpcomingEvent['kind'], PastelName> = {
   DCA: 'sky',
   EARNINGS: 'pink',
   MACRO: 'butter',
+  AI_FOLLOW_UP: 'lavender',
 }
 
 function eventHref(e: UpcomingEvent): string {
   if (e.entity.type === 'AI_REPORT') return routes.aiReport(e.entity.id)
+  if (e.entity.type === 'AI_FOLLOW_UP') return `${routes.aiAssets()}#follow-ups`
   if (e.entity.type === 'BUCKET') return routes.bucket(e.entity.id)
   if (e.entity.type === 'PORTFOLIO') return e.kind === 'DCA' ? routes.strategy(e.entity.id) : routes.portfolio(e.entity.id)
   return routes.instrument(e.entity.id)
@@ -309,7 +311,7 @@ export function UpcomingCard({ events, days }: { events: UpcomingEvent[]; days: 
   const t = useT(dashboardMessages)
   const locale = useLocale()
   const shown = events.slice(0, 8)
-  const fromAi = shown.some((e) => e.kind === 'MACRO' || e.kind === 'EARNINGS')
+  const fromAi = shown.some((e) => e.kind === 'MACRO' || e.kind === 'EARNINGS' || e.kind === 'AI_FOLLOW_UP')
   return (
     <SectionCard dense title={t.upcoming.title(days)} sx={{ height: '100%' }}>
       {events.length === 0 ? (

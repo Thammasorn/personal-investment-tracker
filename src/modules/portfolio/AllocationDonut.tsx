@@ -3,18 +3,20 @@ import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { PieChart } from '@mui/x-charts/PieChart'
+import type { Currency } from '@/domain/enums'
 import { useT } from '@/i18n/client'
 import { formatMoney, formatPct } from '@/lib/format'
 import { CHART_COLORS } from '@/theme/tokens'
 import { SectionCard, usePrivacy } from '@/ui'
 import { portfolioMessages } from './messages'
 
+/** `valueThb` is in the donut's `currency` (THB unless given). */
 export type AllocationSlice = { id: string; label: string; valueThb: number }
 
 const MAX_SLICES = 7
 
 /** Donut of what the portfolio is made of (largest holdings + cash; the tail is grouped as "other"). */
-export function AllocationDonut({ slices }: { slices: AllocationSlice[] }) {
+export function AllocationDonut({ slices, currency = 'THB' }: { slices: AllocationSlice[]; currency?: Currency }) {
   const t = useT(portfolioMessages)
   const { hidden } = usePrivacy()
   const sorted = [...slices].filter((s) => s.valueThb > 0).sort((a, b) => b.valueThb - a.valueThb)
@@ -46,7 +48,7 @@ export function AllocationDonut({ slices }: { slices: AllocationSlice[] }) {
                   outerRadius: 72,
                   paddingAngle: 1.5,
                   cornerRadius: 4,
-                  valueFormatter: (v) => (hidden ? formatPct((v.value / total) * 100, { dp: 1 }) : formatMoney(v.value, { dp: 0 })),
+                  valueFormatter: (v) => (hidden ? formatPct((v.value / total) * 100, { dp: 1 }) : formatMoney(v.value, { currency, dp: 0 })),
                 },
               ]}
             />
