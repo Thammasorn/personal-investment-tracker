@@ -180,16 +180,16 @@ export function TableToolbar<T, K extends string>({
   return (
     <Stack
       direction="row"
-      spacing={1}
       data-testid="table-toolbar"
       sx={{
         display: searchable || children ? 'flex' : sortDisplay,
+        // gap, not spacing: the controls wrap onto a second line on phones
+        gap: 1,
         px: flush ? 0 : { xs: 2, md: 2.5 },
         pt: flush ? 0 : 1.25,
         pb: 1.25,
         alignItems: 'center',
         flexWrap: 'wrap',
-        rowGap: 1,
         borderBottom: flush ? 0 : '1px solid var(--pt-border)',
         '@media print': { display: 'none' },
       }}
@@ -257,7 +257,7 @@ export function TableToolbar<T, K extends string>({
           {t.shown(view.rows.length, view.total)}
         </Typography>
       )}
-      {children && <Box sx={{ ml: 'auto !important', display: 'flex', alignItems: 'center', gap: 1 }}>{children}</Box>}
+      {children && <Box sx={{ ml: 'auto', display: 'flex', alignItems: 'center', gap: 1 }}>{children}</Box>}
     </Stack>
   )
 }
