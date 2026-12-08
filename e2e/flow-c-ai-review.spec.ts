@@ -5,6 +5,7 @@
  * item, cancelled drafts, note page, notification) is purged afterwards.
  */
 import { expect, request, test } from '@playwright/test'
+import { aiHubMessages } from '@/modules/ai/hub-messages'
 import { aiMessages } from '@/modules/ai/messages'
 import { dashboardMessages } from '@/modules/dashboard/messages'
 import { portfolioMessages } from '@/modules/portfolio/messages'
@@ -13,6 +14,7 @@ import { APP_URL } from './support/env'
 import { expectNoNextError, expectToast, stamp, trackPageErrors } from './support/ui'
 
 const t = aiMessages.th
+const th = aiHubMessages.th
 const td = dashboardMessages.th
 const tp = portfolioMessages.th
 /** <AiDisclaimer> text (src/ui/Notices.tsx) */
@@ -40,6 +42,9 @@ test('AI-02/AI-04/AI-05/AI-08/BR-08 / Flow C: token → POST report (idempotent)
     const shown = page.getByTestId('new-token')
     await expect(shown).toHaveText(/^ptk_\S{20,}$/)
     const token = (await shown.textContent())!.trim()
+    // the token is never shown again, so the dialog only closes after "I have it"
+    await expect(page.getByRole('dialog').getByRole('button', { name: t.done })).toBeDisabled()
+    await page.getByRole('dialog').getByRole('checkbox', { name: th.tokenDialog.ack }).check()
     await page.getByRole('dialog').getByRole('button', { name: t.done }).click()
     await expect(page.getByTestId('token-row').filter({ hasText: tokenName })).toContainText(t.tokenStatus.ACTIVE)
 
