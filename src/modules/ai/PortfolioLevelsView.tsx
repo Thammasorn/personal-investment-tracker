@@ -32,7 +32,7 @@ import { formatDate, formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { AllocationReviewView } from '@/server/ai/reports'
 import type { ExposureOverview } from '@/server/watch/exposure'
-import { AiDisclaimer, DataAsOf, EmptyState, LinkButton, Money, PageHeader, PastelChip, SectionCard, StatCard, StatusChip } from '@/ui'
+import { AiDisclaimer, DataAsOf, EmptyState, LinkButton, Money, PageHeader, PastelChip, ReadableText, SectionCard, StatCard, StatusChip } from '@/ui'
 import { pastel } from '@/theme/tokens'
 import { RISK_TONE, STATUS_TONE as ACTION_STATUS_TONE } from './labels'
 import { aiMessages } from './messages'
@@ -285,9 +285,9 @@ function Rotation({ items, review, t }: { items: { r: RotationItem; i: number }[
                 {r.priority === 'NOW' ? <PastelChip tone="coral">{t.rotationNow}</PastelChip> : <PastelChip tone="sky">{t.rotationPrepare}</PastelChip>}
               </Box>
             </Stack>
-            <Typography variant="body2" sx={{ mt: 0.75 }}>
-              {r.reason}
-            </Typography>
+            <Box sx={{ mt: 0.75, mb: 0.5 }}>
+              <ReadableText text={r.reason} />
+            </Box>
             {r.trigger && (
               <Typography variant="caption" color="text.secondary" component="div">
                 ⏳ {t.rotationTrigger(r.trigger)}

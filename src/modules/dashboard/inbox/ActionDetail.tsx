@@ -28,6 +28,7 @@ import { pastel } from '@/theme/tokens'
 import { PastelIcon } from '@/ui/Cards'
 import { PastelChip, SeverityChip } from '@/ui/Chips'
 import { AiDisclaimer } from '@/ui/Notices'
+import { ReadableText } from '@/ui/ReadableText'
 import { kindLabel, kindMeta } from '../kinds'
 import { useMaskAmounts } from '../privacy'
 import { dashboardMessages } from '../messages'
@@ -158,7 +159,7 @@ export function ActionDetail({
               <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
                 {t.inbox.detail.why}
               </Typography>
-              <Typography sx={{ whiteSpace: 'pre-line' }}>{mask(item.body)}</Typography>
+              <ReadableText text={mask(item.body)} variant="body1" />
             </Box>
           )}
 

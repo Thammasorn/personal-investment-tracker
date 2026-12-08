@@ -256,7 +256,8 @@ export const MCP_TOOLS: McpTool[] = [
       '({kind: SWITCH_FUND|REBALANCE|TRIM|ADD|HOLD|REVIEW_THESIS|MOVE_BUCKET_TO_SAFE, target, rationale, risks, confidence, sources}) becomes an ' +
       'Action Inbox item; `asset_analyses` ({symbol, action, headline, …}) update the "AI analysis" card on the instrument page; `follow_ups` ' +
       'schedule a later check. The report also becomes a note page. Re-sending the same report_id creates nothing. The app never trades: ' +
-      'accepted items become draft transactions the owner confirms.',
+      'accepted items become draft transactions the owner confirms. Write `rationale`, `risks`, `thesis_check` and `finding` as plain text, one ' +
+      'short point per line starting with "- " and a short lead (e.g. "- สรุป: …\\n- เหตุผล: …"), at most 5 points — never one long paragraph.',
     scope: 'ai:write',
     readOnly: false,
     input: z.object({

@@ -164,6 +164,15 @@ string split on new lines). Enum values are case-insensitive; numbers may be num
 
 Unknown extra fields are kept in the stored raw payload.
 
+**Text fields.** The owner reads on a phone, so the prompts (`WRITING_RULES` in
+`src/modules/ai/prompts.ts`) ask for long text — `rationale`, `risks`, `thesis_check`, `finding`,
+`market_context`, `reason` — as plain text with one short point per line: `"- สรุป: …\n- เหตุผล: …"`,
+at most 5 points, conclusion first, no Markdown. The app (`<ReadableText>` → `readableBlocks` in
+`src/domain/ai-text.ts`) shows lines starting with `- ` / `•` / `1)` as a list and puts the lead
+before `": "` in bold; an older one-line `1) … 2) … 3) …` is split into a numbered list too. Short
+fields (`headline`, each `summary` line, `news[].summary`, `*_evidence`, `risks[].text`, `note`)
+stay one sentence. Markdown belongs in `body_markdown` only.
+
 **Recommendation**
 
 | Field | Notes |

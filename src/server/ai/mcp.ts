@@ -21,6 +21,7 @@ Use these tools to answer ad-hoc questions about the portfolio and to save the r
 - Save findings with create_note and list the instruments in \`symbols\`: the note then shows on each instrument's page and in the notebook folder "งานวิจัยจาก Claude". To add to an earlier note, search_notes (symbol=…) then append_to_note.
 - When the research ends in something to do (switch, trim, add, rebalance, review a thesis), also send submit_report with type AD_HOC: recommendations become Action Inbox items, asset_analyses refresh the instrument's "AI analysis" card.
 - Write for a busy non-expert in Thai: what happened, why it matters, what to do. Keep tickers and terms like ETF / RMF / DCA, date the findings, cite sources as links.
+- The owner reads on a phone, so never send a wall of text. In a report, long text fields (rationale, thesis_check, finding, market_context, reason, risks) are plain text with one short point per line, each starting with "- " and a short lead ("- ภาพใหญ่: …"), at most 5 points, conclusion first — the app shows them as a list with the lead in bold. In notes, use Markdown headings and bullets instead of long paragraphs.
 - The app never places orders. An accepted recommendation only becomes a draft transaction the owner confirms after trading.`
 
 type JsonRpcId = string | number | null

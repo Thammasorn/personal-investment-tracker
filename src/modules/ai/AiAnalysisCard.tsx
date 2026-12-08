@@ -26,7 +26,7 @@ import { formatDate, formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { saveInstrumentInstructionAction } from '@/server/ai/actions'
 import type { AnalysisView, InstrumentAnalysis } from '@/server/ai/research'
-import { AiDisclaimer, FormDialog, LinkButton, PastelChip, SectionCard } from '@/ui'
+import { AiDisclaimer, FormDialog, LinkButton, PastelChip, ReadableText, SectionCard } from '@/ui'
 import { pastel } from '@/theme/tokens'
 import { AddFollowUpButton, FollowUpList } from './FollowUpList'
 import { RISK_TONE } from './labels'
@@ -356,24 +356,20 @@ export function AiAnalysisCard({ instrumentId, data }: { instrumentId: string; d
                   )}
                 </Box>
                 {(a.rationale || a.thesisCheck) && (
-                  <Box>
+                  <Stack spacing={1.5}>
                     {a.rationale && (
-                      <>
+                      <Box>
                         <Sub>{t.rationale}</Sub>
-                        <Typography variant="body2" sx={{ whiteSpace: 'pre-line', mb: 1.5 }}>
-                          {a.rationale}
-                        </Typography>
-                      </>
+                        <ReadableText text={a.rationale} />
+                      </Box>
                     )}
                     {a.thesisCheck && (
-                      <>
+                      <Box>
                         <Sub>{t.thesisCheck}</Sub>
-                        <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
-                          {a.thesisCheck}
-                        </Typography>
-                      </>
+                        <ReadableText text={a.thesisCheck} />
+                      </Box>
                     )}
-                  </Box>
+                  </Stack>
                 )}
                 {(a.risks.length > 0 || (a.depth === 'NEWS' && (full?.risks.length ?? 0) > 0)) && (
                   <Box>

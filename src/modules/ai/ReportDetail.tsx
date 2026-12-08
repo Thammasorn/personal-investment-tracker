@@ -15,7 +15,7 @@ import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { RecommendationView, ReportDetail as Detail } from '@/server/ai/reports'
-import { AiDisclaimer, EmptyState, KeyValue, LinkButton, PageHeader, PastelChip, SectionCard, SeverityChip, StatusChip } from '@/ui'
+import { AiDisclaimer, EmptyState, KeyValue, LinkButton, PageHeader, PastelChip, ReadableText, SectionCard, SeverityChip, StatusChip } from '@/ui'
 import { KIND_TONE, STATUS_TONE, TYPE_ICON, TYPE_TONE, kindLabel, typeLabel } from './labels'
 import { MarkdownView } from './MarkdownView'
 import { aiMessages } from './messages'
@@ -101,22 +101,18 @@ function RecCard({ r, index }: { r: RecommendationView; index: number }) {
       )}
       {r.rationale && (
         <Box sx={{ mt: 1.25 }}>
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 0.5 }}>
             {t.rationale}
           </Typography>
-          <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
-            {r.rationale}
-          </Typography>
+          <ReadableText text={r.rationale} />
         </Box>
       )}
       {r.risks && (
         <Box sx={{ mt: 1, p: 1.25, borderRadius: 2, bgcolor: 'var(--pt-peach-bg)', color: 'var(--pt-peach-fg)' }}>
-          <Typography variant="caption" sx={{ fontWeight: 600 }}>
+          <Typography variant="caption" component="div" sx={{ fontWeight: 600, mb: 0.5 }}>
             ⚠️ {t.risks}
           </Typography>
-          <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
-            {r.risks}
-          </Typography>
+          <ReadableText text={r.risks} />
         </Box>
       )}
       <Confidence value={r.confidence} label={t.confidence} />
@@ -205,9 +201,9 @@ export function ReportDetail({ report }: { report: Detail }) {
                           </Typography>
                           {f.status && <StatusChip status={f.status} locale={locale} />}
                         </Stack>
-                        <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-line' }}>
-                          {f.finding}
-                        </Typography>
+                        <Box sx={{ mt: 0.5 }}>
+                          <ReadableText text={f.finding} />
+                        </Box>
                         {Object.keys(f.metrics).length > 0 && (
                           <Stack direction="row" sx={{ mt: 0.75, flexWrap: 'wrap', gap: 0.75 }}>
                             {Object.entries(f.metrics).map(([k, v]) => (
@@ -237,9 +233,9 @@ export function ReportDetail({ report }: { report: Detail }) {
                           {h.market && <PastelChip tone="grey">{h.market}</PastelChip>}
                           {h.signal && <PastelChip tone="butter">{h.signal}</PastelChip>}
                         </Stack>
-                        <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-line' }}>
-                          {h.finding}
-                        </Typography>
+                        <Box sx={{ mt: 0.5 }}>
+                          <ReadableText text={h.finding} />
+                        </Box>
                         <SourceLinks urls={h.sources} />
                       </Box>
                     ))}
@@ -371,9 +367,7 @@ export function ReportDetail({ report }: { report: Detail }) {
             <Stack spacing={2}>
               {r.marketContext && (
                 <SectionCard title={t.marketContext}>
-                  <Typography variant="body2" sx={{ whiteSpace: 'pre-line', lineHeight: 1.7 }}>
-                    {r.marketContext}
-                  </Typography>
+                  <ReadableText text={r.marketContext} />
                 </SectionCard>
               )}
               <SectionCard title={t.sources}>

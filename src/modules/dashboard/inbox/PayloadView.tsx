@@ -14,6 +14,7 @@ import { formatDate, formatNumber, formatPct } from '@/lib/format'
 import { KeyValue } from '@/ui/Cards'
 import { PastelChip } from '@/ui/Chips'
 import { Money } from '@/ui/Money'
+import { ReadableText } from '@/ui/ReadableText'
 import { dashboardMessages, type DashboardMessages } from '../messages'
 
 const TRADE_KEYS = ['trades', 'suggestedTrades', 'orders', 'drafts', 'legs', 'suggestions']
@@ -209,9 +210,7 @@ export function PayloadView({ payload }: { payload: Record<string, unknown> }) {
       {texts.map(([key, value]) => (
         <Box key={key}>
           <SectionTitle>{labelOf(t, key)}</SectionTitle>
-          <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
-            {value}
-          </Typography>
+          <ReadableText text={value} />
         </Box>
       ))}
 

@@ -113,6 +113,10 @@ const ALLOCATION_EXAMPLE = {
   ],
 }
 
+/** The shape every long text field should have: one short point per line, lead word first (see WRITING_RULES). */
+const EXAMPLE_RATIONALE =
+  '- สรุป: ควรย้ายราว 30% ของกองนี้ ไม่ต้องย้ายทั้งหมด\n- เหตุผล: ผลตอบแทน 12 เดือนแพ้ค่าเฉลี่ยกลุ่ม 4% และค่าธรรมเนียมสูงกว่า\n- ตัวเลข: ≈20,000 บาท คิดเป็น 5% ของพอร์ต'
+
 export function schemaExample(type: AiReportType): string {
   return JSON.stringify(
     {
@@ -121,17 +125,17 @@ export function schemaExample(type: AiReportType): string {
       period: { start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' },
       generated_at: 'YYYY-MM-DDTHH:mm:ss+07:00',
       summary: ['สรุปบรรทัดที่ 1', 'สรุปบรรทัดที่ 2', 'สรุปบรรทัดที่ 3'],
-      market_context: 'ภาพรวมตลาดสั้น ๆ',
-      body_markdown: '## บทวิเคราะห์ฉบับเต็ม (Markdown)',
-      portfolio_findings: [{ portfolio_ref: '<ref จาก snapshot เช่น us-stock-1>', status: 'GREEN | YELLOW | RED', finding: '...', metrics: { drift_pct: 6.2 } }],
-      holding_findings: [{ symbol: 'XXXX', market: 'US | SET | TH_FUND', signal: 'REVIEW_THESIS', finding: '...', sources: ['https://...'] }],
+      market_context: '- สหรัฐ: ภาพรวมสั้น ๆ 1 ประโยค\n- ไทย: ภาพรวมสั้น ๆ 1 ประโยค',
+      body_markdown: '## หัวข้อ\n\n- บทวิเคราะห์ฉบับเต็ม (Markdown) แบ่งด้วยหัวข้อและ bullet',
+      portfolio_findings: [{ portfolio_ref: '<ref จาก snapshot เช่น us-stock-1>', status: 'GREEN | YELLOW | RED', finding: '- สรุป: ...\n- ตัวเลข: ...', metrics: { drift_pct: 6.2 } }],
+      holding_findings: [{ symbol: 'XXXX', market: 'US | SET | TH_FUND', signal: 'REVIEW_THESIS', finding: '- สรุป: ...\n- ข่าว: ...', sources: ['https://...'] }],
       recommendations: [
         {
           kind: 'SWITCH_FUND | REBALANCE | TRIM | ADD | HOLD | REVIEW_THESIS | MOVE_BUCKET_TO_SAFE',
           severity: 'INFO | NORMAL | CRITICAL',
           target: { symbol: 'XXXX', from: 'FUND_A', to: 'FUND_B', amount_thb: 20000, portfolio_ref: 'us-stock-1', bucket_ref: 'bucket-1' },
-          rationale: 'เหตุผล',
-          risks: 'ข้อควรระวัง',
+          rationale: EXAMPLE_RATIONALE,
+          risks: '- ค่าธรรมเนียม: ขาออก 0.5% ของเงินที่ย้าย\n- จังหวะ: เงินออก–เข้าใช้ 3–5 วันทำการ ช่วงนั้นไม่ได้ลงทุน',
           confidence: 0.6,
           sources: ['https://...'],
         },
@@ -165,6 +169,20 @@ const FOLLOW_UP_RULES = [
   '- ใส่ key ที่คงที่ (เช่น "nvda-2027q1-earnings") เพื่อไม่ให้ซ้ำ ดูของเดิมก่อนสร้างใหม่ ไม่เกิน 10 รายการต่อหลักทรัพย์',
 ]
 
+/**
+ * How to write the text fields — the same rules in every prompt. The app shows "- " lines as a list
+ * with the lead word in bold (`readableBlocks` in `@/domain/ai-text`).
+ */
+export const WRITING_RULES = [
+  'วิธีเขียนให้อ่านง่าย (ผู้ใช้อ่านบนมือถือ ข้อความยาวติดกันเป็นพรืดอ่านไม่ไหว)',
+  '- ช่องข้อความยาว (rationale, thesis_check, finding, market_context, reason และ risks ที่เป็นข้อความ): เขียนเป็นข้อสั้น ๆ ข้อละบรรทัด ขึ้นต้นด้วย "- " และคั่นแต่ละข้อด้วย "\\n" ใน JSON — ห้ามเขียนเป็นย่อหน้าเดียวยาว ๆ และห้ามเรียงเลขข้อต่อกันในบรรทัดเดียว (เช่น "1) … 2) …")',
+  '- แต่ละข้อ = 1 ประเด็น ไม่เกิน 2 ประโยค ขึ้นต้นด้วยหัวข้อสั้น ๆ ตามด้วย ": " เช่น "- ภาพใหญ่: เศรษฐกิจโตเร็ว แต่ต่างชาติยังขายสุทธิ" (แอปทำหัวข้อเป็นตัวหนาให้เอง)',
+  '- ไม่เกิน 5 ข้อต่อช่อง เรียงจากสำคัญที่สุด: ข้อแรกคือข้อสรุปหรือสิ่งที่ควรทำ แล้วตามด้วยเหตุผล ตัวเลข และเงื่อนไขหรือข้อควรระวัง; ถ้ามีประเด็นเดียว เขียนประโยคเดียวได้ ไม่ต้องมี "- "',
+  '- ตัวเลขมีหน่วยและช่วงเวลาเสมอ (เช่น "+12% ใน 6 เดือน", "≈148,000 บาท") ศัพท์เฉพาะอธิบายสั้น ๆ ในวงเล็บครั้งแรกที่ใช้',
+  '- ช่องสั้น (headline, summary แต่ละบรรทัด, news.summary, *_evidence, risks[].text, comment, note): 1 ประโยค ไม่ต้องมี "- "',
+  '- ช่องเหล่านี้เป็นข้อความธรรมดา ไม่ใช้ Markdown (**, #, ตาราง) — ใช้ Markdown ได้เฉพาะใน body_markdown ซึ่งให้แบ่งด้วยหัวข้อ (##) และ bullet แทนย่อหน้ายาว',
+]
+
 function dailyPrompt(url: string, token: string): string {
   return [
     'คุณคือผู้ช่วยวิจัยการลงทุนส่วนตัว ไล่ดูหลักทรัพย์ทุกตัวของผู้ใช้ทุกเช้า ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',
@@ -188,10 +206,13 @@ function dailyPrompt(url: string, token: string): string {
     'กติกาที่ต้องทำตาม',
     '- action ที่ต่างจาก last_action จะขึ้นเป็นงานให้ผู้ใช้ตัดสินใจ เปลี่ยนเมื่อมีเหตุผลใหม่จริงเท่านั้น อย่าแกว่งไปมาตามราคารายวัน',
     '- conviction 1–5 (ความมั่นใจ), risk_level LOW/MEDIUM/HIGH, risks แยกรายด้าน; headline บอกว่าเกิดอะไรขึ้นและควรทำอะไร',
+    '- rationale และ thesis_check เขียนเป็นข้อสั้น ๆ ตาม "วิธีเขียนให้อ่านง่าย" ด้านล่าง',
     '- ถ้าวันนี้ไม่มีข่าวสำคัญ ให้ news = [] และคง action เดิม พร้อม headline สั้น ๆ ว่าไม่มีอะไรเปลี่ยน',
     '- summary 3 บรรทัด: ภาพรวมวันนี้ ตัวที่เปลี่ยนคำแนะนำ และสิ่งที่ต้องจับตา',
     '- ห้ามแนะนำให้ใช้เงินจาก bucket ที่ครบกำหนดภายใน 3 เดือนไปลงสินทรัพย์ผันผวน, กองลดหย่อนสับเปลี่ยนได้เฉพาะประเภทเดียวกัน, ห้ามแนะนำขาย lot ที่ยังไม่ครบเงื่อนไขภาษี',
     '- ไม่ต้องสั่งซื้อขายใด ๆ แอปจะร่างรายการให้ผู้ใช้ยืนยันเอง; ระบุชัดว่าเป็นข้อมูลประกอบการตัดสินใจ',
+    '',
+    ...WRITING_RULES,
     '',
     ...FOLLOW_UP_RULES,
     '',
@@ -237,8 +258,8 @@ export function dailySchemaExample(): string {
           },
           risks: [{ type: 'BUSINESS | FINANCIAL | VALUATION | MACRO | REGULATORY | LIQUIDITY | CONCENTRATION | OTHER', level: 'LOW | MEDIUM | HIGH', text: '...' }],
           risk_level: 'MEDIUM',
-          thesis_check: 'เหตุผลที่ถือยังจริง เพราะ...',
-          rationale: '...',
+          thesis_check: '- ยังจริง: รายได้ data center โต 60% ตามที่คาดไว้\n- ต้องจับตา: อัตรากำไรลดลง 2 ไตรมาสติด',
+          rationale: '- สรุป: ถือต่อ ยังไม่ซื้อเพิ่ม\n- เหตุผล: งบดีกว่าคาด แต่ราคาแพงกว่ากลุ่ม (P/E 45 เทียบ 30)\n- จะเปลี่ยนใจเมื่อ: ราคาลงต่ำกว่ามูลค่าที่เหมาะสม 150 ดอลลาร์',
           sources: ['https://...'],
         },
         {
@@ -286,7 +307,7 @@ export function buildPrompt(type: AiReportType, vars: PromptVars): string {
     '2. วิเคราะห์ตามหัวข้อของรายงานนี้:',
     ...focus,
     '3. ค้นข้อมูลจากแหล่งที่เชื่อถือได้ (เว็บไซต์ทางการ ตลาดหลักทรัพย์ บลจ. สำนักข่าวการเงิน) และแนบลิงก์ใน sources ของทุกข้อสรุป',
-    '4. สร้าง JSON ตาม schema ด้านล่าง — summary สั้น 3 บรรทัด, ทุก recommendation มี rationale, risks และ confidence (0–1)',
+    '4. สร้าง JSON ตาม schema ด้านล่าง — summary สั้น 3 บรรทัด, ทุก recommendation มี rationale, risks และ confidence (0–1) เขียนเป็นข้อสั้น ๆ ตาม "วิธีเขียนให้อ่านง่าย" ด้านล่าง',
     `   report_id ต้องไม่ซ้ำต่อรอบ: ${REPORT_ID_HINT[type]} (ส่งซ้ำด้วย report_id เดิมจะไม่ถูกบันทึกซ้ำ)`,
     `   ใช้ portfolio_ref / bucket_ref ตามค่า "ref" หรือ "id" ใน snapshot และ symbol ตามที่ปรากฏใน snapshot`,
     `5. POST JSON ไปที่ ${url}/api/ai/reports พร้อม header "Authorization: Bearer ${token}" และ "Content-Type: application/json"`,
@@ -298,6 +319,8 @@ export function buildPrompt(type: AiReportType, vars: PromptVars): string {
     '- ไม่ต้องสั่งซื้อขายใด ๆ แอปจะร่างรายการให้ผู้ใช้ยืนยันเอง',
     '- ระบุชัดว่าเป็นข้อมูลประกอบการตัดสินใจ ผู้ใช้เป็นผู้ตัดสินใจเอง',
     '- ถ้าไม่มีอะไรควรทำ ให้ส่ง recommendations เป็น HOLD หรือ [] และบอกเหตุผลใน summary',
+    '',
+    ...WRITING_RULES,
     '',
     ...FOLLOW_UP_RULES,
     '',
