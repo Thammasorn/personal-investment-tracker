@@ -33,7 +33,8 @@ export {
   type AnalysisView,
   type InstrumentAnalysis,
 } from './research'
-export { listFollowUps, type FollowUpView } from './followups'
+export { listFollowUps, listPendingRequests, requestResearchNow, type FollowUpView } from './followups'
+export { getAiStatus, listAiRuns, type AiRunView, type AiStage, type AiStatus } from './status'
 export { getAiViewsFor, type AiView } from './views'
 export { createApiToken, listApiTokens, revokeApiToken, listAuditLog, hashToken, TOKEN_PREFIX, type TokenView, type AuditView } from './tokens'
 export { withApiToken, reply, type ApiCtx } from './http'

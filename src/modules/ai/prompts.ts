@@ -4,7 +4,7 @@
  */
 import type { AiReportType } from '@/domain/enums'
 
-export type PromptVars = { appUrl: string; token: string }
+export type PromptVars = { appUrl: string; token: string; /** AI-17: daily research cut down to the user's "ask now" requests */ onDemand?: boolean }
 
 export const TOKEN_PLACEHOLDER = '<วาง_TOKEN_ที่นี่>'
 
@@ -183,11 +183,19 @@ export const WRITING_RULES = [
   '- ช่องเหล่านี้เป็นข้อความธรรมดา ไม่ใช้ Markdown (**, #, ตาราง) — ใช้ Markdown ได้เฉพาะใน body_markdown ซึ่งให้แบ่งด้วยหัวข้อ (##) และ bullet แทนย่อหน้ายาว',
 ]
 
-function dailyPrompt(url: string, token: string): string {
+function dailyPrompt(url: string, token: string, onDemand = false): string {
   return [
-    'คุณคือผู้ช่วยวิจัยการลงทุนส่วนตัว ไล่ดูหลักทรัพย์ทุกตัวของผู้ใช้ทุกเช้า ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',
+    onDemand
+      ? 'คุณคือผู้ช่วยวิจัยการลงทุนส่วนตัว ผู้ใช้เพิ่งกดขอให้วิเคราะห์บางตัวตอนนี้ (หรือถามคำถาม) — รอบนี้ทำเฉพาะสิ่งที่ขอ ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ'
+      : 'คุณคือผู้ช่วยวิจัยการลงทุนส่วนตัว ไล่ดูหลักทรัพย์ทุกตัวของผู้ใช้ทุกเช้า ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',
     '',
-    `1. เรียก GET ${url}/api/ai/research-queue พร้อม header "Authorization: Bearer ${token}"`,
+    `1. เรียก GET ${url}/api/ai/research-queue${onDemand ? '?only=requested' : ''} พร้อม header "Authorization: Bearer ${token}"`,
+    ...(onDemand
+      ? [
+          '   รอบนี้ items มีเฉพาะตัวที่ผู้ใช้ขอ (requested = true) — วิเคราะห์ทุกตัวแบบ FULL และตอบ follow_ups_due / general_follow_ups_due ทุกข้อใน follow_up_results (status DONE พร้อม result ที่ตอบคำถามตรง ๆ)',
+          '   ถ้า items และ general_follow_ups_due ว่างทั้งคู่ ให้หยุดโดยไม่ต้องส่งรายงาน',
+        ]
+      : []),
     '   ได้ items = หลักทรัพย์ที่ต้องดูวันนี้ แต่ละตัวมี kind (STOCK / ETF / FUND), depth (NEWS / FULL), last_action, last_headline,',
     '   instructions (คำสั่งเฉพาะตัวจากผู้ใช้ — ต้องทำตาม), follow_ups_due (งานที่นัดไว้ซึ่งครบกำหนด) และ frameworks = กรอบวิเคราะห์ที่ผู้ใช้ตั้งไว้',
     `2. เรียก GET ${url}/api/ai/snapshot (header เดียวกัน) เพื่อดูบริบท: น้ำหนักในพอร์ต ต้นทุน เหตุผลที่ถือ (thesis) ระดับความเสี่ยง`,
@@ -197,7 +205,7 @@ function dailyPrompt(url: string, token: string): string {
     '4. ตอบ follow_ups_due ทุกข้อ (และ general_follow_ups_due) ใน follow_up_results และสร้าง follow_ups ใหม่ตามกติกาด้านล่าง (ดู open_follow_ups ก่อน)',
     '5. ค้นจากแหล่งที่เชื่อถือได้ (เว็บไซต์บริษัท ตลาดหลักทรัพย์ บลจ. สำนักข่าวการเงิน) แนบลิงก์ใน sources ของทุกตัว',
     `6. POST JSON ไปที่ ${url}/api/ai/reports พร้อม header "Authorization: Bearer ${token}" และ "Content-Type: application/json"`,
-    `   report_id: ${REPORT_ID_HINT.DAILY_ASSET_RESEARCH} — ถ้าได้ 422 ให้แก้ตามข้อความ error แล้วส่งใหม่; ได้ 200/201 = บันทึกแล้ว (ดู assets.ignored ว่ามีสัญลักษณ์ที่แอปไม่รู้จักไหม)`,
+    `   report_id: ${onDemand ? '<ปี>-<เดือน>-<วัน>-ask-<ชั่วโมงนาที> เช่น 2026-12-08-ask-1430 (ต้องไม่ซ้ำกับรอบเช้า)' : REPORT_ID_HINT.DAILY_ASSET_RESEARCH} — ถ้าได้ 422 ให้แก้ตามข้อความ error แล้วส่งใหม่; ได้ 200/201 = บันทึกแล้ว (ดู assets.ignored ว่ามีสัญลักษณ์ที่แอปไม่รู้จักไหม)`,
     '',
     'ความหมายของ action',
     '- BUY ซื้อ (ตัวที่ยังไม่ถือ/อยู่ในแผนซื้อ) · ADD ซื้อเพิ่ม (ใส่ amount_thb ถ้ามีตัวเลขที่เหมาะ) · HOLD ถือต่อ · TRIM ลดน้ำหนัก (ใส่ pct = % ของจำนวนที่ถือ)',
@@ -297,7 +305,7 @@ export function dailySchemaExample(): string {
 export function buildPrompt(type: AiReportType, vars: PromptVars): string {
   const url = vars.appUrl.replace(/\/+$/, '')
   const token = vars.token.trim() || TOKEN_PLACEHOLDER
-  if (type === 'DAILY_ASSET_RESEARCH') return dailyPrompt(url, token)
+  if (type === 'DAILY_ASSET_RESEARCH') return dailyPrompt(url, token, vars.onDemand)
   const focus = FOCUS[type].map((f, i) => `   ${String.fromCharCode(97 + i)}) ${f.replace('{APP_URL}', url)}`)
   return [
     'คุณคือผู้ช่วยวิจัยพอร์ตการลงทุนส่วนตัว ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',
@@ -344,16 +352,18 @@ export function curlReport(vars: PromptVars): string {
   ].join('\n')
 }
 
-export function cronExample(appUrl: string): string {
+export function cronExample(appUrl: string, token = ''): string {
   const url = appUrl.replace(/\/+$/, '')
   return [
     '# crontab -e   (เวลาเครื่องเป็น Asia/Bangkok)',
     `PORTRACKER_URL=${url}`,
-    'PORTRACKER_TOKEN=ptk_...',
+    `PORTRACKER_TOKEN=${token.trim() || 'ptk_...'}`,
     `0 7 * * 6   /path/to/portracker/scripts/claude-research.sh WEEKLY_PORTFOLIO_REVIEW >> ~/claude-research.log 2>&1`,
     `0 7 1 * *   /path/to/portracker/scripts/claude-research.sh MONTHLY_STRATEGY_REVIEW >> ~/claude-research.log 2>&1`,
     `0 8 2 1-9 * /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW >> ~/claude-research.log 2>&1`,
     `0 8 * 10-12 6 /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW >> ~/claude-research.log 2>&1`,
     `30 6 * * *  /path/to/portracker/scripts/claude-research.sh DAILY_ASSET_RESEARCH >> ~/claude-research.log 2>&1`,
+    '# ปุ่ม "ขอให้ AI วิเคราะห์" ในแอป: เช็คทุก 10 นาที ถ้าไม่มีคำขอจะจบทันทีโดยไม่เรียก Claude',
+    `*/10 * * * * /path/to/portracker/scripts/claude-research.sh ON_DEMAND >> ~/claude-research.log 2>&1`,
   ].join('\n')
 }

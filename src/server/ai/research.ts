@@ -10,7 +10,7 @@
  */
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { aiAssetAnalyses, aiRecommendations } from '@/db/schema'
+import { aiAssetAnalyses, aiRecommendations, instruments } from '@/db/schema'
 import { safeSources } from '@/domain/ai-report'
 import {
   analysisToRecommendation,
@@ -37,7 +37,7 @@ import {
 import { getSettings, updateSettings } from '@/server/core/settings'
 import { computeValuation, getValuation, type Valuation } from '@/server/core/valuation'
 import { portfolioRefs } from '@/domain/ai-report'
-import { listFollowUps, type FollowUpView } from './followups'
+import { isNowRequest, listFollowUps, type FollowUpView } from './followups'
 
 /* ───────────────────────────── settings ───────────────────────────── */
 
@@ -69,6 +69,9 @@ export async function saveInstrumentInstruction(userId: string, instrumentId: st
 
 /* ───────────────────────────── universe ───────────────────────────── */
 
+/** why an instrument is researched: held · buy plan / followed · the user asked about it just now */
+export type ResearchSource = 'HOLDING' | 'WATCHLIST' | 'REQUEST'
+
 type UniverseItem = {
   instrumentId: string
   symbol: string
@@ -76,14 +79,17 @@ type UniverseItem = {
   market: string
   assetClass: AssetClass
   kind: AssetResearchKind
-  source: 'HOLDING' | 'WATCHLIST'
+  source: ResearchSource
   portfolios: { id: string; ref: string; name: string }[]
   valueThb: number
   weightOfTotalPct: number
 }
 
-/** Held instruments (researchable asset classes) + active buy-plan instruments. */
-async function researchUniverse(userId: string, valuation: Valuation, includeWatchlist: boolean): Promise<UniverseItem[]> {
+/**
+ * Held instruments (researchable asset classes) + active buy-plan / followed instruments +
+ * instruments the user asked about (`requestedIds`) that are in neither group.
+ */
+async function researchUniverse(userId: string, valuation: Valuation, includeWatchlist: boolean, requestedIds: string[] = []): Promise<UniverseItem[]> {
   const refs = portfolioRefs(valuation.portfolios)
   const by = new Map<string, UniverseItem>()
   for (const p of valuation.portfolios) {
@@ -136,6 +142,15 @@ async function researchUniverse(userId: string, valuation: Valuation, includeWat
       console.warn('[ai/research] watchlist unavailable', e)
     }
   }
+  const extra = [...new Set(requestedIds)].filter((id) => !by.has(id))
+  if (extra.length) {
+    const rows = await db.select().from(instruments).where(inArray(instruments.id, extra))
+    for (const r of rows) {
+      const kind = researchKindOf(r.assetClass, r.market)
+      if (!kind) continue
+      by.set(r.id, { instrumentId: r.id, symbol: r.symbol, name: r.name, market: r.market, assetClass: r.assetClass, kind, source: 'REQUEST', portfolios: [], valueThb: 0, weightOfTotalPct: 0 })
+    }
+  }
   return [...by.values()].sort((a, b) => b.valueThb - a.valueThb || a.symbol.localeCompare(b.symbol))
 }
 
@@ -170,7 +185,9 @@ export type ResearchQueue = {
     market: string
     name: string
     kind: AssetResearchKind
-    source: 'HOLDING' | 'WATCHLIST'
+    source: ResearchSource
+    /** the user pressed "ขอให้ AI วิเคราะห์" for this one — answer it in this run */
+    requested: boolean
     portfolio_refs: string[]
     weight_of_total_pct: number
     depth: ResearchDepth
@@ -188,16 +205,21 @@ export type ResearchQueue = {
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
-export async function buildResearchQueue(userId: string, opts: { valuation?: Valuation } = {}): Promise<ResearchQueue> {
+/**
+ * `only: 'requested'` (AI-17): just what the user asked for right now — the on-demand run answers
+ * these and leaves the rest of the list to the morning run.
+ */
+export async function buildResearchQueue(userId: string, opts: { valuation?: Valuation; only?: 'requested' } = {}): Promise<ResearchQueue> {
   const valuation = opts.valuation ?? (await computeValuation(userId))
   const today = valuation.today
   const settings = await getResearchSettings(userId)
-  const universe = await researchUniverse(userId, valuation, settings.includeWatchlist)
-  const [{ latest, lastFull }, open] = await Promise.all([
-    latestRows(userId, universe.map((u) => u.instrumentId)),
-    listFollowUps(userId, { status: ['OPEN'] }),
-  ])
-  const due = open.filter((f) => f.dueDate <= today)
+  const open = await listFollowUps(userId, { status: ['OPEN'] })
+  const allDue = open.filter((f) => f.dueDate <= today)
+  const due = opts.only === 'requested' ? allDue.filter(isNowRequest) : allDue
+  const requestedIds = new Set(allDue.filter((f) => isNowRequest(f) && f.instrumentId).map((f) => f.instrumentId!))
+  const all = await researchUniverse(userId, valuation, settings.includeWatchlist, [...requestedIds])
+  const universe = opts.only === 'requested' ? all.filter((u) => requestedIds.has(u.instrumentId)) : all
+  const { latest, lastFull } = await latestRows(userId, universe.map((u) => u.instrumentId))
   const dueBy = new Map<string, FollowUpView[]>()
   for (const f of due) if (f.instrumentId) dueBy.set(f.instrumentId, [...(dueBy.get(f.instrumentId) ?? []), f])
 
@@ -227,6 +249,7 @@ export async function buildResearchQueue(userId: string, opts: { valuation?: Val
         name: u.name,
         kind: u.kind,
         source: u.source,
+        requested: requestedIds.has(u.instrumentId),
         portfolio_refs: u.portfolios.map((p) => p.ref),
         weight_of_total_pct: r2(u.weightOfTotalPct),
         depth: depth.get(u.instrumentId) ?? 'NEWS',
@@ -392,7 +415,7 @@ export type AssetRow = {
   name: string
   market: string
   kind: AssetResearchKind
-  source: 'HOLDING' | 'WATCHLIST'
+  source: ResearchSource
   portfolios: { id: string; name: string }[]
   valueThb: number
   weightOfTotalPct: number
@@ -402,15 +425,19 @@ export type AssetRow = {
   /** the action changed in the latest analysis */
   changed: boolean
   openFollowUps: number
+  /** "ขอให้ AI วิเคราะห์" is waiting for a run */
+  requested: boolean
 }
 
 /** Rows of the /ai/assets table: every researchable holding / buy-plan instrument, analysed or not. */
 export async function listAssetRows(userId: string): Promise<{ rows: AssetRow[]; asOf: ISODate | null; settings: ResearchSettings }> {
   const valuation = await getValuation(userId)
   const settings = await getResearchSettings(userId)
-  const universe = await researchUniverse(userId, valuation, settings.includeWatchlist)
+  const open = await listFollowUps(userId, { status: ['OPEN'] })
+  const requestedIds = new Set(open.filter((f) => isNowRequest(f) && f.instrumentId).map((f) => f.instrumentId!))
+  const universe = await researchUniverse(userId, valuation, settings.includeWatchlist, [...requestedIds])
   const ids = universe.map((u) => u.instrumentId)
-  const [{ latest, lastFull }, open] = await Promise.all([latestRows(userId, ids), listFollowUps(userId, { status: ['OPEN'] })])
+  const { latest, lastFull } = await latestRows(userId, ids)
   const openBy = new Map<string, number>()
   for (const f of open) if (f.instrumentId) openBy.set(f.instrumentId, (openBy.get(f.instrumentId) ?? 0) + 1)
   const asOf = [...latest.values()].reduce<ISODate | null>((a, r) => (!a || r.asOf > a ? r.asOf : a), null)
@@ -431,6 +458,7 @@ export async function listAssetRows(userId: string): Promise<{ rows: AssetRow[];
       lastFull: f ? toAnalysisView(f) : null,
       changed: !!l && l.prevAction !== null && l.prevAction !== l.action,
       openFollowUps: openBy.get(u.instrumentId) ?? 0,
+      requested: requestedIds.has(u.instrumentId),
     }
   })
   return { rows, asOf, settings }

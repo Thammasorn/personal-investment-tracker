@@ -7,7 +7,7 @@
  *   research queue / snapshot  → OPEN rows; the due ones are what today's run must answer
  *   daily rules (`expireFollowUps`) → OPEN rows overdue by 14 days without an answer → EXPIRED
  */
-import { and, asc, count, eq, inArray, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNull, like, lte, or, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { aiFollowUps, instruments } from '@/db/schema'
 import {
@@ -19,7 +19,7 @@ import {
 import { safeSources } from '@/domain/ai-report'
 import { addDays, todayBkk, type ISODate } from '@/domain/dates'
 import type { FollowUpStatus, ResearchDepth } from '@/domain/enums'
-import { notFound } from '../errors'
+import { invalid, notFound } from '../errors'
 
 export type FollowUpView = {
   id: string
@@ -187,6 +187,69 @@ export async function addUserFollowUp(
     .values({ userId, instrumentId: input.instrumentId, dueDate: input.dueDate, task: input.task, checkDepth: input.checkDepth, createdBy: 'USER' })
     .returning()
   return toView(row!, null)
+}
+
+/* ───────────────────────────── "ask AI now" (AI-17 proposed) ───────────────────────────── */
+
+/**
+ * A request is a follow-up the user made that is due today with a `now:` key — nothing new to
+ * store, and the answer comes back the usual way (`follow_up_results` of the next report). The
+ * on-demand runner (`scripts/claude-research.sh ON_DEMAND`) polls for these every few minutes.
+ */
+export const NOW_KEY_PREFIX = 'now:'
+export const isNowRequest = (f: { key: string | null }) => !!f.key?.startsWith(NOW_KEY_PREFIX)
+
+const DEFAULT_REQUEST_TASK = 'ผู้ใช้ขอให้วิเคราะห์ตัวนี้ใหม่ทั้งตัวตอนนี้'
+
+/**
+ * Queues an instrument for a FULL analysis (or, without an instrument, a free question) now.
+ * One request per instrument per day: asking again while it waits returns the same request.
+ */
+export async function requestResearchNow(
+  userId: string,
+  input: { instrumentId: string | null; question?: string | null },
+  today: ISODate = todayBkk(),
+): Promise<FollowUpView> {
+  const question = input.question?.trim() || null
+  if (!input.instrumentId) {
+    if (!question) throw invalid('พิมพ์สิ่งที่อยากให้ AI ช่วยดู', { question: 'พิมพ์คำถามสั้น ๆ' })
+    const [row] = await db
+      .insert(aiFollowUps)
+      .values({ userId, instrumentId: null, key: `${NOW_KEY_PREFIX}q:${Date.now().toString(36)}`, dueDate: today, task: question, checkDepth: 'FULL', createdBy: 'USER' })
+      .returning()
+    return toView(row!, null)
+  }
+  const [ins] = await db.select({ id: instruments.id, symbol: instruments.symbol }).from(instruments).where(eq(instruments.id, input.instrumentId))
+  if (!ins) throw notFound('ไม่พบหลักทรัพย์นี้')
+  const key = `${NOW_KEY_PREFIX}${ins.id}:${today}`
+  const [existing] = await db.select().from(aiFollowUps).where(and(eq(aiFollowUps.userId, userId), eq(aiFollowUps.key, key)))
+  if (existing?.status === 'OPEN') return toView(existing, ins.symbol)
+  const task = question ? `${DEFAULT_REQUEST_TASK} และตอบคำถาม: ${question}` : DEFAULT_REQUEST_TASK
+  if (existing) {
+    // already answered (or cancelled) today — asking again opens the same request with the new question
+    const [row] = await db
+      .update(aiFollowUps)
+      .set({ status: 'OPEN', task, result: null, resolvedAt: null, resolvedReportId: null, createdAt: new Date() })
+      .where(eq(aiFollowUps.id, existing.id))
+      .returning()
+    return toView(row!, ins.symbol)
+  }
+  const [row] = await db
+    .insert(aiFollowUps)
+    .values({ userId, instrumentId: ins.id, key, dueDate: today, task, checkDepth: 'FULL', createdBy: 'USER' })
+    .returning()
+  return toView(row!, ins.symbol)
+}
+
+/** Requests still waiting for a run (oldest first). */
+export async function listPendingRequests(userId: string, today: ISODate = todayBkk()): Promise<FollowUpView[]> {
+  const rows = await db
+    .select({ f: aiFollowUps, symbol: instruments.symbol })
+    .from(aiFollowUps)
+    .leftJoin(instruments, eq(instruments.id, aiFollowUps.instrumentId))
+    .where(and(eq(aiFollowUps.userId, userId), eq(aiFollowUps.status, 'OPEN'), like(aiFollowUps.key, `${NOW_KEY_PREFIX}%`), lte(aiFollowUps.dueDate, today)))
+    .orderBy(asc(aiFollowUps.createdAt))
+  return rows.map((r) => toView(r.f, r.symbol))
 }
 
 export async function cancelFollowUp(userId: string, id: string): Promise<void> {

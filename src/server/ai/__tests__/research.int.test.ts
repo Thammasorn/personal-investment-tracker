@@ -5,7 +5,9 @@ import { db } from '@/db'
 import { actionItems, aiAssetAnalyses, aiFollowUps, aiRecommendations, aiReports, userSettings } from '@/db/schema'
 import { addDays, todayBkk } from '@/domain/dates'
 import { POST as reportsPost } from '@/app/api/ai/reports/route'
+import { GET as promptGet } from '@/app/api/ai/prompt/route'
 import { GET as queueGet } from '@/app/api/ai/research-queue/route'
+import { POST as runsPost } from '@/app/api/ai/runs/route'
 import { GET as snapshotGet } from '@/app/api/ai/snapshot/route'
 import { createTransaction } from '@/server/core/ledger-write'
 import { getSettings } from '@/server/core/settings'
@@ -13,9 +15,11 @@ import { computeValuation } from '@/server/core/valuation'
 import { evaluate as evaluateWatch } from '@/server/watch/rules'
 import { makeInstrument, makePortfolio, setFx, setPrice } from '../../../../tests/helpers/factories'
 import { useTestDb } from '../../../../tests/helpers/db'
-import { expireFollowUps } from '../followups'
+import { expireFollowUps, listPendingRequests, requestResearchNow } from '../followups'
 import { resetRateLimits } from '../http'
 import { getInstrumentAnalysis, listAssetRows, saveInstrumentInstruction, saveResearchSettings } from '../research'
+import { evaluate as evaluateAi } from '../rules'
+import { getAiStatus } from '../status'
 import { createApiToken } from '../tokens'
 
 const t = useTestDb()
@@ -262,5 +266,86 @@ describe('allocation review & concentration (AI-15, WATCH-04)', () => {
     expect(snap.exposures.thresholds).toMatchObject({ max_single_name_pct: 15 })
     expect(snap.exposures.unknown_composition.map((u: { symbol: string }) => u.symbol).sort()).toEqual([s.fundA.symbol, s.qqq.symbol].sort())
     expect(snap.allocation_framework).toMatch(/ทีละชั้น/)
+  })
+})
+
+describe('AI-17 (proposed): "ขอให้ AI วิเคราะห์" request queue + run status', () => {
+  it('AI-17: a request is idempotent per instrument per day, shows in the cheap pending check and the requested-only queue, and is closed by the report', async () => {
+    const s = await setup()
+    // fundB is neither held nor followed — asking about it is enough to get it researched
+    const first = await requestResearchNow(s.userId, { instrumentId: s.fundB.id, question: 'ค่าธรรมเนียมเทียบกองเดิมเป็นอย่างไร' })
+    const again = await requestResearchNow(s.userId, { instrumentId: s.fundB.id })
+    expect(again.id).toBe(first.id)
+    expect(first).toMatchObject({ createdBy: 'USER', checkDepth: 'FULL', dueDate: today, status: 'OPEN' })
+    expect(first.task).toContain('ค่าธรรมเนียมเทียบกองเดิมเป็นอย่างไร')
+    await requestResearchNow(s.userId, { instrumentId: null, question: 'ดอกเบี้ยสหรัฐกระทบพอร์ตฉันแค่ไหน' })
+    await expect(requestResearchNow(s.userId, { instrumentId: null })).rejects.toMatchObject({ code: 'VALIDATION' })
+
+    const pending = await (await queueGet(req('/api/ai/research-queue?pending=1', s.tok))).json()
+    expect(pending).toMatchObject({ ok: true, pending: 2, symbols: [s.fundB.symbol] })
+
+    const only = await (await queueGet(req('/api/ai/research-queue?only=requested', s.tok))).json()
+    expect(only.items.map((i: { symbol: string }) => i.symbol)).toEqual([s.fundB.symbol])
+    expect(only.items[0]).toMatchObject({ source: 'REQUEST', requested: true, depth: 'FULL' })
+    expect(only.items[0].follow_ups_due.map((f: { id: string }) => f.id)).toEqual([first.id])
+    expect(only.general_follow_ups_due).toHaveLength(1)
+    // the morning queue also carries it, marked, next to everything else
+    const full = await (await queueGet(req('/api/ai/research-queue', s.tok))).json()
+    expect(full.items.find((i: { symbol: string }) => i.symbol === s.fundB.symbol)).toMatchObject({ requested: true })
+    expect(full.items.length).toBeGreaterThan(1)
+    expect((await listAssetRows(s.userId)).rows.find((r) => r.instrumentId === s.fundB.id)).toMatchObject({ source: 'REQUEST', requested: true })
+
+    const prompt = await (await promptGet(req('/api/ai/prompt?type=DAILY_ASSET_RESEARCH&only=requested', s.tok))).json()
+    expect(prompt.prompt).toContain('/api/ai/research-queue?only=requested')
+
+    const res = await post(
+      s,
+      daily(`${today}-ask-1430`, today, [{ symbol: s.fundB.symbol, market: 'TH_FUND', kind: 'FUND', depth: 'FULL', action: 'WATCH', headline: 'ค่าธรรมเนียมต่ำกว่ากองเดิม' }], {
+        follow_up_results: [{ id: first.id, status: 'DONE', result: 'ค่าธรรมเนียม 1.1% ต่ำกว่ากองเดิม 0.7 จุด' }],
+      }),
+    )
+    expect(res.status).toBe(201)
+    expect((await listPendingRequests(s.userId)).map((f) => f.instrumentId)).toEqual([null])
+    expect((await getInstrumentAnalysis(s.userId, s.fundB.id)).latest).toMatchObject({ action: 'WATCH', depth: 'FULL' })
+    // asking again later the same day reopens the same request instead of failing on the key
+    const reopened = await requestResearchNow(s.userId, { instrumentId: s.fundB.id })
+    expect(reopened).toMatchObject({ id: first.id, status: 'OPEN', result: null })
+  })
+
+  it('AI-10/AI-17: the runner reports its runs — status moves NO_TOKEN → WAITING_REPORT → OK, and a failed run raises an inbox item that a later good run clears', async () => {
+    const fresh = await t.user()
+    expect((await getAiStatus(fresh)).stage).toBe('NO_TOKEN')
+
+    const s = await setup()
+    expect((await getAiStatus(s.userId)).stage).toBe('WAITING_CALL')
+    const run = async (body: unknown) => {
+      const res = await runsPost(req('/api/ai/runs', s.tok, body))
+      return { status: res.status, json: await res.json() }
+    }
+    expect((await run({ status: 'STARTED', type: 'NOPE' })).status).toBe(422)
+    const started = await run({ status: 'STARTED', type: 'ON_DEMAND' })
+    expect(started.status).toBe(201)
+    let st = await getAiStatus(s.userId)
+    expect(st).toMatchObject({ stage: 'WAITING_REPORT', runnerSeen: true, running: { type: 'ON_DEMAND', status: 'RUNNING' } })
+
+    expect((await run({ status: 'FAILED', run_id: started.json.run_id, message: 'Claude Code จบด้วยข้อผิดพลาด (exit 1)' })).status).toBe(200)
+    st = await getAiStatus(s.userId)
+    expect(st).toMatchObject({ stage: 'FAILED', running: null, lastRun: { status: 'FAILED', message: 'Claude Code จบด้วยข้อผิดพลาด (exit 1)' } })
+    // another user's token cannot close this user's run
+    const other = await setup()
+    expect((await runsPost(req('/api/ai/runs', other.tok, { status: 'OK', run_id: started.json.run_id }))).status).toBe(404)
+
+    const ctx = async () => ({ userId: s.userId, today, valuation: await computeValuation(s.userId), settings: await getSettings(s.userId) })
+    await evaluateAi(await ctx())
+    const failed = () => db.select().from(actionItems).where(and(eq(actionItems.userId, s.userId), like(actionItems.dedupeKey, 'ai:run-failed:%')))
+    expect(await failed()).toMatchObject([{ status: 'OPEN', kind: 'AI_STALE', dedupeKey: `ai:run-failed:ON_DEMAND:${today}` }])
+    expect((await failed())[0]!.body).toContain('exit 1')
+
+    const second = await run({ status: 'STARTED', type: 'ON_DEMAND' })
+    await run({ status: 'OK', run_id: second.json.run_id })
+    await post(s, daily(`${today}-ask-0900`, today, []))
+    await evaluateAi(await ctx())
+    expect((await failed())[0]!.status).toBe('EXPIRED')
+    expect((await getAiStatus(s.userId)).stage).toBe('OK')
   })
 })

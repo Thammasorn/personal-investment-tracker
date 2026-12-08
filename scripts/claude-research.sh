@@ -5,6 +5,8 @@
 # Usage:   scripts/claude-research.sh [REPORT_TYPE]        (default WEEKLY_PORTFOLIO_REVIEW)
 # Types:   WEEKLY_PORTFOLIO_REVIEW | MONTHLY_STRATEGY_REVIEW | TAX_FUND_SWITCH_REVIEW |
 #          SINKING_FUND_PLAN | EARNINGS_DIGEST | AD_HOC | DAILY_ASSET_RESEARCH (AI-15: every holding, every morning)
+#          ON_DEMAND (AI-17: only what the user asked for with "ขอให้ AI วิเคราะห์" — run it every few
+#          minutes; it exits at once, without starting Claude, when nothing is waiting)
 #
 # Environment
 #   PORTRACKER_TOKEN   required — API token (Settings → API token) with ai:read + ai:write (+ notes:* optional)
@@ -20,12 +22,16 @@
 #   0 8 2 1-9 *   /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW   >> ~/claude-research.log 2>&1
 #   0 8 * 10-12 6 /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW   >> ~/claude-research.log 2>&1
 #   30 6 * * *    /path/to/portracker/scripts/claude-research.sh DAILY_ASSET_RESEARCH     >> ~/claude-research.log 2>&1
+#   */10 * * * *  /path/to/portracker/scripts/claude-research.sh ON_DEMAND                >> ~/claude-research.log 2>&1
 #
 # The prompt comes from the app's Prompt Library (GET /api/ai/prompt) so it stays in sync with the
 # app. Claude reads the snapshot and posts the report itself with curl; the token is never written
 # into the prompt — it goes into a private curl config file (chmod 600, deleted on exit) that Claude
 # passes with `curl -K <file>`, because headless permission checks refuse commands that expand
 # shell variables such as $PORTRACKER_TOKEN.
+#
+# Every run reports itself to the app (POST /api/ai/runs: started → ok / failed with the reason), so
+# the AI page shows whether it worked — the log file is only for the details.
 set -euo pipefail
 
 TYPE="${1:-WEEKLY_PORTFOLIO_REVIEW}"
@@ -40,14 +46,39 @@ fi
 command -v "$CLAUDE" >/dev/null 2>&1 || { echo "[claude-research] '$CLAUDE' not found — install Claude Code or set CLAUDE_BIN" >&2; exit 2; }
 command -v curl >/dev/null 2>&1 || { echo "[claude-research] curl not found" >&2; exit 2; }
 
-echo "[claude-research] $(date '+%F %T') $TYPE → $URL"
+command -v node >/dev/null 2>&1 || { echo "[claude-research] node not found" >&2; exit 2; }
 
 # private curl config holding the Authorization header — Claude references the file, never the token
 WORK=$(mktemp -d)
-trap 'rm -rf "$WORK"' EXIT
 chmod 700 "$WORK"
 CURLRC="$WORK/curlrc"
 (umask 077; printf 'header = "Authorization: Bearer %s"\n' "$PORTRACKER_TOKEN" > "$CURLRC")
+
+# run bookkeeping in the app: `finish OK|FAILED <message>` closes the run that `RUN_ID` names
+RUN_ID=""
+field() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const v=JSON.parse(s)[process.argv[1]];process.stdout.write(v==null?"":String(v))}catch{}})' "$1"; }
+finish() {
+  [[ -z "$RUN_ID" ]] && return 0
+  local body
+  body=$(STATUS="$1" MSG="${2:-}" RUN="$RUN_ID" node -e 'process.stdout.write(JSON.stringify({status:process.env.STATUS,run_id:process.env.RUN,message:process.env.MSG||null}))')
+  curl -s -m 20 -o /dev/null -K "$CURLRC" -X POST -H 'Content-Type: application/json' --data-binary "$body" "$URL/api/ai/runs" || true
+  RUN_ID=""
+}
+trap 'code=$?; [[ $code -ne 0 ]] && finish FAILED "สคริปต์หยุดกลางทาง (exit $code) — ดูรายละเอียดใน log ของเครื่องที่รัน"; rm -rf "$WORK"' EXIT
+
+# ON_DEMAND: one at a time, and nothing to do (not even a log line) when no request waits
+PROMPT_TYPE="$TYPE"
+PROMPT_EXTRA=()
+if [[ "$TYPE" == "ON_DEMAND" ]]; then
+  exec 8>"${TMPDIR:-/tmp}/portracker-on-demand.lock"
+  if command -v flock >/dev/null 2>&1; then flock -n 8 || exit 0; fi
+  pending=$(curl -s -m 20 -K "$CURLRC" "$URL/api/ai/research-queue?pending=1" | field pending)
+  [[ "${pending:-0}" =~ ^[0-9]+$ && "${pending:-0}" -gt 0 ]] || exit 0
+  PROMPT_TYPE="DAILY_ASSET_RESEARCH"
+  PROMPT_EXTRA=(--data-urlencode "only=requested")
+fi
+
+echo "[claude-research] $(date '+%F %T') $TYPE → $URL"
 
 # 1. connectivity + token check (fails fast instead of spending a Claude run)
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $PORTRACKER_TOKEN" "$URL/api/ai/snapshot")
@@ -55,10 +86,13 @@ if [[ "$code" != "200" ]]; then
   echo "[claude-research] snapshot returned HTTP $code — check the token (expired / revoked / scope) and that the app is running" >&2
   exit 1
 fi
+RUN_ID=$(curl -s -m 20 -K "$CURLRC" -X POST -H 'Content-Type: application/json' --data-binary "{\"status\":\"STARTED\",\"type\":\"$TYPE\"}" "$URL/api/ai/runs" | field run_id) || RUN_ID=""
+latest_report() { curl -s -m 20 -K "$CURLRC" "$URL/api/ai/reports?limit=1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).reports[0]?.id??"")}catch{}})'; }
+before=$(latest_report)
 
 # 2. the standard prompt for this report type
 json=$(curl -sf -G -H "Authorization: Bearer $PORTRACKER_TOKEN" \
-  --data-urlencode "type=$TYPE" --data-urlencode "app_url=$URL" --data-urlencode 'token=<มีใน curl config แล้ว>' \
+  --data-urlencode "type=$PROMPT_TYPE" --data-urlencode "app_url=$URL" --data-urlencode 'token=<มีใน curl config แล้ว>' "${PROMPT_EXTRA[@]}" \
   "$URL/api/ai/prompt")
 prompt=$(printf '%s' "$json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);if(!j.ok){console.error(j.error);process.exit(1)}process.stdout.write(j.prompt)})')
 
@@ -78,6 +112,19 @@ prompt="$prompt
 #    (the report JSON is too large for a command line). Edit rules cover Write; `//` = absolute path.
 args=(-p "$prompt" --allowedTools "Bash(curl:*)" "WebSearch" "WebFetch" "Edit(/$WORK/**)" --add-dir "$WORK" --output-format text)
 [[ -n "${CLAUDE_MODEL:-}" ]] && args+=(--model "$CLAUDE_MODEL")
+set +e
 env -u PORTRACKER_TOKEN "$CLAUDE" "${args[@]}"
+code=$?
+set -e
 
-echo "[claude-research] $(date '+%F %T') done"
+# 4. tell the app how it went: Claude exiting cleanly is not enough — a new report must have arrived
+if [[ $code -ne 0 ]]; then
+  finish FAILED "Claude Code จบด้วยข้อผิดพลาด (exit $code) — อาจหลุดจากการล็อกอินหรือใช้งานเกินโควตา"
+elif [[ "$(latest_report)" == "$before" ]]; then
+  finish FAILED "Claude ทำงานจบแต่ไม่มีรายงานใหม่เข้าแอป — ดูรายละเอียดใน log ของเครื่องที่รัน"
+else
+  finish OK ""
+fi
+
+echo "[claude-research] $(date '+%F %T') done (exit $code)"
+exit $code

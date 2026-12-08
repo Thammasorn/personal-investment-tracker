@@ -11,7 +11,7 @@ import { AI_REPORT_TYPES, API_SCOPES, RESEARCH_DEPTHS, RESEARCH_FRAMEWORK_KEYS }
 import { routes } from '@/lib/routes'
 import { action } from '@/server/action'
 import { invalid } from '../errors'
-import { addUserFollowUp, cancelFollowUp } from './followups'
+import { addUserFollowUp, cancelFollowUp, requestResearchNow } from './followups'
 import { saveInstrumentInstruction, saveResearchSettings } from './research'
 import { saveAiSchedule } from './schedule'
 import { createApiToken, revokeApiToken } from './tokens'
@@ -99,3 +99,15 @@ export const cancelFollowUpAction = action(z.object({ id: z.string().uuid(), ins
   if (instrumentId) revalidatePath(routes.instrument(instrumentId))
   return { id }
 })
+
+/* ── AI-17 (proposed): "ขอให้ AI วิเคราะห์" — queue a request for the next on-demand run ── */
+
+export const requestResearchAction = action(
+  z.object({ instrumentId: z.string().uuid().nullable(), question: z.string().trim().max(500, 'ยาวเกินไป').nullish() }),
+  async (input, { userId }) => {
+    const out = await requestResearchNow(userId, input)
+    revalidatePath(routes.ai(), 'layout')
+    if (input.instrumentId) revalidatePath(routes.instrument(input.instrumentId))
+    return out
+  },
+)

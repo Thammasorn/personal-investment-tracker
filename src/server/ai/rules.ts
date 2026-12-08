@@ -8,19 +8,27 @@
  * the old warning expires.
  *
  * AI-15: open follow-ups overdue by FOLLOW_UP_EXPIRE_DAYS without an answer are expired here too.
+ *
+ * A run the runner itself reported as failed (POST /api/ai/runs) is raised right away as
+ * `ai:run-failed:<type>:<date>` — no need to wait for the grace period, and the user sees the
+ * reason in the app instead of in a log file. It clears once a later run of that type succeeds.
  */
 import { eq, max, min, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { aiReports, apiTokens } from '@/db/schema'
 import { AI_STALE_GRACE_DAYS, REPORT_TYPE_LABEL, effectivePeriodDays, resolveSchedule, staleDays } from '@/domain/ai-report'
-import { todayBkk, type ISODate } from '@/domain/dates'
+import { addDays, todayBkk, type ISODate } from '@/domain/dates'
 import { AI_REPORT_TYPES, type AiReportType } from '@/domain/enums'
 import { routes } from '@/lib/routes'
 import { resolveActions, upsertAction } from '@/server/core/inbox'
 import type { RuleContext } from '@/server/core/rules'
 import { expireFollowUps } from './followups'
+import { listAiRuns } from './status'
 
 const PREFIX = 'ai:stale:'
+const FAILED_PREFIX = 'ai:run-failed:'
+/** a failed run older than this is no longer worth a card — the stale check covers it */
+const FAILED_RUN_DAYS = 3
 
 export async function evaluate(ctx: RuleContext): Promise<void> {
   const { userId, today } = ctx
@@ -31,8 +39,10 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
     .where(eq(apiTokens.userId, userId))
   if (!tok?.active) {
     await resolveActions(userId, PREFIX, [])
+    await resolveActions(userId, FAILED_PREFIX, [])
     return
   }
+  await evaluateFailedRuns(userId, today)
   const since: ISODate | null = tok.first ? todayBkk(tok.first) : null
   const schedule = resolveSchedule(ctx.settings.aiSchedule)
   const lastRows = await db
@@ -70,4 +80,31 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
     })
   }
   await resolveActions(userId, PREFIX, keep)
+}
+
+async function evaluateFailedRuns(userId: string, today: ISODate): Promise<void> {
+  const latest = new Map<string, Awaited<ReturnType<typeof listAiRuns>>[number]>()
+  for (const r of await listAiRuns(userId, 30)) if (!latest.has(r.type)) latest.set(r.type, r)
+  const keep: string[] = []
+  for (const run of latest.values()) {
+    const date = todayBkk(new Date(run.startedAt))
+    if (run.status !== 'FAILED' || date < addDays(today, -FAILED_RUN_DAYS)) continue
+    const key = `${FAILED_PREFIX}${run.type}:${date}`
+    keep.push(key)
+    const label = run.type === 'ON_DEMAND' ? 'การวิเคราะห์ตามคำขอ' : (REPORT_TYPE_LABEL[run.type as AiReportType]?.th ?? run.type)
+    await upsertAction(userId, {
+      source: 'RULE',
+      kind: 'AI_STALE',
+      severity: 'NORMAL',
+      title: `Claude รัน${label}ไม่สำเร็จ`,
+      body: [
+        `รอบวันที่ ${date} จบด้วยข้อผิดพลาด${run.message ? `: ${run.message}` : ''}`,
+        'สาเหตุที่พบบ่อย: รหัสเชื่อมต่อ (token) หมดอายุหรือถูกยกเลิก, Claude Code บนเครื่องหลุดจากการล็อกอิน, หรือรายงานที่ส่งมาไม่ตรงรูปแบบ',
+        'เปิดหน้า "เชื่อมต่อ & ตั้งค่า" เพื่อดูสถานะและขั้นตอนตรวจ — รอบถัดไปที่สำเร็จจะปิดเรื่องนี้ให้เอง',
+      ].join('\n'),
+      ref: { href: routes.aiPrompts() },
+      dedupeKey: key,
+    })
+  }
+  await resolveActions(userId, FAILED_PREFIX, keep)
 }

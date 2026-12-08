@@ -15,5 +15,7 @@ export const GET = withApiToken('ai:read', async (ctx) => {
   if (!AI_REPORT_TYPES.includes(type)) return reply(422, { ok: false, code: 'INVALID_TYPE', error: `type ต้องเป็นหนึ่งใน ${AI_REPORT_TYPES.join(', ')}` })
   const appUrl = p.get('app_url') || new URL(ctx.req.url).origin
   const token = p.get('token') || '$PORTRACKER_TOKEN'
-  return { ok: true, type, prompt: buildPrompt(type, { appUrl, token }) }
+  // AI-17: the on-demand run uses the daily-research prompt cut down to what the user just asked for
+  const onDemand = type === 'DAILY_ASSET_RESEARCH' && p.get('only') === 'requested'
+  return { ok: true, type, prompt: buildPrompt(type, { appUrl, token, onDemand }) }
 })
