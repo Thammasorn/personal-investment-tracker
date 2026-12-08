@@ -25,7 +25,9 @@ import { routes } from '@/lib/routes'
 import { createTokenAction, revokeTokenAction } from '@/server/ai/actions'
 import type { AuditView, TokenView } from '@/server/ai/tokens'
 import { EmptyState, FormDialog, LinkButton, PageHeader, PastelChip, PastelIcon, SectionCard, useConfirm } from '@/ui'
+import { aiHubMessages, type AiHubMessages } from './hub-messages'
 import { aiMessages } from './messages'
+import { mcpCommand } from './prompts'
 
 const EXPIRY = [30, 90, 180, 365, 0] as const
 
@@ -36,8 +38,6 @@ const useOrigin = () =>
     () => window.location.origin,
     () => '',
   )
-const mcpCommand = (origin: string, token: string) =>
-  `claude mcp add --scope user --transport http portracker ${origin || 'https://<app>'}/api/mcp --header "Authorization: Bearer ${token}"`
 
 function CopyBlock({ text, label, testId }: { text: string; label: string; testId?: string }) {
   const t = useT(aiMessages)
@@ -67,7 +67,11 @@ function CopyBlock({ text, label, testId }: { text: string; label: string; testI
  */
 function McpSteps({ token, scopes }: { token?: string; scopes?: ApiScope[] }) {
   const t = useT(aiMessages)
+  const th = useT(aiHubMessages)
   const origin = useOrigin()
+  // the address Claude Code must use can differ from the one in this browser (other machine, tunnel)
+  const [url, setUrl] = useState<string | null>(null)
+  const appUrl = url ?? origin
   const missing = scopes ? API_SCOPES.filter((s) => !scopes.includes(s)) : []
   const step1 = !token ? t.mcpStep1 : missing.length ? t.mcpStep1Missing(missing.join(', ')) : t.mcpStep1Done
   const steps = [step1, token ? t.mcpStep2Ready : t.mcpStep2, t.mcpStep3]
@@ -81,9 +85,10 @@ function McpSteps({ token, scopes }: { token?: string; scopes?: ApiScope[] }) {
           <Box sx={{ minWidth: 0, flex: 1, pt: 0.25 }}>
             <Typography variant="body2">{step}</Typography>
             {i === 1 && (
-              <Box sx={{ mt: 1 }}>
-                <CopyBlock text={mcpCommand(origin, token ?? 'ptk_…')} label={t.copyCommand} testId={token ? 'mcp-command-token' : 'mcp-command'} />
-              </Box>
+              <Stack spacing={1.5} sx={{ mt: 1.5 }}>
+                <TextField size="small" fullWidth label={th.guide.appUrl} value={appUrl} onChange={(e) => setUrl(e.target.value)} helperText={th.guide.appUrlHelp.mcp} slotProps={{ htmlInput: { spellCheck: false } }} />
+                <CopyBlock text={mcpCommand(appUrl, token ?? 'ptk_…')} label={t.copyCommand} testId={token ? 'mcp-command-token' : 'mcp-command'} />
+              </Stack>
             )}
             {i === 2 && (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -111,6 +116,27 @@ function McpCard() {
   )
 }
 const STATUS_TONE = { ACTIVE: 'mint', EXPIRED: 'butter', REVOKED: 'grey' } as const
+
+/** NFR-04 in plain words: what Claude did and whether it worked (the raw call stays underneath). */
+function auditResult(t: AiHubMessages, status: number): string {
+  if (status < 300) return t.audit.ok
+  if (status === 401) return t.audit.badToken
+  if (status === 403) return t.audit.forbidden
+  if (status === 400 || status === 422) return t.audit.invalid
+  if (status === 429) return t.audit.rateLimited
+  return status >= 500 ? t.audit.serverError : t.audit.failed
+}
+function auditWhat(t: AiHubMessages, a: Pick<AuditView, 'method' | 'path'>): string {
+  const p = a.path
+  if (p.startsWith('/api/ai/snapshot')) return t.audit.what.snapshot
+  if (p.startsWith('/api/ai/reports')) return a.method === 'POST' ? t.audit.what.report : t.audit.what.reports
+  if (p.startsWith('/api/ai/research-queue')) return t.audit.what.queue
+  if (p.startsWith('/api/ai/prompt')) return t.audit.what.prompt
+  if (p.startsWith('/api/ai/runs')) return t.audit.what.runs
+  if (p.startsWith('/api/ai/notes')) return t.audit.what.notes
+  if (p.includes('mcp')) return t.audit.what.mcp
+  return t.audit.what.other
+}
 
 function CreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (fresh: FreshToken) => void }) {
   const t = useT(aiMessages)
@@ -173,8 +199,18 @@ type FreshToken = { token: string; scopes: ApiScope[] }
 
 function ShowOnce({ fresh, onClose }: { fresh: FreshToken | null; onClose: () => void }) {
   const t = useT(aiMessages)
+  const th = useT(aiHubMessages)
   const token = fresh?.token ?? null
   const [copied, setCopied] = useState(false)
+  const [ack, setAck] = useState(false)
+  // the token can never be shown again: closing needs a copy or an explicit "I have it"
+  const safe = copied || ack
+  const close = () => {
+    if (!safe) return void toast.warning(th.tokenDialog.copyFirst)
+    setCopied(false)
+    setAck(false)
+    onClose()
+  }
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(token ?? '')
@@ -185,7 +221,7 @@ function ShowOnce({ fresh, onClose }: { fresh: FreshToken | null; onClose: () =>
     }
   }
   return (
-    <FormDialog open={!!token} onClose={onClose} title={t.createdTitle} onSubmit={onClose} submitLabel={t.done} cancelLabel={t.cancel}>
+    <FormDialog open={!!token} onClose={close} title={t.createdTitle} onSubmit={close} submitLabel={t.done} cancelLabel={t.close} disabled={!safe}>
       <Stack spacing={2}>
         <Alert severity="warning">{t.createdBody}</Alert>
         <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover', fontFamily: 'monospace', fontSize: '0.85rem', wordBreak: 'break-all' }} data-testid="new-token">
@@ -194,6 +230,7 @@ function ShowOnce({ fresh, onClose }: { fresh: FreshToken | null; onClose: () =>
         <Button variant="contained" onClick={copy} startIcon={copied ? <CheckRoundedIcon /> : <ContentCopyRoundedIcon />}>
           {copied ? t.copied : t.copy}
         </Button>
+        <FormControlLabel control={<Checkbox checked={ack} onChange={(e) => setAck(e.target.checked)} />} label={th.tokenDialog.ack} />
         <Divider />
         <Box>
           <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
@@ -204,9 +241,9 @@ function ShowOnce({ fresh, onClose }: { fresh: FreshToken | null; onClose: () =>
           </Typography>
           {fresh && <McpSteps token={fresh.token} scopes={fresh.scopes} />}
         </Box>
-        <LinkButton href={routes.aiPrompts()} variant="text">
-          {t.howTo} →
-        </LinkButton>
+        <Typography variant="caption" color="text.secondary">
+          {th.tokenDialog.otherWays}
+        </Typography>
       </Stack>
     </FormDialog>
   )
@@ -214,6 +251,7 @@ function ShowOnce({ fresh, onClose }: { fresh: FreshToken | null; onClose: () =>
 
 export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: AuditView[] }) {
   const t = useT(aiMessages)
+  const th = useT(aiHubMessages)
   const locale = useLocale()
   const router = useRouter()
   const confirm = useConfirm()
@@ -293,16 +331,19 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
             <Stack divider={<Divider />}>
               {audit.map((a) => (
                 <Stack key={a.id} direction="row" spacing={1.5} sx={{ px: 2.5, py: 1, alignItems: 'center' }}>
-                  <PastelChip tone={a.status < 300 ? 'mint' : a.status < 500 ? 'butter' : 'coral'} sx={{ minWidth: 44, justifyContent: 'center' }}>
-                    <span className="tnum">{a.status}</span>
+                  <PastelChip tone={a.status < 300 ? 'mint' : a.status < 500 ? 'butter' : 'coral'} sx={{ flexShrink: 0 }}>
+                    {auditResult(th, a.status)}
                   </PastelChip>
                   <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: '0.8rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {a.method} {a.path}
+                    <Typography variant="body2" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {auditWhat(th, a)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary" component="div" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {formatDateTime(a.createdAt, locale)} · {a.tokenName ?? '—'} · {t.bytes(formatNumber(a.payloadBytes, 0))}
+                      {formatDateTime(a.createdAt, locale)} · {a.tokenName ?? '—'}
                       {a.message ? ` · ${a.message}` : ''}
+                    </Typography>
+                    <Typography variant="caption" color="text.disabled" component="div" sx={{ fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {a.method} {a.path} · {a.status} · {t.bytes(formatNumber(a.payloadBytes, 0))}
                     </Typography>
                   </Box>
                 </Stack>

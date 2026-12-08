@@ -38,6 +38,7 @@ import { getSettings, updateSettings } from '@/server/core/settings'
 import { computeValuation, getValuation, type Valuation } from '@/server/core/valuation'
 import { portfolioRefs } from '@/domain/ai-report'
 import { isNowRequest, listFollowUps, type FollowUpView } from './followups'
+import { getAiStatus } from './status'
 
 /* ───────────────────────────── settings ───────────────────────────── */
 
@@ -472,12 +473,26 @@ export type InstrumentAnalysis = {
   history: { asOf: ISODate; action: AssetAction; depth: ResearchDepth; headline: string }[]
   followUps: FollowUpView[]
   instruction: string | null
+  ask: AskState
+}
+
+/**
+ * AI-17: what the "ขอให้ AI วิเคราะห์" button should say.
+ *   connection RUNNER = the on-this-machine runner reports in, so a request is picked up in minutes ·
+ *   TOKEN = Claude is connected some other way, the request waits for its next run · NONE = not connected
+ */
+export type AskState = {
+  /** stocks, ETFs and funds can be researched; cash-like instruments cannot */
+  researchable: boolean
+  state: 'IDLE' | 'QUEUED' | 'RUNNING'
+  requestedAt: string | null
+  connection: 'RUNNER' | 'TOKEN' | 'NONE'
 }
 
 /** Instrument page card: latest view, the FULL behind it, 30-day action history, follow-ups. */
 export async function getInstrumentAnalysis(userId: string, instrumentId: string): Promise<InstrumentAnalysis> {
   const today = todayBkk()
-  const [{ latest, lastFull }, history, followUps, settings] = await Promise.all([
+  const [{ latest, lastFull }, history, followUps, settings, status, [ins]] = await Promise.all([
     latestRows(userId, [instrumentId]),
     db
       .select({ asOf: aiAssetAnalyses.asOf, action: aiAssetAnalyses.action, depth: aiAssetAnalyses.depth, headline: aiAssetAnalyses.headline })
@@ -487,7 +502,16 @@ export async function getInstrumentAnalysis(userId: string, instrumentId: string
       .limit(31),
     listFollowUps(userId, { instrumentId, limit: 30 }),
     getResearchSettings(userId),
+    getAiStatus(userId, today),
+    db.select({ assetClass: instruments.assetClass, market: instruments.market }).from(instruments).where(eq(instruments.id, instrumentId)),
   ])
+  const request = followUps.find((f) => f.status === 'OPEN' && isNowRequest(f)) ?? null
+  const ask: AskState = {
+    researchable: !!ins && researchKindOf(ins.assetClass, ins.market) !== null,
+    state: !request ? 'IDLE' : status.running && status.running.startedAt >= request.createdAt ? 'RUNNING' : 'QUEUED',
+    requestedAt: request?.createdAt ?? null,
+    connection: status.runnerSeen ? 'RUNNER' : status.hasToken ? 'TOKEN' : 'NONE',
+  }
   const l = latest.get(instrumentId)
   const f = lastFull.get(instrumentId)
   const [rec] = l?.recommendationId
@@ -500,6 +524,7 @@ export async function getInstrumentAnalysis(userId: string, instrumentId: string
     history,
     followUps: followUps.filter((x) => x.status === 'OPEN' || (x.resolvedAt && x.resolvedAt >= new Date(Date.now() - 30 * 86_400_000).toISOString())),
     instruction: settings.perInstrument[instrumentId] ?? null,
+    ask,
   }
 }
 

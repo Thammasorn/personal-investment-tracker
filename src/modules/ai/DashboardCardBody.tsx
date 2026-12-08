@@ -6,7 +6,7 @@ import Typography from '@mui/material/Typography'
 import { useLocale, useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
 import type { AiOverview } from '@/server/ai/reports'
-import { LinkButton, PastelChip, PastelIcon, SectionCard } from '@/ui'
+import { AiDisclaimer, LinkButton, PastelChip, PastelIcon, SectionCard } from '@/ui'
 import { TYPE_TONE, typeLabel } from './labels'
 import { aiMessages } from './messages'
 import { periodText } from './ReportList'
@@ -47,6 +47,9 @@ export function DashboardCardBody({ overview }: { overview: AiOverview }) {
           )}
         </Box>
       </Stack>
+      <Box sx={{ mt: 1.5 }}>
+        <AiDisclaimer dense locale={locale} />
+      </Box>
     </SectionCard>
   )
 }

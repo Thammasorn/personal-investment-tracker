@@ -72,7 +72,7 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
           ? `${label}ฉบับล่าสุดมาถึงเมื่อ ${lastDate} ปกติควรได้ทุก ${period} วัน ตอนนี้ช้าไป ${late} วันแล้ว`
           : `ตั้งค่าไว้ว่าจะได้${label}ทุก ${period} วัน แต่ยังไม่เคยได้รับเลย`,
         'สาเหตุที่พบบ่อย: token หมดอายุหรือถูกยกเลิก, งานตั้งเวลาใน Claude ถูกปิด, เครื่องที่รันสคริปต์ปิดอยู่ หรือ URL ของแอปเปลี่ยน',
-        'ตรวจที่หน้า Prompt Library (มีวิธีตั้งค่าและคำสั่งทดสอบ) และดู "การเรียกใช้ล่าสุด" ในหน้า API token — ถ้าเลิกใช้รายงานประเภทนี้แล้ว ปิดรอบที่คาดหวังได้ในหน้าเดียวกัน',
+        'ดูสถานะและขั้นตอนตรวจที่หน้า "เชื่อมต่อ & ตั้งค่า" ของงานวิจัย AI — ถ้าเลิกใช้รายงานประเภทนี้แล้ว ปิดรอบที่คาดหวังได้ในหน้าเดียวกัน',
       ].join('\n'),
       ref: { href: routes.aiPrompts() },
       payload: { lastReceived: lastDate, expectedEveryDays: period, daysLate: late, graceDays: AI_STALE_GRACE_DAYS },

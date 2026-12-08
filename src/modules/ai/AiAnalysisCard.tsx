@@ -29,6 +29,7 @@ import type { AnalysisView, InstrumentAnalysis } from '@/server/ai/research'
 import { AiDisclaimer, FormDialog, LinkButton, PastelChip, ReadableText, SectionCard, SortCell, useTableView } from '@/ui'
 import { pastel } from '@/theme/tokens'
 import { AddFollowUpButton, FollowUpList } from './FollowUpList'
+import { AskAiButton } from './AskAiButton'
 import { RISK_TONE } from './labels'
 import { ActionChip, FlowChip, PositionChip, RiskChip, StageChip, ValuationChip } from './ResearchChips'
 import { researchMessages, type ResearchMessages } from './research-messages'
@@ -292,14 +293,15 @@ function InstructionButton({ instrumentId, current }: { instrumentId: string; cu
   )
 }
 
-export function AiAnalysisCard({ instrumentId, data }: { instrumentId: string; data: InstrumentAnalysis }) {
+export function AiAnalysisCard({ instrumentId, symbol, data }: { instrumentId: string; symbol: string; data: InstrumentAnalysis }) {
   const t = useT(researchMessages)
   const locale = useLocale()
   const a = data.latest
   const full = data.lastFull
   const action = (
-    <Stack direction="row" spacing={0.5}>
+    <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 0.75 }}>
       <InstructionButton instrumentId={instrumentId} current={data.instruction} />
+      {data.ask.researchable && <AskAiButton instrumentId={instrumentId} symbol={symbol} ask={data.ask} />}
     </Stack>
   )
 
@@ -310,9 +312,11 @@ export function AiAnalysisCard({ instrumentId, data }: { instrumentId: string; d
           <Typography variant="body2" color="text.secondary">
             {t.cardEmpty}
           </Typography>
-          <LinkButton href={routes.aiPrompts()} size="small" variant="outlined">
-            {t.cardEmptyCta}
-          </LinkButton>
+          {data.ask.connection === 'NONE' && (
+            <LinkButton href={routes.aiPrompts()} size="small" variant="outlined">
+              {t.cardEmptyCta}
+            </LinkButton>
+          )}
         </Stack>
       ) : (
         <Stack spacing={2.5}>

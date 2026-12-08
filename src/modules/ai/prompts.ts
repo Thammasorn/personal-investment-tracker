@@ -352,6 +352,11 @@ export function curlReport(vars: PromptVars): string {
   ].join('\n')
 }
 
+/** AI-16: registers the app's MCP endpoint in Claude Code (one command, run once). */
+export function mcpCommand(appUrl: string, token: string): string {
+  return `claude mcp add --scope user --transport http portracker ${appUrl.replace(/\/+$/, '') || 'https://<app>'}/api/mcp --header "Authorization: Bearer ${token}"`
+}
+
 export function cronExample(appUrl: string, token = ''): string {
   const url = appUrl.replace(/\/+$/, '')
   return [

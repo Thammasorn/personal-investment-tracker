@@ -49,9 +49,14 @@ function AssetName({ r, t }: { r: AssetRow; t: ResearchMessages }) {
         <PastelChip tone="grey" sx={{ fontSize: '0.68rem', px: 0.75 }}>
           {t.kind[r.kind]}
         </PastelChip>
-        {r.source === 'WATCHLIST' && (
+        {r.source !== 'HOLDING' && (
           <PastelChip tone="pink" sx={{ fontSize: '0.68rem', px: 0.75 }}>
             {t.watchlistBadge}
+          </PastelChip>
+        )}
+        {r.requested && (
+          <PastelChip tone="butter" sx={{ fontSize: '0.68rem', px: 0.75 }}>
+            ⏳ {t.requestedBadge}
           </PastelChip>
         )}
       </Stack>
@@ -235,7 +240,7 @@ export function AssetResearchView({ rows, asOf, followUps }: { rows: AssetRow[];
   const shown = useMemo(() => {
     if (filter === 'changed') return changed
     if (filter === 'act') return toAct
-    if (filter === 'watch') return rows.filter((r) => r.source === 'WATCHLIST')
+    if (filter === 'watch') return rows.filter((r) => r.source !== 'HOLDING')
     return rows
   }, [filter, rows, changed, toAct])
   const view = useTableView<AssetRow, SortKey>(shown, {
@@ -309,7 +314,7 @@ export function AssetResearchView({ rows, asOf, followUps }: { rows: AssetRow[];
                     ['all', t.filterAll, rows.length],
                     ['changed', t.filterChanged, changed.length],
                     ['act', t.filterAct, toAct.length],
-                    ['watch', t.filterWatch, rows.filter((r) => r.source === 'WATCHLIST').length],
+                    ['watch', t.filterWatch, rows.filter((r) => r.source !== 'HOLDING').length],
                   ] as const
                 ).map(([key, label, n]) => (
                   <Chip

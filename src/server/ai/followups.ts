@@ -88,6 +88,8 @@ export type ApplyFollowUpsResult = {
   created: number
   resolved: number
   ignored: { task: string; reason: string }[]
+  /** AI-17: "ขอให้ AI วิเคราะห์" requests this report answered — the user is told right away */
+  answered?: { instrumentId: string | null; result: string | null }[]
 }
 
 /**
@@ -113,7 +115,8 @@ export async function applyFollowUps(
       .update(aiFollowUps)
       .set(patch)
       .where(and(eq(aiFollowUps.userId, userId), eq(aiFollowUps.status, 'OPEN'), where))
-      .returning({ id: aiFollowUps.id })
+      .returning({ id: aiFollowUps.id, key: aiFollowUps.key, instrumentId: aiFollowUps.instrumentId, result: aiFollowUps.result })
+    if (r.status === 'DONE') for (const row of rows) if (isNowRequest(row)) (out.answered ??= []).push({ instrumentId: row.instrumentId, result: row.result })
     if (rows.length) out.resolved += rows.length
     else out.ignored.push({ task: r.id, reason: 'ไม่พบ follow-up ที่ยังเปิดอยู่ด้วย id/key นี้' })
   }

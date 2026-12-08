@@ -416,6 +416,17 @@ export async function ingestReport(
     )
   }
 
+  // AI-17: the user asked for these just now — say that the answer is in
+  for (const a of followUps.answered ?? []) {
+    await notify(userId, {
+      kind: 'AI_REPORT_NEW',
+      severity: 'NORMAL',
+      title: 'AI วิเคราะห์ตามที่คุณขอเสร็จแล้ว',
+      body: a.result?.slice(0, 300) ?? '',
+      href: a.instrumentId ? routes.instrument(a.instrumentId) : routes.aiReport(inserted.id),
+    })
+  }
+
   // NOTE-08 page — linked to every instrument / portfolio the report mentions (not for the daily run: one page a day is noise)
   const noteInstruments = new Set(instrumentIds)
   for (const h of report.holding_findings ?? []) {
