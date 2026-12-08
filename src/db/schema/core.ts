@@ -228,6 +228,8 @@ export type ProviderRef = {
   yahoo?: string // e.g. 'AAPL', 'PTT.BK', '^GSPC'
   finnomenaId?: string // e.g. 'F0000147OI'
   finnomenaCode?: string // short code, e.g. 'K-USA-A(A)'
+  secProjId?: string // SEC Open Data project id, e.g. 'M0159_2555'
+  secClass?: string // SEC share-class name, e.g. 'K-USA-A(A)' ('main' for a single-class fund)
 }
 
 /** Instruments are global (shared by all users). */

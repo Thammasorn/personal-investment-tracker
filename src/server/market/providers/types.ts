@@ -1,10 +1,11 @@
 /**
  * The switchable market-data provider interface (MKT-01, D-05).
  *
- * A provider turns "this instrument, this date range" into daily closes. Today there are three:
+ * A provider turns "this instrument, this date range" into daily closes. Today there are four:
  * `yahoo` (US / Thai stocks, indices, USD/THB, dividends), `finnomena` (Thai mutual-fund NAVs
- * and fund facts) and `mock` (deterministic, offline). A licensed source (SEC Open API, a
- * commercial feed) only has to implement this interface and be returned by `providerFor`.
+ * and fund facts), `sec` (SEC Thailand Open Data — official fund facts, backup NAVs) and `mock`
+ * (deterministic, offline). Another source only has to implement this interface and be
+ * returned by `providerFor`.
  *
  * Prices cross this boundary as plain JSON numbers exactly as the source sent them (already
  * cleaned of float noise); they become Decimals the moment they are stored — no money
@@ -15,7 +16,7 @@ import type { ISODate } from '@/domain/dates'
 import type { AssetClass, Currency, Market } from '@/domain/enums'
 import type { InstrumentCandidate } from '../index'
 
-export type ProviderId = 'yahoo' | 'finnomena' | 'mock'
+export type ProviderId = 'yahoo' | 'finnomena' | 'sec' | 'mock'
 
 /** The part of an instrument row a provider needs to find it at the source. */
 export type ProviderInstrument = {
@@ -43,6 +44,8 @@ export type HistoryResult = {
   dividends: DividendPoint[]
   /** facts the response happened to carry */
   info?: { name?: string; currency?: string }
+  /** who actually answered, when a provider delegated to a backup source */
+  source?: ProviderId
 }
 
 /** Facts about an instrument (MKT-04) — every field optional, only what the source knows. */

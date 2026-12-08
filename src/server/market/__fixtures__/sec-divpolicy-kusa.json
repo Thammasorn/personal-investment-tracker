@@ -1,0 +1,34 @@
+{
+  "message": "success",
+  "page_size": 10,
+  "next_cursor": "",
+  "items": [
+    {
+      "proj_id": "M0159_2555",
+      "fund_class_name": "K-USA-A(A)",
+      "start_date": "2026-10-30",
+      "end_date": null,
+      "prospectus_type": "Monthly",
+      "dividend_policy": "N",
+      "last_upd_date": "2026-11-27T10:17:18.76"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "fund_class_name": "K-USA-SSF",
+      "start_date": "2026-10-30",
+      "end_date": null,
+      "prospectus_type": "Monthly",
+      "dividend_policy": "N",
+      "last_upd_date": "2026-11-27T10:17:18.76"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "fund_class_name": "K-USA-A(D)",
+      "start_date": "2026-10-30",
+      "end_date": null,
+      "prospectus_type": "Monthly",
+      "dividend_policy": "Y",
+      "last_upd_date": "2026-11-27T10:17:18.76"
+    }
+  ]
+}

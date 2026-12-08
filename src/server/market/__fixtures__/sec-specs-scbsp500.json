@@ -1,0 +1,154 @@
+{
+  "message": "success",
+  "page_size": 100,
+  "next_cursor": "",
+  "items": [
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500",
+      "spec_code": "FED",
+      "spec_desc": "กองทุนรวมฟีดเดอร์ (Feeder Fund )",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500",
+      "spec_code": "IN",
+      "spec_desc": "กองทุนรวมที่ให้สิทธิประโยชน์ของประกันชีวิตหรือประกันสุขภาพ (Life Insurance and Health Insurance)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500(IN)",
+      "spec_code": "FED",
+      "spec_desc": "กองทุนรวมฟีดเดอร์ (Feeder Fund )",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500(IN)",
+      "spec_code": "IN",
+      "spec_desc": "กองทุนรวมที่ให้สิทธิประโยชน์ของประกันชีวิตหรือประกันสุขภาพ (Life Insurance and Health Insurance)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500(SSFA)",
+      "spec_code": "FED",
+      "spec_desc": "กองทุนรวมฟีดเดอร์ (Feeder Fund )",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500(SSFA)",
+      "spec_code": "IN",
+      "spec_desc": "กองทุนรวมที่ให้สิทธิประโยชน์ของประกันชีวิตหรือประกันสุขภาพ (Life Insurance and Health Insurance)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500(SSFA)",
+      "spec_code": "SSF",
+      "spec_desc": "กองทุนรวมเพื่อการออม (Super Savings Fund : SSF)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500(SSFE)",
+      "spec_code": "FED",
+      "spec_desc": "กองทุนรวมฟีดเดอร์ (Feeder Fund )",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500(SSFE)",
+      "spec_code": "IN",
+      "spec_desc": "กองทุนรวมที่ให้สิทธิประโยชน์ของประกันชีวิตหรือประกันสุขภาพ (Life Insurance and Health Insurance)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500(SSFE)",
+      "spec_code": "SSF",
+      "spec_desc": "กองทุนรวมเพื่อการออม (Super Savings Fund : SSF)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500A",
+      "spec_code": "FED",
+      "spec_desc": "กองทุนรวมฟีดเดอร์ (Feeder Fund )",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500A",
+      "spec_code": "IN",
+      "spec_desc": "กองทุนรวมที่ให้สิทธิประโยชน์ของประกันชีวิตหรือประกันสุขภาพ (Life Insurance and Health Insurance)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500E",
+      "spec_code": "FED",
+      "spec_desc": "กองทุนรวมฟีดเดอร์ (Feeder Fund )",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500E",
+      "spec_code": "IN",
+      "spec_desc": "กองทุนรวมที่ให้สิทธิประโยชน์ของประกันชีวิตหรือประกันสุขภาพ (Life Insurance and Health Insurance)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500P",
+      "spec_code": "FED",
+      "spec_desc": "กองทุนรวมฟีดเดอร์ (Feeder Fund )",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500P",
+      "spec_code": "IN",
+      "spec_desc": "กองทุนรวมที่ให้สิทธิประโยชน์ของประกันชีวิตหรือประกันสุขภาพ (Life Insurance and Health Insurance)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500R",
+      "spec_code": "FED",
+      "spec_desc": "กองทุนรวมฟีดเดอร์ (Feeder Fund )",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500R",
+      "spec_code": "IN",
+      "spec_desc": "กองทุนรวมที่ให้สิทธิประโยชน์ของประกันชีวิตหรือประกันสุขภาพ (Life Insurance and Health Insurance)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500-SSF",
+      "spec_code": "FED",
+      "spec_desc": "กองทุนรวมฟีดเดอร์ (Feeder Fund )",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500-SSF",
+      "spec_code": "IN",
+      "spec_desc": "กองทุนรวมที่ให้สิทธิประโยชน์ของประกันชีวิตหรือประกันสุขภาพ (Life Insurance and Health Insurance)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0643_2555",
+      "fund_class_name": "SCBS&P500-SSF",
+      "spec_code": "SSF",
+      "spec_desc": "กองทุนรวมเพื่อการออม (Super Savings Fund : SSF)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    }
+  ]
+}

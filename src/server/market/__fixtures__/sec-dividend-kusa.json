@@ -1,0 +1,97 @@
+{
+  "message": "success",
+  "page_size": 100,
+  "next_cursor": "",
+  "items": [
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "class_abbr_name": "K-USA-A(D)",
+      "book_close_date": "2024-01-31 00:00:00.0000000",
+      "dividend_date": "2024-02-14 00:00:00.0000000",
+      "dividend_value": 0.2,
+      "last_upd_date": "2025-12-31T15:11:08.17"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "class_abbr_name": "K-USA-A(D)",
+      "book_close_date": "2024-04-30 00:00:00.0000000",
+      "dividend_date": "2024-05-14 00:00:00.0000000",
+      "dividend_value": 0.25,
+      "last_upd_date": "2025-12-31T15:11:08.17"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "class_abbr_name": "K-USA-A(D)",
+      "book_close_date": "2024-07-31 00:00:00.0000000",
+      "dividend_date": "2024-08-14 00:00:00.0000000",
+      "dividend_value": 0.2,
+      "last_upd_date": "2025-12-31T15:11:08.17"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "class_abbr_name": "K-USA-A(D)",
+      "book_close_date": "2024-10-31 00:00:00.0000000",
+      "dividend_date": "2024-11-14 00:00:00.0000000",
+      "dividend_value": 0.2,
+      "last_upd_date": "2025-12-31T15:11:08.17"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "class_abbr_name": "K-USA-A(D)",
+      "book_close_date": "2025-01-31 00:00:00.0000000",
+      "dividend_date": "2025-02-14 00:00:00.0000000",
+      "dividend_value": 0.3,
+      "last_upd_date": "2025-12-31T15:11:08.17"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "class_abbr_name": "K-USA-A(D)",
+      "book_close_date": "2025-04-30 00:00:00.0000000",
+      "dividend_date": "2025-05-15 00:00:00.0000000",
+      "dividend_value": 0.2,
+      "last_upd_date": "2025-12-31T15:11:08.17"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "class_abbr_name": "K-USA-A(D)",
+      "book_close_date": "2025-07-31 00:00:00.0000000",
+      "dividend_date": "2025-08-14 00:00:00.0000000",
+      "dividend_value": 0.25,
+      "last_upd_date": "2025-12-31T15:11:08.17"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "class_abbr_name": "K-USA-A(D)",
+      "book_close_date": "2025-10-31 00:00:00.0000000",
+      "dividend_date": "2025-11-14 00:00:00.0000000",
+      "dividend_value": 0.2,
+      "last_upd_date": "2025-12-31T15:11:08.17"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "class_abbr_name": "K-USA-A(D)",
+      "book_close_date": "2026-02-02 00:00:00.0000000",
+      "dividend_date": "2026-02-13 00:00:00.0000000",
+      "dividend_value": 0.2,
+      "last_upd_date": "2026-02-12T15:07:00.187"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "class_abbr_name": "K-USA-A(D)",
+      "book_close_date": "2026-04-30 00:00:00.0000000",
+      "dividend_date": "2026-05-15 00:00:00.0000000",
+      "dividend_value": 0.2,
+      "last_upd_date": "2026-05-13T15:10:16.033"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "message": "success",
+  "page_size": 100,
+  "next_cursor": "",
+  "items": [
+    {
+      "proj_id": "M0592_2567",
+      "fund_class_name": "main",
+      "spec_code": "FED",
+      "spec_desc": "กองทุนรวมฟีดเดอร์ (Feeder Fund )",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0592_2567",
+      "fund_class_name": "main",
+      "spec_code": "PV3",
+      "spec_desc": "กองทุนรวมเพื่อการเลี้ยงชีพที่มีการรับโอนเงินจากกองทุนสำรองเลี้ยงชีพ (ที่รับโอนจาก PVD แต่ไม่ได้แบ่ง Class โดยมีระบบแบ่งแยกบัญชี มูลค่าเงิน และทะเบียนผู้ถือหน่วยออกจาก RMF ปกติ)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    },
+    {
+      "proj_id": "M0592_2567",
+      "fund_class_name": "main",
+      "spec_code": "RMF",
+      "spec_desc": "กองทุนรวมเพื่อการเลี้ยงชีพ (Retirement Mutual Fund : RMF)",
+      "last_upd_date": "2026-12-08T15:32:17.467"
+    }
+  ]
+}

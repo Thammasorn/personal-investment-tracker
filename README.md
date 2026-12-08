@@ -46,6 +46,10 @@ Optional `.env`:
 - **Email digest:** `SMTP_URL`, `SMTP_FROM`.
 - **Market data:** `MARKET_DATA_MODE=live|mock`. Live uses Yahoo Finance's chart endpoint and Finnomena's
   public fund API. Both are unofficial and have no SLA, so they are for personal use only (decision D-05).
+- **SEC Open Data (official Thai fund data):** `SEC_API_KEY` (free subscription key from api-portal.sec.or.th).
+  With a key, Thai funds get official facts (risk level, tax-saving type, fees, fund fact sheet) on the
+  instrument page, and NAVs / dividends fall back to the SEC when Finnomena fails. SEC NAVs lag by 2+ business
+  days and do not cover every fund, so Finnomena stays the primary price source.
 
 ### On iPhone
 

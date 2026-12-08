@@ -37,6 +37,12 @@ export const systemMessages = defineMessages({
     sourceYahooWhat: 'หุ้น US · หุ้นไทย · ดัชนี · USD/THB · ปันผล (วัน XD และจำนวนเงิน)',
     sourceFinnomenaName: 'Finnomena',
     sourceFinnomenaWhat: 'NAV กองทุนรวมไทย · ประเภท นโยบาย ระดับความเสี่ยง ค่าธรรมเนียม · ปันผลกองทุน',
+    sourceSecName: 'ก.ล.ต. (SEC Open Data)',
+    sourceSecWhat:
+      'ข้อมูลทางการของกองทุนรวม: ระดับความเสี่ยง ประเภทลดหย่อนภาษี ค่าธรรมเนียม fund fact sheet · ใช้ NAV และปันผลจากที่นี่แทนเมื่อ Finnomena ดึงไม่ได้ (NAV ช้ากว่าประมาณ 2 วันทำการ)',
+    secOn: 'เชื่อมต่อแล้ว',
+    secOff: 'ยังไม่ได้ใส่ key',
+    secOffHint: 'ใส่ SEC_API_KEY ในไฟล์ .env เพื่อเปิดใช้ (ขอ key ฟรีได้ที่ api-portal.sec.or.th)',
     sourceManualName: 'กรอกเอง',
     sourceManualWhat: 'เงินฝาก เงินสด และสินทรัพย์ที่ไม่มีราคาตลาด — ระบบจะไม่ดึงราคาให้',
     fundListLoaded: (n: number, when: string) => `รายชื่อกองทุนในหน่วยความจำ ${n.toLocaleString('en-US')} กอง (โหลดเมื่อ ${when})`,
@@ -73,6 +79,7 @@ export const systemMessages = defineMessages({
     source: {
       yahoo: 'Yahoo',
       finnomena: 'Finnomena',
+      sec: 'ก.ล.ต.',
       manual: 'กรอกเอง',
       mock: 'จำลอง',
       synthetic: 'ตัวอย่าง (เดโม)',
@@ -149,6 +156,12 @@ export const systemMessages = defineMessages({
     sourceYahooWhat: 'US stocks · Thai stocks · indices · USD/THB · dividends (XD date and amount)',
     sourceFinnomenaName: 'Finnomena',
     sourceFinnomenaWhat: 'Thai mutual-fund NAVs · type, policy, risk level, fees · fund dividends',
+    sourceSecName: 'Thai SEC (SEC Open Data)',
+    sourceSecWhat:
+      'Official mutual-fund data: risk level, tax-saving type, fees, fund fact sheet · NAVs and dividends come from here when Finnomena fails (NAVs lag ~2 business days)',
+    secOn: 'Connected',
+    secOff: 'No key yet',
+    secOffHint: 'Set SEC_API_KEY in .env to turn it on (free key at api-portal.sec.or.th)',
     sourceManualName: 'Manual',
     sourceManualWhat: 'Deposits, cash and assets without a market price — never fetched',
     fundListLoaded: (n: number, when: string) => `Fund list in memory: ${n.toLocaleString('en-US')} funds (loaded ${when})`,
@@ -185,6 +198,7 @@ export const systemMessages = defineMessages({
     source: {
       yahoo: 'Yahoo',
       finnomena: 'Finnomena',
+      sec: 'Thai SEC',
       manual: 'Manual',
       mock: 'Mock',
       synthetic: 'Sample (demo)',

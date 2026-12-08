@@ -1,6 +1,6 @@
 /**
  * HTTP plumbing shared by the live providers: timeout, a small retry with back-off, a browser
- * User-Agent (both sources reject obvious bots) and a polite concurrency limit.
+ * User-Agent (Yahoo and Finnomena reject obvious bots) and a polite concurrency limit.
  */
 import { ProviderError } from './types'
 
@@ -46,6 +46,8 @@ export async function fetchJson<T = unknown>(url: string, opts: FetchJsonOpts = 
         if (!retryable) throw lastError
         continue
       }
+      // "no rows" from the SEC API is an empty 204, not an empty list
+      if (res.status === 204) return null as T
       return (await res.json()) as T
     } catch (err) {
       if (err instanceof ProviderError) {
@@ -61,7 +63,7 @@ export async function fetchJson<T = unknown>(url: string, opts: FetchJsonOpts = 
   throw lastError ?? new ProviderError('request failed')
 }
 
-/** Short, human-readable reason out of an error body (both sources answer JSON errors). */
+/** Short, human-readable reason out of an error body (every source answers JSON errors). */
 function describeBody(body: string): string {
   if (!body) return ''
   try {
@@ -69,8 +71,14 @@ function describeBody(body: string): string {
       chart?: { error?: { description?: string } }
       finance?: { error?: { description?: string } }
       error_message?: string
+      message?: string
+      invalid?: string[]
     }
-    const msg = j.chart?.error?.description ?? j.finance?.error?.description ?? j.error_message
+    const msg =
+      j.chart?.error?.description ??
+      j.finance?.error?.description ??
+      j.error_message ??
+      (j.message ? `${j.message}${j.invalid?.length ? ` (${j.invalid.join(', ')})` : ''}` : undefined)
     if (msg) return ` — ${msg}`
   } catch {
     /* not JSON */

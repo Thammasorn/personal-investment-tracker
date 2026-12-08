@@ -1,3 +1,4 @@
+import AccountBalanceRoundedIcon from '@mui/icons-material/AccountBalanceRounded'
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
 import CurrencyExchangeRoundedIcon from '@mui/icons-material/CurrencyExchangeRounded'
 import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded'
@@ -52,6 +53,7 @@ const MARKET_TONE: Record<Market, PastelName> = {
 const SOURCE_TONE: Record<string, PastelName> = {
   yahoo: 'lilac',
   finnomena: 'peach',
+  sec: 'sky',
   manual: 'grey',
   mock: 'butter',
   synthetic: 'butter',
@@ -127,11 +129,13 @@ function SourceRow({
   tone,
   name,
   what,
+  badge,
 }: {
   icon: ReactNode
   tone: PastelName
   name: string
-  what: string
+  what: ReactNode
+  badge?: ReactNode
 }) {
   return (
     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
@@ -139,9 +143,12 @@ function SourceRow({
         {icon}
       </PastelIcon>
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          {name}
-        </Typography>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {name}
+          </Typography>
+          {badge}
+        </Stack>
         <Typography variant="body2" color="text.secondary">
           {what}
         </Typography>
@@ -466,6 +473,15 @@ export default async function SystemSettingsPage() {
                 tone="peach"
                 name={t.sourceFinnomenaName}
                 what={t.sourceFinnomenaWhat}
+              />
+              <SourceRow
+                icon={<AccountBalanceRoundedIcon />}
+                tone="sky"
+                name={t.sourceSecName}
+                what={sources.sec.enabled ? t.sourceSecWhat : `${t.sourceSecWhat} — ${t.secOffHint}`}
+                badge={
+                  <PastelChip tone={sources.sec.enabled ? 'mint' : 'grey'}>{sources.sec.enabled ? t.secOn : t.secOff}</PastelChip>
+                }
               />
               <SourceRow
                 icon={<EditNoteRoundedIcon />}

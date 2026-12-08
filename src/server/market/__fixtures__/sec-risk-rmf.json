@@ -1,0 +1,16 @@
+{
+  "message": "success",
+  "page_size": 10,
+  "next_cursor": "",
+  "items": [
+    {
+      "proj_id": "M0592_2567",
+      "start_date": "2026-10-30",
+      "end_date": null,
+      "prospectus_type": "Monthly",
+      "risk_spectrum_desc": "ลงทุนในตราสารทุนเป็นหลัก โดยเฉลี่ยในรอบปีไม่น้อยกว่า 80% ของ NAV",
+      "risk_spectrum": "RS6",
+      "last_upd_date": "2026-11-26T16:39:10.477"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "message": "success",
+  "page_size": 10,
+  "next_cursor": "",
+  "items": [
+    {
+      "proj_id": "M0592_2567",
+      "fund_class_name": "main",
+      "prospectus_type": "Monthly",
+      "amc_url_factsheet": "https://www.kasikornasset.com/FundDocument/Full_Prospectus/K-USXNDQRMF.pdf",
+      "pdf_factsheet": "https://secdocumentstorage.blob.core.windows.net/fundfactsheet/M0592_2567.pdf",
+      "as_of_date": "2026-10-30",
+      "last_upd_date": "2026-11-26T16:39:10.477"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "message": "success",
+  "page_size": 100,
+  "next_cursor": "",
+  "items": [
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "fund_class_name": "K-USA-A(A)",
+      "nav_date": "2026-11-24",
+      "net_asset": 1481970794.42,
+      "last_val": 14.7973,
+      "sell_price": 15.0194,
+      "buy_price": 14.7973,
+      "sell_swap_price": 0.0,
+      "buy_swap_price": 0.0,
+      "last_upd_date": "2026-11-26T00:01:27.53"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "fund_class_name": "K-USA-A(A)",
+      "nav_date": "2026-11-19",
+      "net_asset": 1544419739.53,
+      "last_val": 15.431,
+      "sell_price": 15.6626,
+      "buy_price": 15.431,
+      "sell_swap_price": 0.0,
+      "buy_swap_price": 0.0,
+      "last_upd_date": "2026-11-21T00:01:27.4"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "fund_class_name": "K-USA-A(A)",
+      "nav_date": "2026-11-23",
+      "net_asset": 1493361297.94,
+      "last_val": 14.9473,
+      "sell_price": 15.1716,
+      "buy_price": 14.9473,
+      "sell_swap_price": 0.0,
+      "buy_swap_price": 0.0,
+      "last_upd_date": "2026-11-25T00:06:13.96"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "fund_class_name": "K-USA-A(A)",
+      "nav_date": "2026-11-16",
+      "net_asset": 1544211340.98,
+      "last_val": 15.5143,
+      "sell_price": 15.7471,
+      "buy_price": 15.5143,
+      "sell_swap_price": 0.0,
+      "buy_swap_price": 0.0,
+      "last_upd_date": "2026-11-18T00:06:40.97"
+    },
+    {
+      "proj_id": "M0159_2555",
+      "unique_id": "C0000000021",
+      "fund_class_name": "K-USA-A(A)",
+      "nav_date": "2026-11-17",
+      "net_asset": 1520645830.82,
+      "last_val": 15.2817,
+      "sell_price": 15.511,
+      "buy_price": 15.2817,
+      "sell_swap_price": 0.0,
+      "buy_swap_price": 0.0,
+      "last_upd_date": "2026-11-19T00:07:38.44"
+    }
+  ]
+}

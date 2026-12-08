@@ -7,6 +7,7 @@ import { getLocale, getT } from '@/i18n/server'
 import { routes } from '@/lib/routes'
 import { AiAnalysisCard } from '@/modules/ai/AiAnalysisCard'
 import RelatedNotes from '@/modules/notes/RelatedNotes'
+import { FundFactsCard } from '@/modules/portfolio/FundFactsCard'
 import { InstrumentActions, InstrumentBody } from '@/modules/portfolio/InstrumentDetail'
 import { portfolioMessages } from '@/modules/portfolio/messages'
 import BuyPlanCard from '@/modules/watch/BuyPlanCard'
@@ -89,7 +90,10 @@ export default async function InstrumentPage({ params }: { params: Promise<{ id:
           </Stack>
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
-          <RelatedNotes entityType="INSTRUMENT" entityId={ins.id} />
+          <Stack spacing={2}>
+            <FundFactsCard instrument={ins} />
+            <RelatedNotes entityType="INSTRUMENT" entityId={ins.id} />
+          </Stack>
         </Grid>
       </Grid>
     </>

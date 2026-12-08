@@ -18,7 +18,13 @@ const candidate = z.object({
   taxEligible: z.boolean().optional(),
   riskLevel: z.number().int().nullish(),
   providerRef: z
-    .object({ yahoo: z.string().optional(), finnomenaId: z.string().optional(), finnomenaCode: z.string().optional() })
+    .object({
+      yahoo: z.string().optional(),
+      finnomenaId: z.string().optional(),
+      finnomenaCode: z.string().optional(),
+      secProjId: z.string().optional(),
+      secClass: z.string().optional(),
+    })
     .optional(),
   source: z.string().default('local'),
 })

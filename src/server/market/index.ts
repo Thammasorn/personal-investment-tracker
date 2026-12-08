@@ -4,8 +4,8 @@
  * Other modules import ONLY from here (and `./stats`): search / create instruments, refresh
  * prices, FX and dividends, ask for a quote. Reading stored prices is `@/server/core/prices`.
  *
- * Where the data comes from is decided in `./providers` (Yahoo chart · Finnomena · mock) —
- * both live sources are unofficial and for personal use only (D-05), so every refresh
+ * Where the data comes from is decided in `./providers` (Yahoo chart · Finnomena · SEC Open
+ * Data · mock). Yahoo and Finnomena are unofficial and for personal use only (D-05), so every refresh
  * function swallows provider failures, reports them in `failed`, and leaves the last stored
  * price in place; screens then show "ข้อมูล ณ วันที่ …" (MKT-07).
  */
@@ -21,6 +21,7 @@ import {
   theses,
   transactions,
   watchlistItems,
+  type ProviderRef,
 } from '@/db/schema'
 import { addDays, addYears, todayBkk, type ISODate } from '@/domain/dates'
 import type { AssetClass, Currency, Market } from '@/domain/enums'
@@ -35,6 +36,7 @@ import {
   marketDataMode,
   providerFor,
   searchProviders,
+  secEnabled,
   withTimeout,
   type ClosePoint,
   type DividendPoint,
@@ -59,8 +61,8 @@ export type InstrumentCandidate = {
   fundType?: string | null
   taxEligible?: boolean
   riskLevel?: number | null
-  providerRef?: { yahoo?: string; finnomenaId?: string; finnomenaCode?: string }
-  /** where the candidate came from: 'local' | 'yahoo' | 'finnomena' | 'mock' */
+  providerRef?: ProviderRef
+  /** where the candidate came from: 'local' | 'yahoo' | 'finnomena' | 'sec' | 'mock' */
   source: string
 }
 
@@ -76,6 +78,8 @@ export const BACKFILL_YEARS = 5
 export const REFRESH_WINDOW_DAYS = 10
 /** Fund facts (fees, risk level…) are re-read at most this often. */
 const DETAIL_MAX_AGE_DAYS = 30
+/** A fund without official (SEC) facts yet is asked again after this many days. */
+const SEC_RETRY_DAYS = 7
 /** `price_history.source` of the demo seed's placeholder series. */
 const SYNTHETIC = 'synthetic'
 
@@ -310,7 +314,7 @@ async function refreshOne(
   let closes = result.closes
   if (closes.length === 0) throw new Error('no prices returned')
   if (!live && stored.firstSynthetic) closes = continueSeeded(closes, stored)
-  const written = await writeCloses(inst.id, closes, provider.id)
+  const written = await writeCloses(inst.id, closes, result.source ?? provider.id)
   if (live && stored.firstSynthetic) {
     // seeded days the real market was closed on would otherwise linger between real closes
     await db.delete(priceHistory).where(and(eq(priceHistory.instrumentId, inst.id), eq(priceHistory.source, SYNTHETIC)))
@@ -349,7 +353,13 @@ async function applyDetails(row: InstrumentRow, details: InstrumentDetails, sour
       taxEligible: details.taxEligible ?? row.taxEligible,
       assetClass: initial && details.assetClass ? details.assetClass : row.assetClass,
       providerRef: { ...row.providerRef, ...dropUndefined(details.providerRef ?? {}) },
-      meta: { ...row.meta, ...details.meta, detailFetchedAt: todayBkk(), detailSource: source },
+      meta: {
+        ...row.meta,
+        ...details.meta,
+        detailFetchedAt: todayBkk(),
+        detailSource: source,
+        ...(row.market === 'TH_FUND' && secEnabled() ? { secCheckedAt: todayBkk() } : {}),
+      },
     })
     .where(eq(instruments.id, row.id))
 }
@@ -657,20 +667,27 @@ export async function refreshDividends(
 
 /**
  * Fund facts for Thai funds (MKT-04): AMC, AIMC category, risk level, tax type, policy, fees →
- * `instruments` columns + `meta`. Skips funds read within the last 30 days unless `force`.
+ * `instruments` columns + `meta` (official SEC facts in `meta.sec`). Skips funds read within the
+ * last 30 days unless `force` — or, once SEC_API_KEY is set, a fund still without `meta.sec`
+ * that was last checked over a week ago.
  */
 export async function refreshFundDetails(
   opts: { instrumentIds?: string[]; force?: boolean; maxPerRun?: number } = {},
 ): Promise<{ updated: number; failed: RefreshStats['failed'] }> {
   const today = todayBkk()
   const cutoff = addDays(today, -DETAIL_MAX_AGE_DAYS)
+  const secCutoff = addDays(today, -SEC_RETRY_DAYS)
+  const sec = secEnabled()
+  const fresh = (r: InstrumentRow) => typeof r.meta.detailFetchedAt === 'string' && r.meta.detailFetchedAt >= cutoff
+  const missingSec = (r: InstrumentRow) =>
+    sec && !r.meta.sec && !(typeof r.meta.secCheckedAt === 'string' && r.meta.secCheckedAt >= secCutoff)
   const rows = await db
     .select()
     .from(instruments)
     .where(and(eq(instruments.market, 'TH_FUND'), opts.instrumentIds ? inArray(instruments.id, opts.instrumentIds) : undefined))
   const due = rows
     .filter((r) => providerFor(r))
-    .filter((r) => opts.force || !(typeof r.meta.detailFetchedAt === 'string' && r.meta.detailFetchedAt >= cutoff))
+    .filter((r) => opts.force || !fresh(r) || missingSec(r))
     .slice(0, opts.maxPerRun ?? Number.POSITIVE_INFINITY)
   let updated = 0
   const failed: RefreshStats['failed'] = []

@@ -9,7 +9,7 @@ import { diffDays, todayBkk, type ISODate } from '@/domain/dates'
 import type { Currency, Market } from '@/domain/enums'
 import { USDTHB } from '@/server/core/prices'
 import { trackedInstrumentIds } from './index'
-import { isMarketPriced, marketDataMode, providerFor, type MarketDataMode } from './providers'
+import { isMarketPriced, marketDataMode, providerFor, secEnabled, type MarketDataMode } from './providers'
 import { fundCatalogueStatus } from './providers/finnomena'
 
 /** Same threshold as the valuation engine: older than this many days = "ราคาค้าง". */
@@ -23,7 +23,7 @@ export type PriceFreshness = {
   currency: Currency
   /** false → priced by hand (manual instrument, cash, deposit) and never fetched */
   marketPriced: boolean
-  /** which provider refreshes it: 'yahoo' | 'finnomena' | 'mock' | null (manual) */
+  /** which provider refreshes it: 'yahoo' | 'finnomena' (+ SEC backup) | 'mock' | null (manual) */
   provider: string | null
   lastDate: ISODate | null
   lastClose: number | null
@@ -128,8 +128,10 @@ export type DataSourceStatus = {
   mode: MarketDataMode
   /** Finnomena fund list held in memory (search / peers); null until first used */
   fundList: { loadedAt: Date | null; funds: number; error: string | null }
+  /** SEC Open Data: official fund facts + backup NAVs, on when SEC_API_KEY is set (live mode) */
+  sec: { enabled: boolean }
 }
 
 export function getDataSourceStatus(): DataSourceStatus {
-  return { mode: marketDataMode(), fundList: fundCatalogueStatus() }
+  return { mode: marketDataMode(), fundList: fundCatalogueStatus(), sec: { enabled: secEnabled() } }
 }
