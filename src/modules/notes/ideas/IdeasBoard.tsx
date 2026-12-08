@@ -35,7 +35,7 @@ import { useLocale, useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
 import { updateNoteMetaAction } from '@/server/notes/actions'
 import { pastel } from '@/theme/tokens'
-import { EmptyState, PageHeader, PastelChip } from '@/ui'
+import { EmptyState, NoMatch, PageHeader, PastelChip, SortCell, TableToolbar, useTableView } from '@/ui'
 import { IDEA_STATUS_TONE } from '../lib/templates'
 import { timeAgo } from '../lib/time'
 import type { IdeaCard } from '../lib/types'
@@ -197,11 +197,38 @@ function IdeasTable({
 }) {
   const t = useT(notesMessages)
   const locale = useLocale()
+  const list = useTableView(ideas, {
+    sort: {
+      idea: (i) => i.title,
+      // pipeline order, as the board shows it
+      status: (i) => String(IDEA_STATUSES.indexOf(i.status)),
+      conviction: (i) => i.conviction,
+      updated: (i) => i.updatedAt,
+    },
+    search: (i) => [i.title, ...i.symbols],
+    descFirst: ['updated'],
+  })
   // phones: stacked cards; wider screens: a table (CSS switch — no media-query flash or hydration mismatch)
   return (
     <>
+      <TableToolbar
+        flush
+        view={list}
+        placeholder={t.ideas.search}
+        sortOptions={[
+          { key: 'idea', label: t.ideas.colIdea },
+          { key: 'status', label: t.ideas.colStatus },
+          { key: 'conviction', label: t.ideas.colConviction },
+          { key: 'updated', label: t.ideas.colUpdated },
+        ]}
+      />
+      {list.rows.length === 0 && (
+        <Paper variant="outlined">
+          <NoMatch view={list} />
+        </Paper>
+      )}
       <Stack spacing={1.25} data-testid="ideas-cards" sx={{ display: { xs: 'flex', sm: 'none' } }}>
-        {ideas.map((i) => (
+        {list.rows.map((i) => (
           <Paper key={i.id} variant="outlined" sx={{ p: 1.5 }} data-testid="idea-row">
             <CardBody idea={i} />
             <Stack
@@ -216,21 +243,29 @@ function IdeasTable({
       </Stack>
       <Paper
         variant="outlined"
-        sx={{ overflowX: 'auto', display: { xs: 'none', sm: 'block' } }}
+        sx={{ overflowX: 'auto', display: { xs: 'none', sm: list.rows.length ? 'block' : 'none' } }}
         data-testid="ideas-table"
       >
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>{t.ideas.colIdea}</TableCell>
-              <TableCell>{t.ideas.colStatus}</TableCell>
-              <TableCell>{t.ideas.colConviction}</TableCell>
+              <SortCell view={list} col="idea">
+                {t.ideas.colIdea}
+              </SortCell>
+              <SortCell view={list} col="status">
+                {t.ideas.colStatus}
+              </SortCell>
+              <SortCell view={list} col="conviction">
+                {t.ideas.colConviction}
+              </SortCell>
               <TableCell>{t.ideas.colSymbols}</TableCell>
-              <TableCell align="right">{t.ideas.colUpdated}</TableCell>
+              <SortCell view={list} col="updated" align="right">
+                {t.ideas.colUpdated}
+              </SortCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {ideas.map((i) => (
+            {list.rows.map((i) => (
               <TableRow key={i.id} hover data-testid="idea-row">
                 <TableCell sx={{ maxWidth: 360 }}>
                   <Typography

@@ -25,7 +25,7 @@ import { routes } from '@/lib/routes'
 import { AiViewChip, type AiViewData } from '@/modules/ai/ResearchChips'
 import type { FundMonitor, MonitorFund, PerfView } from '@/server/tax'
 import { addFundPeerAction, removeFundPeerAction, setPeerScopeAction } from '@/server/tax/actions'
-import { DataAsOf, EmptyState, FormDialog, InstrumentPicker, Money, PastelChip, Pct, SectionCard, type InstrumentOption } from '@/ui'
+import { DataAsOf, EmptyState, FormDialog, InstrumentPicker, Money, PastelChip, Pct, SectionCard, SortCell, useTableView, type InstrumentOption } from '@/ui'
 import { taxMessages, type TaxMessages } from './messages'
 
 const COLS = ['ret1m', 'ret3m', 'ret6m', 'ret1y'] as const
@@ -89,21 +89,31 @@ function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresh
   const better = fund.peers.filter((p) => betterIds.has(p.instrumentId))
   const triggered = fund.signal.triggered
 
-  const rows: RowData[] = [
-    { id: fund.instrumentId, symbol: fund.symbol, name: fund.name, amc: fund.amc, perf: fund.perf, self: true, sameAmc: true, sameType: true, source: 'SELF', isBetter: false },
-    ...fund.peers.map((p) => ({
-      id: p.instrumentId,
-      symbol: p.symbol,
-      name: p.name,
-      amc: p.amc,
-      perf: p.perf,
-      self: false,
-      sameAmc: p.sameAmc,
-      sameType: p.sameType,
-      source: p.source,
-      isBetter: triggered && betterIds.has(p.instrumentId),
-    })),
-  ]
+  const self: RowData = { id: fund.instrumentId, symbol: fund.symbol, name: fund.name, amc: fund.amc, perf: fund.perf, self: true, sameAmc: true, sameType: true, source: 'SELF', isBetter: false }
+  const peerRows: RowData[] = fund.peers.map((p) => ({
+    id: p.instrumentId,
+    symbol: p.symbol,
+    name: p.name,
+    amc: p.amc,
+    perf: p.perf,
+    self: false,
+    sameAmc: p.sameAmc,
+    sameType: p.sameType,
+    source: p.source,
+    isBetter: triggered && betterIds.has(p.instrumentId),
+  }))
+  const rows: RowData[] = [self, ...peerRows]
+  // your own fund stays on top as the reference line; only the peers below it are sorted
+  const view = useTableView(peerRows, {
+    sort: {
+      fund: (r) => r.symbol,
+      ret1m: (r) => r.perf?.ret1m,
+      ret3m: (r) => r.perf?.ret3m,
+      ret6m: (r) => r.perf?.ret6m,
+      ret1y: (r) => r.perf?.ret1y,
+      drawdown1y: (r) => r.perf?.drawdown1y,
+    },
+  })
   // who is ahead in each column (only among funds one could really hold: same type)
   const leader = (col: Col): string | null => {
     let best: { id: string; v: number } | null = null
@@ -219,17 +229,29 @@ function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresh
         <Table size="small" sx={{ minWidth: 560 }}>
           <TableHead>
             <TableRow>
-              <TableCell>{t.colFund}</TableCell>
-              <TableCell align="right">{t.col1m}</TableCell>
-              <TableCell align="right">{t.col3m}</TableCell>
-              <TableCell align="right">{t.col6m}</TableCell>
-              <TableCell align="right">{t.col1y}</TableCell>
-              <TableCell align="right">{t.colDd}</TableCell>
+              <SortCell view={view} col="fund">
+                {t.colFund}
+              </SortCell>
+              <SortCell view={view} col="ret1m" align="right">
+                {t.col1m}
+              </SortCell>
+              <SortCell view={view} col="ret3m" align="right">
+                {t.col3m}
+              </SortCell>
+              <SortCell view={view} col="ret6m" align="right">
+                {t.col6m}
+              </SortCell>
+              <SortCell view={view} col="ret1y" align="right">
+                {t.col1y}
+              </SortCell>
+              <SortCell view={view} col="drawdown1y" align="right">
+                {t.colDd}
+              </SortCell>
               <TableCell padding="none" sx={{ width: 36 }} />
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((r) => (
+            {[self, ...view.rows].map((r) => (
               <TableRow key={r.id} sx={r.self ? { bgcolor: 'var(--pt-lavender-bg)' } : r.isBetter ? { bgcolor: 'var(--pt-mint-bg)' } : undefined}>
                 <TableCell sx={{ minWidth: 200 }}>
                   <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }}>

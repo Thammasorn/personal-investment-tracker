@@ -26,12 +26,13 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { ACTIONABLE_ASSET_ACTIONS } from '@/domain/ai-research'
+import { ASSET_ACTIONS, FUND_FLOWS, INDUSTRY_STAGES, PEER_POSITIONS, RISK_LEVELS, VALUATION_VS_PEERS } from '@/domain/enums'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { FollowUpView } from '@/server/ai/followups'
 import type { AssetRow } from '@/server/ai/research'
-import { AiDisclaimer, DataAsOf, EmptyState, LinkButton, PageHeader, PastelChip, SectionCard, StatCard } from '@/ui'
+import { AiDisclaimer, DataAsOf, EmptyState, LinkButton, NoMatch, PageHeader, PastelChip, SectionCard, SortCell, StatCard, TableToolbar, useTableView, type SortControl } from '@/ui'
 import { AddFollowUpButton, FollowUpList } from './FollowUpList'
 import { ActionChip, Dash, FlowChip, PositionChip, RiskChip, StageChip, ValuationChip } from './ResearchChips'
 import { researchMessages, type ResearchMessages } from './research-messages'
@@ -80,23 +81,48 @@ function topDownOf(r: AssetRow) {
   return { td: full?.topDown ?? null, fund: full?.fund ?? null, full }
 }
 
-function DesktopTable({ rows, t, locale }: { rows: AssetRow[]; t: ResearchMessages; locale: 'th' | 'en' }) {
+type SortKey = 'asset' | 'weight' | 'action' | 'stage' | 'flow' | 'position' | 'valuation' | 'risk' | 'asOf'
+
+/** Order of an enum-like chip: its place in the enum ("1", "2", … so the first click goes in enum order). */
+const rank = <V extends string>(list: readonly V[], v: V | null | undefined) => (v ? String(list.indexOf(v) + 1) : null)
+/** Stocks carry an enum, funds a free text in the same column: stocks first in enum order, then funds A→Z. */
+const rankOrText = <V extends string>(list: readonly V[], v: V | null | undefined, text: string | null | undefined) => (text ? `9 ${text}` : rank(list, v))
+
+function DesktopTable({ rows, view, t, locale }: { rows: AssetRow[]; view: SortControl<SortKey>; t: ResearchMessages; locale: 'th' | 'en' }) {
   const router = useRouter()
   return (
     <Box sx={{ overflowX: 'auto' }}>
       <Table size="small" sx={{ '& td': { verticalAlign: 'top', py: 1.25 }, '& th': { whiteSpace: 'nowrap', color: 'text.secondary', fontWeight: 600 } }}>
         <TableHead>
           <TableRow>
-            <TableCell>{t.colAsset}</TableCell>
-            <TableCell align="right">{t.colWeight}</TableCell>
-            <TableCell>{t.colAction}</TableCell>
+            <SortCell view={view} col="asset">
+              {t.colAsset}
+            </SortCell>
+            <SortCell view={view} col="weight" align="right">
+              {t.colWeight}
+            </SortCell>
+            <SortCell view={view} col="action">
+              {t.colAction}
+            </SortCell>
             <TableCell sx={{ minWidth: 260 }}>{t.colToday}</TableCell>
-            <TableCell>{t.colStage}</TableCell>
-            <TableCell>{t.colFlow}</TableCell>
-            <TableCell>{t.colPosition}</TableCell>
-            <TableCell>{t.colValuation}</TableCell>
-            <TableCell>{t.colRisk}</TableCell>
-            <TableCell align="right">{t.colAsOf}</TableCell>
+            <SortCell view={view} col="stage">
+              {t.colStage}
+            </SortCell>
+            <SortCell view={view} col="flow">
+              {t.colFlow}
+            </SortCell>
+            <SortCell view={view} col="position">
+              {t.colPosition}
+            </SortCell>
+            <SortCell view={view} col="valuation">
+              {t.colValuation}
+            </SortCell>
+            <SortCell view={view} col="risk">
+              {t.colRisk}
+            </SortCell>
+            <SortCell view={view} col="asOf" align="right">
+              {t.colAsOf}
+            </SortCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -212,6 +238,22 @@ export function AssetResearchView({ rows, asOf, followUps }: { rows: AssetRow[];
     if (filter === 'watch') return rows.filter((r) => r.source === 'WATCHLIST')
     return rows
   }, [filter, rows, changed, toAct])
+  const view = useTableView<AssetRow, SortKey>(shown, {
+    sort: {
+      asset: (r) => r.symbol,
+      weight: (r) => (r.source === 'HOLDING' ? r.weightOfTotalPct : null),
+      action: (r) => rank(ASSET_ACTIONS, r.latest?.action),
+      stage: (r) => rankOrText(INDUSTRY_STAGES, topDownOf(r).td?.stage, topDownOf(r).fund?.category),
+      flow: (r) => rank(FUND_FLOWS, topDownOf(r).td?.flow ?? topDownOf(r).fund?.aum_trend),
+      position: (r) => rankOrText(PEER_POSITIONS, topDownOf(r).td?.position, topDownOf(r).fund?.peer_rank),
+      valuation: (r) => rank(VALUATION_VS_PEERS, topDownOf(r).td?.valuation_vs_peers),
+      // a number, so the first click shows the riskiest first
+      risk: (r) => (r.latest?.riskLevel ? RISK_LEVELS.indexOf(r.latest.riskLevel) : null),
+      asOf: (r) => r.latest?.asOf,
+    },
+    search: (r) => [r.symbol, r.name],
+    descFirst: ['asOf'],
+  })
   const hasAny = rows.some((r) => r.latest)
 
   const actions = (
@@ -280,15 +322,28 @@ export function AssetResearchView({ rows, asOf, followUps }: { rows: AssetRow[];
                   />
                 ))}
               </Stack>
+              <TableToolbar
+                view={view}
+                placeholder={t.searchAsset}
+                sortOptions={[
+                  { key: 'asset', label: t.colAsset },
+                  { key: 'weight', label: t.colWeight },
+                  { key: 'action', label: t.colAction },
+                  { key: 'risk', label: t.colRisk },
+                  { key: 'asOf', label: t.colAsOf },
+                ]}
+              />
               {shown.length === 0 ? (
                 <EmptyState compact icon="🔍" title={t.noRows} />
+              ) : view.rows.length === 0 ? (
+                <NoMatch view={view} />
               ) : (
                 <>
                   <Box sx={{ display: { xs: 'none', md: 'block' } }}>
-                    <DesktopTable rows={shown} t={t} locale={locale} />
+                    <DesktopTable rows={view.rows} view={view} t={t} locale={locale} />
                   </Box>
                   <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-                    <MobileCards rows={shown} t={t} locale={locale} />
+                    <MobileCards rows={view.rows} t={t} locale={locale} />
                   </Box>
                 </>
               )}

@@ -25,9 +25,11 @@ import {
   listPendingTransactions,
   listTransactions,
   parseTxFilters,
+  parseTxSort,
   removeTransaction,
   saveSwitch,
   saveTransaction,
+  type TxSort,
 } from '../transactions'
 
 /** provider stand-in: tests decide what the outside world knows (no network in tests) */
@@ -190,6 +192,21 @@ describe('transactions (PORT-03 / PORT-07 / BR-08 / TAX-08)', () => {
     expect((await listTransactions(userId, { q: 'ปตท' })).total).toBe(2)
     expect((await listTransactions(userId, { q: '100%' })).total).toBe(0)
     expect((await listTransactions(userId, {}, { page: 2, pageSize: 2 })).rows).toHaveLength(1)
+
+    // sorting happens in the query (the list is paged); rows without a value in that column come last
+    const sorted = async (key: TxSort['key'], dir: TxSort['dir']) => (await listTransactions(userId, {}, { sort: { key, dir } })).rows.map((r) => r.type)
+    expect(await sorted('amount', 'desc')).toEqual(['DEPOSIT', 'DIVIDEND', 'BUY'])
+    expect(await sorted('amount', 'asc')).toEqual(['BUY', 'DIVIDEND', 'DEPOSIT'])
+    expect(await sorted('date', 'asc')).toEqual(['BUY', 'DEPOSIT', 'DIVIDEND'])
+    expect(await sorted('qty', 'asc')).toEqual(['BUY', 'DIVIDEND', 'DEPOSIT'])
+    expect(await sorted('symbol', 'desc')).toEqual(['DIVIDEND', 'BUY', 'DEPOSIT'])
+    expect(await sorted('portfolio', 'desc')).toEqual(['DEPOSIT', 'DIVIDEND', 'BUY'])
+    expect(await sorted('type', 'asc')).toEqual(['BUY', 'DEPOSIT', 'DIVIDEND'])
+    expect((await listTransactions(userId, {}, { sort: { key: 'amount', dir: 'desc' }, page: 2, pageSize: 2 })).rows.map((r) => r.type)).toEqual(['BUY'])
+    expect(parseTxSort({ sort: 'amount', dir: 'asc' })).toEqual({ key: 'amount', dir: 'asc' })
+    expect(parseTxSort({ sort: ['price', 'x'] })).toEqual({ key: 'price', dir: 'desc' })
+    expect(parseTxSort({ sort: 'id; drop table', dir: 'asc' })).toBeNull()
+    expect(parseTxSort({})).toBeNull()
 
     expect(parseTxFilters({ portfolioId: pf.id, type: 'BUY', status: 'nope', from: '2026-13-01', q: ' ptt ', instrumentId: 'x' })).toEqual({
       portfolioId: pf.id, instrumentId: undefined, type: 'BUY', status: undefined, from: undefined, to: undefined, q: 'ptt', importBatchId: undefined,

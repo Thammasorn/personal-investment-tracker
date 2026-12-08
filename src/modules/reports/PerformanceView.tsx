@@ -15,7 +15,7 @@ import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatNumber, formatPct } from '@/lib/format'
 import type { PerformanceReport, PerformanceRow, PeriodKey, PeriodStats } from '@/server/reports/performance'
 import { CHART_COLORS } from '@/theme/tokens'
-import { DataAsOf, Money, PageHeader, Pct, SectionCard, StatCard } from '@/ui'
+import { DataAsOf, Money, PageHeader, Pct, SectionCard, SortCell, StatCard, TableToolbar, useTableView } from '@/ui'
 import { reportsMessages } from './messages'
 import { PeriodToggle } from './PeriodToggle'
 
@@ -43,6 +43,18 @@ export function PerformanceView({ report }: { report: PerformanceReport }) {
   const mwrH = mwrHeadline(s)
   const chart = report.charts[row.id]?.[period]
   const hasHistory = report.total.inception !== null
+  // the "all portfolios" line stays on top; only the portfolios below it are sorted
+  const view = useTableView(report.portfolios, {
+    sort: {
+      name: (r) => r.name,
+      value: (r) => r.valueThb,
+      twr: (r) => twrHeadline(r.periods[period]).v,
+      mwr: (r) => mwrHeadline(r.periods[period]).v,
+      benchmark: (r) => (r.benchmarkSymbol ? r.periods[period].benchmarkPct : null),
+      excess: (r) => r.periods[period].excessPct,
+    },
+  })
+  const tableRows: PerformanceRow[] = [report.total, ...view.rows]
 
   return (
     <>
@@ -186,21 +198,45 @@ export function PerformanceView({ report }: { report: PerformanceReport }) {
 
           <Grid size={12}>
             <SectionCard title={t.tableTitle} subtitle={t.periods[period]}>
+              <TableToolbar
+                flush
+                view={view}
+                searchable={false}
+                sortOptions={[
+                  { key: 'name', label: t.colPortfolio },
+                  { key: 'value', label: t.value },
+                  { key: 'twr', label: t.twr },
+                  { key: 'mwr', label: t.mwr },
+                  { key: 'excess', label: t.excess },
+                ]}
+              />
               {/* desktop table */}
               <Box sx={{ display: { xs: 'none', md: 'block' }, overflowX: 'auto' }}>
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell />
-                      <TableCell align="right">{t.value}</TableCell>
-                      <TableCell align="right">{t.twr}</TableCell>
-                      <TableCell align="right">{t.mwr}</TableCell>
-                      <TableCell align="right">{t.benchmark}</TableCell>
-                      <TableCell align="right">{t.excess}</TableCell>
+                      <SortCell view={view} col="name">
+                        {t.colPortfolio}
+                      </SortCell>
+                      <SortCell view={view} col="value" align="right">
+                        {t.value}
+                      </SortCell>
+                      <SortCell view={view} col="twr" align="right">
+                        {t.twr}
+                      </SortCell>
+                      <SortCell view={view} col="mwr" align="right">
+                        {t.mwr}
+                      </SortCell>
+                      <SortCell view={view} col="benchmark" align="right">
+                        {t.benchmark}
+                      </SortCell>
+                      <SortCell view={view} col="excess" align="right">
+                        {t.excess}
+                      </SortCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {rows.map((r) => {
+                    {tableRows.map((r) => {
                       const p = r.periods[period]
                       const a = twrHeadline(p)
                       const m = mwrHeadline(p)
@@ -238,7 +274,7 @@ export function PerformanceView({ report }: { report: PerformanceReport }) {
               </Box>
               {/* phone: stacked cards */}
               <Stack spacing={1} sx={{ display: { xs: 'flex', md: 'none' } }}>
-                {rows.map((r) => {
+                {tableRows.map((r) => {
                   const p = r.periods[period]
                   const a = twrHeadline(p)
                   const m = mwrHeadline(p)

@@ -36,42 +36,14 @@ import {
 import { requireUser } from '@/server/session'
 import { pastel, type PastelName } from '@/theme/tokens'
 import { EmptyState, PageHeader, PastelChip, PastelIcon, SectionCard, StatCard } from '@/ui'
+import { FreshnessTable } from './FreshnessTable'
 import { ManualEntry } from './ManualEntry'
 import { systemMessages, type SystemMessages } from './messages'
 import { RefreshNowButton } from './RefreshNowButton'
 
 export const dynamic = 'force-dynamic'
 
-const MARKET_TONE: Record<Market, PastelName> = {
-  US: 'sky',
-  SET: 'mint',
-  MAI: 'mint',
-  TH_FUND: 'peach',
-  CASH: 'grey',
-  INDEX: 'lilac',
-}
-const SOURCE_TONE: Record<string, PastelName> = {
-  yahoo: 'lilac',
-  finnomena: 'peach',
-  sec: 'sky',
-  manual: 'grey',
-  mock: 'butter',
-  synthetic: 'butter',
-}
-
 type JobRun = Awaited<ReturnType<typeof lastJobRuns>>[number]
-
-function sourceLabel(t: SystemMessages, source: string | null): string {
-  if (!source) return '–'
-  return (t.source as Record<string, string>)[source] ?? source
-}
-
-function StatusChip({ row, t }: { row: PriceFreshness; t: SystemMessages }) {
-  if (!row.marketPriced) return <PastelChip tone="grey">{t.statusManual}</PastelChip>
-  if (row.lastDate === null) return <PastelChip tone="coral">{t.statusNoPrice}</PastelChip>
-  if (row.stale) return <PastelChip tone="coral">{t.statusStale(row.ageDays ?? 0)}</PastelChip>
-  return <PastelChip tone="mint">{t.statusFresh}</PastelChip>
-}
 
 /** "5 ธ.ค. 22:15" — day, month and time in Bangkok; short enough for a stat tile. */
 function shortDateTime(d: Date, locale: Locale): string {
@@ -174,11 +146,6 @@ export default async function SystemSettingsPage() {
   const lastPriceRun = runs.find((r) => r.job === 'prices')
   // the pipeline logs three rows per run — show the latest few of each kind, newest first
   const shownRuns = runs.slice(0, 9)
-  const price = (r: PriceFreshness) =>
-    r.lastClose === null
-      ? '–'
-      : `${r.currency === 'USD' ? '$' : '฿'}${formatNumber(r.lastClose, r.market === 'TH_FUND' ? 4 : 2)}`
-
   return (
     <>
       <PageHeader title={t.title} subtitle={t.subtitle} actions={<RefreshNowButton />} />
@@ -271,119 +238,7 @@ export default async function SystemSettingsPage() {
                 }
               />
             ) : (
-              <>
-                {/* phones: stacked rows */}
-                <Box
-                  sx={{ display: { xs: 'block', sm: 'none' }, maxHeight: 432, overflowY: 'auto' }}
-                  data-testid="freshness-list"
-                >
-                  {freshness.map((r) => (
-                    <Stack
-                      key={r.instrumentId}
-                      direction="row"
-                      spacing={1.5}
-                      sx={{
-                        px: 2.5,
-                        py: 1.25,
-                        borderTop: 1,
-                        borderColor: 'divider',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                      }}
-                    >
-                      <Box sx={{ minWidth: 0 }}>
-                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                          <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
-                            {r.symbol}
-                          </Typography>
-                          <PastelChip tone={MARKET_TONE[r.market]}>{t.market[r.market]}</PastelChip>
-                        </Stack>
-                        <Typography
-                          variant="caption"
-                          color="text.secondary"
-                          noWrap
-                          sx={{ display: 'block' }}
-                        >
-                          {r.lastDate
-                            ? `${formatDate(r.lastDate, locale)} · ${sourceLabel(t, r.source)}`
-                            : t.noPriceYet}
-                        </Typography>
-                      </Box>
-                      <Stack spacing={0.5} sx={{ alignItems: 'flex-end', flexShrink: 0 }}>
-                        <Typography variant="body2" className="tnum" sx={{ fontWeight: 600 }}>
-                          {price(r)}
-                        </Typography>
-                        <StatusChip row={r} t={t} />
-                      </Stack>
-                    </Stack>
-                  ))}
-                </Box>
-
-                {/* tablet / desktop: table */}
-                <TableContainer
-                  sx={{ display: { xs: 'none', sm: 'block' }, maxHeight: 520 }}
-                  data-testid="freshness-table"
-                >
-                  <Table size="small" stickyHeader>
-                    <TableHead>
-                      <TableRow>
-                        <TableCell sx={{ pl: 2.5 }}>{t.colSymbol}</TableCell>
-                        <TableCell>{t.colMarket}</TableCell>
-                        <TableCell align="right">{t.colLastPrice}</TableCell>
-                        <TableCell>{t.colLastDate}</TableCell>
-                        <TableCell>{t.colSource}</TableCell>
-                        <TableCell sx={{ pr: 2.5 }}>{t.colStatus}</TableCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {freshness.map((r) => (
-                        <TableRow
-                          key={r.instrumentId}
-                          hover
-                          sx={{ '&:last-child td': { borderBottom: 0 } }}
-                        >
-                          <TableCell sx={{ pl: 2.5, maxWidth: 260 }}>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                              {r.symbol}
-                            </Typography>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                              noWrap
-                              sx={{ display: 'block' }}
-                            >
-                              {r.name}
-                            </Typography>
-                          </TableCell>
-                          <TableCell>
-                            <PastelChip tone={MARKET_TONE[r.market]}>
-                              {t.market[r.market]}
-                            </PastelChip>
-                          </TableCell>
-                          <TableCell align="right" className="tnum" sx={{ whiteSpace: 'nowrap' }}>
-                            {price(r)}
-                          </TableCell>
-                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                            {r.lastDate ? formatDate(r.lastDate, locale) : '–'}
-                          </TableCell>
-                          <TableCell>
-                            {r.source ? (
-                              <PastelChip tone={SOURCE_TONE[r.source] ?? 'grey'}>
-                                {sourceLabel(t, r.source)}
-                              </PastelChip>
-                            ) : (
-                              '–'
-                            )}
-                          </TableCell>
-                          <TableCell sx={{ pr: 2.5 }}>
-                            <StatusChip row={r} t={t} />
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
-              </>
+              <FreshnessTable rows={freshness} />
             )}
           </SectionCard>
         </Grid>

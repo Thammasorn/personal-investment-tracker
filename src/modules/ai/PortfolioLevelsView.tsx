@@ -32,7 +32,7 @@ import { formatDate, formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { AllocationReviewView } from '@/server/ai/reports'
 import type { ExposureOverview } from '@/server/watch/exposure'
-import { AiDisclaimer, DataAsOf, EmptyState, LinkButton, Money, PageHeader, PastelChip, ReadableText, SectionCard, StatCard, StatusChip } from '@/ui'
+import { AiDisclaimer, DataAsOf, EmptyState, LinkButton, Money, NoMatch, PageHeader, PastelChip, ReadableText, SectionCard, SortCell, StatCard, StatusChip, TableToolbar, useTableView } from '@/ui'
 import { pastel } from '@/theme/tokens'
 import { RISK_TONE, STATUS_TONE as ACTION_STATUS_TONE } from './labels'
 import { aiMessages } from './messages'
@@ -133,7 +133,20 @@ function Bars({ slices, limit, flagged, t, labelOf }: { slices: ExposureSlice[];
   )
 }
 
+/** The look-through list is long: only the top rows show until the user searches for a name. */
+const LOOK_THROUGH_ROWS = 12
+
 function LookThrough({ level, t }: { level: ExposureLevel; t: ResearchMessages }) {
+  const view = useTableView(level.lookThrough, {
+    sort: {
+      asset: (r) => r.key,
+      direct: (r) => (r.directPct > 0 ? r.directPct : null),
+      via: (r) => r.viaPct,
+      total: (r) => r.totalPct,
+    },
+    // the company itself, or the ETF / fund it sits in
+    search: (r) => [r.key, ...r.via.map((v) => v.symbol)],
+  })
   if (level.lookThrough.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary">
@@ -141,19 +154,30 @@ function LookThrough({ level, t }: { level: ExposureLevel; t: ResearchMessages }
       </Typography>
     )
   }
+  const rows = view.q.trim() ? view.rows : view.rows.slice(0, LOOK_THROUGH_ROWS)
   return (
     <Box sx={{ overflowX: 'auto' }}>
-      <Table size="small" sx={{ '& td, & th': { px: 1 }, '& td:not(:first-of-type), & th': { whiteSpace: 'nowrap' } }}>
+      <TableToolbar flush view={view} placeholder={t.lookThroughSearch} />
+      {rows.length === 0 && <NoMatch view={view} />}
+      <Table size="small" sx={{ display: rows.length ? undefined : 'none', '& td, & th': { px: 1 }, '& td:not(:first-of-type), & th': { whiteSpace: 'nowrap' } }}>
         <TableHead>
           <TableRow>
-            <TableCell>{t.colAsset}</TableCell>
-            <TableCell align="right">{t.lookThroughDirect}</TableCell>
-            <TableCell align="right">{t.lookThroughVia}</TableCell>
-            <TableCell align="right">{t.lookThroughTotal}</TableCell>
+            <SortCell view={view} col="asset">
+              {t.colAsset}
+            </SortCell>
+            <SortCell view={view} col="direct" align="right">
+              {t.lookThroughDirect}
+            </SortCell>
+            <SortCell view={view} col="via" align="right">
+              {t.lookThroughVia}
+            </SortCell>
+            <SortCell view={view} col="total" align="right">
+              {t.lookThroughTotal}
+            </SortCell>
           </TableRow>
         </TableHead>
         <TableBody>
-          {level.lookThrough.slice(0, 12).map((r) => (
+          {rows.map((r) => (
             <TableRow key={r.key}>
               <TableCell>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -176,6 +200,11 @@ function LookThrough({ level, t }: { level: ExposureLevel; t: ResearchMessages }
           ))}
         </TableBody>
       </Table>
+      {view.rows.length > rows.length && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', pt: 1, px: 1 }}>
+          {t.others(view.rows.length - rows.length)}
+        </Typography>
+      )}
     </Box>
   )
 }

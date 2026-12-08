@@ -15,7 +15,7 @@ import { formatDate, formatMoney, formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { DividendReport } from '@/server/reports/dividends'
 import { CHART_COLORS } from '@/theme/tokens'
-import { EmptyState, LinkButton, Money, PageHeader, PastelChip, SectionCard, StatCard } from '@/ui'
+import { EmptyState, LinkButton, Money, NoMatch, PageHeader, PastelChip, SectionCard, SortCell, StatCard, TableToolbar, useTableView } from '@/ui'
 import { reportsMessages } from './messages'
 import { YearSelect } from './YearSelect'
 
@@ -24,6 +24,17 @@ export function DividendsView({ report }: { report: DividendReport }) {
   const locale = useLocale()
   const { year, totals } = report
   const empty = totals.count === 0
+  const view = useTableView(report.holdings, {
+    sort: {
+      holding: (h) => h.symbol,
+      count: (h) => h.count,
+      gross: (h) => h.grossThb,
+      tax: (h) => h.taxThb,
+      net: (h) => h.netThb,
+      yoc: (h) => h.yieldOnCostPct,
+    },
+    search: (h) => [h.symbol, h.name, h.portfolioName],
+  })
 
   return (
     <>
@@ -152,20 +163,45 @@ export function DividendsView({ report }: { report: DividendReport }) {
 
           <Grid size={12}>
             <SectionCard title={t.byHoldingTitle}>
-              <Box sx={{ display: { xs: 'none', md: 'block' }, overflowX: 'auto' }}>
+              <TableToolbar
+                flush
+                view={view}
+                sortOptions={[
+                  { key: 'holding', label: t.colHolding },
+                  { key: 'count', label: t.colCount },
+                  { key: 'gross', label: t.colGross },
+                  { key: 'tax', label: t.colTax },
+                  { key: 'net', label: t.colNet },
+                  { key: 'yoc', label: t.colYoc },
+                ]}
+              />
+              {view.rows.length === 0 && <NoMatch view={view} />}
+              <Box sx={{ display: { xs: 'none', md: view.rows.length ? 'block' : 'none' }, overflowX: 'auto' }}>
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell>{t.colHolding}</TableCell>
-                      <TableCell align="right">{t.colCount}</TableCell>
-                      <TableCell align="right">{t.colGross}</TableCell>
-                      <TableCell align="right">{t.colTax}</TableCell>
-                      <TableCell align="right">{t.colNet}</TableCell>
-                      <TableCell align="right">{t.colYoc}</TableCell>
+                      <SortCell view={view} col="holding">
+                        {t.colHolding}
+                      </SortCell>
+                      <SortCell view={view} col="count" align="right">
+                        {t.colCount}
+                      </SortCell>
+                      <SortCell view={view} col="gross" align="right">
+                        {t.colGross}
+                      </SortCell>
+                      <SortCell view={view} col="tax" align="right">
+                        {t.colTax}
+                      </SortCell>
+                      <SortCell view={view} col="net" align="right">
+                        {t.colNet}
+                      </SortCell>
+                      <SortCell view={view} col="yoc" align="right">
+                        {t.colYoc}
+                      </SortCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {report.holdings.map((h) => (
+                    {view.rows.map((h) => (
                       <TableRow key={h.key} hover>
                         <TableCell>
                           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -206,7 +242,7 @@ export function DividendsView({ report }: { report: DividendReport }) {
                 </Table>
               </Box>
               <Stack spacing={1} sx={{ display: { xs: 'flex', md: 'none' } }}>
-                {report.holdings.map((h) => (
+                {view.rows.map((h) => (
                   <Box key={h.key} sx={{ p: 1.5, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
                     <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1 }}>
                       <Box sx={{ minWidth: 0 }}>

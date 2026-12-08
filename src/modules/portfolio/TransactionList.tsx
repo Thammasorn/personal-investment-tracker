@@ -19,26 +19,65 @@ import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatMoney, formatQty } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { deleteTransactionAction } from '@/server/portfolio/actions'
-import type { TxView } from '@/server/portfolio/transactions'
-import { Money, PastelChip, useConfirm } from '@/ui'
+import { nextSort, type SortState } from '@/lib/table'
+import type { TxSortKey, TxView } from '@/server/portfolio/transactions'
+import { Money, PastelChip, SortCell, TableToolbar, useConfirm, useTableView, type TableView } from '@/ui'
 import { portfolioMessages } from './messages'
 import { TX_TONE } from './meta'
 
-/** Transactions as a table on desktop and stacked cards on phones, with edit / delete. */
+type SortKey = TxSortKey | 'note'
+/** first click: newest / biggest first — text columns start A→Z */
+const DESC_FIRST: readonly SortKey[] = ['date', 'qty', 'price', 'amount']
+
+/**
+ * Transactions as a table on desktop and stacked cards on phones, with edit / delete.
+ * Click a column header to sort (phones get a "sort by" picker). The rows given are sorted here,
+ * unless `sort` + `onSort` are passed: then the caller owns the order (the paged ledger sorts in
+ * the database, so the order holds across pages).
+ */
 export function TransactionList({
-  rows,
+  rows: allRows,
   onEdit,
   showPortfolio = true,
   readOnly,
+  sort,
+  onSort,
 }: {
   rows: TxView[]
   onEdit?: (row: TxView) => void
   showPortfolio?: boolean
   readOnly?: boolean
+  sort?: SortState<TxSortKey> | null
+  onSort?: (sort: SortState<TxSortKey> | null) => void
 }) {
   const t = useT(portfolioMessages)
   const locale = useLocale()
   const confirm = useConfirm()
+  const num = (v: string | null) => (v === null ? null : Number(v))
+  const local = useTableView<TxView, SortKey>(allRows, {
+    sort: {
+      date: (r) => r.tradeDate,
+      type: (r) => t.txTypeShort[r.type],
+      symbol: (r) => r.symbol,
+      portfolio: (r) => r.portfolioName,
+      note: (r) => r.note,
+      qty: (r) => (r.type === 'SPLIT' || r.type === 'FX_CONVERT' ? null : num(r.quantity)),
+      price: (r) => num(r.price),
+      amount: (r) => r.cashEffect,
+    },
+    descFirst: DESC_FIRST,
+  })
+  const view: TableView<TxView, SortKey> = onSort
+    ? {
+        ...local,
+        rows: allRows,
+        sort: sort ?? null,
+        setSort: (next) => onSort(next as SortState<TxSortKey> | null),
+        toggle: (key) => onSort(nextSort(sort ?? null, key as TxSortKey, DESC_FIRST.includes(key) ? 'desc' : 'asc')),
+        choose: (key) => key !== sort?.key && onSort(key === null ? null : { key: key as TxSortKey, dir: DESC_FIRST.includes(key) ? 'desc' : 'asc' }),
+      }
+    : local
+  const rows = view.rows
 
   const remove = async (row: TxView) => {
     const ok = await confirm({
@@ -115,18 +154,50 @@ export function TransactionList({
 
   return (
     <>
+      <TableToolbar
+        view={view}
+        searchable={false}
+        sortOptions={[
+          { key: 'date', label: t.colDate },
+          { key: 'type', label: t.colType },
+          { key: 'symbol', label: t.colInstrument },
+          { key: 'amount', label: t.colAmount },
+        ]}
+      />
       {/* desktop */}
       <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
         <Table size="small" sx={{ '& td, & th': { py: 1.1 }, '& tr:last-child td': { borderBottom: 0 } }}>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ pl: 2.5 }}>{t.colDate}</TableCell>
-              <TableCell>{t.colType}</TableCell>
-              <TableCell>{t.colInstrument}</TableCell>
-              <TableCell>{showPortfolio ? t.colPortfolio : t.colNote}</TableCell>
-              <TableCell align="right">{t.colQty}</TableCell>
-              <TableCell align="right">{t.colPrice}</TableCell>
-              <TableCell align="right">{t.colAmount}</TableCell>
+              <SortCell view={view} col="date" sx={{ pl: 2.5 }}>
+                {t.colDate}
+              </SortCell>
+              <SortCell view={view} col="type">
+                {t.colType}
+              </SortCell>
+              <SortCell view={view} col="symbol">
+                {t.colInstrument}
+              </SortCell>
+              {showPortfolio ? (
+                <SortCell view={view} col="portfolio">
+                  {t.colPortfolio}
+                </SortCell>
+              ) : onSort ? (
+                <TableCell>{t.colNote}</TableCell>
+              ) : (
+                <SortCell view={view} col="note">
+                  {t.colNote}
+                </SortCell>
+              )}
+              <SortCell view={view} col="qty" align="right">
+                {t.colQty}
+              </SortCell>
+              <SortCell view={view} col="price" align="right">
+                {t.colPrice}
+              </SortCell>
+              <SortCell view={view} col="amount" align="right">
+                {t.colAmount}
+              </SortCell>
               {!readOnly && <TableCell sx={{ pr: 2 }} />}
             </TableRow>
           </TableHead>

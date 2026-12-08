@@ -21,7 +21,7 @@ import type { ISODate } from '@/domain/dates'
 import { TRANSACTION_STATUSES, TRANSACTION_TYPES } from '@/domain/enums'
 import { useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
-import type { QuickHolding, TxFilters, TxPage, TxView } from '@/server/portfolio/transactions'
+import type { QuickHolding, TxFilters, TxPage, TxSort, TxView } from '@/server/portfolio/transactions'
 import { EmptyState, PageHeader, PastelChip, SectionCard } from '@/ui'
 import { portfolioMessages } from './messages'
 import { PendingSection } from './PendingSection'
@@ -32,6 +32,7 @@ import { TransactionList } from './TransactionList'
 export function TransactionsView({
   page,
   filters,
+  sort,
   pending,
   portfolios,
   holdings,
@@ -40,6 +41,8 @@ export function TransactionsView({
 }: {
   page: TxPage
   filters: TxFilters
+  /** column the ledger is ordered by (null = newest first) — lives in the URL like the filters */
+  sort: TxSort | null
   pending: TxView[]
   portfolios: TxFormPortfolio[]
   holdings: QuickHolding[]
@@ -67,6 +70,8 @@ export function TransactionsView({
       to: filters.to,
       q: filters.q,
       batch: filters.importBatchId,
+      sort: sort?.key,
+      dir: sort?.dir,
       ...patch,
     }
     const params = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][])
@@ -231,7 +236,12 @@ export function TransactionsView({
           )
         ) : (
           <Box sx={{ borderTop: '1px solid var(--pt-border)' }}>
-            <TransactionList rows={page.rows} onEdit={openEdit} />
+            <TransactionList
+              rows={page.rows}
+              onEdit={openEdit}
+              sort={sort}
+              onSort={(next) => go({ sort: next?.key, dir: next?.dir, page: undefined })}
+            />
           </Box>
         )}
 

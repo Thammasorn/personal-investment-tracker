@@ -26,7 +26,7 @@ import { formatDate, formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { saveInstrumentInstructionAction } from '@/server/ai/actions'
 import type { AnalysisView, InstrumentAnalysis } from '@/server/ai/research'
-import { AiDisclaimer, FormDialog, LinkButton, PastelChip, ReadableText, SectionCard } from '@/ui'
+import { AiDisclaimer, FormDialog, LinkButton, PastelChip, ReadableText, SectionCard, SortCell, useTableView } from '@/ui'
 import { pastel } from '@/theme/tokens'
 import { AddFollowUpButton, FollowUpList } from './FollowUpList'
 import { RISK_TONE } from './labels'
@@ -175,6 +175,16 @@ function TopDown({ full, t, locale }: { full: AnalysisView | null; t: ResearchMe
 }
 
 function Peers({ rows, fund, t }: { rows: NonNullable<NonNullable<AnalysisView['topDown']>['peers']>; fund: boolean; t: ResearchMessages }) {
+  const view = useTableView(rows, {
+    sort: {
+      symbol: (p) => p.symbol,
+      return1y: (p) => p.return_1y_pct,
+      fee: (p) => p.fee_pct,
+      pe: (p) => p.pe,
+      fwdPe: (p) => p.fwd_pe,
+      growth: (p) => p.growth_pct,
+    },
+  })
   return (
     <Box>
       <Sub>{t.peers}</Sub>
@@ -182,23 +192,35 @@ function Peers({ rows, fund, t }: { rows: NonNullable<NonNullable<AnalysisView['
         <Table size="small" sx={{ '& td, & th': { px: 1, whiteSpace: 'nowrap' } }}>
           <TableHead>
             <TableRow>
-              <TableCell>{t.peerSymbol}</TableCell>
+              <SortCell view={view} col="symbol">
+                {t.peerSymbol}
+              </SortCell>
               {fund ? (
                 <>
-                  <TableCell align="right">{t.peerReturn}</TableCell>
-                  <TableCell align="right">{t.peerFee}</TableCell>
+                  <SortCell view={view} col="return1y" align="right">
+                    {t.peerReturn}
+                  </SortCell>
+                  <SortCell view={view} col="fee" align="right">
+                    {t.peerFee}
+                  </SortCell>
                 </>
               ) : (
                 <>
-                  <TableCell align="right">{t.peerPe}</TableCell>
-                  <TableCell align="right">{t.peerFwdPe}</TableCell>
-                  <TableCell align="right">{t.peerGrowth}</TableCell>
+                  <SortCell view={view} col="pe" align="right">
+                    {t.peerPe}
+                  </SortCell>
+                  <SortCell view={view} col="fwdPe" align="right">
+                    {t.peerFwdPe}
+                  </SortCell>
+                  <SortCell view={view} col="growth" align="right">
+                    {t.peerGrowth}
+                  </SortCell>
                 </>
               )}
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((p) => (
+            {view.rows.map((p) => (
               <TableRow key={p.symbol}>
                 <TableCell sx={{ fontWeight: 600 }}>{p.symbol}</TableCell>
                 {fund ? (

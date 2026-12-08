@@ -28,7 +28,7 @@ import { saveManualPriceAction } from '@/server/portfolio/actions'
 import type { InstrumentPageData } from '@/server/portfolio/instrument'
 import type { QuickHolding } from '@/server/portfolio/transactions'
 import { CHART_COLORS, GAIN, LOSS } from '@/theme/tokens'
-import { DeltaChip, EmptyState, FormDialog, Money, NumberField, Pct, SectionCard, StatCard, type InstrumentOption } from '@/ui'
+import { DeltaChip, EmptyState, FormDialog, Money, NumberField, Pct, SectionCard, SortCell, StatCard, useTableView, type InstrumentOption } from '@/ui'
 import { portfolioMessages } from './messages'
 import { rangeStart, thin, type RangeKey } from './meta'
 import { RangeToggle } from './RangeToggle'
@@ -234,6 +234,17 @@ export function InstrumentBody({ data }: { data: InstrumentPageData }) {
   const cur: Currency = ins.currency
   const tot = data.totals
   const usd = cur === 'USD'
+  const holdingsView = useTableView(data.holdings, {
+    sort: { portfolio: (h) => h.portfolioName, qty: (h) => h.quantity, avgCost: (h) => h.avgCost, pnl: (h) => h.unrealizedThb },
+  })
+  const lotsView = useTableView(data.lots, {
+    sort: { date: (l) => l.date, remaining: (l) => l.remaining, cost: (l) => l.unitCost, gain: (l) => l.gainPct },
+    descFirst: ['date'],
+  })
+  const dividendsView = useTableView(data.dividends, {
+    sort: { date: (d) => d.date, portfolio: (d) => d.portfolioName, gross: (d) => d.amount, tax: (d) => d.tax, net: (d) => d.net },
+    descFirst: ['date'],
+  })
 
   return (
     <>
@@ -330,18 +341,22 @@ export function InstrumentBody({ data }: { data: InstrumentPageData }) {
                 <Table size="small" sx={tableSx}>
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ pl: 2.5 }}>{t.txPortfolio}</TableCell>
-                      <TableCell align="right">{t.hQty}</TableCell>
-                      <TableCell align="right" sx={hideXs}>
+                      <SortCell view={holdingsView} col="portfolio" sx={{ pl: 2.5 }}>
+                        {t.txPortfolio}
+                      </SortCell>
+                      <SortCell view={holdingsView} col="qty" align="right">
+                        {t.hQty}
+                      </SortCell>
+                      <SortCell view={holdingsView} col="avgCost" align="right" sx={hideXs}>
                         {t.hAvgCost}
-                      </TableCell>
-                      <TableCell align="right" sx={{ pr: 2.5 }}>
+                      </SortCell>
+                      <SortCell view={holdingsView} col="pnl" align="right" sx={{ pr: 2.5 }}>
                         {t.hPnl}
-                      </TableCell>
+                      </SortCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {data.holdings.map((h) => (
+                    {holdingsView.rows.map((h) => (
                       <TableRow key={h.portfolioId} hover>
                         <TableCell sx={{ pl: 2.5 }}>
                           <Box component={Link} href={routes.portfolio(h.portfolioId)} sx={{ color: 'text.primary', fontWeight: 600, textDecoration: 'none' }}>
@@ -384,18 +399,22 @@ export function InstrumentBody({ data }: { data: InstrumentPageData }) {
                 <Table size="small" sx={tableSx}>
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ pl: 2.5 }}>{t.insLotDate}</TableCell>
-                      <TableCell align="right">{t.insLotRemaining}</TableCell>
-                      <TableCell align="right" sx={hideXs}>
+                      <SortCell view={lotsView} col="date" sx={{ pl: 2.5 }}>
+                        {t.insLotDate}
+                      </SortCell>
+                      <SortCell view={lotsView} col="remaining" align="right">
+                        {t.insLotRemaining}
+                      </SortCell>
+                      <SortCell view={lotsView} col="cost" align="right" sx={hideXs}>
                         {t.insLotCost}
-                      </TableCell>
-                      <TableCell align="right" sx={{ pr: 2.5 }}>
+                      </SortCell>
+                      <SortCell view={lotsView} col="gain" align="right" sx={{ pr: 2.5 }}>
                         {t.insLotGain}
-                      </TableCell>
+                      </SortCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {data.lots.map((l) => (
+                    {lotsView.rows.map((l) => (
                       <TableRow key={`${l.portfolioId}:${l.txId}`}>
                         <TableCell sx={{ pl: 2.5 }}>
                           <span className="tnum">{formatDate(l.date, locale)}</span>
@@ -441,21 +460,25 @@ export function InstrumentBody({ data }: { data: InstrumentPageData }) {
             <Table size="small" sx={tableSx}>
               <TableHead>
                 <TableRow>
-                  <TableCell sx={{ pl: 2.5 }}>{t.date}</TableCell>
-                  <TableCell sx={hideXs}>{t.txPortfolio}</TableCell>
-                  <TableCell align="right" sx={hideXs}>
+                  <SortCell view={dividendsView} col="date" sx={{ pl: 2.5 }}>
+                    {t.date}
+                  </SortCell>
+                  <SortCell view={dividendsView} col="portfolio" sx={hideXs}>
+                    {t.txPortfolio}
+                  </SortCell>
+                  <SortCell view={dividendsView} col="gross" align="right" sx={hideXs}>
                     {t.divGross}
-                  </TableCell>
-                  <TableCell align="right" sx={hideXs}>
+                  </SortCell>
+                  <SortCell view={dividendsView} col="tax" align="right" sx={hideXs}>
                     {t.divTax}
-                  </TableCell>
-                  <TableCell align="right" sx={{ pr: 2.5 }}>
+                  </SortCell>
+                  <SortCell view={dividendsView} col="net" align="right" sx={{ pr: 2.5 }}>
                     {t.divNet}
-                  </TableCell>
+                  </SortCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {data.dividends.slice(0, 40).map((d) => (
+                {dividendsView.rows.slice(0, 40).map((d) => (
                   <TableRow key={d.id}>
                     <TableCell sx={{ pl: 2.5, whiteSpace: 'nowrap' }} className="tnum">
                       {formatDate(d.date, locale)}

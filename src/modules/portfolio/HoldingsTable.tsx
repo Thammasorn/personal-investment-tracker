@@ -17,7 +17,7 @@ import { formatDate, formatMoney, formatPct, formatQty } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { HoldingView, PortfolioView } from '@/server/core/valuation'
 import { ActionChip } from '@/modules/ai/ResearchChips'
-import { Money, PastelChip, Pct } from '@/ui'
+import { Money, NoMatch, PastelChip, Pct, SortCell, SortLabel, TableToolbar, useTableView } from '@/ui'
 import { portfolioMessages } from './messages'
 
 const priceDp = (p: number) => (p < 10 ? 4 : 2)
@@ -46,7 +46,24 @@ export function HoldingsTable({ portfolio, aiActions }: { portfolio: PortfolioVi
   const t = useT(portfolioMessages)
   const locale = useLocale()
   const usd = !!portfolio.native
-  const rows = portfolio.holdings
+  const view = useTableView(portfolio.holdings, {
+    sort: {
+      symbol: (h) => h.symbol,
+      qty: (h) => h.quantity,
+      avgCost: (h) => h.avgCost,
+      price: (h) => h.price,
+      value: (h) => (usd ? h.valueNative : h.valueThb),
+      pnl: (h) => (usd ? h.unrealizedNative : h.unrealizedThb),
+      pnlPct: (h) => (usd ? h.unrealizedNativePct : h.unrealizedPct),
+      weight: (h) => h.weightPct,
+      day: (h) => h.dayChangePct,
+      drawdown: (h) => h.drawdownPct,
+    },
+    search: (h) => [h.symbol, h.name],
+  })
+  const rows = view.rows
+  // the cash line is not a holding: it stays last, and steps aside while searching
+  const showCash = portfolio.trackCash && !view.q.trim()
 
   const name = (h: HoldingView) => (
     <Box sx={{ minWidth: 0 }}>
@@ -111,24 +128,61 @@ export function HoldingsTable({ portfolio, aiActions }: { portfolio: PortfolioVi
 
   return (
     <>
+      <TableToolbar
+        view={view}
+        placeholder={t.holdingsSearch}
+        sortOptions={[
+          { key: 'symbol', label: t.hSymbol },
+          { key: 'value', label: t.hValue },
+          { key: 'pnl', label: t.hPnl },
+          { key: 'pnlPct', label: t.hPnlPct },
+          { key: 'weight', label: t.hWeight },
+          { key: 'day', label: t.hDay },
+          { key: 'drawdown', label: t.hDrawdown },
+        ]}
+      />
+      {rows.length === 0 && !showCash && <NoMatch view={view} />}
+
       {/* desktop */}
-      <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
+      <TableContainer sx={{ display: { xs: 'none', md: rows.length || showCash ? 'block' : 'none' } }}>
         <Table size="small" sx={{ '& td, & th': { py: 1.1, px: 1.25 }, '& tr:last-child td': { borderBottom: 0 } }}>
           <TableHead>
             <TableRow>
-              <TableCell sx={{ pl: '20px !important' }}>{t.hSymbol}</TableCell>
-              <TableCell align="right">{t.hQty}</TableCell>
-              <TableCell align="right">{t.hAvgCost}</TableCell>
-              <TableCell align="right">{t.hPrice}</TableCell>
-              <TableCell align="right">{t.hValue}</TableCell>
-              <TableCell align="right">
-                <Head label={t.hPnl} help={usd ? t.nativePnlHelp : undefined} />
+              <SortCell view={view} col="symbol" sx={{ pl: '20px !important' }}>
+                {t.hSymbol}
+              </SortCell>
+              <SortCell view={view} col="qty" align="right">
+                {t.hQty}
+              </SortCell>
+              <SortCell view={view} col="avgCost" align="right">
+                {t.hAvgCost}
+              </SortCell>
+              <SortCell view={view} col="price" align="right">
+                {t.hPrice}
+              </SortCell>
+              <SortCell view={view} col="value" align="right">
+                {t.hValue}
+              </SortCell>
+              <TableCell align="right" sortDirection={view.sort?.key === 'pnl' || view.sort?.key === 'pnlPct' ? view.sort.dir : false}>
+                <SortLabel view={view} col="pnl">
+                  <Head label={t.hPnl} help={usd ? t.nativePnlHelp : undefined} />
+                </SortLabel>
+                <Box component="span" sx={{ mx: 0.5, opacity: 0.5 }}>
+                  ·
+                </Box>
+                <SortLabel view={view} col="pnlPct">
+                  %
+                </SortLabel>
               </TableCell>
-              <TableCell align="right">{t.hWeight}</TableCell>
-              <TableCell align="right">{t.hDay}</TableCell>
-              <TableCell align="right" sx={{ pr: '20px !important' }}>
+              <SortCell view={view} col="weight" align="right">
+                {t.hWeight}
+              </SortCell>
+              <SortCell view={view} col="day" align="right">
+                {t.hDay}
+              </SortCell>
+              <SortCell view={view} col="drawdown" align="right" sx={{ pr: '20px !important' }}>
                 <Head label={t.hDrawdown} help={t.hDrawdownHelp} />
-              </TableCell>
+              </SortCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -158,7 +212,7 @@ export function HoldingsTable({ portfolio, aiActions }: { portfolio: PortfolioVi
                 </TableCell>
               </TableRow>
             ))}
-            {portfolio.trackCash && (
+            {showCash && (
               <TableRow>
                 <TableCell sx={{ pl: '20px !important' }}>
                   <Typography variant="body2" sx={{ fontWeight: 700 }}>
@@ -226,7 +280,7 @@ export function HoldingsTable({ portfolio, aiActions }: { portfolio: PortfolioVi
             </Box>
           </Box>
         ))}
-        {portfolio.trackCash && (
+        {showCash && (
           <Stack direction="row" sx={{ px: 2, py: 1.5, justifyContent: 'space-between' }}>
             <Typography variant="body2" sx={{ fontWeight: 700 }}>
               💵 {t.cashLine}

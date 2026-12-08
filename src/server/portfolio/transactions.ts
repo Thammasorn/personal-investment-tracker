@@ -3,7 +3,7 @@
  * All writes still go through `@/server/core/ledger-write`.
  */
 import { randomUUID } from 'node:crypto'
-import { and, asc, count, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, ilike, inArray, lte, or, sql, type AnyColumn, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '@/db'
 import { instruments, portfolios, transactions } from '@/db/schema'
@@ -207,11 +207,56 @@ function whereOf(userId: string, f: TxFilters): SQL | undefined {
 
 export type TxPage = { rows: TxView[]; total: number; page: number; pageSize: number }
 
-/** Newest first. Without a status filter, CANCELLED drafts are hidden. */
+export const TX_SORT_KEYS = ['date', 'type', 'symbol', 'portfolio', 'qty', 'price', 'amount'] as const
+export type TxSortKey = (typeof TX_SORT_KEYS)[number]
+/** Column the ledger is ordered by — the list is paged, so sorting has to happen in the query. */
+export type TxSort = { key: TxSortKey; dir: 'asc' | 'desc' }
+
+/** `?sort=amount&dir=asc` → a safe sort (anything unknown falls back to the default, newest first). */
+export function parseTxSort(sp: Record<string, string | string[] | undefined>): TxSort | null {
+  const one = (k: string) => {
+    const v = sp[k]
+    return Array.isArray(v) ? v[0] : v
+  }
+  const key = one('sort') as TxSortKey | undefined
+  if (!key || !TX_SORT_KEYS.includes(key)) return null
+  return { key, dir: one('dir') === 'asc' ? 'asc' : 'desc' }
+}
+
+const nz = (c: AnyColumn) => sql`coalesce(${c}, 0)`
+/** The signed amount shown in the list — same cases as `cashEffectOf`, for ordering only. */
+const cashEffectSql = sql`(case
+  when ${transactions.type} in ('BUY', 'SWITCH_IN') then -(${nz(transactions.quantity)} * ${nz(transactions.price)} + ${transactions.fee} + ${transactions.tax})
+  when ${transactions.type} in ('SELL', 'SWITCH_OUT') then ${nz(transactions.quantity)} * ${nz(transactions.price)} - ${transactions.fee} - ${transactions.tax}
+  when ${transactions.type} in ('DIVIDEND', 'INTEREST') then ${nz(transactions.amount)} - ${transactions.tax}
+  when ${transactions.type} = 'DEPOSIT' then ${nz(transactions.amount)}
+  when ${transactions.type} in ('WITHDRAW', 'FEE', 'TAX_WITHHOLDING') then -${nz(transactions.amount)}
+  when ${transactions.type} = 'FX_CONVERT' then ${nz(transactions.quantity)}
+  when ${transactions.type} = 'ADJUSTMENT' and ${transactions.instrumentId} is null then ${nz(transactions.amount)}
+end)`
+
+/** Rows without a value in the sorted column (cash rows have no symbol / quantity) always come last. */
+function orderOf(sort: TxSort | null | undefined): SQL[] {
+  const newest = [desc(transactions.tradeDate), desc(transactions.createdAt), desc(transactions.id)]
+  if (!sort) return newest
+  if (sort.key === 'date') return sort.dir === 'desc' ? newest : [asc(transactions.tradeDate), asc(transactions.createdAt), asc(transactions.id)]
+  const col: SQL = {
+    type: sql`${transactions.type}::text`,
+    symbol: sql`lower(${instruments.symbol})`,
+    portfolio: sql`lower(${portfolios.name})`,
+    // a split / FX row shows "–" in the quantity column
+    qty: sql`(case when ${transactions.type} in ('SPLIT', 'FX_CONVERT') then null else ${transactions.quantity} end)`,
+    price: sql`${transactions.price}`,
+    amount: cashEffectSql,
+  }[sort.key]
+  return [sort.dir === 'asc' ? sql`${col} asc nulls last` : sql`${col} desc nulls last`, ...newest]
+}
+
+/** Newest first unless `opts.sort` says otherwise. Without a status filter, CANCELLED drafts are hidden. */
 export async function listTransactions(
   userId: string,
   filters: TxFilters = {},
-  opts: { page?: number; pageSize?: number } = {},
+  opts: { page?: number; pageSize?: number; sort?: TxSort | null } = {},
 ): Promise<TxPage> {
   const pageSize = Math.min(Math.max(opts.pageSize ?? 50, 1), 500)
   const page = Math.max(opts.page ?? 1, 1)
@@ -225,7 +270,7 @@ export async function listTransactions(
   const [rows, [n]] = await Promise.all([
     base()
       .where(where)
-      .orderBy(desc(transactions.tradeDate), desc(transactions.createdAt), desc(transactions.id))
+      .orderBy(...orderOf(opts.sort))
       .limit(pageSize)
       .offset((page - 1) * pageSize),
     db

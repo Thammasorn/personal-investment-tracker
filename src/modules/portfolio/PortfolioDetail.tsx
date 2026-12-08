@@ -24,7 +24,7 @@ import { formatDate } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { PortfolioView } from '@/server/core/valuation'
 import type { IncomeSummary, QuickHolding, TxView } from '@/server/portfolio/transactions'
-import { EmptyState, Money, PastelChip, SectionCard } from '@/ui'
+import { EmptyState, Money, NoMatch, PastelChip, SectionCard, SortCell, TableToolbar, useTableView } from '@/ui'
 import { HoldingsTable, type HoldingAiActions } from './HoldingsTable'
 import { portfolioMessages } from './messages'
 import { PendingSection } from './PendingSection'
@@ -112,6 +112,17 @@ export function PortfolioTabs({
   const ccy = portfolio.native?.currency ?? 'THB'
   const net = (x: { net: number; netThb: number }) => (portfolio.native ? x.net : x.netThb)
   const maxYear = Math.max(1, ...income.byYear.map((y) => Math.abs(net(y))))
+  const divView = useTableView(income.rows, {
+    sort: {
+      date: (r) => r.date,
+      symbol: (r) => r.symbol || t.txTypeShort.INTEREST,
+      gross: (r) => r.amount,
+      tax: (r) => r.tax,
+      net: (r) => r.net,
+    },
+    search: (r) => [r.symbol || t.txTypeShort.INTEREST],
+    descFirst: ['date'],
+  })
 
   return (
     <>
@@ -193,25 +204,33 @@ export function PortfolioTabs({
                   </Stack>
                 </Box>
               </Box>
-              <TableContainer sx={{ borderTop: '1px solid var(--pt-border)' }}>
+              <Box sx={{ borderTop: '1px solid var(--pt-border)' }}>
+                <TableToolbar view={divView} placeholder={t.holdingsSearch} />
+              </Box>
+              {divView.rows.length === 0 && <NoMatch view={divView} />}
+              <TableContainer sx={{ display: divView.rows.length ? 'block' : 'none' }}>
                 <Table size="small" sx={{ '& td, & th': { py: 1 }, '& tr:last-child td': { borderBottom: 0 } }}>
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ pl: 2.5 }}>{t.date}</TableCell>
-                      <TableCell>{t.hSymbol}</TableCell>
-                      <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                      <SortCell view={divView} col="date" sx={{ pl: 2.5 }}>
+                        {t.date}
+                      </SortCell>
+                      <SortCell view={divView} col="symbol">
+                        {t.hSymbol}
+                      </SortCell>
+                      <SortCell view={divView} col="gross" align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
                         {t.divGross}
-                      </TableCell>
-                      <TableCell align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
+                      </SortCell>
+                      <SortCell view={divView} col="tax" align="right" sx={{ display: { xs: 'none', sm: 'table-cell' } }}>
                         {t.divTax}
-                      </TableCell>
-                      <TableCell align="right" sx={{ pr: 2.5 }}>
+                      </SortCell>
+                      <SortCell view={divView} col="net" align="right" sx={{ pr: 2.5 }}>
                         {t.divNet}
-                      </TableCell>
+                      </SortCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {income.rows.slice(0, 60).map((r) => (
+                    {divView.rows.slice(0, 60).map((r) => (
                       <TableRow key={r.id}>
                         <TableCell sx={{ pl: 2.5, whiteSpace: 'nowrap' }} className="tnum">
                           {formatDate(r.date, locale)}
