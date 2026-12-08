@@ -88,7 +88,7 @@ if [[ "$code" != "200" ]]; then
 fi
 RUN_ID=$(curl -s -m 20 -K "$CURLRC" -X POST -H 'Content-Type: application/json' --data-binary "{\"status\":\"STARTED\",\"type\":\"$TYPE\"}" "$URL/api/ai/runs" | field run_id) || RUN_ID=""
 latest_report() { curl -s -m 20 -K "$CURLRC" "$URL/api/ai/reports?limit=1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).reports[0]?.id??"")}catch{}})'; }
-before=$(latest_report)
+before=$(latest_report || true)
 
 # 2. the standard prompt for this report type
 json=$(curl -sf -G -H "Authorization: Bearer $PORTRACKER_TOKEN" \
@@ -120,7 +120,7 @@ set -e
 # 4. tell the app how it went: Claude exiting cleanly is not enough — a new report must have arrived
 if [[ $code -ne 0 ]]; then
   finish FAILED "Claude Code จบด้วยข้อผิดพลาด (exit $code) — อาจหลุดจากการล็อกอินหรือใช้งานเกินโควตา"
-elif [[ "$(latest_report)" == "$before" ]]; then
+elif [[ "$(latest_report || true)" == "$before" ]]; then
   finish FAILED "Claude ทำงานจบแต่ไม่มีรายงานใหม่เข้าแอป — ดูรายละเอียดใน log ของเครื่องที่รัน"
 else
   finish OK ""
