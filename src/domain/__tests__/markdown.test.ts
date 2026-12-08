@@ -334,3 +334,18 @@ describe('isSafeHref / FILE_URL_RE', () => {
     expect(FILE_URL_RE.test('/api/files/../x')).toBe(false)
   })
 })
+
+describe('database blocks (NOTE-17)', () => {
+  const db = { type: 'database', props: { databaseId: 'd1' } } as NoteBlock
+  it('NOTE-17: a database renders as its title and a pipe table when the context has its data', () => {
+    const md = renderMarkdown([db], {
+      ...ctx,
+      databaseTable: (id) => (id === 'd1' ? { title: 'แผนซื้อ', header: ['ชื่อ', 'ราคา'], rows: [['ซื้อ | VOO', '650'], ['PTT']] } : undefined),
+    })
+    expect(md).toBe(['**แผนซื้อ**', '', '| ชื่อ | ราคา |', '| --- | --- |', '| ซื้อ \\| VOO | 650 |', '| PTT |  |'].join('\n'))
+  })
+  it('NOTE-17: without its data (or columns) a database block is left out', () => {
+    expect(renderMarkdown([db], ctx)).toBe('')
+    expect(renderMarkdown([db], { ...ctx, databaseTable: () => ({ title: 'x', header: [], rows: [] }) })).toBe('')
+  })
+})

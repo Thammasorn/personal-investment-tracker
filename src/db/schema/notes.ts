@@ -17,6 +17,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import type { IdeaStatus, NoteLinkEntity, NoteType } from '@/domain/enums'
+import type { DbColumnType, DbViewType } from '@/domain/note-db/types'
 import { createdAt, pk, updatedAt, userRef } from './core'
 
 export type NoteProps = {
@@ -58,11 +59,14 @@ export const notePages = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     /** all pages removed by one delete share a batch id → restore together (NOTE-12) */
     deletedBatch: uuid('deleted_batch'),
+    /** NOTE-17: set when this page is the body of a database row (hidden from the tree; parent = the host page) */
+    databaseRowId: uuid('database_row_id').references((): AnyPgColumn => noteDbRows.id, { onDelete: 'cascade' }),
   },
   (t) => [
     index('note_pages_tree_idx').on(t.userId, t.parentId, t.position),
     index('note_pages_type_idx').on(t.userId, t.type),
     index('note_pages_updated_idx').on(t.userId, t.updatedAt),
+    uniqueIndex('note_pages_db_row_uq').on(t.databaseRowId),
   ],
 )
 
@@ -96,3 +100,88 @@ export const files = pgTable('files', {
   kind: text('kind').$type<'IMAGE' | 'ATTACHMENT'>().notNull(),
   createdAt: createdAt(),
 })
+
+/* ───────────────────────────── NOTE-17 database in page ───────────────────────────── */
+// A `database` block in a page's BlockNote content holds only `databaseId`; the data lives here. `position` is a
+// fractional-indexing key compared in JS (code-unit order). Rows / columns are soft-deleted in batches (undo).
+
+export const noteDatabases = pgTable(
+  'note_databases',
+  {
+    id: pk(),
+    userId: userRef(),
+    /** the page whose content holds the block */
+    pageId: uuid('page_id')
+      .notNull()
+      .references((): AnyPgColumn => notePages.id, { onDelete: 'cascade' }),
+    title: text('title').notNull().default(''),
+    version: integer('version').notNull().default(1),
+    /** set when the block disappears from the page content (undo in the editor re-attaches it) */
+    detachedAt: timestamp('detached_at', { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('note_databases_page_idx').on(t.pageId), index('note_databases_user_idx').on(t.userId)],
+)
+
+/** config: SELECT / MULTI_SELECT `{ options }`, NUMBER `{ decimals, thousands }`, LIVE `{ sourceColumnId, field }`. */
+export const noteDbColumns = pgTable(
+  'note_db_columns',
+  {
+    id: pk(),
+    databaseId: uuid('database_id')
+      .notNull()
+      .references(() => noteDatabases.id, { onDelete: 'cascade' }),
+    type: text('type').$type<DbColumnType>().notNull(),
+    name: text('name').notNull(),
+    config: jsonb('config').$type<Record<string, unknown>>().notNull().default({}),
+    position: text('position').notNull(),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    deletedBatch: uuid('deleted_batch'),
+  },
+  (t) => [index('note_db_columns_db_idx').on(t.databaseId)],
+)
+
+/** config = ViewConfig (`@/domain/note-db`). */
+export const noteDbViews = pgTable(
+  'note_db_views',
+  {
+    id: pk(),
+    databaseId: uuid('database_id')
+      .notNull()
+      .references(() => noteDatabases.id, { onDelete: 'cascade' }),
+    type: text('type').$type<DbViewType>().notNull(),
+    name: text('name').notNull(),
+    config: jsonb('config').$type<Record<string, unknown>>().notNull().default({}),
+    position: text('position').notNull(),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    deletedBatch: uuid('deleted_batch'),
+  },
+  (t) => [index('note_db_views_db_idx').on(t.databaseId)],
+)
+
+/** `cells` = { [columnId]: CellValue } — numbers and dates are strings; LIVE cells are never stored. */
+export const noteDbRows = pgTable(
+  'note_db_rows',
+  {
+    id: pk(),
+    databaseId: uuid('database_id')
+      .notNull()
+      .references((): AnyPgColumn => noteDatabases.id, { onDelete: 'cascade' }),
+    title: text('title').notNull().default(''),
+    cells: jsonb('cells').$type<Record<string, unknown>>().notNull().default({}),
+    position: text('position').notNull(),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    deletedBatch: uuid('deleted_batch'),
+  },
+  (t) => [index('note_db_rows_db_idx').on(t.databaseId)],
+)

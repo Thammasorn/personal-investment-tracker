@@ -55,7 +55,7 @@ describe('validateContent', () => {
 
   it('NOTE-02: rejects unknown block types, unsafe links and bad props', () => {
     const bad: unknown[][] = [
-      [{ type: 'database', props: {} }],
+      [{ type: 'audio', props: {} }],
       [{ type: 'paragraph', content: [{ type: 'link', href: 'javascript:alert(1)', content: 'x' }] }],
       [{ type: 'heading', props: { level: 5 } }],
       [{ type: 'subpage', props: { pageId: 'not-a-uuid' } }],

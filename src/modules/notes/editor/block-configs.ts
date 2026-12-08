@@ -32,3 +32,12 @@ export const mentionConfig = {
 } as const
 
 export const HEADING_LEVELS = [1, 2, 3] as const
+
+/** NOTE-17: a database inside the page. The block holds only the id; the data lives in the database tables. */
+export const databaseConfig = {
+  type: 'database',
+  propSchema: { databaseId: { default: '' } },
+  content: 'none',
+} as const
+/** A non-text island: ProseMirror never sees events from inside (keys, paste, drag stay in the database view). */
+export const islandMeta = { selectable: false } as const

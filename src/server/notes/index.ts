@@ -23,6 +23,7 @@ import {
   searchRows,
   type SummaryRow,
 } from './pages'
+import { databaseTablesOf } from './databases/text'
 
 export type NoteLinkInput = { entityType: NoteLinkEntity; entityId: string }
 
@@ -132,10 +133,12 @@ export async function getNotePageMarkdown(userId: string, pageId: string): Promi
     instrumentIds.length ? db.select({ id: instruments.id, symbol: instruments.symbol }).from(instruments).where(inArray(instruments.id, instrumentIds)) : [],
     rawLinks(row.id),
   ])
+  const tables = await databaseTablesOf(userId, row.id, row.content)
   const titles = new Map(pages.map((p) => [p.id, p.title || 'ไม่มีชื่อ']))
   const symbols = new Map(ins.map((i) => [i.id, i.symbol]))
   const markdown = renderMarkdown(row.content as Parameters<typeof renderMarkdown>[0], {
     mentionLabel: (kind, id) => (kind === 'instrument' ? symbols.get(id) : titles.get(id)) ?? id,
+    databaseTable: (id) => tables.get(id),
   })
   return { ...toSummary(row), markdown, version: row.version, links }
 }

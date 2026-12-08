@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { and, desc, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from 'drizzle-orm'
 import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing'
 import { db, type DbOrTx } from '@/db'
-import { aiReports, buckets, files, goals, instruments, noteLinks, notePages, portfolios, type NoteProps } from '@/db/schema'
+import { aiReports, buckets, files, goals, instruments, noteDatabases, noteDbRows, noteLinks, notePages, portfolios, type NoteProps } from '@/db/schema'
 import { IDEA_STATUSES, NOTE_LINK_ENTITIES, NOTE_TYPES, type IdeaStatus, type NoteLinkEntity, type NoteType } from '@/domain/enums'
 import { routes } from '@/lib/routes'
 import {
@@ -35,6 +35,9 @@ import type {
   TreeNode,
 } from '@/modules/notes/lib/types'
 import { AppError, invalid, notFound } from '../errors'
+import { copyDatabaseRows } from './databases/copy'
+import { rowRefOfPage } from './databases/row-pages'
+import { reconcileDetached } from './databases/service'
 
 export type PageRow = typeof notePages.$inferSelect
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -52,6 +55,7 @@ const MSG = {
   restoreParentDeleted: 'กู้คืนไม่ได้ เพราะหน้าแม่ยังอยู่ในถังขยะ — กู้คืนหน้าแม่ก่อน',
   restoreTooDeep: 'กู้คืนไม่ได้ เพราะจะซ้อนลึกเกิน 10 ชั้น',
   linkTarget: 'ไม่พบสิ่งที่จะผูกกับโน้ต',
+  rowBody: 'หน้านี้เป็นรายละเอียดของแถวในฐานข้อมูล — จัดการได้จากฐานข้อมูลนั้น',
 } as const
 
 const CONTENT_MSG: Record<ContentIssue, string> = {
@@ -64,6 +68,11 @@ const CONTENT_MSG: Record<ContentIssue, string> = {
 
 const iso = (d: Date): string => d.toISOString()
 const live = (userId: string): SQL => and(eq(notePages.userId, userId), isNull(notePages.deletedAt))!
+/** Live pages of the tree: row bodies (NOTE-17) live beside their host page but are never listed in the tree. */
+const visible = (userId: string): SQL => and(live(userId), isNull(notePages.databaseRowId))!
+/** A row body whose row is live and whose database block is still on its page (search hits). */
+const liveRowBody = (): SQL => sql`exists (select 1 from ${noteDbRows} join ${noteDatabases} on ${noteDatabases.id} = ${noteDbRows.databaseId}
+  where ${noteDbRows.id} = ${notePages.databaseRowId} and ${noteDbRows.deletedAt} is null and ${noteDatabases.detachedAt} is null)`
 const likeEscape = (s: string): string => s.replace(/[\\%_]/g, '\\$&')
 
 /** One writer at a time per notebook: order keys and system folders are computed between real neighbours. */
@@ -141,6 +150,7 @@ export function toMeta(r: PageRow): PageMeta {
     updatedAt: iso(r.updatedAt),
     deletedAt: r.deletedAt ? iso(r.deletedAt) : null,
     deletedBatch: r.deletedBatch,
+    databaseRowId: r.databaseRowId,
   }
 }
 
@@ -160,7 +170,7 @@ const treeColumns = {
 /** NOTE-01: every live page in DFS order (siblings by order key). A single owner's notebook is small enough to
  *  load whole — no lazy levels. */
 export async function listTree(userId: string, tx: DbOrTx = db): Promise<TreeNode[]> {
-  const rows = await tx.select(treeColumns).from(notePages).where(live(userId))
+  const rows = await tx.select(treeColumns).from(notePages).where(visible(userId))
   return flattenTree(rows).map((r) => ({
     id: r.id,
     parentId: r.parentId,
@@ -195,13 +205,14 @@ export async function getBreadcrumb(userId: string, page: Pick<PageRow, 'parentI
  *  offer "restore" instead of a dead end (NOTE-12). */
 export async function getPageView(userId: string, pageId: string): Promise<PageView> {
   const row = await getPageRow(userId, pageId, { includeDeleted: true })
-  const [breadcrumb, links, kids] = await Promise.all([
+  const [breadcrumb, links, kids, dbRow] = await Promise.all([
     getBreadcrumb(userId, row),
     listLinks(userId, row.id),
     db
       .select({ id: notePages.id, title: notePages.title, icon: notePages.icon, position: notePages.position })
       .from(notePages)
-      .where(and(eq(notePages.parentId, row.id), live(userId))),
+      .where(and(eq(notePages.parentId, row.id), visible(userId))),
+    row.databaseRowId ? rowRefOfPage(userId, row.databaseRowId) : null,
   ])
   kids.sort((a, b) => compareKeys(a.position, b.position) || compareKeys(a.id, b.id))
   return {
@@ -209,6 +220,7 @@ export async function getPageView(userId: string, pageId: string): Promise<PageV
     breadcrumb,
     links,
     children: kids.map((k) => ({ id: k.id, title: k.title, icon: k.icon })),
+    dbRow,
   }
 }
 
@@ -230,7 +242,7 @@ export async function listRecent(userId: string, limit = 8, opts: { type?: NoteT
   return db
     .select(summaryColumns)
     .from(notePages)
-    .where(and(live(userId), sql`${notePages.props}->>'systemKey' is null`, opts.type ? eq(notePages.type, opts.type) : undefined))
+    .where(and(visible(userId), sql`${notePages.props}->>'systemKey' is null`, opts.type ? eq(notePages.type, opts.type) : undefined))
     .orderBy(desc(notePages.updatedAt))
     .limit(limit)
 }
@@ -322,7 +334,7 @@ async function liveSiblings(tx: Tx, userId: string, parentId: string | null): Pr
   const rows = await tx
     .select({ id: notePages.id, position: notePages.position })
     .from(notePages)
-    .where(and(live(userId), parentId === null ? isNull(notePages.parentId) : eq(notePages.parentId, parentId)))
+    .where(and(visible(userId), parentId === null ? isNull(notePages.parentId) : eq(notePages.parentId, parentId)))
   return rows.sort((a, b) => compareKeys(a.position, b.position) || compareKeys(a.id, b.id))
 }
 
@@ -369,7 +381,7 @@ async function insertPage(tx: Tx, userId: string, input: CreatePage): Promise<Pa
   let depth = 0
   if (parentId !== null) {
     if (!isUuid(parentId)) throw invalid(MSG.parentMissing)
-    const [parent] = await tx.select({ depth: notePages.depth }).from(notePages).where(and(eq(notePages.id, parentId), live(userId)))
+    const [parent] = await tx.select({ depth: notePages.depth }).from(notePages).where(and(eq(notePages.id, parentId), visible(userId)))
     if (!parent) throw invalid(MSG.parentMissing)
     depth = parent.depth + 1
     if (depth > PAGE_MAX_DEPTH_INDEX) throw invalid(MSG.maxDepth)
@@ -495,7 +507,10 @@ export async function saveContent(userId: string, pageId: string, baseVersion: n
     .set({ content, contentText, version: sql`${notePages.version} + 1`, lastEditedBy: by })
     .where(and(eq(notePages.id, pageId), live(userId), eq(notePages.version, baseVersion)))
     .returning({ version: notePages.version, updatedAt: notePages.updatedAt })
-  if (row) return { version: row.version, updatedAt: iso(row.updatedAt) }
+  if (row) {
+    await reconcileDetached(db, pageId, content) // NOTE-17: database blocks removed / brought back by undo
+    return { version: row.version, updatedAt: iso(row.updatedAt) }
+  }
   await getPageRow(userId, pageId) // NOT_FOUND when it is gone or in the trash
   throw new AppError('VERSION_CONFLICT', MSG.conflict)
 }
@@ -551,21 +566,23 @@ export async function movePage(userId: string, input: { pageId: string; parentId
     await lockNotebook(tx, userId)
     const sub = await liveSubtree(tx, userId, input.pageId)
     const page = sub[0]!
+    if (page.databaseRowId !== null) throw invalid(MSG.rowBody)
     let newDepth = 0
     if (input.parentId !== null) {
       if (sub.some((r) => r.id === input.parentId)) throw invalid(MSG.cycle)
       const [parent] = isUuid(input.parentId)
-        ? await tx.select({ depth: notePages.depth }).from(notePages).where(and(eq(notePages.id, input.parentId), live(userId)))
+        ? await tx.select({ depth: notePages.depth }).from(notePages).where(and(eq(notePages.id, input.parentId), visible(userId)))
         : []
       if (!parent) throw new AppError('CONFLICT', MSG.treeChanged)
       newDepth = parent.depth + 1
     }
-    const height = Math.max(...sub.map((r) => r.depth)) - page.depth
+    const height = Math.max(...sub.filter((r) => r.databaseRowId === null).map((r) => r.depth)) - page.depth
     if (newDepth + height > PAGE_MAX_DEPTH_INDEX) throw invalid(MSG.maxDepth)
     const position = await keyAt(tx, userId, input.parentId, input.afterId, page.id)
     const delta = newDepth - page.depth
     const keep = { updatedAt: sql`${notePages.updatedAt}` } // moving is not editing: "recent" stays honest
     if (delta !== 0 && sub.length > 1) {
+      // row bodies (NOTE-17) keep the depth of their host page, so they move by the same delta
       await tx.update(notePages).set({ depth: sql`${notePages.depth} + ${delta}`, ...keep }).where(inArray(notePages.id, sub.slice(1).map((r) => r.id)))
     }
     await tx.update(notePages).set({ parentId: input.parentId, position, depth: newDepth, ...keep }).where(eq(notePages.id, page.id))
@@ -573,17 +590,25 @@ export async function movePage(userId: string, input: { pageId: string; parentId
 }
 
 /** NOTE-01: deep copy of the page and its sub-pages, placed right after the original. Links are copied; the
- *  pipeline state, favourite flag and AI-report binding are not. */
+ *  pipeline state, favourite flag and AI-report binding are not. Databases on the pages (NOTE-17) are deep-copied
+ *  too, with their row bodies. */
 export async function duplicatePage(userId: string, pageId: string, copyTitle: (title: string) => string): Promise<{ id: string; count: number }> {
   return db.transaction(async (tx) => {
     await lockNotebook(tx, userId)
-    const rows = await liveSubtree(tx, userId, pageId)
-    const source = rows[0]!
-    const map = new Map<string, string>(rows.map((r) => [r.id, randomUUID()]))
+    const all = await liveSubtree(tx, userId, pageId)
+    const source = all[0]!
+    if (source.databaseRowId !== null) throw invalid(MSG.rowBody)
+    const rows = all.filter((r) => r.databaseRowId === null)
+    const bodies = all.filter((r) => r.databaseRowId !== null)
+    const map = new Map<string, string>(all.map((r) => [r.id, randomUUID()]))
+    const dbs = await tx
+      .select()
+      .from(noteDatabases)
+      .where(and(inArray(noteDatabases.pageId, rows.map((r) => r.id)), isNull(noteDatabases.detachedAt)))
+    for (const d of dbs) map.set(d.id, randomUUID()) // content remap: page ids and database ids are both uuids
     const rootPosition = await keyAt(tx, userId, source.parentId, source.id)
-    for (const r of rows) {
+    const insertCopy = async (r: PageRow, extra: Partial<typeof notePages.$inferInsert> = {}): Promise<void> => {
       const isRoot = r.id === source.id
-      const content = stripBlockIds(remapSubpageIds(r.content, map))
       const { systemKey: _systemKey, ...props } = r.props
       await tx.insert(notePages).values({
         id: map.get(r.id)!,
@@ -594,13 +619,18 @@ export async function duplicatePage(userId: string, pageId: string, copyTitle: (
         type: r.type,
         title: isRoot ? copyTitle(r.title) : r.title,
         icon: r.icon,
-        content,
+        content: stripBlockIds(remapSubpageIds(r.content, map)),
         contentText: r.contentText,
         props,
         fullWidth: r.fullWidth,
         lastEditedBy: 'USER',
+        ...extra,
       })
     }
+    for (const r of rows) await insertCopy(r)
+    const rowMap = new Map<string, string>()
+    for (const d of dbs) for (const [from, to] of await copyDatabaseRows(tx, userId, d, map.get(d.pageId)!, map.get(d.id)!)) rowMap.set(from, to)
+    for (const b of bodies) if (rowMap.has(b.databaseRowId!)) await insertCopy(b, { databaseRowId: rowMap.get(b.databaseRowId!)! })
     const links = await tx.select().from(noteLinks).where(inArray(noteLinks.pageId, rows.map((r) => r.id)))
     if (links.length > 0) {
       await tx.insert(noteLinks).values(links.map((l) => ({ pageId: map.get(l.pageId)!, entityType: l.entityType, entityId: l.entityId })))
@@ -614,6 +644,7 @@ export async function softDelete(userId: string, pageId: string): Promise<{ batc
   return db.transaction(async (tx) => {
     await lockNotebook(tx, userId)
     const rows = await liveSubtree(tx, userId, pageId)
+    if (rows[0]!.databaseRowId !== null) throw invalid(MSG.rowBody)
     const batch = randomUUID()
     await tx
       .update(notePages)
@@ -630,7 +661,7 @@ export async function listTrash(userId: string): Promise<TrashItem[]> {
   const rows = await db
     .select({ id: notePages.id, parentId: notePages.parentId, title: notePages.title, icon: notePages.icon, type: notePages.type, deletedAt: notePages.deletedAt, batch: notePages.deletedBatch })
     .from(notePages)
-    .where(trashed(userId))
+    .where(and(trashed(userId), isNull(notePages.databaseRowId))) // row bodies go and come back with their host
   const byBatch = new Map<string, typeof rows>()
   for (const r of rows) {
     const key = r.batch ?? r.id
@@ -710,12 +741,23 @@ export async function purgeBatch(userId: string, batch: string | 'ALL'): Promise
 
 /* ───────────────────────────── search (NOTE-10) ───────────────────────────── */
 
-export type SearchOpts = { type?: NoteType; entityType?: NoteLinkEntity; entityId?: string; limit?: number; titleOnly?: boolean }
+export type SearchOpts = {
+  type?: NoteType
+  entityType?: NoteLinkEntity
+  entityId?: string
+  limit?: number
+  titleOnly?: boolean
+  /** NOTE-17: also find the bodies of live database rows (the search screen); off for pickers and the AI API */
+  includeRowBodies?: boolean
+}
 
 function searchWhere(userId: string, query: string, opts: SearchOpts): { where: SQL; titleHit: SQL<boolean>; terms: string[] } {
   const terms = query.trim().split(/\s+/).filter(Boolean).slice(0, 8)
   const pattern = (term: string): string => `%${likeEscape(term)}%`
-  const conds: (SQL | undefined)[] = [live(userId), sql`${notePages.props}->>'systemKey' is null`]
+  const conds: (SQL | undefined)[] = [
+    opts.includeRowBodies ? and(live(userId), sql`(${notePages.databaseRowId} is null or ${liveRowBody()})`) : visible(userId),
+    sql`${notePages.props}->>'systemKey' is null`,
+  ]
   for (const term of terms) {
     conds.push(opts.titleOnly ? sql`${notePages.title} ilike ${pattern(term)}` : sql`(${notePages.title} ilike ${pattern(term)} or ${notePages.contentText} ilike ${pattern(term)})`)
   }

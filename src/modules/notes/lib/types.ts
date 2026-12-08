@@ -46,6 +46,19 @@ export type PageMeta = {
   deletedAt: string | null
   /** set while trashed: restore goes by batch (NOTE-12) */
   deletedBatch: string | null
+  /** NOTE-17: the database row whose body this page is */
+  databaseRowId: string | null
+}
+
+/** NOTE-17: what a database-row body page belongs to. `gone` = the row was deleted or the block removed. */
+export type DbRowRef = {
+  rowId: string
+  databaseId: string
+  databaseTitle: string
+  hostPageId: string
+  hostTitle: string
+  hostIcon: string | null
+  gone: boolean
 }
 
 export type PageView = {
@@ -53,6 +66,8 @@ export type PageView = {
   breadcrumb: PageCrumb[]
   links: LinkChip[]
   children: PageCrumb[]
+  /** NOTE-17: set when the page is the body of a database row */
+  dbRow: DbRowRef | null
 }
 
 export type IdeaCard = {

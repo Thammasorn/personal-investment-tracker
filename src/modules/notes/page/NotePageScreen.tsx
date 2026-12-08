@@ -45,6 +45,7 @@ import { applyNoteTemplateAction, importMarkdownAction, updateNoteMetaAction } f
 import { EmptyState, LinkButton, PastelChip, useConfirm } from '@/ui'
 import { AddToBuyPlanButton } from '@/modules/watch/AddToBuyPlanButton'
 import { pastel } from '@/theme/tokens'
+import { RowPageHeader } from '../database/panel/RowPageHeader'
 import { EditorClient } from '../editor/EditorClient'
 import { isBlankContent } from '../lib/blank'
 import { DEFAULT_PAGE_ICON } from '../lib/icons'
@@ -176,6 +177,8 @@ export function NotePageScreen({ view }: { view: PageView }) {
   const page = view.page
   const trashed = page.deletedAt !== null
   const canEdit = !trashed
+  /** NOTE-17: the body of a database row — title and properties belong to the row, not the page */
+  const dbRow = view.dbRow
 
   const [title, setTitle] = useState(page.title)
   const [icon, setIcon] = useState(page.icon)
@@ -210,7 +213,7 @@ export function NotePageScreen({ view }: { view: PageView }) {
 
   const focusEditor = () => editorBox.current?.querySelector<HTMLElement>('.bn-editor[contenteditable="true"]')?.focus()
   const fallbackIcon = type === 'GENERAL' ? DEFAULT_PAGE_ICON : NOTE_TYPE_META[type].icon
-  const showChooser = canEdit && blank && !chooserDismissed && type !== 'AI_RESEARCH'
+  const showChooser = canEdit && blank && !chooserDismissed && type !== 'AI_RESEARCH' && !dbRow
 
   const applyMeta = (meta: PageMeta | null) => {
     if (!meta) return
@@ -336,7 +339,7 @@ export function NotePageScreen({ view }: { view: PageView }) {
             </ListItemIcon>
             {t.page.exportMd}
           </MenuItem>
-          {page.depth < PAGE_MAX_DEPTH_INDEX && (
+          {page.depth < PAGE_MAX_DEPTH_INDEX && !dbRow && (
             <MenuItem onClick={() => (setMenu(null), fileInput.current?.click())}>
               <ListItemIcon>
                 <UploadFileRoundedIcon fontSize="small" />
@@ -344,24 +347,28 @@ export function NotePageScreen({ view }: { view: PageView }) {
               {t.page.importHere}
             </MenuItem>
           )}
-          <Divider />
+          {!dbRow && <Divider />}
+          {!dbRow && (
           <MenuItem onClick={() => (setMenu(null), void actions.duplicate({ id: page.id, title }))}>
             <ListItemIcon>
               <FileCopyOutlinedIcon fontSize="small" />
             </ListItemIcon>
             {t.page.duplicate}
           </MenuItem>
+          )}
           <MenuItem onClick={() => void toggleWidth()} sx={{ display: { xs: 'none', md: 'flex' } }}>
             <ListItemIcon>{fullWidth ? <CloseFullscreenRoundedIcon fontSize="small" /> : <OpenInFullRoundedIcon fontSize="small" />}</ListItemIcon>
             {fullWidth ? t.page.normalWidth : t.page.fullWidth}
           </MenuItem>
-          <Divider />
+          {!dbRow && <Divider />}
+          {!dbRow && (
           <MenuItem onClick={() => void remove()} sx={{ color: 'var(--pt-coral-fg)' }}>
             <ListItemIcon sx={{ color: 'inherit' }}>
               <DeleteOutlineRoundedIcon fontSize="small" />
             </ListItemIcon>
             {t.page.delete}
           </MenuItem>
+          )}
         </Menu>
         <input
           ref={fileInput}
@@ -421,13 +428,19 @@ export function NotePageScreen({ view }: { view: PageView }) {
                 }}
               />
             </Box>
-            <Box component="h1" sx={{ m: 0, font: 'inherit' }}>
-              <PageTitle pageId={page.id} value={title} canEdit={canEdit} onChange={setTitle} onEnter={focusEditor} />
-            </Box>
-            <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-              <TypeChip type={type} canEdit={canEdit} onChange={(k) => void changeType(k)} />
-              <LinkChips pageId={page.id} links={links} canEdit={canEdit} onChange={setLinks} />
-            </Stack>
+            {dbRow ? (
+              <RowPageHeader dbRow={dbRow} canEdit={canEdit} pageTitle={title} />
+            ) : (
+              <>
+                <Box component="h1" sx={{ m: 0, font: 'inherit' }}>
+                  <PageTitle pageId={page.id} value={title} canEdit={canEdit} onChange={setTitle} onEnter={focusEditor} />
+                </Box>
+                <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                  <TypeChip type={type} canEdit={canEdit} onChange={(k) => void changeType(k)} />
+                  <LinkChips pageId={page.id} links={links} canEdit={canEdit} onChange={setLinks} />
+                </Stack>
+              </>
+            )}
             <Typography variant="caption" color="text.secondary" data-testid="note-edited">
               <span suppressHydrationWarning>{t.page.editedBy[editedBy]} · {t.page.updated(timeAgo(updatedAt, locale))}</span>
             </Typography>
@@ -461,6 +474,7 @@ export function NotePageScreen({ view }: { view: PageView }) {
               version={page.version}
               depth={page.depth}
               canEdit={canEdit}
+              {...(dbRow ? { variant: 'row' as const } : {})}
               reloadToken={reloadToken}
               remoteVersion={fresh.data?.version}
               saveStatusSlot={statusSlot}

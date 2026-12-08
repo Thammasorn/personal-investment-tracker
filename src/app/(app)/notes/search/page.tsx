@@ -19,7 +19,7 @@ export default async function NotesSearchPage({ searchParams }: { searchParams: 
   const entityId = one(sp.entityId)
   const entityType = (NOTE_LINK_ENTITIES as readonly string[]).includes(etRaw) && isUuid(entityId) ? (etRaw as NoteLinkEntity) : null
   const [hits, chips] = await Promise.all([
-    searchHits(user.id, q, { type: type ?? undefined, entityType: entityType ?? undefined, entityId: entityType ? entityId : undefined, limit: 50 }),
+    searchHits(user.id, q, { type: type ?? undefined, entityType: entityType ?? undefined, entityId: entityType ? entityId : undefined, limit: 50, includeRowBodies: true }),
     entityType ? resolveEntities(user.id, [{ entityType, entityId }]) : Promise.resolve(new Map()),
   ])
   const link = entityType ? (chips.get(`${entityType}:${entityId}`) ?? { entityType, entityId, label: '', href: null }) : null

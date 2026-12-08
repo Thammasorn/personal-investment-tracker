@@ -106,6 +106,10 @@ function checkBlockProps(block: BlockInput, ctx: z.RefinementCtx): void {
     const id = props.pageId
     if (id !== undefined && (typeof id !== 'string' || (id !== '' && !UUID_RE.test(id)))) fail(['props', 'pageId'])
   }
+  if (block.type === 'database') {
+    const id = props.databaseId
+    if (id !== undefined && (typeof id !== 'string' || (id !== '' && !UUID_RE.test(id)))) fail(['props', 'databaseId'])
+  }
   if (block.type === 'file') {
     const size = props.size
     if (size !== undefined && (typeof size !== 'number' || !Number.isInteger(size) || size < 0)) fail(['props', 'size'])

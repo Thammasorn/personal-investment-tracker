@@ -19,7 +19,10 @@ import { type JSX, type Ref, useCallback, useEffect, useImperativeHandle, useMem
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import { useLocale, useT } from '@/i18n/client'
+import { createDatabaseAction } from '@/server/notes/databases/actions'
 import { createNoteAction } from '@/server/notes/actions'
+import { dbQueryKey } from '../database/data/useDatabase'
+import { adoptInsertedDatabases } from '../database/paste-flow'
 import { isBlankContent } from '../lib/blank'
 import { resolveLinkTarget } from '../lib/links'
 import { blockSchema, isSafeHref, validateContent, type BlockInput } from '../lib/page-content'
@@ -31,6 +34,7 @@ import { DEFAULT_UPLOAD_LIMITS, FILE_URL_RE } from '../lib/upload-rules'
 import { notesMessages } from '../messages'
 import { dictionaryFor } from './dictionary'
 import { numberedListMarkers } from './list-marker'
+import { PageEditorContext, type PageEditorCtx } from './PageEditorContext'
 import { MentionMenu } from './mention-menu'
 import { makePasteHandler } from './paste'
 import { SaveStatus } from './SaveStatus'
@@ -69,6 +73,8 @@ export interface PageEditorProps {
   /** a sub-page was created from the slash menu (the shell refreshes the tree) */
   onStructureChange?: () => void
   handle?: Ref<EditorHandle>
+  /** 'row' = the body of a database row (NOTE-17): no sub-pages, no databases inside */
+  variant?: 'page' | 'row'
 }
 
 const notify = (message: string): void => {
@@ -106,6 +112,7 @@ function fixForeignMedia(editor: AppEditor, fallback: string): void {
 
 export default function PageEditor(props: PageEditorProps): JSX.Element {
   const { pageId, canEdit } = props
+  const variant = props.variant ?? 'page'
   const m = useT(notesMessages)
   const t = m.editor
   const locale = useLocale()
@@ -192,7 +199,18 @@ export default function PageEditor(props: PageEditorProps): JSX.Element {
   const onStructureChange = props.onStructureChange
   const slashCtx = useMemo<SlashCtx>(
     () => ({
-      canCreateSubpage: canEdit && props.depth < PAGE_MAX_DEPTH_INDEX,
+      canCreateSubpage: canEdit && variant === 'page' && props.depth < PAGE_MAX_DEPTH_INDEX,
+      canCreateDatabase: canEdit && variant === 'page',
+      createDatabase: async (view) => {
+        const res = await createDatabaseAction({ pageId, view })
+        if (!res.ok) {
+          notify(res.error)
+          return null
+        }
+        // the block renders from the cache at once (no second request)
+        qc.setQueryData(dbQueryKey(pageId, res.data.databaseId), res.data.database)
+        return res.data.databaseId
+      },
       createSubpage: async () => {
         const res = await createNoteAction({ parentId: pageId })
         if (!res.ok) {
@@ -204,8 +222,9 @@ export default function PageEditor(props: PageEditorProps): JSX.Element {
         return res.data.id
       },
     }),
-    [canEdit, props.depth, pageId, qc, onStructureChange],
+    [canEdit, variant, props.depth, pageId, qc, onStructureChange],
   )
+  const pageCtx = useMemo<PageEditorCtx>(() => ({ pageId, canEdit, variant }), [pageId, canEdit, variant])
 
   const status = <SaveStatus state={save.status} pending={save.pending} />
   return (
@@ -227,32 +246,36 @@ export default function PageEditor(props: PageEditorProps): JSX.Element {
         </Alert>
       )}
       {canEdit && (props.saveStatusSlot ? createPortal(status, props.saveStatusSlot) : props.saveStatusSlot === undefined ? status : null)}
-      <BlockNoteView
-        editor={editor}
-        editable={editable}
-        theme={scheme}
-        aria-label={t.label}
-        slashMenu={false}
-        formattingToolbar
-        sideMenu={false}
-        emojiPicker={false}
-        filePanel={false}
-        comments={false}
-        onChange={(_editor, change) => {
-          // the post-fix walks the whole document: only when this change can bring such a block in (paste, drop)
-          const media = change.getChanges().some((c) => c.type !== 'delete' && (c.block.type === 'image' || c.block.type === 'file'))
-          if (editor.isEditable && media) fixForeignMedia(editor, t.externalImage)
-          save.schedule()
-          // `editor.document` serialises everything: ask only while the document is still tiny
-          props.onBlankChange?.(editor.prosemirrorState.doc.content.size < 400 ? isBlankContent(editor.document) : false)
-        }}
-      >
-        <SlashMenu editor={editor} ctx={slashCtx} />
-        <AppSideMenuController />
-        <GridSuggestionMenuController triggerCharacter=":" columns={10} minQueryLength={2} shouldOpen={atWordStart} />
-        <MentionMenu editor={editor} pageId={pageId} />
-        <FilePanelController filePanel={UploadOnlyFilePanel} />
-      </BlockNoteView>
+      <PageEditorContext value={pageCtx}>
+        <BlockNoteView
+          editor={editor}
+          editable={editable}
+          theme={scheme}
+          aria-label={t.label}
+          slashMenu={false}
+          formattingToolbar
+          sideMenu={false}
+          emojiPicker={false}
+          filePanel={false}
+          comments={false}
+          onChange={(_editor, change) => {
+            // the post-fix walks the whole document: only when this change can bring such a block in (paste, drop)
+            const media = change.getChanges().some((c) => c.type !== 'delete' && (c.block.type === 'image' || c.block.type === 'file'))
+            if (editor.isEditable && media) fixForeignMedia(editor, t.externalImage)
+            // NOTE-17: a pasted / dropped / restored database block → keep it or copy it for this page
+            if (editor.isEditable) adoptInsertedDatabases(editor, pageId, change.getChanges(), notify)
+            save.schedule()
+            // `editor.document` serialises everything: ask only while the document is still tiny
+            props.onBlankChange?.(editor.prosemirrorState.doc.content.size < 400 ? isBlankContent(editor.document) : false)
+          }}
+        >
+          <SlashMenu editor={editor} ctx={slashCtx} />
+          <AppSideMenuController />
+          <GridSuggestionMenuController triggerCharacter=":" columns={10} minQueryLength={2} shouldOpen={atWordStart} />
+          <MentionMenu editor={editor} pageId={pageId} />
+          <FilePanelController filePanel={UploadOnlyFilePanel} />
+        </BlockNoteView>
+      </PageEditorContext>
     </Box>
   )
 }

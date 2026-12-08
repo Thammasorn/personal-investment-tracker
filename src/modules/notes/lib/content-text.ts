@@ -153,8 +153,9 @@ export function collectMentionIds(doc: unknown): { instruments: Set<string>; pag
 }
 
 /**
- * Duplicate (NOTE-01): deep copy of `doc` where every `subpage` block whose `props.pageId` is a key of `map` gets
- * the mapped id; everything else (mentions included) is untouched. The input is never mutated; non-array → [].
+ * Duplicate (NOTE-01): deep copy of `doc` where every `subpage` block whose `props.pageId` (and every `database`
+ * block whose `props.databaseId`, NOTE-17) is a key of `map` gets the mapped id; everything else (mentions included)
+ * is untouched. The input is never mutated; non-array → [].
  */
 export function remapSubpageIds(doc: unknown, map: ReadonlyMap<string, string>): unknown[] {
   if (!Array.isArray(doc)) return []
@@ -167,9 +168,26 @@ export function remapSubpageIds(doc: unknown, map: ReadonlyMap<string, string>):
       const next = map.get(str(b.props.pageId))
       if (next !== undefined) b.props.pageId = next
     }
+    if (b.type === 'database' && isObj(b.props)) {
+      const next = map.get(str(b.props.databaseId))
+      if (next !== undefined) b.props.databaseId = next
+    }
     if (Array.isArray(b.children)) for (const c of b.children) stack.push(c)
   }
   return root
+}
+
+/** NOTE-17: ids of the `database` blocks of a document (nested children included). */
+export function collectDatabaseIds(doc: unknown): Set<string> {
+  const out = new Set<string>()
+  const stack: unknown[] = Array.isArray(doc) ? [...doc] : []
+  for (let guard = 0; stack.length > 0 && guard < 100_000; guard++) {
+    const b = stack.pop()
+    if (!isObj(b)) continue
+    if (b.type === 'database' && isObj(b.props) && str(b.props.databaseId)) out.add(str(b.props.databaseId))
+    if (Array.isArray(b.children)) for (const c of b.children) stack.push(c)
+  }
+  return out
 }
 
 /** Drops block ids (duplicate / templates: BlockNote assigns fresh ones on load). Never mutates the input. */

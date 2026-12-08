@@ -123,7 +123,7 @@ describe('createNotePage', () => {
 
   it('BR-N2: content over the limits and unknown block types are rejected', async () => {
     const u = await t.user()
-    expect(await code(createNotePage(u, { title: 'x', content: [{ type: 'database' }] }))).toBe('VALIDATION')
+    expect(await code(createNotePage(u, { title: 'x', content: [{ type: 'audio' }] }))).toBe('VALIDATION')
     expect(await code(createNotePage(u, { title: 'x', content: Array.from({ length: 5001 }, () => ({ type: 'paragraph' })) }))).toBe('VALIDATION')
     expect(await code(createNotePage(u, { title: 'ก'.repeat(201) }))).toBe('VALIDATION')
   })

@@ -29,6 +29,7 @@ export const NOTE_BLOCK_TYPES = [
   'image',
   'file',
   'subpage',
+  'database',
 ] as const
 export type NoteBlockType = (typeof NOTE_BLOCK_TYPES)[number]
 
@@ -71,9 +72,18 @@ const LIST_TYPES = new Set(['bulletListItem', 'numberedListItem', 'checkListItem
 /** Deepest block level the parser creates (PAGE_MAX_NESTING = 20); deeper indentation is flattened. */
 const MAX_LEVEL = 19
 
+/** NOTE-17: a database block's data as text, for Markdown export and Claude's read path. */
+export interface DatabaseTable {
+  title: string
+  header: string[]
+  rows: string[][]
+}
+
 export interface RenderContext {
   /** Visible label of a mention chip / sub-page card: the page title or the instrument symbol. */
   mentionLabel: (kind: MentionKind, id: string) => string
+  /** NOTE-17: the data of a `database` block (preloaded by the server); absent → the block is left out. */
+  databaseTable?: (id: string) => DatabaseTable | undefined
 }
 
 // ── rendering ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -224,6 +234,15 @@ function renderTable(block: BlockInput, ctx: RenderContext, pad: string): string
   return [line(header), `${pad}|${' --- |'.repeat(cols)}`, ...body.map(line)]
 }
 
+/** NOTE-17: a database as a bold title line and a pipe table (the data lives in tables, not in the block). */
+function renderDatabase(b: BlockInput, ctx: RenderContext, pad: string): string[] {
+  const t = ctx.databaseTable?.(str(b.props?.databaseId))
+  if (!t || t.header.length === 0) return []
+  const cell = (s: string): string => escapeText(s).replace(/\|/g, '\\|').replace(/\n/g, '<br>')
+  const line = (cells: readonly string[]): string => `${pad}| ${t.header.map((_, i) => cell(cells[i] ?? '')).join(' | ')} |`
+  return [...(t.title.trim() ? [`${pad}**${escapeText(t.title.trim())}**`, ''] : []), line(t.header), `${pad}|${' --- |'.repeat(t.header.length)}`, ...t.rows.map(line)]
+}
+
 interface RenderState {
   ctx: RenderContext
 }
@@ -252,8 +271,14 @@ function renderBlocks(blocks: readonly BlockInput[], pad: string, out: string[],
     const isList = LIST_TYPES.has(b.type)
     num = b.type === 'numberedListItem' ? num + 1 : 0
     const media = MEDIA_TYPES.has(b.type) ? mediaLine(b, st.ctx) : ''
-    const text = known && !MEDIA_TYPES.has(b.type) ? renderInline(b.content, st.ctx) : ''
-    if (!known || (b.type === 'paragraph' && text.trim() === '') || (MEDIA_TYPES.has(b.type) && media === '')) {
+    const text = known && !MEDIA_TYPES.has(b.type) && b.type !== 'database' ? renderInline(b.content, st.ctx) : ''
+    const table = b.type === 'database' ? renderDatabase(b, st.ctx, pad) : []
+    if (
+      !known ||
+      (b.type === 'paragraph' && text.trim() === '') ||
+      (MEDIA_TYPES.has(b.type) && media === '') ||
+      (b.type === 'database' && table.length === 0)
+    ) {
       // unknown types, empty paragraphs and empty upload placeholders carry no Markdown; children stay at this level
       if (b.children?.length) renderBlocks(b.children, pad, out, st)
       continue
@@ -298,6 +323,9 @@ function renderBlocks(blocks: readonly BlockInput[], pad: string, out: string[],
         break
       case 'table':
         out.push(...renderTable(b, st.ctx, pad))
+        break
+      case 'database':
+        out.push(...table)
         break
       case 'bulletListItem':
       case 'numberedListItem':
