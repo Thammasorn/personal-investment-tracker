@@ -95,8 +95,9 @@ export async function seed(ctx: SeedContext) {
         kind: 'SWITCH_FUND',
         severity: 'NORMAL',
         target: { from: 'K-TNZ-ThaiESG', to: 'B-TOP-THAIESG', amount_thb: 40000, portfolio_ref: ctx.portfolioId('tax') },
-        rationale: 'K-TNZ-ThaiESG แพ้ B-TOP-THAIESG ต่อเนื่อง 6 เดือน (−7.9% เทียบ +2.4%) และค่าธรรมเนียมรวมสูงกว่า ทั้งสองกองเป็นประเภท ThaiESG สับเปลี่ยนกันได้โดยไม่ผิดเงื่อนไขภาษี',
-        risks: 'สับเปลี่ยนข้าม บลจ. ใช้เวลา 2–4 วันทำการ ระหว่างนั้นเงินไม่ได้ลงทุน · กองปลายทางกระจุกตัวในหุ้นใหญ่ 10 ตัว ผันผวนระยะสั้นได้',
+        rationale:
+          '- สรุป: สับเปลี่ยน K-TNZ-ThaiESG ไป B-TOP-THAIESG ราว 40,000 บาท\n- ผลงาน: แพ้ต่อเนื่อง 6 เดือน (−7.9% เทียบ +2.4%) และค่าธรรมเนียมรวมสูงกว่า\n- ภาษี: ทั้งสองกองเป็นประเภท ThaiESG สับเปลี่ยนกันได้โดยไม่ผิดเงื่อนไข',
+        risks: '- เวลา: สับเปลี่ยนข้าม บลจ. ใช้ 2–4 วันทำการ ระหว่างนั้นเงินไม่ได้ลงทุน\n- กระจุกตัว: กองปลายทางถือหุ้นใหญ่ 10 ตัวเป็นหลัก ผันผวนระยะสั้นได้',
         confidence: 0.7,
         sources: ['https://www.finnomena.com/fund/', 'https://www.sec.or.th/'],
       },

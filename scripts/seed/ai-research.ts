@@ -237,8 +237,9 @@ export async function seedResearch(ctx: SeedContext) {
         ],
         risks: [{ type: 'BUSINESS', level: 'HIGH', text: 'margin ถูกกดจากสงครามราคา' }],
         risk_level: 'HIGH',
-        thesis_check: 'ความคืบหน้า robotaxi เลื่อนอีกครั้ง — เหตุผลที่ถืออ่อนลง',
-        rationale: 'drawdown ราว 25% ใกล้ exit condition และน้ำหนักในพอร์ต US 12.8% สูงเกินบทบาท SPECULATIVE',
+        thesis_check: '- อ่อนลง: robotaxi เลื่อนอีกครั้ง ยังไม่มีรายได้ที่วัดได้\n- ยังจริง: ธุรกิจ energy storage โตต่อเนื่อง แต่ยังเป็นส่วนเล็กของรายได้',
+        rationale:
+          '- สรุป: ลดน้ำหนักลง 30% ก่อนประกาศงบ ไม่ต้องขายทั้งหมด\n- ราคา: ลงจากจุดสูงสุดราว 25% ใกล้เงื่อนไขขายที่คุณเขียนไว้\n- น้ำหนัก: 12.8% ของพอร์ต US สูงเกินบทบาทหุ้นเก็งกำไร (SPECULATIVE)\n- จะเปลี่ยนใจเมื่อ: งบไตรมาสหน้าแสดงยอดส่งมอบกลับมาโต',
         sources: [SRC.tsla],
       },
       { symbol: 'QQQ', market: 'US', depth: 'NEWS', action: 'HOLD', headline: 'ไม่มีข่าวสำคัญ ถือต่อ', news: [], sources: [] },
