@@ -186,27 +186,30 @@ export function PortfolioFormDialog({
         required
         slotProps={{ htmlInput: { maxLength: 80 } }}
       />
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-        <TextField
-          label={t.fInstitution}
-          placeholder={t.fInstitutionPh}
-          value={institution}
-          onChange={(e) => setInstitution(e.target.value)}
-          slotProps={{ htmlInput: { maxLength: 80 } }}
-        />
-        <TextField
-          label={t.fLast4}
-          value={last4}
-          onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
-          error={!!errors.accountLast4}
-          helperText={errors.accountLast4}
-          sx={{ maxWidth: { sm: 190 } }}
-          slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4, autoComplete: 'off' } }}
-        />
+      <Stack spacing={0.75}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+          <TextField
+            label={t.fInstitution}
+            placeholder={t.fInstitutionPh}
+            value={institution}
+            onChange={(e) => setInstitution(e.target.value)}
+            sx={{ flex: 1 }}
+            slotProps={{ htmlInput: { maxLength: 80 } }}
+          />
+          <TextField
+            label={t.fLast4}
+            value={last4}
+            onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            error={!!errors.accountLast4}
+            helperText={errors.accountLast4}
+            sx={{ width: { sm: 190 }, flexShrink: 0 }}
+            slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4, autoComplete: 'off' } }}
+          />
+        </Stack>
+        <Typography variant="caption" color="text.secondary" sx={{ px: 1.75 }}>
+          {t.fLast4Help}
+        </Typography>
       </Stack>
-      <Typography variant="caption" color="text.secondary" sx={{ mt: '-8px !important' }}>
-        {t.fLast4Help}
-      </Typography>
       <TextField
         select
         label={t.fCurrency}

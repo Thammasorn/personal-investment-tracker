@@ -255,23 +255,27 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
         </Stack>
       ) : (
         <Stack spacing={2.25} data-testid="buy-plan-editor">
-          {editing ? null : (
-            <InstrumentPicker
-              value={instrument}
-              onChange={(v) => {
-                setInstrument(v)
-                setPortfolioId('')
-                // refresh the last price / existing plan for the newly picked instrument
-                if (v) loadBuyPlanEditorAction({ instrumentId: v.id }).then((res) => res.ok && setData((d) => (d ? { ...res.data, plan: d.plan } : res.data)))
-              }}
-              label={t.plan.fInstrument}
-              autoFocus={!instrument}
-            />
-          )}
-          {instrument && lastPrice !== null && data.priceDate && (
-            <Typography variant="caption" color="text.secondary" className="tnum" sx={{ mt: '-8px !important' }}>
-              {instrument.symbol} · {t.plan.lastPrice(fmtPrice(lastPrice, currency), formatDate(data.priceDate, locale))}
-            </Typography>
+          {(!editing || (instrument && lastPrice !== null && data.priceDate)) && (
+            <Stack spacing={0.75}>
+              {editing ? null : (
+                <InstrumentPicker
+                  value={instrument}
+                  onChange={(v) => {
+                    setInstrument(v)
+                    setPortfolioId('')
+                    // refresh the last price / existing plan for the newly picked instrument
+                    if (v) loadBuyPlanEditorAction({ instrumentId: v.id }).then((res) => res.ok && setData((d) => (d ? { ...res.data, plan: d.plan } : res.data)))
+                  }}
+                  label={t.plan.fInstrument}
+                  autoFocus={!instrument}
+                />
+              )}
+              {instrument && lastPrice !== null && data.priceDate && (
+                <Typography variant="caption" color="text.secondary" className="tnum" sx={{ px: 1.75 }}>
+                  {instrument.symbol} · {t.plan.lastPrice(fmtPrice(lastPrice, currency), formatDate(data.priceDate, locale))}
+                </Typography>
+              )}
+            </Stack>
           )}
           <TextField label={t.plan.fReason} placeholder={t.plan.fReasonPh} value={reason} onChange={(e) => setReason(e.target.value)} multiline minRows={2} fullWidth />
 

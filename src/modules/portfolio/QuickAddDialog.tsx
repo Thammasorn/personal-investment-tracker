@@ -281,7 +281,7 @@ export function QuickAddDialog({ open, onClose }: { open: boolean; onClose: () =
         </Stack>
       )}
       {side === 'SELL' && pick.holding && (
-        <Button size="small" sx={{ alignSelf: 'flex-start', mt: '-8px !important' }} onClick={() => setQty(trimNum(pick.holding!.quantity))}>
+        <Button size="small" sx={{ alignSelf: 'flex-start' }} onClick={() => setQty(trimNum(pick.holding!.quantity))}>
           {t.txSellAll}
         </Button>
       )}
