@@ -6,6 +6,7 @@
 import AddRoundedIcon from '@mui/icons-material/AddRounded'
 import BlockRoundedIcon from '@mui/icons-material/BlockRounded'
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import CreateNewFolderOutlinedIcon from '@mui/icons-material/CreateNewFolderOutlined'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
 import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded'
@@ -29,12 +30,13 @@ import { toast } from 'sonner'
 import { useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
 import { importMarkdownAction } from '@/server/notes/actions'
-import { DEFAULT_PAGE_ICON } from '../lib/icons'
+import { DEFAULT_PAGE_ICON, FOLDER_ICON, FOLDER_OPEN_ICON } from '../lib/icons'
 import { NOTE_TYPE_META } from '../lib/templates'
 import { PAGE_MAX_DEPTH_INDEX, indentTarget, moveDownTarget, moveUpTarget, outdentTarget, type FlatItem } from '../lib/tree'
 import type { TreeNode } from '../lib/types'
 import { notesMessages } from '../messages'
 import { useNotesWorkspace } from './context'
+import { FolderDialogs, type FolderDialogState } from './FolderDialogs'
 import { SortableTree, TREE_INDENT, type TreeRowState } from './SortableTree'
 import { usePageActions } from './usePageActions'
 
@@ -76,12 +78,13 @@ function useExpanded(nodes: readonly TreeNode[], activeId: string | null) {
   return { expanded, toggle }
 }
 
-function PageLabel({ node, dense }: { node: Pick<TreeNode, 'title' | 'icon' | 'type'>; dense?: boolean }) {
+function PageLabel({ node, dense, open }: { node: Pick<TreeNode, 'title' | 'icon' | 'type' | 'folder'>; dense?: boolean; open?: boolean }) {
   const t = useT(notesMessages)
+  const icon = node.icon ?? (node.folder ? FOLDER_ICON : node.type === 'GENERAL' ? DEFAULT_PAGE_ICON : NOTE_TYPE_META[node.type].icon)
   return (
     <>
       <Box component="span" aria-hidden sx={{ width: 22, textAlign: 'center', flexShrink: 0, fontSize: dense ? 14 : 15, lineHeight: 1 }}>
-        {node.icon ?? (node.type === 'GENERAL' ? DEFAULT_PAGE_ICON : NOTE_TYPE_META[node.type].icon)}
+        {node.folder && open && icon === FOLDER_ICON ? FOLDER_OPEN_ICON : icon}
       </Box>
       <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: node.title ? 'inherit' : 'text.disabled' }}>
         {node.title || t.untitled}
@@ -119,6 +122,7 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
   const activeId = /^\/notes\/[0-9a-f-]{36}$/.test(pathname) ? pathname.slice('/notes/'.length) : null
   const { expanded, toggle } = useExpanded(nodes, activeId)
   const [menu, setMenu] = useState<{ anchor: HTMLElement; row: Row } | null>(null)
+  const [dialog, setDialog] = useState<FolderDialogState>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   const all = useMemo<Row[]>(() => {
@@ -138,7 +142,7 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
     return out
   }, [all, expanded])
   const favorites = useMemo(() => nodes.filter((n) => n.isFavorite), [nodes])
-  const recent = useMemo(() => [...nodes].filter((n) => !n.system).sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)).slice(0, 4), [nodes])
+  const recent = useMemo(() => [...nodes].filter((n) => !n.system && !n.folder).sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)).slice(0, 4), [nodes])
 
   const importFile = async (file: File | undefined) => {
     if (!file) return
@@ -201,12 +205,15 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
         <Box
           component={Link}
           href={routes.note(row.id)}
-          onClick={onNavigate}
+          onClick={() => {
+            if (row.folder) toggle(row.id, true) // opening a folder also shows what is inside it
+            onNavigate?.()
+          }}
           draggable={false}
           aria-current={active ? 'page' : undefined}
           sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flex: 1, minWidth: 0, py: 0.75, color: 'inherit', textDecoration: 'none' }}
         >
-          <PageLabel node={row} />
+          <PageLabel node={row} open={open && row.hasChildren} />
         </Box>
         {s.invalid && (
           <Tooltip title={t.tree.dropInvalid} open>
@@ -218,7 +225,7 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
             {row.depth < PAGE_MAX_DEPTH_INDEX && (
               <IconButton
                 size="small"
-                aria-label={t.tree.addChild(title)}
+                aria-label={row.folder ? t.folder.addPage(title) : t.tree.addChild(title)}
                 onClick={() => {
                   toggle(row.id, true)
                   newPage({ parentId: row.id })
@@ -286,7 +293,12 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
             {recent.map(shortcut)}
           </>
         )}
-        <SectionLabel>{t.tree.pages}</SectionLabel>
+        <Stack direction="row" sx={{ alignItems: 'flex-end', justifyContent: 'space-between', pr: 0.5 }}>
+          <SectionLabel>{t.tree.pages}</SectionLabel>
+          <Button size="small" color="inherit" startIcon={<CreateNewFolderOutlinedIcon />} onClick={() => setDialog({ kind: 'create', parentId: null })} data-testid="notes-new-folder" sx={{ color: 'text.secondary', minHeight: 28, py: 0 }}>
+            {t.newFolder}
+          </Button>
+        </Stack>
         {all.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ px: 1.5, py: 1 }}>
             {t.tree.empty}
@@ -325,7 +337,20 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
               <ListItemIcon>
                 <AddRoundedIcon fontSize="small" />
               </ListItemIcon>
-              {t.newSubpage}
+              {m.folder ? t.folder.newPageIn : t.newSubpage}
+            </MenuItem>
+          ),
+          m.folder && m.depth < PAGE_MAX_DEPTH_INDEX && (
+            <MenuItem key="subfolder" onClick={() => (closeMenu(), toggle(m.id, true), setDialog({ kind: 'create', parentId: m.id }))}>
+              <ListItemIcon>
+                <CreateNewFolderOutlinedIcon fontSize="small" />
+              </ListItemIcon>
+              {t.folder.newSubfolder}
+            </MenuItem>
+          ),
+          m.folder && (
+            <MenuItem key="rename" onClick={() => (closeMenu(), setDialog({ kind: 'rename', id: m.id }))}>
+              {t.folder.rename}
             </MenuItem>
           ),
           <MenuItem key="fav" onClick={() => (closeMenu(), void actions.setFavorite(m.id, !m.isFavorite))}>
@@ -335,6 +360,9 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
             {t.page.duplicate}
           </MenuItem>,
           <Divider key="d1" />,
+          <MenuItem key="moveTo" onClick={() => (closeMenu(), setDialog({ kind: 'move', id: m.id }))}>
+            {t.folder.moveTo}
+          </MenuItem>,
           <MenuItem key="up" disabled={!moves.up} onClick={() => (closeMenu(), moves.up && void actions.move(m.id, moves.up))}>
             {t.tree.moveUp}
           </MenuItem>,
@@ -353,6 +381,7 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
           </MenuItem>,
         ]}
       </Menu>
+      <FolderDialogs state={dialog} onChange={setDialog} onDone={(folderId) => folderId && toggle(folderId, true)} />
     </Stack>
   )
 }

@@ -1,3 +1,4 @@
+import { FolderScreen } from '@/modules/notes/page/FolderScreen'
 import { NotePageMissing, NotePageScreen } from '@/modules/notes/page/NotePageScreen'
 import { isUuid } from '@/modules/notes/lib/page-content'
 import { AppError } from '@/server/errors'
@@ -16,5 +17,6 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
     throw err
   })
   if (!view) return <NotePageMissing />
+  if (view.page.props.folder) return <FolderScreen key={view.page.id} view={view} /> // NOTE-18
   return <NotePageScreen key={view.page.id} view={view} />
 }

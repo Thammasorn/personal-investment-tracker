@@ -12,9 +12,10 @@ import {
   duplicateNoteAction,
   moveNoteAction,
   restoreNoteAction,
+  setNoteFolderAction,
   updateNoteMetaAction,
 } from '@/server/notes/actions'
-import type { Placement } from '../lib/tree'
+import { appendPlacement, type Placement } from '../lib/tree'
 import { notesMessages } from '../messages'
 import { useNotesWorkspace, type NewPageRequest } from './context'
 
@@ -23,7 +24,7 @@ export function usePageActions() {
   const ws = useNotesWorkspace()
   const router = useRouter()
   const pathname = usePathname()
-  const { refreshTree, patchNode, closeDrawer } = ws
+  const { nodes, refreshTree, patchNode, closeDrawer } = ws
 
   const create = useCallback(
     async (req: NewPageRequest & { templateKey?: string } = {}): Promise<string | null> => {
@@ -110,5 +111,71 @@ export function usePageActions() {
     [patchNode],
   )
 
-  return { create, remove, restore, duplicate, move, setFavorite }
+  /** NOTE-18: a new folder. No navigation — it shows up in the tree; with `moveId` that row goes straight into it. */
+  const createFolder = useCallback(
+    async (req: { parentId: string | null; title: string; moveId?: string }): Promise<string | null> => {
+      const res = await createNoteAction({ folder: true, parentId: req.parentId, title: req.title })
+      if (!res.ok) {
+        toast.error(res.error)
+        return null
+      }
+      if (req.moveId) {
+        const moved = await moveNoteAction({ pageId: req.moveId, parentId: res.data.id, afterId: null })
+        if (!moved.ok) toast.error(moved.error)
+      }
+      refreshTree()
+      router.refresh()
+      toast.success(t.toasts.folderCreated(req.title))
+      return res.data.id
+    },
+    [refreshTree, router, t],
+  )
+
+  /** NOTE-18: "move to folder" — to the end of `dest` (null = out of every folder, end of the top level). */
+  const moveTo = useCallback(
+    async (page: { id: string; title: string }, dest: { id: string; title: string } | null): Promise<boolean> => {
+      const res = await moveNoteAction({ pageId: page.id, ...appendPlacement(nodes, page.id, dest?.id ?? null) })
+      refreshTree()
+      if (!res.ok) {
+        toast.error(res.error)
+        return false
+      }
+      router.refresh() // the open page's breadcrumb
+      toast.success(dest ? t.toasts.moved(page.title || t.untitled, dest.title || t.untitled) : t.toasts.movedTop(page.title || t.untitled))
+      return true
+    },
+    [nodes, refreshTree, router, t],
+  )
+
+  const rename = useCallback(
+    async (pageId: string, title: string): Promise<boolean> => {
+      const res = await updateNoteMetaAction({ pageId, title })
+      if (!res.ok) {
+        toast.error(res.error)
+        return false
+      }
+      patchNode(pageId, { title: res.data.title })
+      router.refresh()
+      return true
+    },
+    [patchNode, router],
+  )
+
+  /** NOTE-18: blank page ⇄ folder (the server refuses a page that has content). */
+  const setFolder = useCallback(
+    async (pageId: string, folder: boolean): Promise<boolean> => {
+      const res = await setNoteFolderAction({ pageId, folder })
+      if (!res.ok) {
+        toast.error(res.error)
+        return false
+      }
+      refreshTree()
+      router.refresh()
+      toast.success(folder ? t.toasts.toFolder : t.toasts.toPage)
+      return true
+    },
+    [refreshTree, router, t],
+  )
+
+  return { create, remove, restore, duplicate, move, setFavorite, createFolder, moveTo, rename, setFolder }
 }

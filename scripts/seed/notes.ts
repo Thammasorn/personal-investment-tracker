@@ -7,7 +7,7 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '@/db'
 import { notePages } from '@/db/schema'
 import { createNotePage } from '@/server/notes'
-import { updateMeta } from '@/server/notes/pages'
+import { createPage, updateMeta } from '@/server/notes/pages'
 import type { SeedContext } from '../seed-demo'
 
 const GUIDE_TITLE = 'วิธีใช้สมุดโน้ต'
@@ -107,8 +107,8 @@ export async function seed(ctx: SeedContext) {
     ].join('\n'),
   })
 
-  /* ── research folder (nesting demo) ── */
-  const research = await createNotePage(userId, { title: 'คลังงานวิจัย', icon: '📚' })
+  /* ── research folder (NOTE-18) ── */
+  const research = await createPage(userId, { title: 'คลังงานวิจัย', folder: true })
   await createNotePage(userId, {
     parentId: research.id,
     type: 'RESEARCH',

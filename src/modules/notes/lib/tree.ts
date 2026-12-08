@@ -261,3 +261,19 @@ export function applyPlacement(
     )
   return [...rest.slice(0, insertAt), ...moved, ...rest.slice(insertAt)]
 }
+
+/** Last child of `parentId` (null = end of the root level), not counting `id` itself — where "move to…" drops a row. */
+export function appendPlacement(items: readonly FlatItem[], id: string, parentId: string | null): Placement {
+  const kids = childrenOf(items, parentId).filter((k) => k.id !== id)
+  return { parentId, afterId: kids[kids.length - 1]?.id ?? null }
+}
+
+/**
+ * NOTE-18: the folders `id` can be moved into — never itself or a folder inside it (cycle), and only where the
+ * whole subtree still fits the depth cap. The folder it is already in stays in the list (shown as "here").
+ */
+export function folderTargets<T extends FlatItem & { folder: boolean }>(items: readonly T[], id: string, maxDepthIndex: number): T[] {
+  const inside = new Set([id, ...descendantIds(items, id)])
+  const height = subtreeHeight(items, id)
+  return items.filter((i) => i.folder && !inside.has(i.id) && fitsDepth(i.depth + 1, height, maxDepthIndex))
+}

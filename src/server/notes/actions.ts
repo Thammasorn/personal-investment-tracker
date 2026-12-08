@@ -20,6 +20,7 @@ import {
   removeLink,
   restoreBatch,
   saveContent,
+  setFolder,
   softDelete,
   updateMeta,
 } from './pages'
@@ -46,9 +47,12 @@ export const createNoteAction = action(
     templateKey: z.string().max(20).optional(),
     props: props.optional(),
     links: z.array(link).max(20).optional(),
+    /** NOTE-18 */
+    folder: z.boolean().optional(),
   }),
   async (input, { userId }): Promise<{ id: string }> => {
     const row = await createPage(userId, {
+      folder: input.folder,
       parentId: input.parentId ?? null,
       afterId: input.afterId === null ? null : (input.afterId ?? undefined),
       type: input.type,
@@ -74,6 +78,13 @@ export const updateNoteMetaAction = action(
   }),
   async ({ pageId, ...patch }, { userId }): Promise<PageMeta> => updateMeta(userId, pageId, patch),
 )
+
+/** NOTE-18: blank page ⇄ folder. */
+export const setNoteFolderAction = action(z.object({ pageId: id, folder: z.boolean() }), async (input, { userId }): Promise<PageMeta> => {
+  const meta = await setFolder(userId, input.pageId, input.folder)
+  refresh()
+  return meta
+})
 
 /** NOTE-03 autosave. No revalidation: the editor owns its state; a stale `baseVersion` → VERSION_CONFLICT. */
 export const saveNoteContentAction = action(

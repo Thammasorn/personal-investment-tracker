@@ -32,7 +32,7 @@ export function NotesHome({ recent, ideaCounts }: { recent: HomeRecent[]; ideaCo
   const { create } = usePageActions()
   const [busy, setBusy] = useState(false)
   const favorites = nodes.filter((n) => n.isFavorite)
-  const pageCount = nodes.filter((n) => !n.system).length
+  const pageCount = nodes.filter((n) => !n.system && !n.folder).length
   const activeIdeas = ideaCounts.NEW + ideaCounts.RESEARCHING + ideaCounts.READY
 
   return (

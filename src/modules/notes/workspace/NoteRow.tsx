@@ -9,6 +9,7 @@ import type { NoteType } from '@/domain/enums'
 import { useLocale, useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
 import { PastelChip } from '@/ui'
+import { FOLDER_ICON } from '../lib/icons'
 import { NOTE_TYPE_META } from '../lib/templates'
 import { timeAgo } from '../lib/time'
 import { notesMessages } from '../messages'
@@ -22,6 +23,7 @@ export function NoteRow({
   updatedAt,
   trail,
   extra,
+  folderCount,
 }: {
   id: string
   title: string
@@ -31,10 +33,13 @@ export function NoteRow({
   updatedAt: string
   trail?: string[]
   extra?: ReactNode
+  /** NOTE-18: set for a folder — how many pages / folders are directly inside it */
+  folderCount?: number
 }) {
   const t = useT(notesMessages)
   const locale = useLocale()
-  const meta = NOTE_TYPE_META[type]
+  const folder = folderCount !== undefined
+  const meta = folder ? ({ icon: FOLDER_ICON, tone: 'butter' } as const) : NOTE_TYPE_META[type]
   return (
     <Box
       component={Link}
@@ -49,7 +54,7 @@ export function NoteRow({
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
           <Typography sx={{ fontWeight: 600, fontSize: '0.92rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{title || t.untitled}</Typography>
           <PastelChip tone={meta.tone} sx={{ flexShrink: 0, display: { xs: 'none', sm: 'inline-flex' } }}>
-            {t.typesShort[type]}
+            {folder ? `${t.folder.label} · ${t.folder.count(folderCount)}` : t.typesShort[type]}
           </PastelChip>
         </Stack>
         {trail && trail.length > 0 && (

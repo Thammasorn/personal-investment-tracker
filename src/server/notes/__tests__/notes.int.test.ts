@@ -22,6 +22,7 @@ import {
 import {
   addLink,
   applyTemplate,
+  createPage,
   duplicatePage,
   getPageRow,
   getPageView,
@@ -38,6 +39,7 @@ import {
   restoreBatch,
   saveContent,
   searchHits,
+  setFolder,
   softDelete,
   updateMeta,
 } from '../pages'
@@ -466,5 +468,80 @@ describe('files', () => {
     expect(await code(openDownload(u, up.id))).toBe('NOT_FOUND')
     const left = (await readdir(uploadDir, { recursive: true })).filter((f) => /\.(png|txt)$/.test(String(f)))
     expect(left).toHaveLength(1) // only note.txt (not attached to a page) remains
+  })
+})
+
+describe('folders', () => {
+  it('NOTE-18: a folder is a container — in the tree with its pages, but never a note in recent / search', async () => {
+    const u = await t.user()
+    // type, template and content are ignored: a folder has none
+    const folder = await createPage(u, { folder: true, title: 'หุ้นปันผล', type: 'IDEA', templateKey: 'IDEA', content: [{ type: 'paragraph', content: 'x' }] })
+    expect(folder).toMatchObject({ type: 'GENERAL', icon: '📁', content: [], props: { folder: true } })
+    const sub = await createPage(u, { folder: true, title: 'ธนาคาร', parentId: folder.id })
+    const page = await createNotePage(u, { title: 'KBANK ปันผลสม่ำเสมอ', parentId: sub.id, markdown: 'จ่ายปันผลทุกปี' })
+    await createNotePage(u, { title: 'หน้านอกโฟลเดอร์' })
+
+    expect((await listTree(u)).map((n) => `${'·'.repeat(n.depth)}${n.title}${n.folder ? '/' : ''}`)).toEqual(['หุ้นปันผล/', '·ธนาคาร/', '··KBANK ปันผลสม่ำเสมอ', 'หน้านอกโฟลเดอร์'])
+    expect((await listRecent(u, 10)).map((r) => r.title).sort()).toEqual(['KBANK ปันผลสม่ำเสมอ', 'หน้านอกโฟลเดอร์'])
+    expect((await searchNotes(u, 'ปันผล')).map((n) => n.id)).toEqual([page.id]) // the folder named "หุ้นปันผล" is not a hit
+    expect((await searchHits(u, 'KBANK'))[0]).toMatchObject({ trail: ['หุ้นปันผล', 'ธนาคาร'] })
+    expect((await getPageView(u, page.id)).breadcrumb.map((c) => c.title)).toEqual(['หุ้นปันผล', 'ธนาคาร'])
+  })
+
+  it('NOTE-18: a folder never takes content or a note type; rename, icon and favourite work as on a page', async () => {
+    const u = await t.user()
+    const folder = await createPage(u, { folder: true, title: 'กองทุน' })
+    expect(await code(saveContent(u, folder.id, folder.version, [{ type: 'paragraph', content: 'ซ่อนอยู่' }]))).toBe('VALIDATION')
+    expect(await code(appendMarkdownToPage(u, folder.id, 'ต่อท้าย'))).toBe('VALIDATION')
+    expect(await code(applyTemplate(u, folder.id, 'THESIS'))).toBe('VALIDATION')
+    expect((await getPageRow(u, folder.id)).content).toEqual([])
+
+    const meta = await updateMeta(u, folder.id, { title: 'กองทุนลดหย่อน', type: 'IDEA', icon: '🏦', isFavorite: true, props: { tags: ['rmf'] } })
+    expect(meta).toMatchObject({ title: 'กองทุนลดหย่อน', type: 'GENERAL', icon: '🏦', isFavorite: true, props: { folder: true, tags: ['rmf'] } })
+    expect(meta.props.status).toBeUndefined()
+  })
+
+  it('NOTE-18: only a blank page becomes a folder; a folder turns back into a page; pages inside stay put', async () => {
+    const u = await t.user()
+    const blank = await createNotePage(u, { title: 'ว่าง', type: 'RESEARCH' })
+    const written = await createNotePage(u, { title: 'มีเนื้อหา', markdown: 'เขียนไว้แล้ว' })
+    await createNotePage(u, { title: 'หน้าข้างใน', parentId: blank.id })
+    expect(await code(setFolder(u, written.id, true))).toBe('VALIDATION')
+    expect((await getPageRow(u, written.id)).props.folder).toBeUndefined()
+
+    expect(await setFolder(u, blank.id, true)).toMatchObject({ type: 'GENERAL', icon: '📁', props: { folder: true } })
+    expect(await titles(u)).toEqual(['ว่าง', '·หน้าข้างใน', 'มีเนื้อหา'])
+    const back = await setFolder(u, blank.id, false)
+    expect(back).toMatchObject({ type: 'GENERAL', icon: null })
+    expect(back.props.folder).toBeUndefined()
+    const row = await getPageRow(u, blank.id)
+    expect((await saveContent(u, blank.id, row.version, [{ type: 'paragraph', content: 'เขียนได้อีกครั้ง' }])).version).toBe(row.version + 1)
+
+    const system = await ensureSystemFolder(u, 'JOURNAL_ROOT', { title: 'บันทึกการตัดสินใจ' })
+    expect(await code(setFolder(u, system, true))).toBe('VALIDATION')
+  })
+
+  it('NOTE-18: move into / out of a folder, duplicate and trash take the whole folder', async () => {
+    const u = await t.user()
+    const folder = await createPage(u, { folder: true, title: 'โฟลเดอร์' })
+    const a = await createNotePage(u, { title: 'A' })
+    const b = await createNotePage(u, { title: 'B' })
+    await movePage(u, { pageId: a.id, parentId: folder.id, afterId: null })
+    await movePage(u, { pageId: b.id, parentId: folder.id, afterId: a.id })
+    expect(await titles(u)).toEqual(['โฟลเดอร์', '·A', '·B'])
+    expect(await code(movePage(u, { pageId: folder.id, parentId: a.id, afterId: null }))).toBe('VALIDATION') // into its own page
+    await movePage(u, { pageId: a.id, parentId: null, afterId: folder.id })
+    expect(await titles(u)).toEqual(['โฟลเดอร์', '·B', 'A'])
+
+    const copy = await duplicatePage(u, folder.id, (title) => `${title} (สำเนา)`)
+    expect(copy.count).toBe(2)
+    expect((await listTree(u)).filter((n) => n.folder).map((n) => n.title)).toEqual(['โฟลเดอร์', 'โฟลเดอร์ (สำเนา)'])
+
+    const gone = await softDelete(u, folder.id)
+    expect(gone.count).toBe(2)
+    expect(await listTrash(u)).toMatchObject([{ title: 'โฟลเดอร์', icon: '📁', children: 1 }])
+    await restoreBatch(u, gone.batch)
+    expect((await listTree(u)).find((n) => n.id === folder.id)).toMatchObject({ folder: true })
+    expect((await listTree(u)).find((n) => n.id === b.id)).toMatchObject({ parentId: folder.id, depth: 1 })
   })
 })

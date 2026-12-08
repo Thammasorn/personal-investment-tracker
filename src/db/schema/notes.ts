@@ -29,6 +29,8 @@ export type NoteProps = {
   tags?: string[]
   /** system folders, e.g. 'AI_ROOT' | 'AI_MONTH:2026-12' | 'JOURNAL_ROOT' | 'REVIEW_ROOT' */
   systemKey?: string
+  /** NOTE-18: a folder the user made — a container in the tree with no content of its own */
+  folder?: boolean
 }
 
 export const notePages = pgTable(

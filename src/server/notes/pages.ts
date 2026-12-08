@@ -19,6 +19,8 @@ import {
   snippetAround,
   stripBlockIds,
 } from '@/modules/notes/lib/content-text'
+import { isBlankContent } from '@/modules/notes/lib/blank'
+import { FOLDER_ICON } from '@/modules/notes/lib/icons'
 import { PAGE_TITLE_MAX, isUuid, validateContent, type ContentIssue, type PageContent } from '@/modules/notes/lib/page-content'
 import { NOTE_TYPE_META, templateContent } from '@/modules/notes/lib/templates'
 import { PAGE_MAX_DEPTH_INDEX, compareKeys, flattenTree } from '@/modules/notes/lib/tree'
@@ -56,6 +58,9 @@ const MSG = {
   restoreTooDeep: 'กู้คืนไม่ได้ เพราะจะซ้อนลึกเกิน 10 ชั้น',
   linkTarget: 'ไม่พบสิ่งที่จะผูกกับโน้ต',
   rowBody: 'หน้านี้เป็นรายละเอียดของแถวในฐานข้อมูล — จัดการได้จากฐานข้อมูลนั้น',
+  folderContent: 'โฟลเดอร์เก็บเนื้อหาเองไม่ได้ — สร้างหน้าไว้ในโฟลเดอร์แทน',
+  folderNotBlank: 'หน้านี้มีเนื้อหาอยู่ จึงเปลี่ยนเป็นโฟลเดอร์ไม่ได้ — สร้างโฟลเดอร์ใหม่แล้วย้ายหน้านี้เข้าไปแทน',
+  folderSystem: 'โฟลเดอร์ของระบบเปลี่ยนเป็นอย่างอื่นไม่ได้',
 } as const
 
 const CONTENT_MSG: Record<ContentIssue, string> = {
@@ -73,6 +78,8 @@ const visible = (userId: string): SQL => and(live(userId), isNull(notePages.data
 /** A row body whose row is live and whose database block is still on its page (search hits). */
 const liveRowBody = (): SQL => sql`exists (select 1 from ${noteDbRows} join ${noteDatabases} on ${noteDatabases.id} = ${noteDbRows.databaseId}
   where ${noteDbRows.id} = ${notePages.databaseRowId} and ${noteDbRows.deletedAt} is null and ${noteDatabases.detachedAt} is null)`
+/** Not a container: system folders and the user's own folders (NOTE-18) hold pages, they are not notes to read. */
+const isNote = (): SQL => sql`(${notePages.props}->>'systemKey' is null and ${notePages.props}->>'folder' is distinct from 'true')`
 const likeEscape = (s: string): string => s.replace(/[\\%_]/g, '\\$&')
 
 /** One writer at a time per notebook: order keys and system folders are computed between real neighbours. */
@@ -119,6 +126,7 @@ function sanitizeProps(type: NoteType, raw: NoteProps | undefined): NoteProps {
   const tags = strings(p.tags, 20)
   if (tags) out.tags = tags
   if (typeof p.systemKey === 'string' && p.systemKey !== '') out.systemKey = p.systemKey.slice(0, 80)
+  if (p.folder === true) out.folder = true
   if (type === 'IDEA' && !out.status) out.status = 'NEW' // NOTE-06: every idea is somewhere in the pipeline
   return out
 }
@@ -182,6 +190,7 @@ export async function listTree(userId: string, tx: DbOrTx = db): Promise<TreeNod
     isFavorite: r.isFavorite,
     updatedAt: iso(r.updatedAt),
     system: typeof r.props.systemKey === 'string',
+    folder: r.props.folder === true,
   }))
 }
 
@@ -237,12 +246,12 @@ export const summaryColumns = {
   contentText: notePages.contentText,
 }
 
-/** NOTE-11: recently edited pages (system folders excluded — they are containers, not notes). */
+/** NOTE-11: recently edited pages (folders excluded — they are containers, not notes). */
 export async function listRecent(userId: string, limit = 8, opts: { type?: NoteType } = {}): Promise<SummaryRow[]> {
   return db
     .select(summaryColumns)
     .from(notePages)
-    .where(and(visible(userId), sql`${notePages.props}->>'systemKey' is null`, opts.type ? eq(notePages.type, opts.type) : undefined))
+    .where(and(visible(userId), isNote(), opts.type ? eq(notePages.type, opts.type) : undefined))
     .orderBy(desc(notePages.updatedAt))
     .limit(limit)
 }
@@ -373,10 +382,13 @@ export type CreatePage = {
   links?: LinkInput[]
   aiReportId?: string
   lastEditedBy?: Editor
+  /** NOTE-18: make a folder — no type, template or content */
+  folder?: boolean
 }
 
 async function insertPage(tx: Tx, userId: string, input: CreatePage): Promise<PageRow> {
-  const type: NoteType = input.type && (NOTE_TYPES as readonly string[]).includes(input.type) ? input.type : 'GENERAL'
+  const folder = input.folder === true
+  const type: NoteType = !folder && input.type && (NOTE_TYPES as readonly string[]).includes(input.type) ? input.type : 'GENERAL'
   const parentId = input.parentId ?? null
   let depth = 0
   if (parentId !== null) {
@@ -386,7 +398,7 @@ async function insertPage(tx: Tx, userId: string, input: CreatePage): Promise<Pa
     depth = parent.depth + 1
     if (depth > PAGE_MAX_DEPTH_INDEX) throw invalid(MSG.maxDepth)
   }
-  const raw = input.content ?? (input.templateKey ? templateContent(input.templateKey) : [])
+  const raw = folder ? [] : (input.content ?? (input.templateKey ? templateContent(input.templateKey) : []))
   const content = raw.length > 0 ? parseContent(raw) : []
   const position = await keyAt(tx, userId, parentId, input.afterId)
   const [row] = await tx
@@ -397,10 +409,10 @@ async function insertPage(tx: Tx, userId: string, input: CreatePage): Promise<Pa
       depth,
       type,
       title: cleanTitle(input.title ?? ''),
-      icon: input.icon ?? (type === 'GENERAL' ? null : NOTE_TYPE_META[type].icon),
+      icon: input.icon ?? (folder ? FOLDER_ICON : type === 'GENERAL' ? null : NOTE_TYPE_META[type].icon),
       content,
       contentText: await deriveText(tx, content),
-      props: sanitizeProps(type, input.props),
+      props: sanitizeProps(type, { ...input.props, folder }), // a folder is made by `input.folder` only
       position,
       aiReportId: input.aiReportId && isUuid(input.aiReportId) ? input.aiReportId : null,
       lastEditedBy: input.lastEditedBy ?? 'USER',
@@ -472,7 +484,8 @@ export async function updateMeta(userId: string, pageId: string, patch: MetaPatc
   const set: Partial<typeof notePages.$inferInsert> = {}
   if (patch.title !== undefined) set.title = cleanTitle(patch.title)
   if (patch.icon !== undefined) set.icon = patch.icon === null || patch.icon === '' ? null : [...patch.icon].slice(0, 8).join('')
-  const type = patch.type !== undefined && (NOTE_TYPES as readonly string[]).includes(patch.type) ? patch.type : row.type
+  const folder = row.props.folder === true // a folder has no note type; `setFolder` is the only way in or out
+  const type = !folder && patch.type !== undefined && (NOTE_TYPES as readonly string[]).includes(patch.type) ? patch.type : row.type
   if (type !== row.type) {
     set.type = type
     // a page that still carries the default icon of its old type follows the new type
@@ -480,7 +493,7 @@ export async function updateMeta(userId: string, pageId: string, patch: MetaPatc
   }
   if (patch.props !== undefined || type !== row.type) {
     const systemKey = row.props.systemKey // never settable from the UI
-    set.props = { ...sanitizeProps(type, { ...row.props, ...patch.props }), ...(systemKey ? { systemKey } : {}) }
+    set.props = { ...sanitizeProps(type, { ...row.props, ...patch.props, folder }), ...(systemKey ? { systemKey } : {}) }
   }
   if (patch.isFavorite !== undefined) set.isFavorite = patch.isFavorite
   if (patch.fullWidth !== undefined) set.fullWidth = patch.fullWidth
@@ -489,6 +502,33 @@ export async function updateMeta(userId: string, pageId: string, patch: MetaPatc
   const [next] = await db
     .update(notePages)
     .set(quiet ? { ...set, updatedAt: sql`${notePages.updatedAt}` } : set)
+    .where(eq(notePages.id, row.id))
+    .returning()
+  return toMeta(next!)
+}
+
+/**
+ * NOTE-18: turns a still-blank page into a folder, or a folder back into an ordinary page. A page with content
+ * is refused (a folder shows no content, so it would silently disappear). Not an edit: `updatedAt` stays.
+ */
+export async function setFolder(userId: string, pageId: string, folder: boolean): Promise<PageMeta> {
+  const row = await getPageRow(userId, pageId)
+  if (row.databaseRowId !== null) throw invalid(MSG.rowBody)
+  if (row.props.systemKey) throw invalid(MSG.folderSystem)
+  if ((row.props.folder === true) === folder) return toMeta(row)
+  if (folder && !isBlankContent(row.content)) throw invalid(MSG.folderNotBlank)
+  const { folder: _was, ...rest } = row.props
+  // the default icon follows the change; an icon the user picked stays
+  const plain = row.icon === null || row.icon === NOTE_TYPE_META[row.type].icon
+  const [next] = await db
+    .update(notePages)
+    .set({
+      type: 'GENERAL',
+      props: folder ? { ...rest, folder: true } : rest,
+      icon: folder ? (plain ? FOLDER_ICON : row.icon) : row.icon === FOLDER_ICON ? null : row.icon,
+      ...(folder ? { content: [], contentText: '' } : {}),
+      updatedAt: sql`${notePages.updatedAt}`,
+    })
     .where(eq(notePages.id, row.id))
     .returning()
   return toMeta(next!)
@@ -505,13 +545,14 @@ export async function saveContent(userId: string, pageId: string, baseVersion: n
   const [row] = await db
     .update(notePages)
     .set({ content, contentText, version: sql`${notePages.version} + 1`, lastEditedBy: by })
-    .where(and(eq(notePages.id, pageId), live(userId), eq(notePages.version, baseVersion)))
+    .where(and(eq(notePages.id, pageId), live(userId), eq(notePages.version, baseVersion), sql`${notePages.props}->>'folder' is distinct from 'true'`))
     .returning({ version: notePages.version, updatedAt: notePages.updatedAt })
   if (row) {
     await reconcileDetached(db, pageId, content) // NOTE-17: database blocks removed / brought back by undo
     return { version: row.version, updatedAt: iso(row.updatedAt) }
   }
-  await getPageRow(userId, pageId) // NOT_FOUND when it is gone or in the trash
+  const current = await getPageRow(userId, pageId) // NOT_FOUND when it is gone or in the trash
+  if (current.props.folder) throw invalid(MSG.folderContent) // NOTE-18: nothing would ever show it
   throw new AppError('VERSION_CONFLICT', MSG.conflict)
 }
 
@@ -756,7 +797,7 @@ function searchWhere(userId: string, query: string, opts: SearchOpts): { where: 
   const pattern = (term: string): string => `%${likeEscape(term)}%`
   const conds: (SQL | undefined)[] = [
     opts.includeRowBodies ? and(live(userId), sql`(${notePages.databaseRowId} is null or ${liveRowBody()})`) : visible(userId),
-    sql`${notePages.props}->>'systemKey' is null`,
+    isNote(),
   ]
   for (const term of terms) {
     conds.push(opts.titleOnly ? sql`${notePages.title} ilike ${pattern(term)}` : sql`(${notePages.title} ilike ${pattern(term)} or ${notePages.contentText} ilike ${pattern(term)})`)

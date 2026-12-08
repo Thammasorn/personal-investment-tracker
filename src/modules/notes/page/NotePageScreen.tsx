@@ -8,7 +8,9 @@
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
 import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
+import DriveFileMoveOutlinedIcon from '@mui/icons-material/DriveFileMoveOutlined'
 import FileCopyOutlinedIcon from '@mui/icons-material/FileCopyOutlined'
+import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
 import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded'
 import NavigateNextRoundedIcon from '@mui/icons-material/NavigateNextRounded'
 import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded'
@@ -52,10 +54,11 @@ import { DEFAULT_PAGE_ICON } from '../lib/icons'
 import { NOTE_TYPE_META, TEMPLATE_KEYS, USER_NOTE_TYPES } from '../lib/templates'
 import { timeAgo } from '../lib/time'
 import { PAGE_MAX_DEPTH_INDEX } from '../lib/tree'
-import type { LinkChip, PageMeta, PageView } from '../lib/types'
+import type { LinkChip, PageCrumb, PageMeta, PageView } from '../lib/types'
 import { notesMessages } from '../messages'
 import { NotesMobileNav } from '../workspace/NotesWorkspace'
 import { useNotesWorkspace } from '../workspace/context'
+import { FolderDialogs, type FolderDialogState } from '../workspace/FolderDialogs'
 import { usePageActions } from '../workspace/usePageActions'
 import { IconPicker } from './IconPicker'
 import { IdeaProps } from './IdeaProps'
@@ -66,7 +69,7 @@ const GUTTER = { xs: '28px', sm: '48px', md: '56px' }
 
 type MetaPatch = Omit<Parameters<typeof updateNoteMetaAction>[0], 'pageId'>
 
-function useMetaSaver(pageId: string) {
+export function useMetaSaver(pageId: string) {
   const t = useT(notesMessages)
   return async (patch: MetaPatch): Promise<PageMeta | null> => {
     const res = await updateNoteMetaAction({ pageId, ...patch })
@@ -79,7 +82,7 @@ function useMetaSaver(pageId: string) {
 }
 
 /** Borderless title: saves 600 ms after typing stops, on blur and on Enter (IME-safe for Thai). */
-function PageTitle({ pageId, value, canEdit, onChange, onEnter }: { pageId: string; value: string; canEdit: boolean; onChange: (v: string) => void; onEnter: () => void }) {
+export function PageTitle({ pageId, value, canEdit, onChange, onEnter, placeholder }: { pageId: string; value: string; canEdit: boolean; onChange: (v: string) => void; onEnter: () => void; placeholder?: string }) {
   const t = useT(notesMessages)
   const save = useMetaSaver(pageId)
   const { patchNode } = useNotesWorkspace()
@@ -104,7 +107,7 @@ function PageTitle({ pageId, value, canEdit, onChange, onEnter }: { pageId: stri
     <InputBase
       value={value}
       readOnly={!canEdit}
-      placeholder={t.page.titlePlaceholder}
+      placeholder={placeholder ?? t.page.titlePlaceholder}
       fullWidth
       multiline
       onChange={(e) => {
@@ -124,6 +127,27 @@ function PageTitle({ pageId, value, canEdit, onChange, onEnter }: { pageId: stri
       slotProps={{ input: { 'aria-label': t.page.titleLabel, maxLength: 400, 'data-testid': 'note-title' } as object }}
       sx={{ fontSize: { xs: '1.6rem', sm: '2rem' }, fontWeight: 700, lineHeight: 1.25, p: 0, '& textarea::placeholder': { color: 'text.disabled', opacity: 1 } }}
     />
+  )
+}
+
+/** Where the page sits: notebook › ancestors › the page itself (on phones only the page). */
+export function PageCrumbs({ trail, current }: { trail: PageCrumb[]; current: { title: string; icon: string | null } }) {
+  const t = useT(notesMessages)
+  const crumbLabel = (c: { title: string; icon: string | null }) => `${c.icon ? `${c.icon} ` : ''}${c.title || t.untitled}`
+  return (
+    <Breadcrumbs aria-label={t.page.breadcrumb} separator={<NavigateNextRoundedIcon sx={{ fontSize: 16 }} />} sx={{ flex: 1, minWidth: 0, fontSize: '0.85rem', '& ol': { flexWrap: 'nowrap' }, '& li': { minWidth: 0 }, '& li:not(:last-of-type)': { display: { xs: 'none', sm: 'flex' } } }}>
+      <Box component={Link} href={routes.notes()} sx={{ color: 'text.secondary', textDecoration: 'none', whiteSpace: 'nowrap', '&:hover': { textDecoration: 'underline' } }}>
+        {t.page.root}
+      </Box>
+      {trail.map((c) => (
+        <Box key={c.id} component={Link} href={routes.note(c.id)} sx={{ color: 'text.secondary', textDecoration: 'none', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200, '&:hover': { textDecoration: 'underline' } }}>
+          {crumbLabel(c)}
+        </Box>
+      ))}
+      <Typography component="span" sx={{ fontSize: 'inherit', color: 'text.primary', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {crumbLabel(current)}
+      </Typography>
+    </Breadcrumbs>
   )
 }
 
@@ -193,6 +217,7 @@ export function NotePageScreen({ view }: { view: PageView }) {
   const [chooserDismissed, setChooserDismissed] = useState(false)
   const [reloadToken, setReloadToken] = useState(0)
   const [menu, setMenu] = useState<HTMLElement | null>(null)
+  const [folderDialog, setFolderDialog] = useState<FolderDialogState>(null)
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null)
   const editorBox = useRef<HTMLDivElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -293,26 +318,12 @@ export function NotePageScreen({ view }: { view: PageView }) {
     if (ok) await actions.remove({ id: page.id, title })
   }
 
-  const crumbLabel = (c: { title: string; icon: string | null }) => `${c.icon ? `${c.icon} ` : ''}${c.title || t.untitled}`
-
   return (
     <Box data-testid="note-page" data-page-id={page.id}>
       {/* header row: breadcrumb · save status · favourite · ⋯ */}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minHeight: 44, mb: 1.5 }}>
         <NotesMobileNav />
-        <Breadcrumbs aria-label={t.page.breadcrumb} separator={<NavigateNextRoundedIcon sx={{ fontSize: 16 }} />} sx={{ flex: 1, minWidth: 0, fontSize: '0.85rem', '& ol': { flexWrap: 'nowrap' }, '& li': { minWidth: 0 }, '& li:not(:last-of-type)': { display: { xs: 'none', sm: 'flex' } } }}>
-          <Box component={Link} href={routes.notes()} sx={{ color: 'text.secondary', textDecoration: 'none', whiteSpace: 'nowrap', '&:hover': { textDecoration: 'underline' } }}>
-            {t.page.root}
-          </Box>
-          {view.breadcrumb.map((c) => (
-            <Box key={c.id} component={Link} href={routes.note(c.id)} sx={{ color: 'text.secondary', textDecoration: 'none', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200, '&:hover': { textDecoration: 'underline' } }}>
-              {crumbLabel(c)}
-            </Box>
-          ))}
-          <Typography component="span" sx={{ fontSize: 'inherit', color: 'text.primary', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {crumbLabel({ title, icon: icon ?? fallbackIcon })}
-          </Typography>
-        </Breadcrumbs>
+        <PageCrumbs trail={view.breadcrumb} current={{ title, icon: icon ?? fallbackIcon }} />
         <Box ref={setStatusSlot} sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }} />
         {canEdit && (
           <Tooltip title={favorite ? t.page.unfavorite : t.page.favorite}>
@@ -349,6 +360,23 @@ export function NotePageScreen({ view }: { view: PageView }) {
           )}
           {!dbRow && <Divider />}
           {!dbRow && (
+            <MenuItem onClick={() => (setMenu(null), setFolderDialog({ kind: 'move', id: page.id }))}>
+              <ListItemIcon>
+                <DriveFileMoveOutlinedIcon fontSize="small" />
+              </ListItemIcon>
+              {t.folder.moveTo}
+            </MenuItem>
+          )}
+          {/* NOTE-18: only a still-blank page can become a folder — a folder shows no content */}
+          {showChooser && !page.props.systemKey && (
+            <MenuItem onClick={() => (setMenu(null), void actions.setFolder(page.id, true))}>
+              <ListItemIcon>
+                <FolderOutlinedIcon fontSize="small" />
+              </ListItemIcon>
+              {t.folder.toFolder}
+            </MenuItem>
+          )}
+          {!dbRow && (
           <MenuItem onClick={() => (setMenu(null), void actions.duplicate({ id: page.id, title }))}>
             <ListItemIcon>
               <FileCopyOutlinedIcon fontSize="small" />
@@ -380,6 +408,7 @@ export function NotePageScreen({ view }: { view: PageView }) {
             e.target.value = ''
           }}
         />
+        <FolderDialogs state={folderDialog} onChange={setFolderDialog} />
       </Stack>
 
       <Paper variant="outlined" sx={{ py: { xs: 2.5, sm: 4 }, minHeight: { md: 'calc(100dvh - 160px)' }, '--note-gutter': GUTTER }}>

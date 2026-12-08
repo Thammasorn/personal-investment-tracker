@@ -15,6 +15,8 @@ export type TreeNode = {
   updatedAt: string
   /** a system folder (AI research, journal…) — shown with a small badge */
   system: boolean
+  /** NOTE-18: a folder the user made — holds pages, has no content of its own */
+  folder: boolean
 }
 
 export type PageCrumb = { id: string; title: string; icon: string | null }
