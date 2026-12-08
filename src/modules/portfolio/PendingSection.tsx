@@ -141,7 +141,20 @@ function ConfirmDraftDialog({
  * "ไม่ทำแล้ว". Also used inside the inbox detail, where the drafts of one action item are confirmed
  * without leaving the item. `onChanged` runs after a draft was confirmed or cancelled.
  */
-export function PendingDrafts({ drafts, today, onEdit, onChanged }: { drafts: TxView[]; today: ISODate; onEdit?: (row: TxView) => void; onChanged?: () => void }) {
+export function PendingDrafts({
+  drafts,
+  today,
+  onEdit,
+  onChanged,
+  compact,
+}: {
+  drafts: TxView[]
+  today: ISODate
+  onEdit?: (row: TxView) => void
+  onChanged?: () => void
+  /** narrow container (inbox drawer): buttons under the text, no note */
+  compact?: boolean
+}) {
   const t = useT(portfolioMessages)
   const locale = useLocale()
   const confirm = useConfirm()
@@ -163,7 +176,7 @@ export function PendingDrafts({ drafts, today, onEdit, onChanged }: { drafts: Tx
           const waiting = diffDays(todayBkk(new Date(g.legs[0]!.createdAt)), today)
           return (
             <Box key={g.key} sx={{ p: 1.5, borderRadius: 3, bgcolor: 'background.paper', border: '1px solid var(--pt-border)' }} data-testid="pending-draft">
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+              <Stack direction={compact ? 'column' : { xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: compact ? undefined : { sm: 'center' }, justifyContent: 'space-between' }}>
                 <Stack spacing={0.75} sx={{ minWidth: 0 }}>
                   {g.legs.map((r) => (
                     <Stack key={r.id} direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
@@ -182,7 +195,7 @@ export function PendingDrafts({ drafts, today, onEdit, onChanged }: { drafts: Tx
                   ))}
                   <Typography variant="caption" color="text.secondary">
                     {g.legs[0]!.portfolioName} · {formatDate(g.legs[0]!.tradeDate, locale)} · {t.txSource[g.legs[0]!.source]} · {t.pendingWaiting(waiting)}
-                    {g.legs[0]!.note ? ` · ${g.legs[0]!.note}` : ''}
+                    {g.legs[0]!.note && !compact ? ` · ${g.legs[0]!.note}` : ''}
                   </Typography>
                 </Stack>
                 <Stack direction="row" spacing={1} sx={{ flexShrink: 0, flexWrap: 'wrap', rowGap: 1 }}>

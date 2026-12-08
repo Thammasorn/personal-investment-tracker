@@ -130,6 +130,7 @@ export const draftRebalanceAction = action(z.object({ portfolioId: z.uuid(), dca
   const [item] = await listActions(userId, { status: ['OPEN', 'SNOOZED', 'ACCEPTED'], kinds: ['REBALANCE'], portfolioId, limit: 1 })
   const res = await draftRebalance(userId, portfolioId, { actionItemId: item?.id, dcaFirst })
   if (item && item.status !== 'ACCEPTED' && res.draftTransactionIds.length) await decideAction(userId, item.id, 'ACCEPT')
+  // drafts show on the transactions / portfolio pages and the inbox badge changes
   revalidatePath('/', 'layout')
   return { drafts: res.draftTransactionIds.length, skipped: res.skipped }
 })

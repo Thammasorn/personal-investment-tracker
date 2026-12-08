@@ -164,7 +164,7 @@ export function ActionDetail({
                 <AlertTitle sx={{ fontWeight: 600 }}>{t.inbox.aiDraft.title}</AlertTitle>
                 <Typography variant="body2">{t.inbox.aiDraft.body}</Typography>
               </Alert>
-              <PendingDrafts drafts={item.drafts} today={todayBkk()} onChanged={refreshItem} />
+              <PendingDrafts drafts={item.drafts} today={todayBkk()} onChanged={refreshItem} compact />
               <Button component={Link} href={routes.transactions({ status: 'PENDING_CONFIRM' })} size="small" color="inherit" sx={{ mt: 0.75, color: 'text.secondary' }}>
                 {t.inbox.aiDraft.cta}
               </Button>
