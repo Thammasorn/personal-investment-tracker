@@ -111,10 +111,11 @@ export function usePageActions() {
     [patchNode],
   )
 
-  /** NOTE-18: a new folder. No navigation — it shows up in the tree; with `moveId` that row goes straight into it. */
+  /** NOTE-18: a new folder, first in its level so it is in sight. No navigation — it shows up in the tree; with
+   *  `moveId` that row goes straight into it. */
   const createFolder = useCallback(
     async (req: { parentId: string | null; title: string; moveId?: string }): Promise<string | null> => {
-      const res = await createNoteAction({ folder: true, parentId: req.parentId, title: req.title })
+      const res = await createNoteAction({ folder: true, parentId: req.parentId, afterId: null, title: req.title })
       if (!res.ok) {
         toast.error(res.error)
         return null
