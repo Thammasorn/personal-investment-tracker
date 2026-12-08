@@ -59,6 +59,8 @@ test('WATCH-07…WATCH-14: READY KO plan → accept its inbox item → PENDING_C
     await detail.getByTestId('decide-accept').click()
     await expectToast(page, td.inbox.aiDraft.title)
     await expect.poll(() => actionStatus(id)).toBe('ACCEPTED')
+    // the draft can be confirmed right here in the detail
+    await expect(detail.getByTestId('pending-draft')).toHaveCount(1)
 
     // BR-08 — a BUY draft waits for confirmation; nothing was bought
     await page.goto('/transactions?status=PENDING_CONFIRM')
@@ -70,11 +72,10 @@ test('WATCH-07…WATCH-14: READY KO plan → accept its inbox item → PENDING_C
     await expectToast(page, tp.cancelledDraft)
     await expect(page.getByTestId('pending-draft').filter({ hasText: /ร่างจากแผนซื้อ: เงื่อนไขซื้อ KO/ })).toHaveCount(0)
 
-    // restore: reopen the action from the inbox ("เปิดใหม่")
-    await page.goto(`/inbox?action=${id}`)
-    await page.getByTestId('action-detail').getByTestId('decide-reopen').click()
-    await expectToast(page, td.inbox.toast.REOPEN)
+    // cancelling its only draft puts the action back in "ต้องทำ" by itself
     await expect.poll(() => actionStatus(id)).toBe('OPEN')
+    await page.goto(`/inbox?action=${id}`)
+    await expect(page.getByTestId('action-detail').getByTestId('decide-accept')).toBeVisible()
 
     // the plan is still READY (no confirmed BUY → not BOUGHT)
     await page.goto('/watch?tab=watchlist')
