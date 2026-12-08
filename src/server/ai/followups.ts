@@ -202,7 +202,7 @@ export async function addUserFollowUp(
 export const NOW_KEY_PREFIX = 'now:'
 export const isNowRequest = (f: { key: string | null }) => !!f.key?.startsWith(NOW_KEY_PREFIX)
 
-const DEFAULT_REQUEST_TASK = 'ผู้ใช้ขอให้วิเคราะห์ตัวนี้ใหม่ทั้งตัวตอนนี้'
+const DEFAULT_REQUEST_TASK = 'วิเคราะห์ตัวนี้ใหม่ทั้งตัวตอนนี้ (กดขอจากแอป)'
 
 /**
  * Queues an instrument for a FULL analysis (or, without an instrument, a free question) now.

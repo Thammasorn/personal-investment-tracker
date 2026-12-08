@@ -37,7 +37,7 @@ Authorization: Bearer ptk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 | Scope         | Allows                                                    |
 |---------------|-----------------------------------------------------------|
 | `ai:read`     | `GET /api/ai/snapshot`, `GET /api/ai/reports`, `GET /api/ai/prompt`, `GET /api/ai/research-queue` |
-| `ai:write`    | `POST /api/ai/reports`                                    |
+| `ai:write`    | `POST /api/ai/reports`, `POST /api/ai/runs`               |
 | `notes:read`  | `GET /api/ai/notes/{id}`, `GET /api/ai/notes/search`      |
 | `notes:write` | `POST /api/ai/notes`, `POST /api/ai/notes/{id}/append`    |
 
@@ -449,3 +449,28 @@ scripts/claude-research.sh DAILY_ASSET_RESEARCH      # AI-15, every morning (30 
 ```
 
 See the header of the script for crontab lines.
+
+## Run status and "ask AI now" (AI-10, AI-17 proposed)
+
+The app runs no AI itself, so two small contracts keep the user informed:
+
+- **Runs report back.** `scripts/claude-research.sh` posts to `POST /api/ai/runs` (scope `ai:write`):
+  `{"status":"STARTED","type":"<report type | ON_DEMAND>"}` → `201 {run_id}`, then
+  `{"status":"OK" | "FAILED","run_id":"…","message":"…"}`. Runs are kept in `job_runs` as `ai:<TYPE>`.
+  The AI pages show the stage (no token → waiting for the first call → waiting for the first report →
+  connected, or *last run failed* with the reason), and a failed run raises the inbox item
+  `ai:run-failed:<type>:<date>` until a later run of that type succeeds. A run that exits cleanly but
+  delivers no new report counts as failed.
+- **"ขอให้ AI วิเคราะห์".** The button stores a follow-up made by the user that is due today, with key
+  `now:<instrumentId>:<date>` (free questions: `now:q:…`), depth FULL — no new table. Such an instrument
+  joins the research queue even when it is neither held nor followed (`source: "REQUEST"`,
+  `requested: true`).
+  - `GET /api/ai/research-queue?pending=1` → `{pending, symbols}` — cheap, for polling.
+  - `GET /api/ai/research-queue?only=requested` → the queue cut down to those requests.
+  - `GET /api/ai/prompt?type=DAILY_ASSET_RESEARCH&only=requested` → the daily prompt for that queue
+    (its own `report_id`, so it never collides with the morning run).
+  - `scripts/claude-research.sh ON_DEMAND` (cron every 10 minutes) checks `pending` first and exits
+    without starting Claude when nothing waits; one run at a time (`flock`).
+  - The request closes when a report answers it in `follow_up_results` (status `DONE`); the user gets a
+    notification that links to the instrument page.
+
