@@ -64,8 +64,7 @@ export function GoalLinks({ goalId, links, candidates, goals }: { goalId: string
   /** what a portfolio row says under its name */
   const shareLine = (l: GoalLink) => {
     if (l.kind === 'BUCKET' || l.sharePct === null) return t.links.bucket
-    const share = l.sharePct >= 100 ? t.split.wholePortfolio : t.split.ofPortfolio(sharePctText(l.sharePct))
-    return l.sharedWith.length ? `${share} · ${t.split.sharedWith(l.sharedWith.join(', '))}` : share
+    return l.sharePct >= 100 ? t.split.wholePortfolio : t.split.ofPortfolio(sharePctText(l.sharePct))
   }
   const candidateLine = (c: LinkCandidate, here: boolean) => {
     if (here) return t.links.linkedHere
@@ -115,6 +114,11 @@ export function GoalLinks({ goalId, links, candidates, goals }: { goalId: string
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                   {shareLine(l)}
                 </Typography>
+                {l.sharedWith.length > 0 && (
+                  <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+                    {t.split.sharedWith(l.sharedWith.join(', '))}
+                  </Typography>
+                )}
               </Box>
               <Money value={l.valueThb} dp={0} sx={{ fontWeight: 600 }} />
               {l.kind === 'PORTFOLIO' &&
