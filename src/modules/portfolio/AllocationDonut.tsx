@@ -7,7 +7,7 @@ import type { Currency } from '@/domain/enums'
 import { useT } from '@/i18n/client'
 import { formatMoney, formatPct } from '@/lib/format'
 import { CHART_COLORS } from '@/theme/tokens'
-import { SectionCard, usePrivacy } from '@/ui'
+import { SectionCard, useHydrated, usePrivacy } from '@/ui'
 import { portfolioMessages } from './messages'
 
 /** `valueThb` is in the donut's `currency` (THB unless given). */
@@ -19,6 +19,8 @@ const MAX_SLICES = 7
 export function AllocationDonut({ slices, currency = 'THB' }: { slices: AllocationSlice[]; currency?: Currency }) {
   const t = useT(portfolioMessages)
   const { hidden } = usePrivacy()
+  // the arcs are drawn in the browser only: their geometry does not hydrate bit-for-bit
+  const hydrated = useHydrated()
   const sorted = [...slices].filter((s) => s.valueThb > 0).sort((a, b) => b.valueThb - a.valueThb)
   const head = sorted.slice(0, MAX_SLICES)
   const tail = sorted.slice(MAX_SLICES)
@@ -36,22 +38,24 @@ export function AllocationDonut({ slices, currency = 'THB' }: { slices: Allocati
       ) : (
         <Stack direction={{ xs: 'row', md: 'column', lg: 'row' }} spacing={2} sx={{ alignItems: 'center' }}>
           <Box sx={{ width: 150, height: 150, flexShrink: 0 }}>
-            <PieChart
-              width={150}
-              height={150}
-              margin={{ left: 0, right: 0, top: 0, bottom: 0 }}
-              hideLegend
-              series={[
-                {
-                  data: data.map((s, i) => ({ id: s.id, value: s.valueThb, label: s.label, color: CHART_COLORS[i % CHART_COLORS.length] })),
-                  innerRadius: 46,
-                  outerRadius: 72,
-                  paddingAngle: 1.5,
-                  cornerRadius: 4,
-                  valueFormatter: (v) => (hidden ? formatPct((v.value / total) * 100, { dp: 1 }) : formatMoney(v.value, { currency, dp: 0 })),
-                },
-              ]}
-            />
+            {hydrated && (
+              <PieChart
+                width={150}
+                height={150}
+                margin={{ left: 0, right: 0, top: 0, bottom: 0 }}
+                hideLegend
+                series={[
+                  {
+                    data: data.map((s, i) => ({ id: s.id, value: s.valueThb, label: s.label, color: CHART_COLORS[i % CHART_COLORS.length] })),
+                    innerRadius: 46,
+                    outerRadius: 72,
+                    paddingAngle: 1.5,
+                    cornerRadius: 4,
+                    valueFormatter: (v) => (hidden ? formatPct((v.value / total) * 100, { dp: 1 }) : formatMoney(v.value, { currency, dp: 0 })),
+                  },
+                ]}
+              />
+            )}
           </Box>
           <Stack spacing={0.6} sx={{ minWidth: 0, flex: 1, width: '100%' }}>
             {data.map((s, i) => (
