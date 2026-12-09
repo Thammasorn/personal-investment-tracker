@@ -37,6 +37,16 @@
       "VOO"
      ],
      "type": [
+      "quarterlyStockholdersEquity"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
       "annualOperatingRevenue"
      ]
     }
@@ -97,6 +107,16 @@
       "VOO"
      ],
      "type": [
+      "quarterlyOrdinarySharesNumber"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
       "annualStockholdersEquity"
      ]
     }
@@ -127,7 +147,27 @@
       "VOO"
      ],
      "type": [
+      "quarterlyOperatingRevenue"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
       "quarterlyNetIncome"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "annualOrdinarySharesNumber"
      ]
     }
    }

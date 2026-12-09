@@ -10,7 +10,7 @@ import { asc, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { instrumentFundamentals, instruments } from '@/db/schema'
 import { addDays, todayBkk, type ISODate } from '@/domain/dates'
-import { EMPTY_FUNDAMENTALS, annualAsOf, quarterAsOf, type Fundamentals } from '@/domain/fundamentals'
+import { EMPTY_FUNDAMENTALS, annualAsOf, normaliseFundamentals, quarterAsOf, type Fundamentals } from '@/domain/fundamentals'
 import { trackedInstrumentIds, type RefreshStats } from './index'
 import { MAX_PARALLEL, errorMessage, fundamentalsProviderFor, mapLimit } from './providers'
 
@@ -93,7 +93,7 @@ export async function getFundamentals(instrumentIds: string[]): Promise<Map<stri
   const rows = await db.select().from(instrumentFundamentals).where(inArray(instrumentFundamentals.instrumentId, instrumentIds))
   for (const r of rows) {
     out.set(r.instrumentId, {
-      data: r.data,
+      data: normaliseFundamentals(r.data),
       source: r.source,
       fetchedAt: r.fetchedAt,
       checkedAt: r.checkedAt,

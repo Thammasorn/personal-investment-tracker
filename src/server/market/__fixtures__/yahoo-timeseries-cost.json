@@ -1,0 +1,755 @@
+{
+ "timeseries": {
+  "result": [
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "annualNetIncome"
+     ]
+    },
+    "timestamp": [
+     1693440000,
+     1725062400,
+     1756598400,
+     1788134400
+    ],
+    "annualNetIncome": [
+     {
+      "asOfDate": "2023-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 6292000000
+      }
+     },
+     {
+      "asOfDate": "2024-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 7367000000
+      }
+     },
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 8099000000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 9226000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "quarterlyOrdinarySharesNumber"
+     ]
+    },
+    "timestamp": [
+     1756598400,
+     1764460800,
+     1772236800,
+     1780185600,
+     1788134400
+    ],
+    "quarterlyOrdinarySharesNumber": [
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 443237000
+      }
+     },
+     {
+      "asOfDate": "2025-11-30",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 443919000
+      }
+     },
+     {
+      "asOfDate": "2026-02-28",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 443652540
+      }
+     },
+     {
+      "asOfDate": "2026-05-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 443478804
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 443266000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "quarterlyOperatingRevenue"
+     ]
+    },
+    "timestamp": [
+     1756598400,
+     1764460800,
+     1772236800,
+     1780185600,
+     1788134400
+    ],
+    "quarterlyOperatingRevenue": [
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 86156000000
+      }
+     },
+     {
+      "asOfDate": "2025-11-30",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 67307000000
+      }
+     },
+     {
+      "asOfDate": "2026-02-28",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 69597000000
+      }
+     },
+     {
+      "asOfDate": "2026-05-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 70527000000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 95723000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "annualOrdinarySharesNumber"
+     ]
+    },
+    "timestamp": [
+     1693440000,
+     1725062400,
+     1756598400,
+     1788134400
+    ],
+    "annualOrdinarySharesNumber": [
+     {
+      "asOfDate": "2023-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 442793000
+      }
+     },
+     {
+      "asOfDate": "2024-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 443126000
+      }
+     },
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 443237000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 443266000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "annualTotalDebt"
+     ]
+    },
+    "timestamp": [
+     1693440000,
+     1725062400,
+     1756598400,
+     1788134400
+    ],
+    "annualTotalDebt": [
+     {
+      "asOfDate": "2023-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 8884000000
+      }
+     },
+     {
+      "asOfDate": "2024-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 8169000000
+      }
+     },
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 8248000000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 8576000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "annualOperatingCashFlow"
+     ]
+    },
+    "timestamp": [
+     1693440000,
+     1725062400,
+     1756598400,
+     1788134400
+    ],
+    "annualOperatingCashFlow": [
+     {
+      "asOfDate": "2023-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 11068000000
+      }
+     },
+     {
+      "asOfDate": "2024-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 11339000000
+      }
+     },
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 13335000000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 15817000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "trailingNetIncome"
+     ]
+    },
+    "timestamp": [
+     1788134400
+    ],
+    "trailingNetIncome": [
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "TTM",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 9226000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "annualOperatingRevenue"
+     ]
+    },
+    "timestamp": [
+     1693440000,
+     1725062400,
+     1756598400,
+     1788134400
+    ],
+    "annualOperatingRevenue": [
+     {
+      "asOfDate": "2023-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 242290000000
+      }
+     },
+     {
+      "asOfDate": "2024-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 254453000000
+      }
+     },
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 275235000000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 303154000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "annualFreeCashFlow"
+     ]
+    },
+    "timestamp": [
+     1693440000,
+     1725062400,
+     1756598400,
+     1788134400
+    ],
+    "annualFreeCashFlow": [
+     {
+      "asOfDate": "2023-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 6745000000
+      }
+     },
+     {
+      "asOfDate": "2024-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 6629000000
+      }
+     },
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 7837000000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 9382000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "quarterlyOperatingIncome"
+     ]
+    },
+    "timestamp": [
+     1756598400,
+     1764460800,
+     1772236800,
+     1780185600,
+     1788134400
+    ],
+    "quarterlyOperatingIncome": [
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 3341000000
+      }
+     },
+     {
+      "asOfDate": "2025-11-30",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 2463000000
+      }
+     },
+     {
+      "asOfDate": "2026-02-28",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 2606000000
+      }
+     },
+     {
+      "asOfDate": "2026-05-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 2815000000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 3801000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "annualStockholdersEquity"
+     ]
+    },
+    "timestamp": [
+     1693440000,
+     1725062400,
+     1756598400,
+     1788134400
+    ],
+    "annualStockholdersEquity": [
+     {
+      "asOfDate": "2023-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 25058000000
+      }
+     },
+     {
+      "asOfDate": "2024-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 23622000000
+      }
+     },
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 29164000000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 35803000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "quarterlyStockholdersEquity"
+     ]
+    },
+    "timestamp": [
+     1756598400,
+     1764460800,
+     1772236800,
+     1780185600,
+     1788134400
+    ],
+    "quarterlyStockholdersEquity": [
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 29164000000
+      }
+     },
+     {
+      "asOfDate": "2025-11-30",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 30303000000
+      }
+     },
+     {
+      "asOfDate": "2026-02-28",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 32087000000
+      }
+     },
+     {
+      "asOfDate": "2026-05-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 33509000000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 35803000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "annualCashDividendsPaid"
+     ]
+    },
+    "timestamp": [
+     1693440000,
+     1725062400,
+     1756598400,
+     1788134400
+    ],
+    "annualCashDividendsPaid": [
+     {
+      "asOfDate": "2023-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": -1251000000
+      }
+     },
+     {
+      "asOfDate": "2024-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": -9041000000
+      }
+     },
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": -2183000000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": -2458000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "quarterlyNetIncome"
+     ]
+    },
+    "timestamp": [
+     1756598400,
+     1764460800,
+     1772236800,
+     1780185600,
+     1788134400
+    ],
+    "quarterlyNetIncome": [
+     {
+      "asOfDate": "2025-08-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 2610000000
+      }
+     },
+     {
+      "asOfDate": "2025-11-30",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 2001000000
+      }
+     },
+     {
+      "asOfDate": "2026-02-28",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 2035000000
+      }
+     },
+     {
+      "asOfDate": "2026-05-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 2192000000
+      }
+     },
+     {
+      "asOfDate": "2026-08-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 2998000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "quarterlyPsRatio"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "quarterlyPbRatio"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "COST"
+     ],
+     "type": [
+      "quarterlyPeRatio"
+     ]
+    }
+   }
+  ],
+  "error": null
+ }
+}

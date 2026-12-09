@@ -49,8 +49,12 @@ const strong: Fundamentals = {
     freeCashFlow: pts(['2025-12-31', 60]),
     operatingCashFlow: pts(['2025-12-31', 80]),
     dividendsPaid: pts(['2025-12-31', 21]),
+    shares: [],
   },
   quarterly: {
+    revenue: [],
+    equity: [],
+    shares: [],
     netIncome: pts(['2025-03-31', 15], ['2025-06-30', 16], ['2025-09-30', 18], ['2025-12-31', 21], ['2026-03-31', 20]),
     operatingIncome: [],
     pe: pts(['2025-06-30', 18], ['2025-09-30', 16], ['2025-12-31', 15], ['2026-03-31', 12]),
@@ -67,6 +71,7 @@ const base: LensInput = {
   today: TODAY,
   assetClass: 'EQUITY',
   market: 'US',
+  currency: 'USD',
   bars: rising,
   historyStart: addDays(TODAY, -365 * 6),
   indexBars: flat,
@@ -214,6 +219,31 @@ describe('IDEA-01 strategy lenses', () => {
     expect(ratioAtPrice(null, rising, 100)).toBeNull()
   })
 
+  it('value: with a share count the multiples are worked out at today\'s price, and CANSLIM measures real EPS', () => {
+    // 10 shares at 183.8 = 1,838 of market value; TTM earnings 75, equity 220, sales 520; a buyback from 12 to 10 shares
+    const withShares: Fundamentals = {
+      ...strong,
+      annual: { ...strong.annual, shares: pts(['2022-12-31', 12], ['2023-12-31', 12], ['2024-12-31', 11], ['2025-12-31', 10]) },
+      quarterly: { ...strong.quarterly, shares: pts(['2025-03-31', 12], ['2025-12-31', 10], ['2026-03-31', 10]), pe: [], pb: [], ps: [] },
+    }
+    const r = evaluateLens('VALUE', { ...base, fundamentals: withShares })
+    expect(by(r.checks, 'VAL_PE')).toMatchObject({ value: 24.51, state: 'FAIL', asOf: '2026-03-31' })
+    expect(by(r.checks, 'VAL_PE').detail?.th).toContain('ราคาล่าสุดและงบงวดล่าสุด')
+    expect(by(r.checks, 'VAL_PB').value).toBe(8.35)
+    expect(by(r.checks, 'VAL_FCF_YIELD').value).toBe(3.27) // (60 ÷ 520) ÷ P/S 3.53
+    // no provider P/E history → nothing to compare with, said plainly
+    expect(by(r.checks, 'VAL_PE_VS_OWN').detail?.th).toContain('ไม่มีประวัติ P/E')
+    // the company reports in another currency than it trades in → fall back to the provider ratios (none here)
+    const adr = evaluateLens('VALUE', { ...base, currency: 'THB', fundamentals: withShares })
+    expect(by(adr.checks, 'VAL_PE').state).toBe('UNKNOWN')
+
+    const c = evaluateLens('CANSLIM', { ...base, fundamentals: withShares })
+    // quarter: 20 ÷ 10 against 15 ÷ 12 → +60 %, not the +33 % of net income
+    expect(by(c.checks, 'CANSLIM_C')).toMatchObject({ value: 60, proxy: false, detail: null })
+    expect(by(c.checks, 'CANSLIM_A')).toMatchObject({ value: 40.95, proxy: false })
+    expect(by(c.checks, 'CANSLIM_C').label.th).toContain('กำไรต่อหุ้น')
+  })
+
   it('value: a loss-maker and a bank-like company', () => {
     const loss: Fundamentals = {
       ...strong,
@@ -342,7 +372,7 @@ describe('IDEA-04 market regime', () => {
   })
 
   it('Thai market has no VIX check; short history and a small list are unknown', () => {
-    const r = marketRegime({ market: 'TH', indexSymbol: '^SET.BK', today: TODAY, indexBars: rising.slice(-100), breadth: { above: 2, total: 3 } })
+    const r = marketRegime({ market: 'TH', indexSymbol: 'TDEX.BK', today: TODAY, indexBars: rising.slice(-100), breadth: { above: 2, total: 3 } })
     expect(r.checks.map((c) => c.code)).toEqual(['REG_ABOVE_SMA200', 'REG_ABOVE_10M', 'REG_DRAWDOWN', 'REG_BREADTH'])
     expect(r).toMatchObject({ state: 'NO_DATA', known: 0 })
     expect(marketRegime({ ...us, indexBars: [] })).toMatchObject({ state: 'NO_DATA', asOf: null })

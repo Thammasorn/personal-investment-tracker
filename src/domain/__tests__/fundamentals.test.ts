@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   EMPTY_FUNDAMENTALS,
+  multiplesAt,
+  normaliseFundamentals,
+  perShare,
+  ttmSum,
   annualAsOf,
   cagrPct,
   debtToEquity,
@@ -34,8 +38,12 @@ const f: Fundamentals = {
     freeCashFlow: pts(['2024-09-28', 60], ['2025-09-27', 80]),
     operatingCashFlow: pts(['2025-09-27', 95]),
     dividendsPaid: pts(['2024-09-28', 20], ['2025-09-27', 22]),
+    shares: pts(['2024-09-28', 11], ['2025-09-27', 10]),
   },
   quarterly: {
+    revenue: pts(['2025-03-29', 95], ['2025-06-28', 98], ['2025-09-27', 102], ['2025-12-27', 125]),
+    equity: pts(['2025-12-27', 210]),
+    shares: pts(['2024-12-28', 11], ['2025-09-27', 10], ['2025-12-27', 10]),
     netIncome: pts(['2024-12-28', 20], ['2025-03-29', 21], ['2025-06-28', 22], ['2025-09-27', 25], ['2025-12-27', 26]),
     operatingIncome: pts(['2025-12-27', 30]),
     pe: pts(['2025-06-28', 30], ['2025-09-27', 32], ['2025-12-27', 28]),
@@ -111,6 +119,54 @@ describe('IDEA-02 fundamentals ratios', () => {
     expect(fcfYieldPct(f, null)).toBeNull()
     expect(fcfYieldPct(f, 0)).toBeNull()
     expect(fcfYieldPct(EMPTY_FUNDAMENTALS, 5)).toBeNull()
+  })
+
+  it('trailing twelve months = four consecutive quarters, nothing else', () => {
+    expect(ttmSum(f.quarterly.netIncome)).toEqual({ asOf: '2025-12-27', value: 94 })
+    expect(ttmSum(f.quarterly.revenue)).toEqual({ asOf: '2025-12-27', value: 420 })
+    expect(ttmSum(f.quarterly.netIncome.slice(0, 3))).toBeNull()
+    // a missing quarter in between → not a year
+    expect(ttmSum(pts(['2024-12-31', 1], ['2025-06-30', 1], ['2025-09-30', 1], ['2025-12-31', 1]))).toBeNull()
+    // a 16-week fourth quarter (Costco) still counts
+    expect(ttmSum(pts(['2025-11-30', 2], ['2026-02-28', 2], ['2026-05-31', 2], ['2026-08-31', 3]))?.value).toBe(9)
+  })
+
+  it('per-share figures use the share count of the same period end', () => {
+    expect(perShare(f.annual.netIncome, f.annual.shares)).toEqual([
+      { asOf: '2024-09-28', value: 70 / 11 },
+      { asOf: '2025-09-27', value: 8.8 },
+    ])
+    // buybacks make earnings per share grow faster than net income: 26 ÷ 10 against 20 ÷ 11
+    expect(yoyPct(perShare(f.quarterly.netIncome, f.quarterly.shares))).toBe(43)
+    expect(perShare(f.annual.netIncome, [])).toEqual([])
+    expect(perShare(f.annual.netIncome, pts(['2025-09-27', 0]))).toEqual([])
+  })
+
+  it('multiples at a price come from the share count — only in the reporting currency', () => {
+    // market value 100 × 10 = 1,000 against TTM earnings 94, equity 210, TTM sales 420
+    expect(multiplesAt(f, 100, 'USD')).toEqual({ pe: 10.64, pb: 4.76, ps: 2.38, asOf: '2025-12-27' })
+    expect(multiplesAt(f, 100, 'THB')).toBeNull() // reports in USD, trades in THB → no mixing
+    expect(multiplesAt(f, null, 'USD')).toBeNull()
+    expect(multiplesAt(f, 0, 'USD')).toBeNull()
+    expect(multiplesAt({ ...f, quarterly: { ...f.quarterly, shares: [] }, annual: { ...f.annual, shares: [] } }, 100, 'USD')).toBeNull()
+    // no quarterly lines → the trailing figure / fiscal year stands in; a loss or negative equity gives no multiple
+    const thin = { ...f, quarterly: { ...f.quarterly, netIncome: [], revenue: [], equity: [], shares: [] } }
+    expect(multiplesAt(thin, 100, 'USD')).toEqual({ pe: 10.64, pb: 5, ps: 2.5, asOf: '2025-09-27' })
+    const loss = { ...thin, ttmNetIncome: { asOf: '2025-12-27', value: -5 }, annual: { ...thin.annual, equity: pts(['2025-09-27', -1]) } }
+    expect(multiplesAt(loss, 100, 'USD')).toMatchObject({ pe: null, pb: null, ps: 2.5 })
+    expect(multiplesAt({ ...thin, ttmNetIncome: null }, 100, 'USD')?.pe).toBe(11.36)
+  })
+
+  it('rows stored before a series existed are filled in on read', () => {
+    const old = { currency: 'THB', annual: { revenue: pts(['2025-12-31', 5]) }, quarterly: { pe: pts(['2025-12-31', 9]) }, ttmNetIncome: { asOf: '2025-12-31', value: 3 } }
+    const n = normaliseFundamentals(old)
+    expect(n.annual.revenue).toEqual(pts(['2025-12-31', 5]))
+    expect(n.annual.shares).toEqual([])
+    expect(n.quarterly.shares).toEqual([])
+    expect(n.quarterly.pe).toHaveLength(1)
+    expect(n).toMatchObject({ currency: 'THB', ttmNetIncome: { value: 3 } })
+    expect(normaliseFundamentals(null)).toEqual(EMPTY_FUNDAMENTALS)
+    expect(normaliseFundamentals({ ttmNetIncome: 'x', annual: { revenue: 'nope' } })).toEqual(EMPTY_FUNDAMENTALS)
   })
 
   it('knows how old the statements are', () => {

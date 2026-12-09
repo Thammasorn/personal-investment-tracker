@@ -11,6 +11,7 @@ export const ideasMessages = defineMessages({
       title: 'สภาวะตลาด',
       subtitle: 'ใช้ปรับจังหวะการทยอยลงทุน ไม่ใช่เข้าหมด–ออกหมด',
       market: { US: 'ตลาดสหรัฐฯ', TH: 'ตลาดไทย' },
+      index: { US: 'ดัชนี S&P 500', TH: 'TDEX — ETF ตามดัชนี SET50' },
       state: { UPTREND: 'ขาขึ้น', CAUTION: 'ควรระวัง', DOWNTREND: 'ขาลง', NO_DATA: 'ยังไม่มีข้อมูล' },
       passed: (p: number, k: number) => `ผ่าน ${p} จาก ${k} ข้อ`,
       noData: 'ระบบจะดึงราคาดัชนีในรอบอัปเดตราคาถัดไป',
@@ -80,7 +81,7 @@ export const ideasMessages = defineMessages({
         pitfalls: 'การโตสูงมักไม่ยั่งยืนเกินกว่าความบังเอิญ (Chan, Karceski & Lakonishok, 2003) และหุ้นโตเร็วมักแพง จึงควรดูคู่กับแนว Value — ระบบใช้กำไรสุทธิแทนกำไรต่อหุ้น (EPS) บริษัทที่ซื้อหุ้นคืนหรือเพิ่มทุนจะต่างจาก EPS เล็กน้อย',
       },
       VALUE: {
-        what: 'จ่ายราคาถูกเมื่อเทียบกับกำไร ทรัพย์สิน และเงินสดที่กิจการทำได้ เกณฑ์ตั้งต้น P/E ไม่เกิน 15 เท่า และ P/B ไม่เกิน 1.5 เท่า มาจาก Benjamin Graham',
+        what: 'จ่ายราคาถูกเมื่อเทียบกับกำไร ทรัพย์สิน และเงินสดที่กิจการทำได้ เกณฑ์ตั้งต้น P/E ไม่เกิน 15 เท่า และ P/B ไม่เกิน 1.5 เท่า มาจาก Benjamin Graham — ระบบคิดจากราคาล่าสุดกับงบงวดล่าสุด',
         evidence: 'หุ้นถูกเคยให้ผลตอบแทนสูงกว่าในระยะยาว แต่ส่วนต่างลดลงมาก: หุ้นใหญ่สหรัฐฯ จาก 4.3% ต่อปี (1963–1991) เหลือ 0.6% (1991–2019) (Fama & French, 2021) — ในตลาดไทยมีงานที่พบ value premium ช่วง 2005–2019 (Chancharat & Sinlapates, 2021)',
         pitfalls: 'ของถูกอาจถูกเพราะธุรกิจถดถอย ("กับดักของถูก"): กว่าครึ่งของหุ้น P/B ต่ำให้ผลแย่กว่าตลาด และการคัดเฉพาะตัวที่งบแข็งแรงช่วยได้มาก (Piotroski, 2000) — แนวนี้เคยแพ้ยาวตั้งแต่ปี 2007 ถึงกลางปี 2020 และเกณฑ์ของ Graham เข้มสำหรับหุ้นเทคโนโลยีที่ทรัพย์สินจับต้องได้น้อย',
       },
@@ -92,7 +93,7 @@ export const ideasMessages = defineMessages({
       CANSLIM: {
         what: 'เกณฑ์ 7 ข้อของ William O\'Neil สำหรับหาหุ้นเติบโตที่กำลังเป็นตัวนำตลาด: C กำไรไตรมาสล่าสุด · A กำไรรายปี · N ของใหม่หรือราคาทำจุดสูงสุดใหม่ · S แรงซื้อ · L ตัวนำ · I สถาบันถือ · M ทิศทางตลาด',
         evidence: 'หลักฐานปนกัน: การทดสอบย้อนหลังบางชิ้นได้ผลดี (เช่น แบบจำลองของ AAII) แต่กองทุน ETF ที่ลงทุนตามรายชื่อ IBD 50 ด้วยเงินจริง ได้ผลตอบแทน 1.88% ต่อปี เทียบกับ 13.29% ของ S&P 500 (เม.ย. 2015 – สิ้นปี 2024)',
-        pitfalls: 'ต้องติดตามใกล้ชิดและตัดขาดทุนเร็ว ไม่เหมาะกับคนมีเวลาน้อย — ระบบวัดได้ 6 จาก 7 ข้อ: ใช้กำไรสุทธิแทน EPS, ข้อ N ดูเฉพาะราคา, ข้อ L จัดอันดับเฉพาะในรายการของคุณ และข้อ I ให้ Claude ตรวจ',
+        pitfalls: 'ต้องติดตามใกล้ชิดและตัดขาดทุนเร็ว ไม่เหมาะกับคนมีเวลาน้อย — ระบบวัดได้ 6 จาก 7 ข้อ: กำไรต่อหุ้นคิดจากกำไรสุทธิหารจำนวนหุ้น, ข้อ N ดูเฉพาะราคา, ข้อ L จัดอันดับเฉพาะในรายการของคุณ และข้อ I ให้ Claude ตรวจ',
       },
     },
 
@@ -137,6 +138,7 @@ export const ideasMessages = defineMessages({
       title: 'Market regime',
       subtitle: 'A pace-setter for instalments — not an all-in / all-out switch',
       market: { US: 'US market', TH: 'Thai market' },
+      index: { US: 'S&P 500 index', TH: 'TDEX — the SET50 ETF' },
       state: { UPTREND: 'Uptrend', CAUTION: 'Caution', DOWNTREND: 'Downtrend', NO_DATA: 'No data yet' },
       passed: (p: number, k: number) => `${p} of ${k} checks pass`,
       noData: 'Index prices arrive with the next price update',
@@ -218,7 +220,7 @@ export const ideasMessages = defineMessages({
       CANSLIM: {
         what: 'William O\'Neil\'s seven checks for growth stocks that lead the market: C current quarterly earnings · A annual earnings · N something new / new price highs · S demand · L leader · I institutions · M market direction.',
         evidence: 'Evidence is mixed: some back-tests look good (AAII\'s model, for one), but the real-money ETF that tracks the IBD 50 list returned 1.88% a year against 13.29% for the S&P 500 (Apr 2015 – end of 2024).',
-        pitfalls: 'It needs close monitoring and quick loss-cutting — a poor fit for busy investors. The app measures 6 of the 7: net income stands in for EPS, N is price only, L ranks within your own list, and I is left to Claude.',
+        pitfalls: 'It needs close monitoring and quick loss-cutting — a poor fit for busy investors. The app measures 6 of the 7: earnings per share is net income divided by the share count, N is price only, L ranks within your own list, and I is left to Claude.',
       },
     },
 

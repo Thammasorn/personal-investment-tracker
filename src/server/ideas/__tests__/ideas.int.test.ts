@@ -118,6 +118,7 @@ describe('lens board', () => {
     const after = await computeIdeasBoard(userId, { valuation: await computeValuation(userId) })
     const us = after.regimes.find((r) => r.market === 'US')!
     expect(us.indexSymbol).toBe('^GSPC')
+    expect(after.regimes.find((r) => r.market === 'TH')!.indexSymbol).toBe('TDEX.BK')
     expect(['UPTREND', 'CAUTION', 'DOWNTREND']).toContain(us.state)
     expect(us.checks.find((c) => c.code === 'REG_VIX')!.state).not.toBe('UNKNOWN')
     expect(after.regimes.find((r) => r.market === 'TH')!.checks.some((c) => c.code === 'REG_VIX')).toBe(false)
@@ -289,7 +290,8 @@ describe('ideas from Claude', () => {
     const h = ctx.universe.find((u) => u.symbol === held.symbol)!
     expect(h).toMatchObject({ held: true, market: 'US', asset_class: 'EQUITY' })
     expect(h.lenses.GROWTH!.checks[0]).toMatchObject({ code: 'GRO_REVENUE_YOY', unit: 'pct' })
-    expect(h.lenses.CANSLIM!.checks.find((c) => c.code === 'CANSLIM_C')).toMatchObject({ proxy: true })
+    expect(h.lenses.CANSLIM!.checks.find((c) => c.code === 'CANSLIM_I')).toMatchObject({ state: 'UNKNOWN', value: null })
+    expect(h.lenses.VALUE!.checks.find((c) => c.code === 'VAL_PE')!.note).toContain('ราคาล่าสุด')
     expect(ctx.exclude).toEqual([`SET:${followed.symbol}`, `TH_FUND:${fund.symbol.toUpperCase()}`, `US:${held.symbol}`, 'US:QQQ'].sort())
     expect(ctx.recent_ideas).toEqual([{ symbol: 'QQQ', market: 'US', status: 'DISMISSED', date: today, headline: 'QQQ โตสม่ำเสมอ' }])
     const text = JSON.stringify(ctx)

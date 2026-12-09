@@ -28,10 +28,16 @@ export type Fundamentals = {
     operatingCashFlow: FiscalPoint[]
     /** cash dividends paid in the year, as a positive number */
     dividendsPaid: FiscalPoint[]
+    /** ordinary shares outstanding at year end */
+    shares: FiscalPoint[]
   }
   quarterly: {
+    revenue: FiscalPoint[]
     netIncome: FiscalPoint[]
     operatingIncome: FiscalPoint[]
+    equity: FiscalPoint[]
+    /** ordinary shares outstanding at quarter end */
+    shares: FiscalPoint[]
     /** valuation ratios as of each quarter end */
     pe: FiscalPoint[]
     pb: FiscalPoint[]
@@ -43,9 +49,24 @@ export type Fundamentals = {
 
 export const EMPTY_FUNDAMENTALS: Fundamentals = {
   currency: null,
-  annual: { revenue: [], netIncome: [], equity: [], totalDebt: [], freeCashFlow: [], operatingCashFlow: [], dividendsPaid: [] },
-  quarterly: { netIncome: [], operatingIncome: [], pe: [], pb: [], ps: [] },
+  annual: { revenue: [], netIncome: [], equity: [], totalDebt: [], freeCashFlow: [], operatingCashFlow: [], dividendsPaid: [], shares: [] },
+  quarterly: { revenue: [], netIncome: [], operatingIncome: [], equity: [], shares: [], pe: [], pb: [], ps: [] },
   ttmNetIncome: null,
+}
+
+/** Stored rows written before a series was added lack its key — fill every series so readers never see `undefined`. */
+export function normaliseFundamentals(raw: unknown): Fundamentals {
+  const r = (raw ?? {}) as { currency?: unknown; annual?: Record<string, unknown>; quarterly?: Record<string, unknown>; ttmNetIncome?: unknown }
+  const series = (v: unknown): FiscalPoint[] => (Array.isArray(v) ? (v as FiscalPoint[]) : [])
+  const fill = <K extends string>(empty: Record<K, FiscalPoint[]>, from: Record<string, unknown> | undefined) =>
+    Object.fromEntries((Object.keys(empty) as K[]).map((k) => [k, series(from?.[k])])) as Record<K, FiscalPoint[]>
+  const ttm = r.ttmNetIncome as FiscalPoint | null | undefined
+  return {
+    currency: typeof r.currency === 'string' ? r.currency : null,
+    annual: fill(EMPTY_FUNDAMENTALS.annual, r.annual),
+    quarterly: fill(EMPTY_FUNDAMENTALS.quarterly, r.quarterly),
+    ttmNetIncome: ttm && typeof ttm.asOf === 'string' && typeof ttm.value === 'number' ? ttm : null,
+  }
 }
 
 /** A year-ago comparison point may sit this far from exactly 365 days back (52/53-week years). */
@@ -153,6 +174,61 @@ export function fcfYieldPct(f: Fundamentals, ps: number | null): number | null {
   const rev = valueAt(f.annual.revenue, fcf)
   if (!fcf || !finite(rev) || rev <= 0 || !finite(ps) || ps <= 0) return null
   return r2((fcf.value / rev / ps) * 100)
+}
+
+/** Four quarters make a year only when they are consecutive: first to last quarter end spans about nine months. */
+const TTM_SPAN_DAYS = { min: 250, max: 300 }
+
+/** Sum of the last four consecutive quarters (trailing twelve months), dated at the latest quarter end. */
+export function ttmSum(quarterly: readonly FiscalPoint[]): FiscalPoint | null {
+  const four = quarterly.slice(-4)
+  const first = four[0]
+  const last = four.at(-1)
+  if (four.length < 4 || !first || !last) return null
+  const span = diffDays(first.asOf, last.asOf)
+  if (span < TTM_SPAN_DAYS.min || span > TTM_SPAN_DAYS.max) return null
+  return { asOf: last.asOf, value: four.reduce((a, p) => a + p.value, 0) }
+}
+
+/** `values` divided by the share count of the same period end — periods without a share count are dropped. */
+export function perShare(values: readonly FiscalPoint[], shares: readonly FiscalPoint[]): FiscalPoint[] {
+  const count = new Map(shares.filter((s) => s.value > 0).map((s) => [s.asOf, s.value]))
+  return values.flatMap((v) => {
+    const n = count.get(v.asOf)
+    return n ? [{ asOf: v.asOf, value: v.value / n }] : []
+  })
+}
+
+export type Multiples = {
+  /** price ÷ trailing-12-month earnings per share; null when the company lost money */
+  pe: number | null
+  /** price ÷ book value per share; null on negative equity */
+  pb: number | null
+  /** price ÷ trailing-12-month sales per share */
+  ps: number | null
+  /** period end of the statements used */
+  asOf: ISODate
+}
+
+/**
+ * Valuation multiples at a given price, worked out from the share count and the statements — so
+ * they are current to the day, not to the quarter end. Only when the company reports in the
+ * currency it trades in (a Taiwanese ADR priced in USD reports in TWD: no mixing); null otherwise,
+ * or when no share count was reported.
+ */
+export function multiplesAt(f: Fundamentals, price: number | null, tradingCurrency: string): Multiples | null {
+  const shares = latest(f.quarterly.shares) ?? latest(f.annual.shares)
+  if (!finite(price) || price <= 0 || !shares || shares.value <= 0 || !f.currency || f.currency !== tradingCurrency) return null
+  const cap = price * shares.value
+  const earnings = ttmSum(f.quarterly.netIncome) ?? f.ttmNetIncome ?? latest(f.annual.netIncome)
+  const equity = latest(f.quarterly.equity) ?? latest(f.annual.equity)
+  const sales = ttmSum(f.quarterly.revenue) ?? latest(f.annual.revenue)
+  return {
+    pe: earnings && earnings.value > 0 ? r2(cap / earnings.value) : null,
+    pb: equity && equity.value > 0 ? r2(cap / equity.value) : null,
+    ps: sales && sales.value > 0 ? r2(cap / sales.value) : null,
+    asOf: shares.asOf,
+  }
 }
 
 /** Latest annual period end across the statement lines, or null when nothing was reported. */

@@ -139,5 +139,8 @@ export const DEFAULT_LENS_THRESHOLDS = {
 
 export type LensThresholds = { -readonly [K in keyof typeof DEFAULT_LENS_THRESHOLDS]: number }
 
-/** Index that stands for "the market" of each region, and the US fear gauge. */
-export const DEFAULT_REGIME_INDICES = { US: '^GSPC', TH: '^SET.BK', VIX: '^VIX' } as const
+/**
+ * What stands for "the market" of each region, and the US fear gauge. Thailand uses TDEX (the
+ * ThaiDEX SET50 ETF): the price source has no history for the SET index itself.
+ */
+export const DEFAULT_REGIME_INDICES = { US: '^GSPC', TH: 'TDEX.BK', VIX: '^VIX' } as const

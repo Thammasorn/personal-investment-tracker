@@ -215,7 +215,7 @@ const keyOf = (inst: ProviderInstrument) => inst.symbol
  * Deterministic statements for a symbol: four fiscal years to last December and five quarters,
  * growing at a per-symbol rate. `FAIL…` throws, `EMPTY…` has no lines, `LOSS…` loses money.
  */
-export function mockFundamentals(symbol: string, today: ISODate = todayBkk()): Fundamentals {
+export function mockFundamentals(symbol: string, today: ISODate = todayBkk(), currency = 'USD'): Fundamentals {
   if (/^FAIL/i.test(symbol)) throw new ProviderError(`mock provider: ${symbol} is unavailable`, { provider: 'mock', retryable: true })
   if (/^EMPTY/i.test(symbol)) return structuredClone(EMPTY_FUNDAMENTALS)
   const seed = hash(symbol)
@@ -236,8 +236,9 @@ export function mockFundamentals(symbol: string, today: ISODate = todayBkk()): F
   quarterEnds.reverse()
   const quarters = quarterEnds.map((asOf, i) => ({ asOf, k: i - (quarterEnds.length - 1) }))
   const pe = 10 + (seed % 25)
+  const shares = 100_000_000 * (1 + (seed % 9))
   return {
-    currency: 'USD',
+    currency,
     annual: {
       revenue: line((y) => y.revenue),
       netIncome: line((y) => y.revenue * margin),
@@ -246,8 +247,12 @@ export function mockFundamentals(symbol: string, today: ISODate = todayBkk()): F
       freeCashFlow: line((y) => y.revenue * margin * 0.9),
       operatingCashFlow: line((y) => y.revenue * margin * 1.2),
       dividendsPaid: line((y) => (paysDividends(symbol) ? Math.abs(y.revenue * margin) * 0.45 : 0)).filter((p) => p.value > 0),
+      shares: line(() => shares),
     },
     quarterly: {
+      revenue: quarters.map((q) => ({ asOf: q.asOf, value: Math.round((revenueNow / 4) * growth ** (q.k / 4)) })),
+      equity: quarters.map((q) => ({ asOf: q.asOf, value: Math.round(revenueNow * 0.6) })),
+      shares: quarters.map((q) => ({ asOf: q.asOf, value: shares })),
       netIncome: quarters.map((q) => ({ asOf: q.asOf, value: Math.round(((revenueNow * margin) / 4) * growth ** (q.k / 4)) })),
       operatingIncome: quarters.map((q) => ({ asOf: q.asOf, value: Math.round(((revenueNow * margin * 1.3) / 4) * growth ** (q.k / 4)) })),
       pe: margin > 0 ? quarters.map((q) => ({ asOf: q.asOf, value: pe + q.k })) : [],
@@ -261,7 +266,7 @@ export function mockFundamentals(symbol: string, today: ISODate = todayBkk()): F
 export const mockFundamentalsProvider: FundamentalsProvider = {
   id: 'mock',
   async fundamentals(inst) {
-    return mockFundamentals(keyOf(inst))
+    return mockFundamentals(keyOf(inst), todayBkk(), inst.currency)
   },
 }
 

@@ -225,6 +225,65 @@
       "PTT.BK"
      ],
      "type": [
+      "quarterlyStockholdersEquity"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyStockholdersEquity": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1121933707886
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1127422095736
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1174307775347
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1194194431590
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1195921562216
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
       "quarterlyPbRatio"
      ]
     },
@@ -269,6 +328,65 @@
       "periodType": "3M",
       "reportedValue": {
        "raw": 0.966523
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "quarterlyOperatingRevenue"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyOperatingRevenue": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 646688513854
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 631096324654
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 718729054591
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 830389289135
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 784014486100
       }
      }
     ]
@@ -342,6 +460,56 @@
       "currencyCode": "THB",
       "reportedValue": {
        "raw": 985805809722
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "annualOrdinarySharesNumber"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualOrdinarySharesNumber": [
+     {
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 28562996250
+      }
+     },
+     {
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 28562996250
+      }
+     },
+     {
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 28562996250
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 28324335850
       }
      }
     ]
@@ -596,6 +764,65 @@
       "currencyCode": "THB",
       "reportedValue": {
        "raw": 299366379962
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "quarterlyOrdinarySharesNumber"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyOrdinarySharesNumber": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 28324335850
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 28324335850
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 28324335850
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 28324335850
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 28324335850
       }
      }
     ]

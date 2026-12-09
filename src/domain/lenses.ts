@@ -12,7 +12,7 @@
  */
 import { addDays, addMonths, diffDays, monthKey, type ISODate } from './dates'
 import { DEFAULT_LENS_THRESHOLDS, type LensThresholds } from './defaults'
-import type { AssetClass, Market } from './enums'
+import type { AssetClass, Currency, Market } from './enums'
 import {
   FUNDAMENTALS_STALE_DAYS,
   cagrPct,
@@ -22,8 +22,10 @@ import {
   hasFundamentals,
   isStale,
   latest,
+  multiplesAt,
   netMarginPct,
   payoutPct,
+  perShare,
   roePct,
   yoyPct,
   type Fundamentals,
@@ -66,6 +68,8 @@ export type LensInput = {
   today: ISODate
   assetClass: AssetClass
   market: Market
+  /** trading currency — multiples are worked out from the price only when the company reports in it */
+  currency: Currency
   /** ascending daily bars, ≈ 420 days */
   bars: LensBar[]
   /** first date of the stored price history (may be older than `bars`) */
@@ -426,13 +430,19 @@ export function ratioAtPrice(point: { asOf: ISODate; value: number } | null, bar
 }
 
 const AT_PRICE: LText = { th: 'งบ ณ สิ้นไตรมาส ปรับตามราคาล่าสุด', en: 'Quarter-end figure moved to the latest price' }
+const FROM_SHARES: LText = { th: 'คิดจากราคาล่าสุดและงบงวดล่าสุด', en: 'From the latest price and the latest statements' }
 
 function value({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
   const q = f?.quarterly
+  // preferred: price × shares against the statements (current to the day); otherwise the
+  // provider's quarter-end ratio moved to today's price
+  const own = f ? multiplesAt(f, p.last, i.currency) : null
   const pePoint = q ? latest(q.pe) : null
-  const pe = ratioAtPrice(pePoint, i.bars, p.last)
-  const pb = ratioAtPrice(q ? latest(q.pb) : null, i.bars, p.last)
-  const ps = ratioAtPrice(q ? latest(q.ps) : null, i.bars, p.last)
+  const pe = own ? own.pe : ratioAtPrice(pePoint, i.bars, p.last)
+  const pb = own ? own.pb : ratioAtPrice(q ? latest(q.pb) : null, i.bars, p.last)
+  const ps = own ? own.ps : ratioAtPrice(q ? latest(q.ps) : null, i.bars, p.last)
+  const multipleAsOf = own?.asOf ?? pePoint?.asOf ?? null
+  const multipleNote = own ? FROM_SHARES : AT_PRICE
   const ownPes = (q?.pe ?? []).map((x) => x.value).filter((v) => v > 0)
   const ownAvg = ownPes.length >= 3 ? ownPes.reduce((a, b) => a + b, 0) / ownPes.length : null
   const ttm = f?.ttmNetIncome ?? (f ? latest(f.annual.netIncome) : null)
@@ -451,9 +461,9 @@ function value({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
       threshold: t.valuePeMax,
       op: 'lte',
       unit: 'x',
-      asOf: pePoint?.asOf ?? null,
+      asOf: multipleAsOf,
       unknown: f ? { th: 'ไม่มี P/E (อาจขาดทุน)', en: 'No P/E (possibly loss-making)' } : fWhy,
-      note: AT_PRICE,
+      note: multipleNote,
     }),
     check({
       code: 'VAL_PE_VS_OWN',
@@ -462,8 +472,8 @@ function value({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
       threshold: 0,
       op: 'lt',
       unit: 'pct',
-      asOf: pePoint?.asOf ?? null,
-      unknown: fWhy,
+      asOf: multipleAsOf,
+      unknown: f ? { th: 'ไม่มีประวัติ P/E ของตัวเองให้เทียบ', en: 'No P/E history of its own to compare with' } : fWhy,
     }),
     check({
       code: 'VAL_PB',
@@ -472,9 +482,9 @@ function value({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
       threshold: t.valuePbMax,
       op: 'lte',
       unit: 'x',
-      asOf: q ? (latest(q.pb)?.asOf ?? null) : null,
+      asOf: own?.asOf ?? (q ? (latest(q.pb)?.asOf ?? null) : null),
       unknown: f ? NEG_EQUITY : fWhy,
-      note: AT_PRICE,
+      note: multipleNote,
     }),
     check({
       code: 'VAL_FCF_YIELD',
@@ -573,28 +583,32 @@ function dividend({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
 }
 
 function canslim({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
-  const annual = f ? cagrPct(f.annual.netIncome) : null
+  // earnings per share = net income ÷ shares outstanding; without a share count net income stands in
+  const epsQuarter = f ? yoyPct(perShare(f.quarterly.netIncome, f.quarterly.shares)) : null
+  const quarter = epsQuarter ?? (f ? yoyPct(f.quarterly.netIncome) : null)
+  const epsAnnual = f ? cagrPct(perShare(f.annual.netIncome, f.annual.shares)) : null
+  const annual = epsAnnual ?? (f ? cagrPct(f.annual.netIncome) : null)
   return [
     check({
       code: 'CANSLIM_C',
       label: {
-        th: `C — กำไรไตรมาสล่าสุดโตอย่างน้อย ${t.canslimCurrentPct}% เทียบปีก่อน`,
-        en: `C — latest quarter's earnings up ${t.canslimCurrentPct}%+ year on year`,
+        th: `C — กำไรต่อหุ้นไตรมาสล่าสุดโตอย่างน้อย ${t.canslimCurrentPct}% เทียบปีก่อน`,
+        en: `C — latest quarter's earnings per share up ${t.canslimCurrentPct}%+ year on year`,
       },
-      value: f ? yoyPct(f.quarterly.netIncome) : null,
+      value: quarter,
       threshold: t.canslimCurrentPct,
       op: 'gte',
       unit: 'pct',
       asOf: f ? (latest(f.quarterly.netIncome)?.asOf ?? null) : null,
       unknown: f && f.quarterly.netIncome.length >= 5 ? BAD_BASE : fWhy,
-      note: NET_INCOME_PROXY,
-      proxy: true,
+      note: epsQuarter === null ? NET_INCOME_PROXY : undefined,
+      proxy: epsQuarter === null && quarter !== null,
     }),
     check({
       code: 'CANSLIM_A',
       label: {
-        th: `A — กำไรรายปีโตเฉลี่ยอย่างน้อย ${t.canslimAnnualPct}%${annual ? ` (${annual.years} ปี)` : ''}`,
-        en: `A — annual earnings compounding at ${t.canslimAnnualPct}%+${annual ? ` (${annual.years} yrs)` : ''}`,
+        th: `A — กำไรต่อหุ้นรายปีโตเฉลี่ยอย่างน้อย ${t.canslimAnnualPct}%${annual ? ` (${annual.years} ปี)` : ''}`,
+        en: `A — annual earnings per share compounding at ${t.canslimAnnualPct}%+${annual ? ` (${annual.years} yrs)` : ''}`,
       },
       value: annual?.pct ?? null,
       threshold: t.canslimAnnualPct,
@@ -602,8 +616,8 @@ function canslim({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
       unit: 'pct',
       asOf: f ? (latest(f.annual.netIncome)?.asOf ?? null) : null,
       unknown: f && f.annual.netIncome.length >= 3 ? BAD_BASE : fWhy,
-      note: NET_INCOME_PROXY,
-      proxy: true,
+      note: epsAnnual === null ? NET_INCOME_PROXY : undefined,
+      proxy: epsAnnual === null && annual !== null,
     }),
     check({
       code: 'CANSLIM_N',

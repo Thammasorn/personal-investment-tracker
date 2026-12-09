@@ -491,10 +491,14 @@ flags: **the app states facts, Claude proposes, the owner decides.**
   (`user_settings.idea_settings.thresholds`).
 - **Fundamentals (IDEA-02).** `instrument_fundamentals` holds the latest statements per listed stock
   from Yahoo's fundamentals time series (unofficial, D-05; no crumb needed): revenue, net income,
-  equity, debt, cash flows, dividends paid, quarter-end P/E · P/B · P/S. EPS series are empty at the
-  source, so growth checks use net income and say so (`proxy: true`). Refreshed a few symbols per
+  equity, debt, cash flows, dividends paid, ordinary shares outstanding and — where the source has
+  them — quarter-end P/E · P/B · P/S. EPS and market-cap series are empty at the source, so P/E, P/B,
+  P/S and earnings per share are worked out from the share count and the latest price (only when the
+  company reports in the currency it trades in; otherwise the source's quarter-end ratio is moved to
+  today's price, and net income stands in for EPS with `proxy: true`). Refreshed a few symbols per
   price run, weekly per symbol; `POST /api/cron/fundamentals` does all that are due.
-- **Market regime (IDEA-04).** `^GSPC`, `^SET.BK` and `^VIX` are tracked as `INDEX` instruments;
+- **Market regime (IDEA-04).** `^GSPC` and `^VIX` (as `INDEX` instruments) and `TDEX.BK` — the SET50 ETF,
+  because the source has no history for the SET index itself — are tracked;
   `marketRegime()` reports `UPTREND` / `CAUTION` / `DOWNTREND` from the 200-day and 10-month averages,
   the fall from the 1-year high, VIX (US) and the breadth of the owner's own list.
 - **Volume.** `price_history.volume` (nullable) is filled for listed instruments; run

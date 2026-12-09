@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { EMPTY_FUNDAMENTALS, debtToEquity, hasFundamentals, payoutPct, roePct, yoyPct } from '@/domain/fundamentals'
+import { EMPTY_FUNDAMENTALS, debtToEquity, hasFundamentals, multiplesAt, payoutPct, perShare, roePct, ttmSum, yoyPct } from '@/domain/fundamentals'
 import { fundamentalsProviderFor } from '../providers'
 import { mockFundamentals, mockFundamentalsProvider, mockVolume } from '../providers/mock'
 import { ProviderError } from '../providers/types'
@@ -30,6 +30,23 @@ describe('IDEA-02: Yahoo fundamentals parser', () => {
     expect(payoutPct(f)).toBe(11.89)
     expect(roePct(f)).toBe(142.26)
     expect(debtToEquity(f)).toBe(0.71)
+    // share count → trailing figures, per-share growth and multiples at any price
+    expect(f.quarterly.shares.at(-1)).toEqual({ asOf: '2026-09-30', value: 14_532_259_000 })
+    expect(ttmSum(f.quarterly.netIncome)).toEqual({ asOf: '2026-09-30', value: 132_175_000_000 })
+    expect(ttmSum(f.quarterly.revenue)?.value).toBe(478_834_000_000)
+    expect(yoyPct(perShare(f.quarterly.netIncome, f.quarterly.shares))).toBe(13.67)
+    expect(multiplesAt(f, 345.87, 'USD')).toEqual({ pe: 38.03, pb: 44.84, ps: 10.5, asOf: '2026-09-30' })
+  })
+
+  it('a company the source gives no ratios for (Costco) still gets multiples from its share count', () => {
+    const f = parseYahooFundamentals(fixture('yahoo-timeseries-cost.json'))
+    expect(f.quarterly.pe).toEqual([])
+    expect(f.quarterly.shares).toHaveLength(5)
+    // fiscal quarters of 12 / 12 / 12 / 16 weeks ending in August
+    expect(ttmSum(f.quarterly.netIncome)).toEqual({ asOf: '2026-08-31', value: 9_226_000_000 })
+    const m = multiplesAt(f, 900, 'USD')!
+    expect(m).toMatchObject({ pe: 43.24, pb: 11.14, asOf: '2026-08-31' })
+    expect(m.ps).toBe(1.32)
   })
 
   it('reads a Thai company in THB with a December year end', () => {
@@ -64,7 +81,7 @@ describe('IDEA-02: Yahoo fundamentals parser', () => {
   })
 
   it('asks only for the series that come back, and never reaches the network in tests', async () => {
-    expect(YAHOO_FUNDAMENTAL_TYPES).toHaveLength(13)
+    expect(YAHOO_FUNDAMENTAL_TYPES).toHaveLength(17)
     expect(YAHOO_FUNDAMENTAL_TYPES.some((t) => /EPS/i.test(t))).toBe(false)
     const inst = { symbol: 'AAPL', market: 'US' as const, currency: 'USD' as const, providerRef: {} }
     await expect(yahooFundamentalsProvider.fundamentals(inst)).rejects.toThrow(/network access is disabled/)
@@ -89,6 +106,9 @@ describe('IDEA-02: who has fundamentals, and the mock source', () => {
     expect(a.quarterly.netIncome.map((p) => p.asOf)).toEqual(['2025-03-31', '2025-06-30', '2025-09-30', '2025-12-31', '2026-03-31'])
     expect(yoyPct(a.annual.revenue)).toBeGreaterThan(0)
     expect(a.annual.dividendsPaid).toEqual([])
+    expect(a.quarterly.shares).toHaveLength(5)
+    expect(multiplesAt(a, 100, 'USD')?.pe).toBeGreaterThan(0)
+    expect(mockFundamentals('PTT', '2026-06-10', 'THB').currency).toBe('THB')
     expect(mockFundamentals('KO', '2026-06-10').annual.dividendsPaid).toHaveLength(4)
     expect(mockFundamentals('LOSSCO', '2026-06-10').ttmNetIncome!.value).toBeLessThan(0)
     expect(mockFundamentals('LOSSCO', '2026-06-10').quarterly.pe).toEqual([])

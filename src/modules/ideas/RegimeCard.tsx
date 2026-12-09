@@ -40,8 +40,8 @@ export function RegimeCard({ regimes }: { regimes: MarketRegime[] }) {
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box sx={{ minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 700 }}>{t.regime.market[r.market]}</Typography>
-                  <Typography variant="caption" color="text.secondary" className="tnum">
-                    {r.indexSymbol}
+                  <Typography variant="caption" color="text.secondary">
+                    {t.regime.index[r.market]}
                   </Typography>
                 </Box>
                 {r.state === 'NO_DATA' ? (

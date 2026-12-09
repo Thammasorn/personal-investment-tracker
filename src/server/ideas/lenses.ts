@@ -185,6 +185,7 @@ function rowOf(i: Inst, c: RowCtx): LensRow {
       today: c.today,
       assetClass: i.assetClass,
       market: i.market,
+      currency: i.currency,
       bars: c.facts.bars.get(i.id) ?? [],
       historyStart: c.facts.starts.get(i.id) ?? null,
       indexBars: market ? c.indexBars[market] : [],

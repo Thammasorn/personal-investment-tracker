@@ -2,9 +2,10 @@
  * Yahoo Finance "fundamentals timeseries" endpoint (D-05: unofficial, no SLA, personal use only).
  * Unlike `quoteSummary` it needs no crumb. One request returns a handful of statement lines and
  * valuation ratios per fiscal period for a US or `.BK` ticker. Verified 2026-12-09: revenue (as
- * OperatingRevenue), net income, equity, debt, cash flows, dividends paid and quarter-end
- * P/E · P/B · P/S come back; every EPS, share-count and market-cap series is empty — so growth is
- * measured on net income (IDEA-02 proposed).
+ * OperatingRevenue), net income, equity, debt, cash flows, dividends paid, ordinary shares
+ * outstanding and — for most but not all companies — quarter-end P/E · P/B · P/S come back; every
+ * EPS and market-cap series is empty, so per-share figures and multiples are worked out from the
+ * share count (IDEA-02 proposed).
  */
 import { addYears, isValidISODate, todayBkk, toDate, type ISODate } from '@/domain/dates'
 import { EMPTY_FUNDAMENTALS, type FiscalPoint, type Fundamentals } from '@/domain/fundamentals'
@@ -23,11 +24,15 @@ const ANNUAL = {
   annualFreeCashFlow: 'freeCashFlow',
   annualOperatingCashFlow: 'operatingCashFlow',
   annualCashDividendsPaid: 'dividendsPaid',
+  annualOrdinarySharesNumber: 'shares',
 } as const satisfies Record<string, keyof Fundamentals['annual']>
 
 const QUARTERLY = {
+  quarterlyOperatingRevenue: 'revenue',
   quarterlyNetIncome: 'netIncome',
   quarterlyOperatingIncome: 'operatingIncome',
+  quarterlyStockholdersEquity: 'equity',
+  quarterlyOrdinarySharesNumber: 'shares',
   quarterlyPeRatio: 'pe',
   quarterlyPbRatio: 'pb',
   quarterlyPsRatio: 'ps',
@@ -87,11 +92,12 @@ export function parseYahooFundamentals(json: YahooTimeseriesResponse): Fundament
     if (type in ANNUAL) {
       const key = ANNUAL[type as keyof typeof ANNUAL]
       out.annual[key] = key === 'dividendsPaid' ? parsed.points.map((p) => ({ asOf: p.asOf, value: Math.abs(p.value) })) : parsed.points
-      // statement lines carry the reporting currency; ratios do not
-      out.currency ??= parsed.currency
+      // statement lines carry the reporting currency; ratios and share counts do not
+      if (key !== 'shares') out.currency ??= parsed.currency
     } else if (type in QUARTERLY) {
-      out.quarterly[QUARTERLY[type as keyof typeof QUARTERLY]] = parsed.points
-      if (type === 'quarterlyNetIncome' || type === 'quarterlyOperatingIncome') out.currency ??= parsed.currency
+      const key = QUARTERLY[type as keyof typeof QUARTERLY]
+      out.quarterly[key] = parsed.points
+      if (key === 'revenue' || key === 'netIncome' || key === 'operatingIncome' || key === 'equity') out.currency ??= parsed.currency
     } else if (type === TRAILING) {
       out.ttmNetIncome = parsed.points.at(-1) ?? null
     }
