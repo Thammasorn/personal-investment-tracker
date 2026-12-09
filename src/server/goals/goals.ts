@@ -52,7 +52,7 @@ export type GoalSummary = {
   expectedReturnPct: number
   /** the base amount; planned events add to / take from it over time */
   monthlyContribution: number
-  /** GOAL-07: what goes in next month — base + the monthly events in force */
+  /** GOAL-07: what goes in each month right now — base + the monthly events in force */
   monthlyNow: number
   plan: GoalPlanView
   /** GOAL-07: first month in which the plan runs out of money before the target date */

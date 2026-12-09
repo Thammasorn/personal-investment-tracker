@@ -124,6 +124,7 @@ function EventDialog({ goalId, event, today, open, onClose }: { goalId: string; 
               variant={d.kind === k ? 'filled' : 'outlined'}
               onClick={() => set('kind', k)}
               aria-pressed={d.kind === k}
+              sx={{ '& .MuiChip-icon': { ml: 1.25, fontSize: 18 } }}
               data-testid={`event-kind-${k}`}
             />
           ))}

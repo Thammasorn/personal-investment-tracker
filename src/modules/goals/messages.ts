@@ -93,7 +93,7 @@ export const goalsMessages = defineMessages({
       shortfall: (date: string, amount: string) => `เงินของเป้าหมายนี้ไม่พอจ่ายเหตุการณ์ในแผนตั้งแต่ ${date} (ขาดมากสุด ${amount}) ลองเลื่อนเหตุการณ์ ลดจำนวนเงิน หรือเติมเพิ่มก่อนถึงวันนั้น`,
       eventsLegend: 'เส้นประแนวตั้งคือเหตุการณ์ในแผน',
     },
-    monthlyNow: 'เติมจริงเดือนถัดไป',
+    monthlyNow: 'เติมจริงตอนนี้ (รวมเหตุการณ์)',
     events: {
       title: 'เหตุการณ์ในแผน',
       subtitle: 'เรื่องใหญ่ในอนาคตที่ทำให้เงินเติมหรือเงินก้อนของเป้าหมายนี้เปลี่ยน',
@@ -441,7 +441,7 @@ export const goalsMessages = defineMessages({
       shortfall: (date: string, amount: string) => `This goal runs out of money for its planned events from ${date} (short by up to ${amount}). Move the event, lower the amount, or add more before then.`,
       eventsLegend: 'Dashed vertical lines are planned events',
     },
-    monthlyNow: 'Going in next month',
+    monthlyNow: 'Going in now (with events)',
     events: {
       title: 'Planned events',
       subtitle: 'Big things ahead that change what goes into, or comes out of, this goal',

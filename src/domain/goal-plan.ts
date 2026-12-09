@@ -82,7 +82,7 @@ export type PlanProgress = GoalProgress & {
   shortfallDate: ISODate | null
   /** how far below zero the balance goes at its worst (0 = never) */
   maxDeficit: Decimal
-  /** what actually goes in next month: base contribution + the monthly events in force */
+  /** what goes in each month right now: base contribution + the monthly events in force */
   monthlyNow: Decimal
   /** month 0 (today) … target date */
   months: PlanMonth[]
@@ -281,8 +281,8 @@ export function planProgress(g: PlanInput): PlanProgress {
     y.endBalanceReal = row.balance.div(row.deflator)
   }
 
-  const next = walker(s, g.today, base, r, growthPct)(start, 1)
-  const lumpNext = s.lumps.get(1) ?? ZERO
+  // the monthly events in force next month (the yearly step-up is left out: it is not there yet)
+  const running = s.runs.filter((run) => run.from <= 1 && run.to >= 1).reduce((total, run) => total.plus(run.amount), ZERO)
   return {
     progressPct: pctOf(current, target),
     remaining: Decimal.max(target.minus(current), ZERO),
@@ -297,7 +297,7 @@ export function planProgress(g: PlanInput): PlanProgress {
     projectedReal: projected.div(deflator),
     shortfallDate,
     maxDeficit: lowest.abs(),
-    monthlyNow: next.contribution.plus(next.eventIn).minus(next.eventOut).minus(lumpNext),
+    monthlyNow: base.plus(running),
     months,
     years,
     marks: s.marks,

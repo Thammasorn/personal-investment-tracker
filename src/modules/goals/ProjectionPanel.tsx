@@ -100,6 +100,8 @@ export function ProjectionPanel({ goal, progress, whatIf: w }: { goal: PlanGoal;
                 max: n,
                 tickInterval: ticksFor(n),
                 valueFormatter: (m: number) => formatDate(dateOf(m), locale, 'monthYear'),
+                // the default axis height is too low for Thai glyphs — the labels would be dropped
+                height: 28,
                 disableLine: true,
                 disableTicks: true,
               },

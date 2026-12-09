@@ -187,7 +187,7 @@ describe('GOAL-07 (proposed): contribution step-up, shortfall, verdict, reach da
     const p = planProgress({ ...g, plan })
     expect(num(p.projectedValue)).toBeCloseTo(12 * 1_100 + 2 * 1_210 + 14 * 100, 6)
     expect(p.years.map((y) => [y.year, Math.round(num(y.contribution)), num(y.eventIn)])).toEqual([[2027, 13_200, 1_200], [2028, 2_420, 200]])
-    expect(num(p.monthlyNow)).toBeCloseTo(1_200, 6)
+    expect(num(p.monthlyNow)).toBe(1_100)
     // the required amount is the starting level, which grows the same way
     const fixed = planProgress({ ...g, monthlyContribution: p.requiredMonthly, plan })
     expect(num(fixed.projectedValue)).toBeCloseTo(500_000, 2)
