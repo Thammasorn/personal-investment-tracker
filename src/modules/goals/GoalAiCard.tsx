@@ -36,12 +36,16 @@ export function GoalAiCard({
   review,
   ask,
   currentMix,
+  currentMonthly,
+  currentTargetDate,
   thresholds,
 }: {
   goalId: string
   review: GoalAiReview | null
   ask: GoalAskState
   currentMix: MixItem[] | null
+  currentMonthly: number
+  currentTargetDate: string
   thresholds: { confidencePct: number; lowChancePct: number }
 }) {
   const t = useT(chanceMessages)
@@ -148,8 +152,8 @@ export function GoalAiCard({
                 )}
                 {row(t.ai.bad, <Money value={review.before.p10Thb} dp={0} />, after ? <Money value={after.p10Thb} dp={0} /> : '–')}
                 {row(t.ai.vol, pct(review.before.volPct, 1), after ? pct(after.volPct, 1) : '–')}
-                {review.proposedMonthly != null && row(t.ai.monthly, '', <Money value={review.proposedMonthly} dp={0} />)}
-                {review.proposedTargetDate && row(t.ai.targetDate, '', formatDate(review.proposedTargetDate, locale, 'monthYear'))}
+                {review.proposedMonthly != null && row(t.ai.monthly, <Money value={currentMonthly} dp={0} />, <Money value={review.proposedMonthly} dp={0} />)}
+                {review.proposedTargetDate && row(t.ai.targetDate, formatDate(currentTargetDate, locale, 'monthYear'), formatDate(review.proposedTargetDate, locale, 'monthYear'))}
               </TableBody>
             </Table>
           </Box>

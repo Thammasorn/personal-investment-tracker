@@ -42,6 +42,8 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
           review={review}
           ask={ask}
           currentMix={risk?.mix ?? null}
+          currentMonthly={goal.monthlyContribution}
+          currentTargetDate={goal.targetDate}
           thresholds={{ confidencePct: settings.resolvedThresholds.goalConfidencePct, lowChancePct: settings.resolvedThresholds.goalLowChancePct }}
         />
       }
