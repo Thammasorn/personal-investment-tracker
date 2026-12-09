@@ -5,6 +5,7 @@ import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
 import type { ConcentrationSlice } from '@/domain/health'
@@ -129,7 +130,10 @@ export function ConcentrationTab({ data }: { data: ConcentrationView }) {
         </Grid>
       </Grid>
       <Typography variant="caption" color="text.secondary">
-        {t.conc.lookThrough}
+        {t.conc.lookThrough}{' '}
+        <Link href={routes.aiPortfolio()} style={{ color: 'inherit' }}>
+          {t.conc.lookThroughLink}
+        </Link>
       </Typography>
     </Stack>
   )

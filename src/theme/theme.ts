@@ -128,7 +128,7 @@ export const theme = createTheme({
     MuiDrawer: { styleOverrides: { paper: { borderColor: 'var(--pt-border)' } } },
     MuiMenu: { styleOverrides: { paper: { border: '1px solid var(--pt-border)', borderRadius: 14 } } },
     MuiPopover: { styleOverrides: { paper: { border: '1px solid var(--pt-border)', borderRadius: 14 } } },
-    MuiTooltip: { styleOverrides: { tooltip: { fontSize: '0.75rem', borderRadius: 8 } } },
+    MuiTooltip: { defaultProps: { enterTouchDelay: 0, leaveTouchDelay: 5000 }, styleOverrides: { tooltip: { fontSize: '0.75rem', borderRadius: 8 } } },
     MuiTabs: {
       defaultProps: { variant: 'scrollable', scrollButtons: 'auto', allowScrollButtonsMobile: true },
       styleOverrides: { root: { minHeight: 42 }, indicator: { height: 3, borderRadius: 3 } },

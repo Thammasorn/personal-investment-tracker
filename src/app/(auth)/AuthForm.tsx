@@ -8,16 +8,9 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
-
-const TEXT = {
-  login: { title: 'ยินดีต้อนรับกลับมา', sub: 'เข้าสู่ระบบเพื่อดูพอร์ตของคุณ', submit: 'เข้าสู่ระบบ' },
-  setup: {
-    title: 'เริ่มต้นใช้งาน Portracker',
-    sub: 'สร้างบัญชีเจ้าของระบบ (มีได้บัญชีเดียว)',
-    submit: 'สร้างบัญชีและเริ่มใช้งาน',
-  },
-}
+import { authMessages } from './messages'
 
 /** Email + password form for both sign-in and first-run owner setup (ACC-01, D-03). */
 export function AuthForm({ mode }: { mode: 'login' | 'setup' }) {
@@ -27,7 +20,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'setup' }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const t = TEXT[mode]
+  const m = useT(authMessages)
+  const t = m[mode]
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -43,17 +37,17 @@ export function AuthForm({ mode }: { mode: 'login' | 'setup' }) {
         const body = (await res.json().catch(() => ({}))) as { message?: string; code?: string }
         setError(
           mode === 'login'
-            ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
+            ? m.wrongLogin
             : body.code === 'PASSWORD_TOO_SHORT'
-              ? 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร'
-              : (body.message ?? 'สร้างบัญชีไม่สำเร็จ'),
+              ? m.passwordTooShort
+              : (body.message ?? m.setupFailed),
         )
         return
       }
       router.replace(routes.home())
       router.refresh()
     } catch {
-      setError('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่')
+      setError(m.offline)
     } finally {
       setBusy(false)
     }
@@ -89,10 +83,10 @@ export function AuthForm({ mode }: { mode: 'login' | 'setup' }) {
         </Stack>
         {error && <Alert severity="error">{error}</Alert>}
         {mode === 'setup' && (
-          <TextField label="ชื่อที่ใช้แสดง" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" size="medium" />
+          <TextField label={m.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" size="medium" />
         )}
         <TextField
-          label="อีเมล"
+          label={m.email}
           type="email"
           required
           value={email}
@@ -102,13 +96,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'setup' }) {
           autoFocus
         />
         <TextField
-          label="รหัสผ่าน"
+          label={m.password}
           type="password"
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-          helperText={mode === 'setup' ? 'อย่างน้อย 8 ตัวอักษร' : undefined}
+          helperText={mode === 'setup' ? m.passwordHint : undefined}
           size="medium"
         />
         <Button type="submit" variant="contained" size="large" loading={busy}>

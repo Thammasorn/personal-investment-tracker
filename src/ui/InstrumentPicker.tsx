@@ -5,8 +5,11 @@ import CircularProgress from '@mui/material/CircularProgress'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import type { AssetClass, Currency, Market } from '@/domain/enums'
+import { useT } from '@/i18n/client'
 import { PastelChip } from './Chips'
+import { uiMessages } from './messages'
 
 export type InstrumentOption = {
   id: string
@@ -44,8 +47,8 @@ export function InstrumentPicker({
   value,
   onChange,
   market,
-  label = 'หลักทรัพย์ / กองทุน',
-  placeholder = 'พิมพ์ชื่อย่อ เช่น AAPL, PTT, K-USA',
+  label,
+  placeholder,
   error,
   helperText,
   disabled,
@@ -64,6 +67,7 @@ export function InstrumentPicker({
   autoFocus?: boolean
   size?: 'small' | 'medium'
 }) {
+  const t = useT(uiMessages)
   const [input, setInput] = useState('')
   const [options, setOptions] = useState<Candidate[]>([])
   const [loading, setLoading] = useState(false)
@@ -104,8 +108,8 @@ export function InstrumentPicker({
       filterOptions={(x) => x}
       isOptionEqualToValue={(a, b) => a.symbol === b.symbol && a.market === b.market}
       getOptionLabel={(o) => `${o.symbol} — ${o.name}`}
-      noOptionsText={input.trim() ? 'ไม่พบ ลองพิมพ์ชื่อย่อให้ครบ' : 'พิมพ์เพื่อค้นหา'}
-      loadingText="กำลังค้นหา…"
+      noOptionsText={input.trim() ? t.picker.notFound : t.picker.typeToSearch}
+      loadingText={t.picker.searching}
       onInputChange={(_e, v, reason) => {
         if (reason === 'input') setInput(v)
       }}
@@ -124,6 +128,7 @@ export function InstrumentPicker({
           onChange(data.instrument)
         } catch (err) {
           console.error(err)
+          toast.error(t.picker.createFailed)
           onChange(null)
         } finally {
           setResolving(false)
@@ -148,8 +153,8 @@ export function InstrumentPicker({
       renderInput={(params) => (
         <TextField
           {...params}
-          label={label}
-          placeholder={placeholder}
+          label={label ?? t.picker.label}
+          placeholder={placeholder ?? t.picker.placeholder}
           error={error}
           helperText={helperText}
           autoFocus={autoFocus}

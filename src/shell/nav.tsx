@@ -4,14 +4,13 @@ import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded'
 import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded'
 import FlagRoundedIcon from '@mui/icons-material/FlagRounded'
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded'
-import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded'
 import PieChartRoundedIcon from '@mui/icons-material/PieChartRounded'
+import QueryStatsRoundedIcon from '@mui/icons-material/QueryStatsRounded'
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded'
 import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded'
 import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded'
 import SpaRoundedIcon from '@mui/icons-material/SpaRounded'
 import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded'
-import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded'
 import type { ReactNode } from 'react'
 import { routes } from '@/lib/routes'
 import type { PastelName } from '@/theme/tokens'
@@ -29,7 +28,6 @@ export type NavKey =
   | 'notes'
   | 'review'
   | 'reports'
-  | 'alerts'
   | 'settings'
 
 export type NavItem = { key: NavKey; href: string; icon: ReactNode; tone: PastelName; match: string[] }
@@ -48,7 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { key: 'portfolios', href: routes.portfolios(), icon: <PieChartRoundedIcon />, tone: 'sky', match: ['/portfolios', '/instruments'] },
       { key: 'transactions', href: routes.transactions(), icon: <ReceiptLongRoundedIcon />, tone: 'grey', match: ['/transactions'] },
-      { key: 'watch', href: routes.watch(), icon: <VisibilityRoundedIcon />, tone: 'pink', match: ['/watch'] },
+      { key: 'watch', href: routes.watch(), icon: <QueryStatsRoundedIcon />, tone: 'pink', match: ['/watch'] },
     ],
   },
   {
@@ -70,12 +68,17 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     key: 'system',
-    items: [
-      { key: 'alerts', href: routes.alerts(), icon: <NotificationsRoundedIcon />, tone: 'peach', match: ['/alerts'] },
-      { key: 'settings', href: routes.settings(), icon: <SettingsRoundedIcon />, tone: 'grey', match: ['/settings'] },
-    ],
+    // alerts (notifications, rules, channels) are reached from the bell and from Settings
+    items: [{ key: 'settings', href: routes.settings(), icon: <SettingsRoundedIcon />, tone: 'grey', match: ['/settings', '/alerts'] }],
   },
 ]
+
+/** What the phone's bottom bar shows; everything else is one tap away under "เพิ่มเติม". */
+export const BOTTOM_NAV_KEYS: NavKey[] = ['home', 'inbox', 'portfolios', 'ai']
+
+export function navItem(key: NavKey): NavItem {
+  return NAV_GROUPS.flatMap((g) => g.items).find((i) => i.key === key)!
+}
 
 export function isActive(item: NavItem, pathname: string): boolean {
   return item.match.some((m) => (m === '/' ? pathname === '/' : pathname === m || pathname.startsWith(`${m}/`)))

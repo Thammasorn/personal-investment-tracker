@@ -1,12 +1,9 @@
 'use client'
 import AddRoundedIcon from '@mui/icons-material/AddRounded'
 import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded'
-import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded'
-import HomeRoundedIcon from '@mui/icons-material/HomeRounded'
 import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded'
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded'
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
-import PieChartRoundedIcon from '@mui/icons-material/PieChartRounded'
 import TranslateRoundedIcon from '@mui/icons-material/TranslateRounded'
 import VisibilityOffRoundedIcon from '@mui/icons-material/VisibilityOffRounded'
 import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded'
@@ -42,7 +39,7 @@ import { pastel } from '@/theme/tokens'
 import { usePrivacy } from '@/ui/PrivacyProvider'
 import { setLocaleAction, setThemeAction, signOutAction } from './actions'
 import { shellMessages } from './messages'
-import { NAV_GROUPS, isActive } from './nav'
+import { BOTTOM_NAV_KEYS, NAV_GROUPS, isActive, navItem, type NavKey } from './nav'
 
 const SIDEBAR_W = 252
 
@@ -77,12 +74,13 @@ function Logo({ compact }: { compact?: boolean }) {
   )
 }
 
-function NavList({ openActions, onNavigate }: { openActions: number; onNavigate?: () => void }) {
+function NavList({ openActions, onNavigate, exclude = [] }: { openActions: number; onNavigate?: () => void; /** items shown elsewhere (the phone's bottom bar) */ exclude?: NavKey[] }) {
   const t = useT(shellMessages)
   const pathname = usePathname()
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !exclude.includes(i.key)) })).filter((g) => g.items.length > 0)
   return (
     <Box component="nav" sx={{ px: 1.5, pb: 2, overflowY: 'auto', flex: 1 }}>
-      {NAV_GROUPS.map((g) => (
+      {groups.map((g) => (
         <Box key={g.key} sx={{ mt: 1.5 }}>
           <Typography variant="overline" color="text.secondary" sx={{ px: 1.5 }}>
             {t.groups[g.key]}
@@ -242,7 +240,7 @@ export function AppShell({
   const [drawer, setDrawer] = useState(false)
   const [quickAdd, setQuickAdd] = useState(false)
 
-  const bottomValue = pathname === '/' ? 'home' : pathname.startsWith('/portfolios') ? 'portfolios' : pathname.startsWith('/notes') ? 'notes' : pathname.startsWith('/inbox') ? 'inbox' : 'more'
+  const bottomValue = BOTTOM_NAV_KEYS.find((k) => isActive(navItem(k), pathname)) ?? 'more'
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default' }}>
@@ -333,27 +331,32 @@ export function AppShell({
         <BottomNavigation
           showLabels
           value={bottomValue}
-          onChange={(_e, v: string) => {
+          onChange={(_e, v: NavKey | 'more') => {
             if (v === 'more') setDrawer(true)
-            else router.push(v === 'home' ? routes.home() : v === 'portfolios' ? routes.portfolios() : v === 'notes' ? routes.notes() : routes.inbox())
+            else router.push(navItem(v).href)
           }}
           sx={{ height: 60, bgcolor: 'transparent' }}
         >
-          <BottomNavigationAction value="home" label={t.navShort.home} icon={<HomeRoundedIcon />} />
-          <BottomNavigationAction
-            value="inbox"
-            label={t.navShort.inbox}
-            icon={
-              <Badge badgeContent={openActions} color="error" max={99}>
-                <Box component="span" sx={{ display: 'grid' }}>
-                  {NAV_GROUPS[0]!.items[1]!.icon}
-                </Box>
-              </Badge>
-            }
-          />
-          <BottomNavigationAction value="portfolios" label={t.navShort.portfolios} icon={<PieChartRoundedIcon />} />
-          <BottomNavigationAction value="notes" label={t.navShort.notes} icon={<EditNoteRoundedIcon />} />
-          <BottomNavigationAction value="more" label={t.navShort.more} icon={<MenuRoundedIcon />} />
+          {BOTTOM_NAV_KEYS.map((key) => (
+            <BottomNavigationAction
+              key={key}
+              value={key}
+              label={t.navShort[key as keyof typeof t.navShort]}
+              data-testid={`bottom-nav-${key}`}
+              icon={
+                key === 'inbox' ? (
+                  <Badge badgeContent={openActions} color="error" max={99}>
+                    <Box component="span" sx={{ display: 'grid' }}>
+                      {navItem(key).icon}
+                    </Box>
+                  </Badge>
+                ) : (
+                  navItem(key).icon
+                )
+              }
+            />
+          ))}
+          <BottomNavigationAction value="more" label={t.navShort.more} icon={<MenuRoundedIcon />} data-testid="bottom-nav-more" />
         </BottomNavigation>
       </Paper>
       <Drawer
@@ -363,7 +366,7 @@ export function AppShell({
         slotProps={{ paper: { sx: { borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '82dvh', pb: 'env(safe-area-inset-bottom)' } } }}
       >
         <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: 'var(--pt-border)', mx: 'auto', mt: 1.25 }} />
-        <NavList openActions={openActions} onNavigate={() => setDrawer(false)} />
+        <NavList openActions={openActions} onNavigate={() => setDrawer(false)} exclude={BOTTOM_NAV_KEYS} />
       </Drawer>
 
       <QuickAddDialog open={quickAdd} onClose={() => setQuickAdd(false)} />

@@ -18,6 +18,7 @@ import { CHART_COLORS } from '@/theme/tokens'
 import { EmptyState, LinkButton, Money, NoMatch, PageHeader, PastelChip, SectionCard, SortCell, StatCard, TableToolbar, useTableView } from '@/ui'
 import { reportsMessages } from './messages'
 import { YearSelect } from './YearSelect'
+import { Term } from '@/ui/Term'
 
 export function DividendsView({ report }: { report: DividendReport }) {
   const t = useT(reportsMessages)
@@ -85,7 +86,7 @@ export function DividendsView({ report }: { report: DividendReport }) {
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <StatCard
-              label={t.yieldOnCost}
+              label={<Term k="yieldOnCost">{t.yieldOnCost}</Term>}
               value={<span className="tnum">{formatPct(report.yieldOnCostPct, { dp: 2 })}</span>}
               footer={t.yieldOnCostHelp}
               tone="lavender"

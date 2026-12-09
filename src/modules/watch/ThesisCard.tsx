@@ -8,6 +8,7 @@ import { PastelChip } from '@/ui/Chips'
 import { watchMessages } from './messages'
 import { ThesisButtons } from './ThesisButtons'
 import { ROLE_TONE, ThesisSummary } from './ThesisSummary'
+import { Term } from '@/ui/Term'
 
 /**
  * Slot (WATCH-01 / NOTE-07) shown on the instrument page: the short thesis (role, reason, target
@@ -20,7 +21,7 @@ export default async function ThesisCard({ instrumentId }: { instrumentId: strin
   if (!view) return null
   return (
     <SectionCard
-      title={t.thesis.cardTitle}
+      title={<Term k="thesis">{t.thesis.cardTitle}</Term>}
       action={
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
           {view.thesis && <PastelChip tone={ROLE_TONE[view.thesis.role]}>{t.thesis.roleShort[view.thesis.role]}</PastelChip>}

@@ -2,7 +2,7 @@ import { ReportList } from '@/modules/ai/ReportList'
 import { getAiOverview, listReports } from '@/server/ai/reports'
 import { requireUser } from '@/server/session'
 
-export const metadata = { title: 'งานวิจัยจาก AI' }
+export const metadata = { title: 'งานวิจัย AI' }
 export const dynamic = 'force-dynamic'
 
 /** AI-04: reports by date with a 3-line summary, recommendation count and unread marker. */

@@ -261,7 +261,7 @@ export const alertsMessages = defineMessages({
         days: 'Days ahead',
         daysUnit: 'days',
         urgent: 'Tell me immediately, do not wait for the daily summary',
-        urgentHint: 'Pushes as soon as it is detected and is marked urgent in the inbox',
+        urgentHint: 'Pushes as soon as it is detected and is marked urgent in To do',
         needInstrument: 'Pick an instrument first',
         needPortfolio: 'Pick a portfolio first',
         needValue: 'Enter a valid number',

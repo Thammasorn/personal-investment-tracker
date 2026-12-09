@@ -18,6 +18,7 @@ import { AddGoalButton } from './GoalActions'
 import { GoalCard } from './GoalBits'
 import { LinkBox } from './links'
 import type { GoalsMessages } from './messages'
+import { Term } from '@/ui/Term'
 
 /** big totals must fit two-up on a 390 px phone */
 const STAT_SX = { fontSize: { xs: '1.05rem', sm: 'inherit' }, whiteSpace: 'nowrap' } as const
@@ -80,7 +81,7 @@ export function GoalsOverview({ goals, strategies, t, locale }: { goals: GoalSum
         </>
       )}
 
-      <SectionCard title={t.strategy.section} subtitle={t.strategy.sectionHelp} dense>
+      <SectionCard title={<Term k="ips">{t.strategy.section}</Term>} subtitle={t.strategy.sectionHelp} dense>
         {strategies.length === 0 ? (
           <Box sx={{ p: 2.5 }}>
             <EmptyState compact icon="🗂️" title={t.links.none} />

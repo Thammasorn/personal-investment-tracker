@@ -194,7 +194,7 @@ export const reviewMessages = defineMessages({
     notePlaceholder: 'e.g. Volatile week, but I stuck to the DCA plan and did not sell on emotion',
     openPage: 'Details',
 
-    wSteps: ['Result', 'Clear inbox', 'AI summary', 'Note', 'Finish'],
+    wSteps: ['Result', 'Clear To do', 'AI summary', 'Note', 'Finish'],
     weekResult: "This week's result",
     weekResultHelp: 'Profit / loss after money added or withdrawn',
     totalValue: 'Total value',

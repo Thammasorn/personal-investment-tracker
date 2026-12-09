@@ -347,7 +347,7 @@ export const dashboardMessages = defineMessages({
       empty: 'Nothing to do today ✅',
       emptyHint: 'Every portfolio is on plan. Check back tomorrow.',
       seeAll: (n: number) => `See all (${n})`,
-      openInbox: 'Open the inbox',
+      openInbox: 'Open To do',
       accepted: (n: number) => `${n} accepted, waiting to be done`,
       due: (date: string) => `By ${date}`,
       count: (n: number) => `${n} item${n === 1 ? '' : 's'}`,

@@ -12,6 +12,7 @@ import { PastelChip } from '@/ui/Chips'
 import { LinkButton } from '@/ui/LinkButton'
 import { driftLabel } from './DriftTable'
 import { goalsMessages } from './messages'
+import { Term } from '@/ui/Term'
 
 /**
  * Slot for the portfolio page (GOAL-03/05): IPS summary (objective, band, limits), current
@@ -23,7 +24,7 @@ export default async function PolicySummaryCard({ portfolioId }: { portfolioId: 
   const href = routes.strategy(portfolioId)
   if (!policy) {
     return (
-      <SectionCard title={t.summaryCard.title} action={<LinkButton href={href} size="small" variant="outlined">{t.summaryCard.write}</LinkButton>}>
+      <SectionCard title={<Term k="ips">{t.summaryCard.title}</Term>} action={<LinkButton href={href} size="small" variant="outlined">{t.summaryCard.write}</LinkButton>}>
         <Typography variant="body2" color="text.secondary">
           {t.summaryCard.none}
         </Typography>
@@ -40,7 +41,7 @@ export default async function PolicySummaryCard({ portfolioId }: { portfolioId: 
   const worst = drift?.worst ? drift.items.find((i) => i.label === drift.worst!.label && i.kind === drift.worst!.kind) : undefined
   return (
     <SectionCard
-      title={t.summaryCard.title}
+      title={<Term k="ips">{t.summaryCard.title}</Term>}
       subtitle={t.strategy.version(policy.version)}
       action={
         <LinkButton href={href} size="small" variant="outlined" data-testid="open-strategy">

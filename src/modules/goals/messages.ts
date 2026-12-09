@@ -2,7 +2,7 @@ import { defineMessages } from '@/i18n'
 
 export const goalsMessages = defineMessages({
   th: {
-    title: 'เป้าหมาย & กลยุทธ์',
+    title: 'เป้าหมาย & แผนลงทุน',
     subtitle: 'เงินทุกก้อนมีเป้าหมาย ทุกพอร์ตมีแผนที่เขียนไว้ชัด',
     addGoal: 'เพิ่มเป้าหมาย',
     editGoal: 'แก้ไขเป้าหมาย',
@@ -101,7 +101,7 @@ export const goalsMessages = defineMessages({
       countedInPortfolio: 'นับรวมในพอร์ตแล้ว',
     },
     strategy: {
-      section: 'กลยุทธ์รายพอร์ต (IPS)',
+      section: 'แผนลงทุนรายพอร์ต (IPS)',
       sectionHelp: 'แผนลงทุนที่เขียนไว้ของแต่ละพอร์ต — ระบบใช้ตรวจว่าพอร์ตเพี้ยนจากแผนหรือไม่',
       open: 'ดูแผน',
       write: 'เขียนแผน',
@@ -118,7 +118,7 @@ export const goalsMessages = defineMessages({
       emptyBody: 'เลือกแม่แบบด้านล่างแล้วปรับให้เข้ากับตัวเอง ใช้เวลาไม่ถึง 5 นาที — จากนั้นระบบจะคอยเตือนเมื่อพอร์ตเพี้ยนจากแผน',
       useTemplate: 'ใช้แม่แบบนี้',
       startBlank: 'เริ่มจากหน้าว่าง',
-      policyCard: 'นโยบายการลงทุน',
+      policyCard: 'แผนลงทุน',
       version: (v: number) => `ฉบับที่ ${v}`,
       updatedOn: (d: string) => `แก้ไขล่าสุด ${d}`,
       objective: 'วัตถุประสงค์',

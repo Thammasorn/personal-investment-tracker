@@ -33,6 +33,7 @@ import { portfolioMessages } from './messages'
 import { rangeStart, thin, type RangeKey } from './meta'
 import { RangeToggle } from './RangeToggle'
 import { TransactionFormDialog, type TxFormPortfolio } from './TransactionFormDialog'
+import { Term } from '@/ui/Term'
 
 const tableSx = { '& td, & th': { py: 1 }, '& tr:last-child td': { borderBottom: 0 } } as const
 const hideXs = { display: { xs: 'none', sm: 'table-cell' } } as const
@@ -314,7 +315,7 @@ export function InstrumentBody({ data }: { data: InstrumentPageData }) {
         </Grid>
         <Grid size={{ xs: 6, md: 3 }}>
           <StatCard
-            label={t.insYieldOnCost}
+            label={<Term k="yieldOnCost">{t.insYieldOnCost}</Term>}
             value={tot ? <Pct value={tot.yieldOnCostPct} colored={false} sign={false} /> : '–'}
             footer={
               tot ? (

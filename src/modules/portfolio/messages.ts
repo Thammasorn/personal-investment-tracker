@@ -101,8 +101,8 @@ const th = {
   ytd: 'ปีนี้',
   value: 'มูลค่า',
   cost: 'ต้นทุน',
-  holdingsCount: (n: number) => `${n} รายการ`,
-  noHoldingsYet: 'ยังไม่มีรายการ',
+  holdingsCount: (n: number) => `ถือ ${n} ตัว`,
+  noHoldingsYet: 'ยังไม่ได้ถืออะไร',
   emptyTitle: 'ยังไม่มีพอร์ต',
   emptyDesc: 'เริ่มจากสร้างพอร์ตแรก เช่น "หุ้น US" หรือ "กองทุนลดหย่อนภาษี" แล้วค่อยเพิ่มรายการซื้อขาย หรือจะนำเข้าจากไฟล์ CSV ก็ได้',
   archivedTitle: 'พอร์ตที่เก็บเข้าคลัง',
@@ -144,9 +144,9 @@ const th = {
   deletePortfolioBody: 'ลบได้เฉพาะพอร์ตที่ยังไม่มีรายการ การลบย้อนกลับไม่ได้',
 
   /* ── portfolio detail ── */
-  addTx: 'เพิ่มรายการ',
-  snapshotUpdate: 'อัปเดตยอดแบบ snapshot',
-  strategy: 'กลยุทธ์ (IPS)',
+  addTx: 'บันทึกรายการ',
+  snapshotUpdate: 'กรอกยอดปัจจุบัน',
+  strategy: 'แผนลงทุน (IPS)',
   importCsv: 'นำเข้า CSV',
   valueOverTime: 'มูลค่าตามเวลา',
   valueLine: 'มูลค่า',
@@ -155,7 +155,7 @@ const th = {
   allocation: 'สัดส่วนในพอร์ต',
   other: 'อื่น ๆ',
   tabHoldings: 'สิ่งที่ถืออยู่',
-  tabTransactions: 'รายการ',
+  tabTransactions: 'รายการซื้อขาย',
   tabDividends: 'ปันผล',
   drawdown: 'ลดลงจากจุดสูงสุด',
   drawdownHelp: 'วัดจากจุดสูงสุดของผลตอบแทนพอร์ต',
@@ -203,7 +203,7 @@ const th = {
   recentTx: (n: number) => `${n} รายการล่าสุด`,
 
   /* ── snapshot update (PORT-08) ── */
-  snapTitle: 'อัปเดตยอดแบบ snapshot',
+  snapTitle: 'กรอกยอดที่ถืออยู่ตอนนี้',
   snapIntro: 'ไม่ได้บันทึกทุกรายการ? กรอกยอดที่ถืออยู่ตอนนี้ ระบบจะสร้าง "รายการปรับยอด" ให้ส่วนต่างเอง (ไม่กระทบเงินสด)',
   snapDate: 'ยอด ณ วันที่',
   snapModeUnits: 'กรอกจำนวนหน่วย',
@@ -269,7 +269,7 @@ const th = {
   cancelledDraft: 'ยกเลิกรายการร่างแล้ว',
 
   /* ── transaction form (PORT-03) ── */
-  txFormCreate: 'เพิ่มรายการ',
+  txFormCreate: 'บันทึกรายการ',
   txFormEdit: 'แก้ไขรายการ',
   txPortfolio: 'พอร์ต',
   txTypeLabel: 'ประเภทรายการ',
@@ -307,9 +307,9 @@ const th = {
   txSwitchFrom: 'กองทุนต้นทาง (ขายออก)',
   txSwitchTo: 'กองทุนปลายทาง (ซื้อเข้า)',
   txSwitchUnitsOut: 'หน่วยที่สับเปลี่ยนออก',
-  txSwitchNavOut: 'NAV ต้นทาง',
+  txSwitchNavOut: 'ราคาต่อหน่วย (NAV) ต้นทาง',
   txSwitchUnitsIn: 'หน่วยที่ได้รับ',
-  txSwitchNavIn: 'NAV ปลายทาง',
+  txSwitchNavIn: 'ราคาต่อหน่วย (NAV) ปลายทาง',
   txSwitchHelp: 'บันทึกเป็นรายการคู่ (ออก + เข้า) วันที่ซื้อเดิมจะถูกส่งต่อไปยังกองใหม่ เพื่อให้นับระยะถือครองลดหย่อนภาษีได้ถูกต้อง',
   txSwitchNoHolding: 'พอร์ตนี้ยังไม่มีกองทุนให้สับเปลี่ยนออก',
   txSwitchCalc: 'คำนวณหน่วยที่ได้รับ',
@@ -632,7 +632,7 @@ const en: typeof th = {
   deletePortfolioBody: 'Only a portfolio without transactions can be deleted. This cannot be undone.',
 
   addTx: 'Add transaction',
-  snapshotUpdate: 'Update balances (snapshot)',
+  snapshotUpdate: 'Enter current balances',
   strategy: 'Strategy (IPS)',
   importCsv: 'Import CSV',
   valueOverTime: 'Value over time',
@@ -689,7 +689,7 @@ const en: typeof th = {
   date: 'Date',
   recentTx: (n) => `Latest ${n}`,
 
-  snapTitle: 'Update balances (snapshot)',
+  snapTitle: 'Enter what you hold now',
   snapIntro: 'Did not record every trade? Type what you hold now and we book the difference as adjustment transactions (cash is not touched).',
   snapDate: 'Balances as of',
   snapModeUnits: 'Enter units',
