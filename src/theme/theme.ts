@@ -214,10 +214,11 @@ export const theme = createTheme({
     // Date pickers (<DateField>): the field matches a TextField (14px corners, 44px small); the calendar is a
     // rounded sheet of circular days — selected = the action colour, today = an accent ring.
     MuiPickersOutlinedInput: {
-      styleOverrides: { root: { borderRadius: 14 }, notchedOutline: { borderColor: 'var(--pt-border)' } },
-    },
-    MuiPickersInputBase: {
-      styleOverrides: { inputSizeSmall: { paddingTop: 11, paddingBottom: 11 }, sectionsContainer: { fontVariantNumeric: 'tabular-nums' } },
+      styleOverrides: {
+        root: { borderRadius: 14, '&.MuiPickersInputBase-inputSizeSmall .MuiPickersInputBase-sectionsContainer': { paddingTop: 11, paddingBottom: 11 } },
+        notchedOutline: { borderColor: 'var(--pt-border)' },
+        sectionsContainer: { fontVariantNumeric: 'tabular-nums' },
+      },
     },
     MuiPickerPopper: {
       styleOverrides: { paper: { borderRadius: 24, border: '1px solid var(--pt-border)', boxShadow: 'var(--pt-shadow)', marginTop: 6 } },
