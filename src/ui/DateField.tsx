@@ -44,12 +44,15 @@ export function DateField({ label, value, onChange, min, max, error, helperText,
       disabled={disabled}
       autoFocus={autoFocus}
       showDaysOutsideCurrentMonth
+      // 'dd' → อา จ อ พ พฤ ศ ส (the default first letter makes อ/อ and พ/พ)
+      dayOfWeekFormatter={(d) => d.format('dd')}
       sx={sx}
       slotProps={{
         textField: { size, fullWidth, required, error, helperText },
-        // desktop closes on the day click; the touch sheet needs ตกลง
+        toolbar: { hidden: true },
+        // desktop closes on the day click; the touch sheet needs ตกลง (a tap outside cancels)
         actionBar: ({ pickerVariant }) => ({
-          actions: [...(required ? [] : (['clear'] as const)), 'today', ...(pickerVariant === 'mobile' ? (['cancel', 'accept'] as const) : [])],
+          actions: [...(required ? [] : (['clear'] as const)), 'today', ...(pickerVariant === 'mobile' ? (['accept'] as const) : [])],
         }),
       }}
     />
