@@ -182,7 +182,7 @@ export function GoalRiskCard({
                 need !== null && (
                   <>
                     {t.needForHelp(money(monthly))}
-                    {Math.abs(Math.ceil(need / 100) * 100 - monthly) >= 100 && (
+                    {Math.ceil(need / 100) * 100 - monthly >= 100 && (
                       <Button size="small" sx={{ ml: 1, py: 0 }} onClick={() => w.setMonthly(String(Math.ceil(need / 100) * 100))}>
                         {t.useNeed}
                       </Button>
