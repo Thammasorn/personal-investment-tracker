@@ -13,7 +13,7 @@ import { uiMessages, type GlossaryKey } from './messages'
 export function Term({ k, children }: { k: GlossaryKey; children: ReactNode }) {
   const t = useT(uiMessages)
   return (
-    <Tooltip title={t.glossary[k]} arrow enterTouchDelay={0} leaveTouchDelay={6000}>
+    <Tooltip title={t.glossary[k]} placement="bottom-start" enterTouchDelay={0} leaveTouchDelay={6000}>
       <Box
         component="span"
         tabIndex={0}
