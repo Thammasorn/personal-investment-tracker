@@ -13,6 +13,7 @@ import { computeValuation } from '@/server/core/valuation'
 import type { InstrumentCandidate } from '@/server/market'
 import type { SellWarning } from '@/server/tax'
 import { buildExportBundle, buildTransactionsCsv } from '../export'
+import { getPortfolioInsights } from '../insights'
 import { getInstrumentPageData } from '../instrument'
 import { commitImport, listImportBatches, listMappings, previewImport, undoImport } from '../import'
 import { createPortfolio, deletePortfolio, getPortfolioListData, setPortfolioArchived, updatePortfolio } from '../portfolios'
@@ -110,6 +111,53 @@ describe('portfolios (PORT-01)', () => {
     const empty = await createPortfolio(userId, { type: 'OTHER', name: 'ว่าง' })
     await deletePortfolio(userId, empty.id)
     expect((await getPortfolioListData(userId)).cards).toHaveLength(1)
+  })
+
+  it('PORT-01 / DASH-06: the overview adds up — trend, mix, ranking and watch list describe the same money', async () => {
+    const userId = await t.user()
+    const stocks = await createPortfolio(userId, { type: 'TH_STOCK', name: 'หุ้นไทย' })
+    const savings = await createPortfolio(userId, { type: 'CASH', name: 'เงินสำรอง' })
+    await createPortfolio(userId, { type: 'OTHER', name: 'ว่าง' })
+    const win = await makeInstrument()
+    const lose = await makeInstrument()
+    const from = addDays(TODAY, -10)
+    await setPrice(win.id, from, 10)
+    await setPrice(win.id, TODAY, 14)
+    await setPrice(lose.id, from, 20)
+    await setPrice(lose.id, TODAY, 15)
+    await createTransaction(userId, { portfolioId: stocks.id, type: 'BUY', tradeDate: from, instrumentId: win.id, quantity: 100, price: 10 })
+    await createTransaction(userId, { portfolioId: stocks.id, type: 'BUY', tradeDate: from, instrumentId: lose.id, quantity: 100, price: 20 })
+    await createTransaction(userId, { portfolioId: savings.id, type: 'DEPOSIT', tradeDate: addDays(TODAY, -5), amount: 5000 })
+
+    const o = await getPortfolioInsights(userId)
+    const v = await computeValuation(userId)
+    expect(v.total.valueThb).toBe(7900)
+
+    // where the money is: cash counted by default, and the invested mix without it
+    expect(o.allocation).toMatchObject({ totalThb: 7900, cashThb: 5000 })
+    const byClass = o.allocation.modes.find((m) => m.mode === 'assetClass')!
+    expect(byClass.all.map((s) => [s.key, s.valueThb])).toEqual([
+      ['CASH', 5000],
+      ['EQUITY', 2900],
+    ])
+    expect(byClass.all[0]!.members).toEqual([{ kind: 'CASH', id: savings.id, label: 'เงินสำรอง', valueThb: 5000, pct: 63.2911 }])
+    expect(byClass.noCash).toMatchObject([{ key: 'EQUITY', valueThb: 2900, pct: 100 }])
+
+    // trend: starts with the first purchase, ends on today's live value; the empty portfolio has no line
+    expect(o.trend.parts.map((p) => p.name)).toEqual(['หุ้นไทย', 'เงินสำรอง'])
+    expect(o.trend.points[0]).toEqual({ date: from, value: 3000, cost: 3000 })
+    expect(o.trend.points.at(-1)).toEqual({ date: TODAY, value: 7900, cost: 8000 })
+    expect(o.trend.partValues.map((values) => values.at(-1))).toEqual([2900, 5000])
+    o.trend.points.forEach((p, i) => expect(o.trend.partValues.reduce((a, values) => a + values[i]!, 0)).toBeCloseTo(p.value, 2))
+
+    // PORT-04: one winner, one loser
+    expect(o.performers.byAmount.up).toMatchObject([{ symbol: win.symbol, unrealizedThb: 400, unrealizedPct: 40 }])
+    expect(o.performers.byPct.down).toMatchObject([{ symbol: lose.symbol, unrealizedThb: -500, unrealizedPct: -25 }])
+
+    // WATCH-02: the holding that fell 25 % from its peak is flagged, with a reason, and nothing graded "good" is listed
+    expect(o.watch!.rows.every((r) => r.grade === 'WATCH' || r.grade === 'WEAK')).toBe(true)
+    expect(o.watch!.rows.find((r) => r.symbol === lose.symbol)).toMatchObject({ portfolioName: 'หุ้นไทย', reason: expect.any(Object) })
+    expect(o.watch!.counts.WATCH + o.watch!.counts.WEAK).toBeGreaterThanOrEqual(o.watch!.rows.length)
   })
 })
 

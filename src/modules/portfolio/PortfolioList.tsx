@@ -18,14 +18,19 @@ import type { Currency } from '@/domain/enums'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatNumber } from '@/lib/format'
 import { routes } from '@/lib/routes'
+import { AllocationCard } from '@/modules/dashboard/AllocationCard'
 import { archivePortfolioAction } from '@/server/portfolio/actions'
+import type { PortfolioInsights } from '@/server/portfolio/insights'
 import type { PortfolioCard, PortfolioListData } from '@/server/portfolio/portfolios'
 import { pastel } from '@/theme/tokens'
 import { DataAsOf, EmptyState, Money, PageHeader, PastelChip, PastelIcon, Pct, SectionCard, StatCard, StatusChip } from '@/ui'
 import { portfolioMessages } from './messages'
 import { PORTFOLIO_EMOJI, portfolioTone } from './meta'
+import { PerformersCard } from './PerformersCard'
 import { PortfolioFormDialog, type PortfolioFormValue } from './PortfolioFormDialog'
 import { Sparkline } from './Sparkline'
+import { ValueChart } from './ValueChart'
+import { WatchCard } from './WatchCard'
 import { iconize } from '@/ui/Glyph'
 
 function Period({ label, pnl, pct, currency }: { label: string; pnl: number; pct: number; currency: Currency }) {
@@ -127,8 +132,8 @@ function Card({ card, onEdit }: { card: PortfolioCard; onEdit: () => void }) {
   )
 }
 
-/** /portfolios — one card per portfolio + totals (PORT-01, G1). */
-export function PortfolioList({ data }: { data: PortfolioListData }) {
+/** /portfolios — totals, one card per portfolio (PORT-01, G1) and the overview of all the money together. */
+export function PortfolioList({ data, insights }: { data: PortfolioListData; insights: PortfolioInsights }) {
   const t = useT(portfolioMessages)
   const locale = useLocale()
   // first run: the empty dashboard and onboarding link straight to "create a portfolio"
@@ -140,6 +145,8 @@ export function PortfolioList({ data }: { data: PortfolioListData }) {
   }
   const [editing, setEditing] = useState<PortfolioFormValue | null>(null)
   const { valuation: v, cards } = data
+  // nothing booked anywhere yet → there is no history, mix or ranking to show
+  const hasMoney = insights.trend.points.length > 0
 
   const edit = (card: PortfolioCard) => {
     const p = card.view
@@ -238,17 +245,55 @@ export function PortfolioList({ data }: { data: PortfolioListData }) {
             </Grid>
           </Grid>
 
-          <Grid container spacing={2}>
-            {cards.map((card) => (
-              <Grid key={card.view.id} size={{ xs: 12, sm: 6, lg: 4 }}>
-                <Card card={card} onEdit={() => edit(card)} />
+          {/* on a phone the portfolios come first (they are the way in); on a desktop the charts sit above them */}
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {hasMoney && (
+              <Box sx={{ order: { xs: 2, md: 1 } }}>
+                <Grid container spacing={2}>
+                  <Grid size={{ xs: 12, md: 8 }}>
+                    <ValueChart
+                      title={t.trendTitle}
+                      series={insights.trend.points}
+                      breakdown={{ parts: insights.trend.parts, values: insights.trend.partValues }}
+                      today={insights.today}
+                    />
+                  </Grid>
+                  <Grid size={{ xs: 12, md: 4 }}>
+                    <AllocationCard view={insights.allocation} title={t.allocationAll} direction={{ xs: 'column', sm: 'row', md: 'column' }} />
+                  </Grid>
+                </Grid>
+              </Box>
+            )}
+
+            <Box sx={{ order: { xs: 1, md: 2 } }}>
+              <Grid container spacing={2}>
+                {cards.map((card) => (
+                  <Grid key={card.view.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+                    <Card card={card} onEdit={() => edit(card)} />
+                  </Grid>
+                ))}
               </Grid>
-            ))}
-          </Grid>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5, textAlign: 'right' }} className="tnum">
-            {t.usdThb(formatNumber(v.usdThb, 4))}
-            {v.usdThbDate ? ` · ${formatDate(v.usdThbDate, locale, 'short')}` : ''}
-          </Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5, textAlign: 'right' }} className="tnum">
+                {t.usdThb(formatNumber(v.usdThb, 4))}
+                {v.usdThbDate ? ` · ${formatDate(v.usdThbDate, locale, 'short')}` : ''}
+              </Typography>
+            </Box>
+
+            {hasMoney && (
+              <Box sx={{ order: 3 }}>
+                <Grid container spacing={2}>
+                  <Grid size={{ xs: 12, md: insights.watch ? 7 : 12 }}>
+                    <PerformersCard performers={insights.performers} priceAsOf={insights.priceAsOf} />
+                  </Grid>
+                  {insights.watch && (
+                    <Grid size={{ xs: 12, md: 5 }}>
+                      <WatchCard watch={insights.watch} />
+                    </Grid>
+                  )}
+                </Grid>
+              </Box>
+            )}
+          </Box>
         </>
       )}
 

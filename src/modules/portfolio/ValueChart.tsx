@@ -1,6 +1,8 @@
 'use client'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
+import ToggleButton from '@mui/material/ToggleButton'
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { LineChart } from '@mui/x-charts/LineChart'
 import { useMemo, useState } from 'react'
@@ -16,16 +18,42 @@ import { RangeToggle } from './RangeToggle'
 
 export type ValueChartPoint = { date: ISODate; value: number; cost: number }
 
-/** Portfolio value vs. money invested over time (from the daily snapshots), with a range toggle. */
-export function ValueChart({ series, today, currency = 'THB' }: { series: ValueChartPoint[]; today: ISODate; currency?: Currency }) {
+/** What the value is made of: `values[part][point]`, one column per point of the series. */
+export type ValueChartBreakdown = { parts: { id: string; name: string }[]; values: number[][] }
+
+type View = 'total' | 'split'
+
+/**
+ * Value vs. money invested over time (from the daily snapshots), with a range toggle. With a
+ * `breakdown` (the overview of all portfolios) the same history can be seen stacked by part.
+ */
+export function ValueChart({
+  series,
+  today,
+  currency = 'THB',
+  title,
+  breakdown,
+}: {
+  series: ValueChartPoint[]
+  today: ISODate
+  currency?: Currency
+  title?: string
+  breakdown?: ValueChartBreakdown
+}) {
   const t = useT(portfolioMessages)
   const locale = useLocale()
   const [range, setRange] = useState<RangeKey>('1Y')
+  const [view, setView] = useState<View>('total')
+  // a single part is the total — nothing to split
+  const canSplit = !!breakdown && breakdown.parts.length > 1
+  const split = canSplit && view === 'split'
 
-  const points = useMemo(() => {
+  // positions in `series` that are drawn, so the breakdown stays aligned with the points
+  const shown = useMemo(() => {
     const from = rangeStart(range, today)
-    return thin(from ? series.filter((p) => p.date >= from) : series)
+    return thin(series.map((_p, i) => i).filter((i) => !from || series[i]!.date >= from))
   }, [series, range, today])
+  const points = shown.map((i) => series[i]!)
 
   const first = points[0]
   const last = points[points.length - 1]
@@ -34,7 +62,7 @@ export function ValueChart({ series, today, currency = 'THB' }: { series: ValueC
   const base = first ? Math.max(first.value, 1) : 1
 
   return (
-    <SectionCard title={t.valueOverTime} sx={{ height: '100%' }}>
+    <SectionCard title={title ?? t.valueOverTime} sx={{ height: '100%' }}>
       {points.length < 2 ? (
         <Typography variant="body2" color="text.secondary" sx={{ py: 6, textAlign: 'center' }}>
           {t.noHistory}
@@ -52,9 +80,25 @@ export function ValueChart({ series, today, currency = 'THB' }: { series: ValueC
             <Typography variant="caption" color="text.secondary">
               {formatDate(first!.date, locale, 'short')} – {formatDate(last!.date, locale, 'short')}
             </Typography>
-            <Box sx={{ ml: 'auto' }}>
+            <Stack direction="row" sx={{ ml: 'auto', flexWrap: 'wrap', gap: 1, justifyContent: 'flex-end' }}>
+              {canSplit && (
+                <ToggleButtonGroup
+                  size="small"
+                  exclusive
+                  value={view}
+                  onChange={(_e, v: View | null) => v && setView(v)}
+                  sx={{ '& .MuiToggleButton-root': { px: 1.1, py: 0.25, fontSize: '0.75rem', lineHeight: 1.6 } }}
+                >
+                  <ToggleButton value="total" data-testid="trend-total">
+                    {t.trendTotal}
+                  </ToggleButton>
+                  <ToggleButton value="split" data-testid="trend-split">
+                    {t.trendSplit}
+                  </ToggleButton>
+                </ToggleButtonGroup>
+              )}
               <RangeToggle value={range} onChange={setRange} />
-            </Box>
+            </Stack>
           </Stack>
           <Box data-private sx={{ mx: -1 }}>
             <LineChart
@@ -78,31 +122,46 @@ export function ValueChart({ series, today, currency = 'THB' }: { series: ValueC
                   width: 48,
                 },
               ]}
-              series={[
-                {
-                  id: 'value',
-                  label: t.valueLine,
-                  data: points.map((p) => p.value),
-                  color: CHART_COLORS[0],
-                  area: true,
-                  showMark: false,
-                  curve: 'linear',
-                  valueFormatter: (v) => formatMoney(v, { currency }),
-                },
-                {
-                  id: 'cost',
-                  label: t.costLine,
-                  data: points.map((p) => p.cost),
-                  color: CHART_COLORS[9],
-                  showMark: false,
-                  curve: 'stepAfter',
-                  valueFormatter: (v) => formatMoney(v, { currency }),
-                },
-              ]}
+              series={
+                split
+                  ? breakdown.parts.map((part, i) => ({
+                      id: part.id,
+                      label: part.name,
+                      data: shown.map((at) => breakdown.values[i]?.[at] ?? 0),
+                      color: CHART_COLORS[i % CHART_COLORS.length],
+                      stack: 'total',
+                      area: true,
+                      showMark: false,
+                      curve: 'linear' as const,
+                      valueFormatter: (v: number | null) => formatMoney(v, { currency }),
+                    }))
+                  : [
+                      {
+                        id: 'value',
+                        label: t.valueLine,
+                        data: points.map((p) => p.value),
+                        color: CHART_COLORS[0],
+                        area: true,
+                        showMark: false,
+                        curve: 'linear' as const,
+                        valueFormatter: (v: number | null) => formatMoney(v, { currency }),
+                      },
+                      {
+                        id: 'cost',
+                        label: t.costLine,
+                        data: points.map((p) => p.cost),
+                        color: CHART_COLORS[9],
+                        showMark: false,
+                        curve: 'stepAfter' as const,
+                        valueFormatter: (v: number | null) => formatMoney(v, { currency }),
+                      },
+                    ]
+              }
               grid={{ horizontal: true }}
               slotProps={{ legend: { position: { vertical: 'bottom', horizontal: 'center' } } }}
               sx={{
-                '& .MuiLineChart-area': { fillOpacity: 0.14 },
+                // stacked parts need a stronger fill to be told apart than the single value area
+                '& .MuiLineChart-area': { fillOpacity: split ? 0.3 : 0.14 },
                 '& .MuiLineChart-line[data-series="cost"]': { strokeDasharray: '4 4' },
                 '& .MuiChartsGrid-line': { stroke: 'var(--pt-border)' },
               }}

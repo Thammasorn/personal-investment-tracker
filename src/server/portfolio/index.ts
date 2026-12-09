@@ -60,3 +60,4 @@ export {
 } from './import'
 export { buildExportBundle, buildTransactionsCsv, type ExportBundle } from './export'
 export { getInstrumentPageData, type InstrumentPageData } from './instrument'
+export { getPortfolioInsights, type PortfolioInsights } from './insights'
