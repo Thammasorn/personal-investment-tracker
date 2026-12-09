@@ -35,7 +35,7 @@ export function RegimeCard({ regimes }: { regimes: MarketRegime[] }) {
     >
       <Grid container spacing={1.5}>
         {regimes.map((r) => (
-          <Grid key={r.market} size={{ xs: 12, sm: 6 }}>
+          <Grid key={r.market} size={{ xs: 12, sm: open ? 12 : 6 }}>
             <Paper variant="outlined" sx={{ p: 2, height: '100%' }} data-testid={`regime-${r.market}`} data-state={r.state}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box sx={{ minWidth: 0 }}>
@@ -55,7 +55,7 @@ export function RegimeCard({ regimes }: { regimes: MarketRegime[] }) {
                   {t.regime.noData}
                 </Typography>
               ) : (
-                <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 0.5 }}>
+                <Stack spacing={0.5} sx={{ mt: 1.5 }}>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                     <CheckDots checks={r.checks} />
                     <Typography variant="caption" color="text.secondary" className="tnum">

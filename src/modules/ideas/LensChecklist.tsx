@@ -33,7 +33,7 @@ export function checkValue(c: LensCheck, t: IdeasMessages): string | null {
     case 'years':
       return `${c.value} ${t.lens.unit.years}`
     case 'pctile':
-      return `${t.lens.unit.pctile} ${c.value}`
+      return t.lens.rank(c.value)
     default:
       return formatNumber(c.value, 1)
   }

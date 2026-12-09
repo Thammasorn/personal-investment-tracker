@@ -118,7 +118,7 @@ function Explainer({ lens, t }: { lens: Lens; t: IdeasMessages }) {
             {t.lens.tagline[lens]}
           </Typography>
         </Box>
-        <Button size="small" onClick={() => setOpen((v) => !v)} aria-expanded={open} data-testid="lens-explain">
+        <Button size="small" onClick={() => setOpen((v) => !v)} aria-expanded={open} data-testid="lens-explain" sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
           {open ? t.ai.less : t.lens.explain}
         </Button>
       </Stack>
