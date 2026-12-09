@@ -9,6 +9,7 @@ import { useId, useState } from 'react'
 import { useT } from '@/i18n/client'
 import { PAGE_ICONS } from '../lib/icons'
 import { notesMessages } from '../messages'
+import { Glyph } from '@/ui/Glyph'
 
 export function IconPicker({ icon, fallback, canEdit, onPick }: { icon: string | null; fallback: string; canEdit: boolean; onPick: (icon: string | null) => void }) {
   const t = useT(notesMessages).icon
@@ -18,7 +19,7 @@ export function IconPicker({ icon, fallback, canEdit, onPick }: { icon: string |
   if (!canEdit) {
     return (
       <Box component="span" aria-hidden sx={{ fontSize: 40, lineHeight: 1 }}>
-        {shown}
+        <Glyph icon={shown} />
       </Box>
     )
   }
@@ -29,7 +30,7 @@ export function IconPicker({ icon, fallback, canEdit, onPick }: { icon: string |
   return (
     <>
       <IconButton aria-label={t.button} aria-haspopup="dialog" onClick={(e) => setAnchor(e.currentTarget)} sx={{ fontSize: 40, lineHeight: 1, width: 60, height: 60, borderRadius: '16px', ml: -1.25 }}>
-        <span aria-hidden>{shown}</span>
+        <Glyph icon={shown} />
       </IconButton>
       <Popover open={anchor !== null} anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }} slotProps={{ paper: { role: 'dialog', 'aria-labelledby': titleId, sx: { p: 1.5, maxWidth: 'calc(100vw - 32px)' } } }}>
         <Typography id={titleId} variant="subtitle2" component="h2" sx={{ mb: 1 }}>
@@ -38,7 +39,7 @@ export function IconPicker({ icon, fallback, canEdit, onPick }: { icon: string |
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(8, 36px)', sm: 'repeat(12, 36px)' }, gap: 0.25 }}>
           {PAGE_ICONS.map((e) => (
             <IconButton key={e} aria-label={e} aria-pressed={e === icon} onClick={() => pick(e)} sx={{ fontSize: 20, width: 36, height: 36, borderRadius: '10px', ...(e === icon ? { bgcolor: 'var(--pt-accent-bg)' } : {}) }}>
-              <span aria-hidden>{e}</span>
+              <Glyph icon={e} />
             </IconButton>
           ))}
         </Box>

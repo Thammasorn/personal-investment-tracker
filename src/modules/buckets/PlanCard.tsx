@@ -1,8 +1,8 @@
 'use client'
-import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded'
-import ShowChartRoundedIcon from '@mui/icons-material/ShowChartRounded'
-import WalletRoundedIcon from '@mui/icons-material/WalletRounded'
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded'
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined'
+import ShowChartOutlinedIcon from '@mui/icons-material/ShowChartOutlined'
+import WalletOutlinedIcon from '@mui/icons-material/WalletOutlined'
+import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import ToggleButton from '@mui/material/ToggleButton'
@@ -54,12 +54,12 @@ export function PlanBody({ plan }: { plan: PlanView }) {
   return (
     <Stack spacing={1.5}>
       {plan.mode === 'HOLD_CASH' ? (
-        <Row tone="grey" icon={<WalletRoundedIcon />} title={t.planHoldCash} detail={t.planHoldCashWhy} amount={plan.amount} />
+        <Row tone="grey" icon={<WalletOutlinedIcon />} title={t.planHoldCash} detail={t.planHoldCashWhy} amount={plan.amount} />
       ) : (
         <>
           <Row
             tone="mint"
-            icon={<ShieldRoundedIcon />}
+            icon={<ShieldOutlinedIcon />}
             title={t.planSafeLine}
             detail={`${assetClassList(plan.safeClasses, locale)}${held(plan.safeHeld)}`}
             amount={plan.safeAmount}
@@ -68,7 +68,7 @@ export function PlanBody({ plan }: { plan: PlanView }) {
           {plan.volatileAmount > 0 && (
             <Row
               tone="peach"
-              icon={<ShowChartRoundedIcon />}
+              icon={<ShowChartOutlinedIcon />}
               title={`${t.planVolatileLine} ${plan.capPct}%`}
               detail={`${assetClassList(plan.volatileClasses, locale)}${held(plan.volatileHeld)}`}
               amount={plan.volatileAmount}
@@ -102,7 +102,7 @@ export function PlanBody({ plan }: { plan: PlanView }) {
         </Box>
         <Box sx={{ flex: 1, p: 1.5, borderRadius: 3, bgcolor: plan.worstCaseLoss > 0 ? pastel.coral.bg : pastel.grey.bg }}>
           <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: plan.worstCaseLoss > 0 ? pastel.coral.fg : 'text.secondary' }}>
-            <WarningAmberRoundedIcon sx={{ fontSize: 16 }} />
+            <WarningAmberOutlinedIcon sx={{ fontSize: 16 }} />
             <Typography variant="caption" sx={{ fontWeight: 600 }}>
               {t.planWorst}
             </Typography>

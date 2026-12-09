@@ -1,8 +1,8 @@
 'use client'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded'
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
+import ErrorOutlinedIcon from '@mui/icons-material/ErrorOutlined'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
-import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded'
+import RadioButtonUncheckedOutlinedIcon from '@mui/icons-material/RadioButtonUncheckedOutlined'
 import Box from '@mui/material/Box'
 import Checkbox from '@mui/material/Checkbox'
 import FormControlLabel from '@mui/material/FormControlLabel'
@@ -23,10 +23,10 @@ import { taxMessages } from './messages'
 const STATUS_TONE = { DONE: 'mint', TODO: 'lavender', URGENT: 'coral', MISSED: 'grey', INFO: 'sky' } as const
 
 function StatusIcon({ status }: { status: ChecklistStatus }) {
-  if (status === 'DONE') return <CheckCircleRoundedIcon sx={{ color: 'var(--pt-mint-fg)' }} />
-  if (status === 'URGENT') return <ErrorRoundedIcon sx={{ color: 'var(--pt-coral-fg)' }} />
+  if (status === 'DONE') return <CheckCircleOutlinedIcon sx={{ color: 'var(--pt-mint-fg)' }} />
+  if (status === 'URGENT') return <ErrorOutlinedIcon sx={{ color: 'var(--pt-coral-fg)' }} />
   if (status === 'INFO') return <InfoOutlinedIcon sx={{ color: 'var(--pt-sky-fg)' }} />
-  return <RadioButtonUncheckedRoundedIcon sx={{ color: 'text.disabled' }} />
+  return <RadioButtonUncheckedOutlinedIcon sx={{ color: 'text.disabled' }} />
 }
 
 function Row({ status, title, right, children }: { status: ChecklistStatus; title: ReactNode; right?: ReactNode; children?: ReactNode }) {

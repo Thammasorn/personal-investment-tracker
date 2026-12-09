@@ -1,5 +1,5 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
@@ -38,7 +38,7 @@ export function WatchlistTab({ items }: { items: WatchItemView[] }) {
   }, [focus])
 
   const add = (
-    <Button variant="contained" size="small" startIcon={<AddRoundedIcon />} onClick={() => setEditing({})} data-testid="watch-add">
+    <Button variant="contained" size="small" startIcon={<AddOutlinedIcon />} onClick={() => setEditing({})} data-testid="watch-add">
       {t.plan.add}
     </Button>
   )

@@ -1,5 +1,5 @@
 'use client'
-import NotificationsNoneRoundedIcon from '@mui/icons-material/NotificationsNoneRounded'
+import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined'
 import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -17,6 +17,7 @@ import { getBellAction, markReadAction } from '@/server/alerts/actions'
 import type { NotificationView } from '@/server/alerts/service'
 import { alertsMessages } from './messages'
 import { NotificationRow } from './NotificationRow'
+import { Glyph } from '@/ui/Glyph'
 
 const REFRESH_MS = 90_000
 
@@ -81,7 +82,7 @@ export function NotificationBell() {
       <Tooltip title={unread > 0 ? t.bell.unread(unread) : t.bell.label}>
         <IconButton aria-label={unread > 0 ? `${t.bell.label} — ${t.bell.unread(unread)}` : t.bell.label} onClick={(e) => setAnchor(e.currentTarget)} data-testid="notification-bell">
           <Badge badgeContent={unread} color="error" max={99} overlap="circular">
-            <NotificationsNoneRoundedIcon />
+            <NotificationsNoneOutlinedIcon />
           </Badge>
         </IconButton>
       </Tooltip>
@@ -104,7 +105,7 @@ export function NotificationBell() {
         <Box sx={{ maxHeight: 'min(60dvh, 440px)', overflowY: 'auto' }}>
           {items.length === 0 ? (
             <Typography variant="body2" color="text.secondary" sx={{ py: 5, textAlign: 'center' }}>
-              🔔 {t.bell.empty}
+              <Glyph icon="🔔" /> {t.bell.empty}
             </Typography>
           ) : (
             <Stack divider={<Box sx={{ borderTop: '1px solid var(--pt-border)' }} />}>

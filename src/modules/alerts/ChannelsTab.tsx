@@ -17,6 +17,7 @@ import { SectionCard } from '@/ui/Cards'
 import { NumberField } from '@/ui/NumberField'
 import { alertsMessages } from './messages'
 import { PushToggle } from './PushToggle'
+import { Glyph } from '@/ui/Glyph'
 
 /** ALERT-02 / 03 / 04: this device, the daily digest time, quiet hours + cap, channels per type. */
 export function ChannelsTab({ settings }: { settings: DeliverySettings }) {

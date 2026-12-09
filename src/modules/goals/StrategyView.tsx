@@ -1,4 +1,4 @@
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
 import Box from '@mui/material/Box'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
@@ -44,7 +44,7 @@ export function StrategyView({ portfolio: p, policy, versions, drift, holdings, 
         href={routes.portfolio(p.id)}
         sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 1, color: 'text.secondary', textDecoration: 'none', fontSize: '0.85rem' }}
       >
-        <ArrowBackRoundedIcon sx={{ fontSize: 16 }} />
+        <ArrowBackOutlinedIcon sx={{ fontSize: 16 }} />
         {p.name}
       </LinkBox>
       <PageHeader
@@ -137,7 +137,7 @@ function PolicyCard({ policy: pol, drift, t, locale }: { policy: PolicyView; dri
         </Typography>
       )}
       <Stack spacing={1.25}>
-        {tpl && <KeyValue label={t.strategy.template} value={`${tpl.icon} ${tpl.name[locale]}`} />}
+        {tpl && <KeyValue label={t.strategy.template} value={tpl.name[locale]} />}
         <KeyValue label={t.strategy.horizon} value={pol.horizonMonths ? t.strategy.horizonValue(pol.horizonMonths) : notSet} />
         <KeyValue label={t.strategy.band} value={pol.rebalanceBandPct !== null ? <span className="tnum">±{formatPct(pol.rebalanceBandPct, { dp: 1 })}</span> : notSet} />
         <KeyValue

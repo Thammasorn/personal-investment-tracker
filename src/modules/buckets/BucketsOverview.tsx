@@ -1,9 +1,9 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import BedtimeRoundedIcon from '@mui/icons-material/BedtimeRounded'
-import EventRoundedIcon from '@mui/icons-material/EventRounded'
-import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded'
-import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import BedtimeOutlinedIcon from '@mui/icons-material/BedtimeOutlined'
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined'
+import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined'
+import TrendingUpOutlinedIcon from '@mui/icons-material/TrendingUpOutlined'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
@@ -49,7 +49,7 @@ export function BucketsOverview({
   }
 
   const createButton = (
-    <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreating(true)}>
+    <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => setCreating(true)}>
       {t.newBucket}
     </Button>
   )
@@ -64,18 +64,18 @@ export function BucketsOverview({
       ) : (
         <Grid container spacing={2}>
           <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard tone="accent" icon={<SavingsRoundedIcon />} label={t.statTotal} value={<Money value={totals.balance} dp={0} />} footer={t.statTotalHint(buckets.length)} />
+            <StatCard tone="accent" icon={<SavingsOutlinedIcon />} label={t.statTotal} value={<Money value={totals.balance} dp={0} />} footer={t.statTotalHint(buckets.length)} />
           </Grid>
           <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard tone="mint" icon={<TrendingUpRoundedIcon />} label={t.statEarning} value={<Money value={totals.earning} dp={0} />} footer={t.statEarningHint} />
+            <StatCard tone="mint" icon={<TrendingUpOutlinedIcon />} label={t.statEarning} value={<Money value={totals.earning} dp={0} />} footer={t.statEarningHint} />
           </Grid>
           <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard tone="grey" icon={<BedtimeRoundedIcon />} label={t.statIdle} value={<Money value={totals.idle} dp={0} />} footer={t.statIdleHint} />
+            <StatCard tone="grey" icon={<BedtimeOutlinedIcon />} label={t.statIdle} value={<Money value={totals.idle} dp={0} />} footer={t.statIdleHint} />
           </Grid>
           <Grid size={{ xs: 6, md: 3 }}>
             <StatCard
               tone="peach"
-              icon={<EventRoundedIcon />}
+              icon={<EventOutlinedIcon />}
               label={t.statNextDue}
               value={next ? dueIn(t, next) : '–'}
               footer={next ? `${next.name} · ${formatDate(next.dueDate, locale)}` : undefined}

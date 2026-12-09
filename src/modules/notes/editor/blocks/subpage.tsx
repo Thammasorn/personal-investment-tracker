@@ -12,6 +12,7 @@ import { DEFAULT_PAGE_ICON } from '../../lib/icons'
 import { notesMessages } from '../../messages'
 import { subpageConfig } from '../block-configs'
 import { usePageRef } from '../useNoteRef'
+import { Glyph } from '@/ui/Glyph'
 
 function SubpageCard({ pageId }: { pageId: string }): JSX.Element {
   const ref = usePageRef(pageId)
@@ -35,7 +36,7 @@ function SubpageCard({ pageId }: { pageId: string }): JSX.Element {
       }}
     >
       <span className="subpage-icon" aria-hidden>
-        {ref.status === 'ok' ? (ref.icon ?? DEFAULT_PAGE_ICON) : DEFAULT_PAGE_ICON}
+        <Glyph icon={ref.status === 'ok' ? (ref.icon ?? DEFAULT_PAGE_ICON) : DEFAULT_PAGE_ICON} />
       </span>
       <span className="subpage-title">{label}</span>
     </a>

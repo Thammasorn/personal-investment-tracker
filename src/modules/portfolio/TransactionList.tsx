@@ -1,7 +1,7 @@
 'use client'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import LinkRoundedIcon from '@mui/icons-material/LinkRounded'
+import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined'
 import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
@@ -97,7 +97,7 @@ export function TransactionList({
       <PastelChip tone={TX_TONE[r.type]}>{t.txTypeShort[r.type]}</PastelChip>
       {r.linkGroupId && (
         <Tooltip title={t.linkedSwitch}>
-          <LinkRoundedIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
+          <LinkOutlinedIcon sx={{ fontSize: 15, color: 'text.secondary' }} />
         </Tooltip>
       )}
       {r.status !== 'CONFIRMED' && <PastelChip tone={r.status === 'PENDING_CONFIRM' ? 'butter' : 'grey'}>{t.txStatus[r.status]}</PastelChip>}
@@ -146,7 +146,7 @@ export function TransactionList({
         )}
         <Tooltip title={t.delete}>
           <IconButton size="small" onClick={() => remove(r)} aria-label={t.delete}>
-            <DeleteOutlineRoundedIcon fontSize="small" />
+            <DeleteOutlineOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
       </Stack>

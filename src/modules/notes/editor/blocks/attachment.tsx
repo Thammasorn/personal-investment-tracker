@@ -13,6 +13,7 @@ import { formatBytes } from '../../lib/upload-rules'
 import { notesMessages } from '../../messages'
 import { attachmentConfig, attachmentMeta } from '../block-configs'
 import { uploadStore } from '../upload'
+import { Glyph } from '@/ui/Glyph'
 
 function AttachmentCard(p: { blockId: string; url: string; name: string; size: number; caption: string; onPick: () => void }): JSX.Element {
   const t = useT(notesMessages).editor.attachment
@@ -26,20 +27,20 @@ function AttachmentCard(p: { blockId: string; url: string; name: string; size: n
   if (uploading) {
     return (
       <div className="att att-uploading" role="status">
-        <span aria-hidden>📎</span> {t.uploading}
+        <Glyph icon="📎" /> {t.uploading}
       </div>
     )
   }
   if (p.url === '') {
     return (
       <div className="att att-empty" onMouseDown={(e) => e.preventDefault()} onClick={p.onPick}>
-        <span aria-hidden>📎</span> {t.add}
+        <Glyph icon="📎" /> {t.add}
       </div>
     )
   }
   return (
     <div className="att" contentEditable={false}>
-      <span aria-hidden>📎</span>
+      <Glyph icon="📎" />
       <a href={p.url} download={p.name} className="att-name" aria-label={t.download(p.name)}>
         {p.name}
       </a>

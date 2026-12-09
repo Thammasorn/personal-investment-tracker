@@ -1,7 +1,7 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import EditRoundedIcon from '@mui/icons-material/EditRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import FormControlLabel from '@mui/material/FormControlLabel'
@@ -93,14 +93,14 @@ function RuleRow({ rule, locale, onEdit, onDelete, onToggle }: { rule: AlertRule
         {onEdit && (
           <Tooltip title={t.rules.edit}>
             <IconButton size="small" onClick={onEdit} aria-label={t.rules.edit} data-testid="rule-edit">
-              <EditRoundedIcon fontSize="small" />
+              <EditOutlinedIcon fontSize="small" />
             </IconButton>
           </Tooltip>
         )}
         {onDelete && (
           <Tooltip title={t.rules.delete}>
             <IconButton size="small" onClick={onDelete} aria-label={t.rules.delete} data-testid="rule-delete">
-              <DeleteOutlineRoundedIcon fontSize="small" />
+              <DeleteOutlineOutlinedIcon fontSize="small" />
             </IconButton>
           </Tooltip>
         )}
@@ -207,7 +207,7 @@ export function RulesTab({ rules, portfolios }: { rules: AlertRuleView[]; portfo
         dense
         title={t.rules.mine}
         action={
-          <Button variant="contained" size="small" startIcon={<AddRoundedIcon />} onClick={() => (setErrors({}), setForm(emptyForm()))} data-testid="rule-add">
+          <Button variant="contained" size="small" startIcon={<AddOutlinedIcon />} onClick={() => (setErrors({}), setForm(emptyForm()))} data-testid="rule-add">
             {t.rules.add}
           </Button>
         }
@@ -219,7 +219,7 @@ export function RulesTab({ rules, portfolios }: { rules: AlertRuleView[]; portfo
             title={t.rules.empty}
             description={t.rules.emptyHint}
             action={
-              <Button variant="outlined" startIcon={<AddRoundedIcon />} onClick={() => (setErrors({}), setForm(emptyForm()))}>
+              <Button variant="outlined" startIcon={<AddOutlinedIcon />} onClick={() => (setErrors({}), setForm(emptyForm()))}>
                 {t.rules.add}
               </Button>
             }

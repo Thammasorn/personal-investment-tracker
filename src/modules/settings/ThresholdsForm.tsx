@@ -1,5 +1,5 @@
 'use client'
-import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded'
+import RestartAltOutlinedIcon from '@mui/icons-material/RestartAltOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
@@ -129,7 +129,7 @@ export function ThresholdsForm({ initial }: { initial: ThresholdValues }) {
                             onClick={() => setDraft((d) => ({ ...d, [f.key]: String(def) }))}
                             sx={{ mt: 0.5, visibility: custom ? 'visible' : 'hidden', display: custom ? 'inline-flex' : { xs: 'none', sm: 'inline-flex' } }}
                           >
-                            <RestartAltRoundedIcon fontSize="small" />
+                            <RestartAltOutlinedIcon fontSize="small" />
                           </IconButton>
                         </span>
                       </Tooltip>
@@ -167,7 +167,7 @@ export function ThresholdsForm({ initial }: { initial: ThresholdValues }) {
         <Button
           type="button"
           color="inherit"
-          startIcon={<RestartAltRoundedIcon />}
+          startIcon={<RestartAltOutlinedIcon />}
           onClick={() => void resetAll()}
           loading={busy === 'reset'}
           disabled={allDefault || busy === 'save'}

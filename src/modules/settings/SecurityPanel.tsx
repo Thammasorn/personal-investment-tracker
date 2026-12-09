@@ -1,10 +1,10 @@
 'use client'
-import BlockRoundedIcon from '@mui/icons-material/BlockRounded'
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import ComputerRoundedIcon from '@mui/icons-material/ComputerRounded'
-import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded'
-import PhoneIphoneRoundedIcon from '@mui/icons-material/PhoneIphoneRounded'
-import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded'
+import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined'
+import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
+import ComputerOutlinedIcon from '@mui/icons-material/ComputerOutlined'
+import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined'
+import PhoneIphoneOutlinedIcon from '@mui/icons-material/PhoneIphoneOutlined'
+import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
@@ -203,7 +203,7 @@ function SessionsCard({ sessions }: { sessions: SessionItem[] }) {
               sx={{ alignItems: 'center', px: 2.5, py: 1.25, borderTop: '1px solid var(--pt-border)' }}
             >
               <PastelIcon tone={session.current ? 'mint' : 'grey'} size={36}>
-                {device.mobile ? <PhoneIphoneRoundedIcon /> : <ComputerRoundedIcon />}
+                {device.mobile ? <PhoneIphoneOutlinedIcon /> : <ComputerOutlinedIcon />}
               </PastelIcon>
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>
@@ -228,7 +228,7 @@ function SessionsCard({ sessions }: { sessions: SessionItem[] }) {
           {s.sessionInfo}
         </Typography>
         <Box>
-          <Button variant="outlined" color="error" startIcon={<LogoutRoundedIcon />} onClick={() => void signOutAll()} loading={busy} data-testid="signout-all">
+          <Button variant="outlined" color="error" startIcon={<LogoutOutlinedIcon />} onClick={() => void signOutAll()} loading={busy} data-testid="signout-all">
             {s.signOutAll}
           </Button>
         </Box>
@@ -252,13 +252,13 @@ export function SecurityPanel({ sessions }: { sessions: SessionItem[] }) {
       <Grid size={{ xs: 12, lg: 6 }}>
         <Stack spacing={2}>
           <SectionCard title={s.neverTitle} subtitle={s.neverSubtitle}>
-            <BulletList items={s.neverItems} icon={<BlockRoundedIcon />} tone="coral" />
+            <BulletList items={s.neverItems} icon={<BlockOutlinedIcon />} tone="coral" />
           </SectionCard>
           <SectionCard title={s.keptTitle}>
-            <BulletList items={s.keptItems} icon={<CheckRoundedIcon />} tone="mint" />
+            <BulletList items={s.keptItems} icon={<CheckOutlinedIcon />} tone="mint" />
           </SectionCard>
           <SectionCard title={s.lockTitle}>
-            <BulletList items={s.lockItems} icon={<ShieldRoundedIcon />} tone="accent" />
+            <BulletList items={s.lockItems} icon={<ShieldOutlinedIcon />} tone="accent" />
           </SectionCard>
         </Stack>
       </Grid>

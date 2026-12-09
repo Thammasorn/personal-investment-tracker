@@ -1,10 +1,10 @@
 'use client'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import EditRoundedIcon from '@mui/icons-material/EditRounded'
-import HelpOutlineRoundedIcon from '@mui/icons-material/HelpOutlineRounded'
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import HelpOutlineOutlinedIcon from '@mui/icons-material/HelpOutlineOutlined'
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
-import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded'
-import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded'
+import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined'
+import RadioButtonUncheckedOutlinedIcon from '@mui/icons-material/RadioButtonUncheckedOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
@@ -32,12 +32,13 @@ import { DeltaChip, Money } from '@/ui/Money'
 import { DataAsOf } from '@/ui/Notices'
 import { PLAN_STATUS_TONE } from './BuyPlanTones'
 import { watchMessages, type WatchMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 function StateIcon({ c }: { c: BuyConditionView }) {
   const sx = { fontSize: 20, flexShrink: 0, mt: '1px' }
-  if (c.state === 'MET') return <CheckCircleRoundedIcon sx={{ ...sx, color: pastel.mint.main }} />
-  if (c.state === 'UNKNOWN') return <HelpOutlineRoundedIcon sx={{ ...sx, color: pastel.butter.fg }} />
-  return <RadioButtonUncheckedRoundedIcon sx={{ ...sx, color: 'text.disabled' }} />
+  if (c.state === 'MET') return <CheckCircleOutlinedIcon sx={{ ...sx, color: pastel.mint.main }} />
+  if (c.state === 'UNKNOWN') return <HelpOutlineOutlinedIcon sx={{ ...sx, color: pastel.butter.fg }} />
+  return <RadioButtonUncheckedOutlinedIcon sx={{ ...sx, color: 'text.disabled' }} />
 }
 
 function ConditionRow({ c, plan, t, locale }: { c: BuyConditionView; plan: BuyPlanView; t: WatchMessages; locale: 'th' | 'en' }) {
@@ -217,7 +218,7 @@ export function BuyPlanItem({ plan, onEdit, highlight, hideHeader }: { plan: Buy
                 {plan.symbol}
               </Link>
               <PastelChip tone={PLAN_STATUS_TONE[plan.status]}>{t.plan.status[plan.status]}</PastelChip>
-              {plan.near && active && plan.status !== 'READY' && <PastelChip tone="butter">⏳ {t.plan.near}</PastelChip>}
+              {plan.near && active && plan.status !== 'READY' && <PastelChip tone="butter"><Glyph icon="⏳" /> {t.plan.near}</PastelChip>}
               {plan.held && <PastelChip tone="grey">{t.watchlist.held}</PastelChip>}
             </Stack>
             <Typography variant="caption" color="text.secondary" noWrap component="div">
@@ -248,7 +249,7 @@ export function BuyPlanItem({ plan, onEdit, highlight, hideHeader }: { plan: Buy
           href={routes.inbox()}
           sx={{ display: 'block', mb: 1.25, px: 1.25, py: 0.75, borderRadius: 2, bgcolor: 'background.paper', color: pastel.mint.fg, fontWeight: 600, textDecoration: 'none' }}
         >
-          🎯 {t.plan.readyNow}
+          <Glyph icon="🎯" /> {t.plan.readyNow}
         </Typography>
       )}
 
@@ -311,7 +312,7 @@ export function BuyPlanItem({ plan, onEdit, highlight, hideHeader }: { plan: Buy
       )}
 
       <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center' }}>
-        <Button size="small" variant="outlined" startIcon={<EditRoundedIcon />} onClick={onEdit} data-testid="buy-plan-edit">
+        <Button size="small" variant="outlined" startIcon={<EditOutlinedIcon />} onClick={onEdit} data-testid="buy-plan-edit">
           {t.edit}
         </Button>
         <Button size="small" startIcon={<LightbulbOutlinedIcon />} onClick={note} loading={busy}>
@@ -320,7 +321,7 @@ export function BuyPlanItem({ plan, onEdit, highlight, hideHeader }: { plan: Buy
         <Box sx={{ flex: 1 }} />
         <Tooltip title={t.plan.more}>
           <IconButton size="small" aria-label={`${t.plan.more} ${plan.symbol}`} onClick={(e) => setMenu(e.currentTarget)}>
-            <MoreVertRoundedIcon fontSize="small" />
+            <MoreVertOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
         <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>

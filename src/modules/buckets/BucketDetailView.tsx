@@ -1,8 +1,8 @@
 'use client'
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded'
-import PaymentsRoundedIcon from '@mui/icons-material/PaymentsRounded'
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
+import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
+import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined'
+import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
@@ -89,7 +89,7 @@ export function BucketDetailView({ detail, initialDialog = null, notes }: { deta
 
   return (
     <>
-      <Button component={Link} href={routes.buckets()} size="small" color="inherit" startIcon={<ArrowBackRoundedIcon />} sx={{ mb: 1, color: 'text.secondary' }} className="no-print">
+      <Button component={Link} href={routes.buckets()} size="small" color="inherit" startIcon={<ArrowBackOutlinedIcon />} sx={{ mb: 1, color: 'text.secondary' }} className="no-print">
         {t.back}
       </Button>
       <PageHeader
@@ -107,14 +107,14 @@ export function BucketDetailView({ detail, initialDialog = null, notes }: { deta
             </Button>
           ) : (
             <>
-              <Button variant="contained" startIcon={<CheckRoundedIcon />} onClick={() => setDialog('confirm')}>
+              <Button variant="contained" startIcon={<CheckOutlinedIcon />} onClick={() => setDialog('confirm')}>
                 {b.contributionOverdue ? t.confirmDepositThisMonth : t.confirmDeposit}
               </Button>
-              <Button variant="outlined" startIcon={<PaymentsRoundedIcon />} onClick={() => setDialog('pay')}>
+              <Button variant="outlined" startIcon={<PaymentsOutlinedIcon />} onClick={() => setDialog('pay')}>
                 {t.markPaid}
               </Button>
               <IconButton aria-label={t.edit} onClick={(e) => setMenu(e.currentTarget)}>
-                <MoreVertRoundedIcon />
+                <MoreVertOutlinedIcon />
               </IconButton>
             </>
           )

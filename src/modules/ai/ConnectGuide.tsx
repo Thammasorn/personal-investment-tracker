@@ -1,9 +1,9 @@
 'use client'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
-import KeyRoundedIcon from '@mui/icons-material/KeyRounded'
-import RadioButtonUncheckedRoundedIcon from '@mui/icons-material/RadioButtonUncheckedRounded'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
+import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined'
+import RadioButtonUncheckedOutlinedIcon from '@mui/icons-material/RadioButtonUncheckedOutlined'
+import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -25,6 +25,7 @@ import { pastel } from '@/theme/tokens'
 import { LinkButton, PastelChip, PastelIcon, SectionCard } from '@/ui'
 import { aiHubMessages } from './hub-messages'
 import { cronExample, mcpCommand } from './prompts'
+import { Glyph } from '@/ui/Glyph'
 
 export type ConnectMode = 'mcp' | 'cron' | 'cloud'
 const MODES: { key: ConnectMode; icon: string; tokenName: string }[] = [
@@ -52,7 +53,7 @@ function Copyable({ text, testId, maxHeight }: { text: string; testId?: string; 
       >
         {text}
       </Box>
-      <Button variant="outlined" size="small" onClick={copy} startIcon={<ContentCopyRoundedIcon />} sx={{ alignSelf: 'flex-start' }}>
+      <Button variant="outlined" size="small" onClick={copy} startIcon={<ContentCopyOutlinedIcon />} sx={{ alignSelf: 'flex-start' }}>
         {t.guide.copy}
       </Button>
     </Stack>
@@ -63,7 +64,7 @@ function Step({ n, title, hint, done, children }: { n: number; title: string; hi
   return (
     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
       <PastelIcon tone={done ? 'mint' : 'lavender'} size={28}>
-        {done ? <CheckCircleRoundedIcon sx={{ fontSize: 18 }} /> : <span className="tnum">{n}</span>}
+        {done ? <CheckCircleOutlinedIcon sx={{ fontSize: 18 }} /> : <span className="tnum">{n}</span>}
       </PastelIcon>
       <Box sx={{ minWidth: 0, flex: 1, pt: 0.25 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
@@ -128,7 +129,7 @@ export function ConnectGuide({
       <Stack spacing={3}>
         <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }} data-testid="connect-progress">
           {progress.map((p) => (
-            <PastelChip key={p.label} tone={p.done ? 'mint' : 'grey'} icon={p.done ? <CheckCircleRoundedIcon /> : <RadioButtonUncheckedRoundedIcon />}>
+            <PastelChip key={p.label} tone={p.done ? 'mint' : 'grey'} icon={p.done ? <CheckCircleOutlinedIcon /> : <RadioButtonUncheckedOutlinedIcon />}>
               {p.label}
             </PastelChip>
           ))}
@@ -160,7 +161,7 @@ export function ConnectGuide({
                     }}
                   >
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
-                      <span aria-hidden>{m.icon}</span>
+                      <Glyph icon={m.icon} />
                       <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                         {t.guide.mode[m.key].title}
                       </Typography>
@@ -185,7 +186,7 @@ export function ConnectGuide({
               </Stack>
             ) : (
               <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
-                <Button variant={status.hasToken ? 'outlined' : 'contained'} startIcon={<KeyRoundedIcon />} onClick={createToken} loading={busy} data-testid="guide-create-token">
+                <Button variant={status.hasToken ? 'outlined' : 'contained'} startIcon={<KeyOutlinedIcon />} onClick={createToken} loading={busy} data-testid="guide-create-token">
                   {status.hasToken ? t.guide.tokenCreateAnother : t.guide.tokenCreate}
                 </Button>
                 <LinkButton href={routes.settingsTokens()} variant="text" size="small">
@@ -229,7 +230,7 @@ export function ConnectGuide({
                   {t.guide.mcpTry}: {t.guide.mcpExample}
                 </Typography>
               )}
-              <Button size="small" variant="outlined" startIcon={<RefreshRoundedIcon />} onClick={() => router.refresh()} data-testid="guide-check">
+              <Button size="small" variant="outlined" startIcon={<RefreshOutlinedIcon />} onClick={() => router.refresh()} data-testid="guide-check">
                 {t.guide.checkAgain}
               </Button>
             </Stack>

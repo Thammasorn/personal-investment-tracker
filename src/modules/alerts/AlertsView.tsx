@@ -1,5 +1,5 @@
 'use client'
-import DoneAllRoundedIcon from '@mui/icons-material/DoneAllRounded'
+import DoneAllOutlinedIcon from '@mui/icons-material/DoneAllOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
@@ -70,7 +70,7 @@ function NotificationsTab({ notifications }: { notifications: NotificationView[]
         <Typography variant="body2" color="text.secondary" data-testid="unread-count">
           {unread > 0 ? t.list.unreadCount(unread) : `✓ ${t.list.allRead}`}
         </Typography>
-        <Button size="small" startIcon={<DoneAllRoundedIcon />} onClick={markAll} disabled={unread === 0} data-testid="mark-all-read">
+        <Button size="small" startIcon={<DoneAllOutlinedIcon />} onClick={markAll} disabled={unread === 0} data-testid="mark-all-read">
           {t.list.markAll}
         </Button>
       </Stack>

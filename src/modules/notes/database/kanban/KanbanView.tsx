@@ -19,8 +19,8 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import AddRounded from '@mui/icons-material/AddRounded'
-import CheckRounded from '@mui/icons-material/CheckRounded'
+import AddOutlined from '@mui/icons-material/AddOutlined'
+import CheckOutlined from '@mui/icons-material/CheckOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Divider from '@mui/material/Divider'
@@ -248,7 +248,7 @@ export function KanbanView({ view, rows, openRow }: DatabaseViewProps): JSX.Elem
                 if (from >= 0) move(allGroups, m.rowId, from, ti, null, false)
               }}
             >
-              <ListItemIcon>{current ? <CheckRounded fontSize="small" aria-label={t.currentGroup} /> : null}</ListItemIcon>
+              <ListItemIcon>{current ? <CheckOutlined fontSize="small" aria-label={t.currentGroup} /> : null}</ListItemIcon>
               <ListItemText>{target.name}</ListItemText>
             </MenuItem>
           )
@@ -498,7 +498,7 @@ export function KanbanMenuItems({ view, close }: DatabaseViewMenuProps): JSX.Ele
           }}
         >
           <ListItemIcon>
-            <AddRounded fontSize="small" aria-hidden="true" />
+            <AddOutlined fontSize="small" aria-hidden="true" />
           </ListItemIcon>
           <ListItemText>{t.createStatusColumn}</ListItemText>
         </MenuItem>

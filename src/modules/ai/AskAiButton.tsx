@@ -1,6 +1,6 @@
 'use client'
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded'
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -16,6 +16,7 @@ import { requestResearchAction } from '@/server/ai/actions'
 import type { AskState } from '@/server/ai/research'
 import { FormDialog, LinkButton, PastelChip } from '@/ui'
 import { aiHubMessages } from './hub-messages'
+import { Glyph } from '@/ui/Glyph'
 
 /**
  * AI-17 (proposed): "ขอให้ AI วิเคราะห์" — queues a request that the runner picks up, and shows where
@@ -41,8 +42,8 @@ export function AskAiButton({
   const [busy, setBusy] = useState(false)
   const general = instrumentId === null
 
-  if (ask.state === 'RUNNING') return <PastelChip tone="sky">✨ {t.ask.running}</PastelChip>
-  if (ask.state === 'QUEUED') return <PastelChip tone="butter">⏳ {t.ask.queued(formatDateTime(ask.requestedAt, locale))}</PastelChip>
+  if (ask.state === 'RUNNING') return <PastelChip tone="sky"><Glyph icon="✨" /> {t.ask.running}</PastelChip>
+  if (ask.state === 'QUEUED') return <PastelChip tone="butter"><Glyph icon="⏳" /> {t.ask.queued(formatDateTime(ask.requestedAt, locale))}</PastelChip>
 
   const connected = ask.connection !== 'NONE'
   const send = async () => {
@@ -66,7 +67,7 @@ export function AskAiButton({
 
   return (
     <>
-      <Button size="small" variant={variant} startIcon={<AutoAwesomeRoundedIcon />} onClick={() => setOpen(true)} data-testid="ask-ai">
+      <Button size="small" variant={variant} startIcon={<AutoAwesomeOutlinedIcon />} onClick={() => setOpen(true)} data-testid="ask-ai">
         {general ? t.ask.general : t.ask.button}
       </Button>
       <FormDialog
@@ -107,7 +108,7 @@ export function AskAiButton({
                 <Typography variant="body2" sx={{ mb: 1 }}>
                   {t.ask.askPrompt(symbol ?? '')}
                 </Typography>
-                <Button size="small" variant="outlined" startIcon={<ContentCopyRoundedIcon />} onClick={copyPrompt}>
+                <Button size="small" variant="outlined" startIcon={<ContentCopyOutlinedIcon />} onClick={copyPrompt}>
                   {t.ask.copy}
                 </Button>
               </Box>

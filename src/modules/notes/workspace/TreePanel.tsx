@@ -3,15 +3,15 @@
  * The notebook sidebar (NOTE-01 / NOTE-11): search, "new page", pinned pages, recently edited pages and the page
  * tree with drag-and-drop reorder / nest. On phones it is the content of a drawer (and of the /notes screen).
  */
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import BlockRoundedIcon from '@mui/icons-material/BlockRounded'
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined'
+import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
 import CreateNewFolderOutlinedIcon from '@mui/icons-material/CreateNewFolderOutlined'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
-import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
+import MoreHorizOutlinedIcon from '@mui/icons-material/MoreHorizOutlined'
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
@@ -39,6 +39,7 @@ import { useNotesWorkspace } from './context'
 import { FolderDialogs, type FolderDialogState } from './FolderDialogs'
 import { SortableTree, TREE_INDENT, type TreeRowState } from './SortableTree'
 import { usePageActions } from './usePageActions'
+import { Glyph } from '@/ui/Glyph'
 
 const EXPANDED_KEY = 'pt-notes-expanded'
 
@@ -84,7 +85,7 @@ function PageLabel({ node, dense, open }: { node: Pick<TreeNode, 'title' | 'icon
   return (
     <>
       <Box component="span" aria-hidden sx={{ width: 22, textAlign: 'center', flexShrink: 0, fontSize: dense ? 14 : 15, lineHeight: 1 }}>
-        {node.folder && open && icon === FOLDER_ICON ? FOLDER_OPEN_ICON : icon}
+        <Glyph icon={node.folder && open && icon === FOLDER_ICON ? FOLDER_OPEN_ICON : icon} />
       </Box>
       <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: node.title ? 'inherit' : 'text.disabled' }}>
         {node.title || t.untitled}
@@ -197,7 +198,7 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
             }}
             sx={{ p: 0.25, borderRadius: '6px', color: 'text.secondary' }}
           >
-            <ChevronRightRoundedIcon sx={{ fontSize: 18, transition: 'transform .15s', transform: open ? 'rotate(90deg)' : 'none' }} />
+            <ChevronRightOutlinedIcon sx={{ fontSize: 18, transition: 'transform .15s', transform: open ? 'rotate(90deg)' : 'none' }} />
           </IconButton>
         ) : (
           <Box sx={{ width: 22, flexShrink: 0 }} />
@@ -217,7 +218,7 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
         </Box>
         {s.invalid && (
           <Tooltip title={t.tree.dropInvalid} open>
-            <BlockRoundedIcon role="img" aria-label={t.tree.dropInvalid} sx={{ fontSize: 16, color: 'var(--pt-coral-fg)' }} />
+            <BlockOutlinedIcon role="img" aria-label={t.tree.dropInvalid} sx={{ fontSize: 16, color: 'var(--pt-coral-fg)' }} />
           </Tooltip>
         )}
         {!s.overlay && (
@@ -232,11 +233,11 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
                 }}
                 sx={{ p: 0.25, borderRadius: '6px', color: 'text.secondary' }}
               >
-                <AddRoundedIcon sx={{ fontSize: 18 }} />
+                <AddOutlinedIcon sx={{ fontSize: 18 }} />
               </IconButton>
             )}
             <IconButton size="small" aria-label={t.tree.menu(title)} onClick={(e) => setMenu({ anchor: e.currentTarget, row })} sx={{ p: 0.25, borderRadius: '6px', color: 'text.secondary' }}>
-              <MoreHorizRoundedIcon sx={{ fontSize: 18 }} />
+              <MoreHorizOutlinedIcon sx={{ fontSize: 18 }} />
             </IconButton>
           </Stack>
         )}
@@ -254,9 +255,9 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
     <Stack sx={{ height: '100%', minHeight: 0 }} data-testid="notes-tree-panel">
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 1.5, pt: 1.5, pb: 1 }}>
         <Typography component={Link} href={routes.notes()} onClick={onNavigate} sx={{ flex: 1, fontWeight: 700, fontSize: '1rem', color: 'text.primary', textDecoration: 'none' }}>
-          📒 {t.title}
+          <Glyph icon="📒" /> {t.title}
         </Typography>
-        <Button size="small" variant="contained" startIcon={<AddRoundedIcon />} onClick={() => newPage()} data-testid="notes-new-page">
+        <Button size="small" variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => newPage()} data-testid="notes-new-page">
           {t.newPage}
         </Button>
       </Stack>
@@ -266,7 +267,7 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
           data-testid="notes-open-search"
           sx={{ width: '100%', justifyContent: 'flex-start', gap: 1, px: 1.25, height: 36, borderRadius: '12px', bgcolor: 'var(--pt-grey-bg)', color: 'text.secondary', fontSize: '0.85rem' }}
         >
-          <SearchRoundedIcon sx={{ fontSize: 18 }} />
+          <SearchOutlinedIcon sx={{ fontSize: 18 }} />
           <Box component="span" sx={{ flex: 1, textAlign: 'left' }}>
             {t.tree.search}
           </Box>
@@ -312,10 +313,10 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
 
       <Divider />
       <Stack direction="row" sx={{ px: 0.75, py: 0.5, justifyContent: 'space-between' }}>
-        <Button size="small" color="inherit" component={Link} href={routes.noteTrash()} onClick={onNavigate} startIcon={<DeleteOutlineRoundedIcon />} sx={{ color: 'text.secondary' }}>
+        <Button size="small" color="inherit" component={Link} href={routes.noteTrash()} onClick={onNavigate} startIcon={<DeleteOutlineOutlinedIcon />} sx={{ color: 'text.secondary' }}>
           {t.tree.trash}
         </Button>
-        <Button size="small" color="inherit" startIcon={<UploadFileRoundedIcon />} onClick={() => fileInput.current?.click()} sx={{ color: 'text.secondary' }}>
+        <Button size="small" color="inherit" startIcon={<UploadFileOutlinedIcon />} onClick={() => fileInput.current?.click()} sx={{ color: 'text.secondary' }}>
           {t.tree.importMd}
         </Button>
         <input
@@ -335,7 +336,7 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
           m.depth < PAGE_MAX_DEPTH_INDEX && (
             <MenuItem key="sub" onClick={() => (closeMenu(), toggle(m.id, true), newPage({ parentId: m.id }))}>
               <ListItemIcon>
-                <AddRoundedIcon fontSize="small" />
+                <AddOutlinedIcon fontSize="small" />
               </ListItemIcon>
               {m.folder ? t.folder.newPageIn : t.newSubpage}
             </MenuItem>

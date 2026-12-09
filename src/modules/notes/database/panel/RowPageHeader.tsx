@@ -4,7 +4,7 @@
  * row title (edited through the database, so the table shows it too) and every property. When the row was deleted
  * or its block removed, a note says so and nothing can be edited.
  */
-import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
+import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Skeleton from '@mui/material/Skeleton'
@@ -32,7 +32,7 @@ export function RowPageHeader({ dbRow, canEdit, pageTitle }: { dbRow: DbRowRef; 
         href={back}
         sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, mb: 1.5, color: 'text.secondary', textDecoration: 'none', fontSize: '0.875rem', '&:hover': { textDecoration: 'underline' } }}
       >
-        <ArrowBackRounded sx={{ fontSize: 16 }} />
+        <ArrowBackOutlined sx={{ fontSize: 16 }} />
         {t.rowPage.inDatabase(dbRow.databaseTitle || t.untitled)} · {dbRow.hostIcon ? `${dbRow.hostIcon} ` : ''}
         {dbRow.hostTitle}
       </Box>

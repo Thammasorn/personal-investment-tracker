@@ -11,6 +11,7 @@ import { LinkButton, SectionCard } from '@/ui'
 import { DEFAULT_PAGE_ICON } from './lib/icons'
 import { NOTE_TYPE_META } from './lib/templates'
 import { notesMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 export type DashboardNote = { id: string; title: string; icon: string | null; type: NoteType }
 
@@ -18,7 +19,7 @@ export function DashboardCardBody({ open, ready, latestAi, recent }: { open: num
   const t = useT(notesMessages)
   const row = (r: DashboardNote) => (
     <Box key={r.id} component={Link} href={routes.note(r.id)} sx={{ display: 'flex', gap: 1, alignItems: 'center', py: 0.5, color: 'inherit', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
-      <span aria-hidden>{r.icon ?? (r.type === 'GENERAL' ? DEFAULT_PAGE_ICON : NOTE_TYPE_META[r.type].icon)}</span>
+      <Glyph icon={r.icon ?? (r.type === 'GENERAL' ? DEFAULT_PAGE_ICON : NOTE_TYPE_META[r.type].icon)} />
       <Typography variant="body2" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {r.title || t.untitled}
       </Typography>

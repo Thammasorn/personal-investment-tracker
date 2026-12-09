@@ -1,5 +1,5 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
@@ -56,7 +56,7 @@ export function ThesisTab({ theses }: { theses: ThesisView[] }) {
   const without = theses.filter((v) => !v.thesis)
 
   const addButton = (
-    <Button variant="outlined" size="small" startIcon={<AddRoundedIcon />} onClick={() => setAdding(true)} data-testid="thesis-new">
+    <Button variant="outlined" size="small" startIcon={<AddOutlinedIcon />} onClick={() => setAdding(true)} data-testid="thesis-new">
       {t.thesis.add}
     </Button>
   )
@@ -77,7 +77,7 @@ export function ThesisTab({ theses }: { theses: ThesisView[] }) {
             title={t.thesis.emptyTitle}
             description={t.thesis.emptyBody}
             action={
-              <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setAdding(true)}>
+              <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => setAdding(true)}>
                 {t.thesis.add}
               </Button>
             }

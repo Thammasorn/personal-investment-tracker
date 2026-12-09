@@ -1,7 +1,7 @@
 'use client'
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded'
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
-import LinkRoundedIcon from '@mui/icons-material/LinkRounded'
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
+import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
@@ -19,6 +19,7 @@ import { LinkButton, PastelChip } from '@/ui'
 import { AskAiButton } from './AskAiButton'
 import { aiHubMessages } from './hub-messages'
 import { typeLabel } from './labels'
+import { Glyph } from '@/ui/Glyph'
 
 const TABS = [
   { key: 'reports', href: routes.ai() },
@@ -54,7 +55,7 @@ export function AiSectionNav({ status }: { status: AiStatus }) {
           <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.75 }}>
             <PastelChip tone="mint">● {t.status.ok}</PastelChip>
             {status.running && <PastelChip tone="sky">{t.status.running(runLabel(status.running.type))}</PastelChip>}
-            {status.pendingRequests.length > 0 && <PastelChip tone="butter">⏳ {t.status.pending(status.pendingRequests.length)}</PastelChip>}
+            {status.pendingRequests.length > 0 && <PastelChip tone="butter"><Glyph icon="⏳" /> {t.status.pending(status.pendingRequests.length)}</PastelChip>}
             <Typography variant="caption" color="text.secondary">
               {status.lastReportAt ? t.status.lastReport(formatDateTime(status.lastReportAt, locale)) : ''}
             </Typography>
@@ -63,20 +64,20 @@ export function AiSectionNav({ status }: { status: AiStatus }) {
             </Box>
           </Stack>
         ) : status.stage === 'FAILED' ? (
-          <Banner tone="coral" icon={<ErrorOutlineRoundedIcon />} cta={onSetup ? null : { label: t.status.failedCta, href: routes.aiPrompts() }}>
+          <Banner tone="coral" icon={<ErrorOutlineOutlinedIcon />} cta={onSetup ? null : { label: t.status.failedCta, href: routes.aiPrompts() }}>
             <b>{t.status.failed(runLabel(status.lastRun!.type))}</b>
             {status.lastRun!.message ? ` — ${status.lastRun!.message}` : ''}
           </Banner>
         ) : status.stage === 'NO_TOKEN' ? (
           // on the setup tab the guide right below says the same thing
           !onSetup && (
-            <Banner tone="accent" icon={<AutoAwesomeRoundedIcon />} cta={{ label: t.status.noTokenCta, href: routes.aiPrompts() }}>
+            <Banner tone="accent" icon={<AutoAwesomeOutlinedIcon />} cta={{ label: t.status.noTokenCta, href: routes.aiPrompts() }}>
               {t.status.noToken}
             </Banner>
           )
         ) : (
           !onSetup && (
-            <Banner tone="butter" icon={<LinkRoundedIcon />} cta={{ label: t.status.seeSteps, href: routes.aiPrompts() }}>
+            <Banner tone="butter" icon={<LinkOutlinedIcon />} cta={{ label: t.status.seeSteps, href: routes.aiPrompts() }}>
               {status.stage === 'WAITING_CALL' ? t.status.waitingCall : t.status.waitingReport}
             </Banner>
           )

@@ -1,9 +1,9 @@
 'use client'
 import AddBoxOutlinedIcon from '@mui/icons-material/AddBoxOutlined'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import InstallMobileRoundedIcon from '@mui/icons-material/InstallMobileRounded'
-import IosShareRoundedIcon from '@mui/icons-material/IosShareRounded'
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
+import InstallMobileOutlinedIcon from '@mui/icons-material/InstallMobileOutlined'
+import IosShareOutlinedIcon from '@mui/icons-material/IosShareOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
@@ -73,7 +73,7 @@ export function InstallHint() {
       sx={{ p: 1.5, pr: 1, display: 'flex', alignItems: 'flex-start', gap: 1.5, bgcolor: pastel.accent.bg, borderColor: 'transparent' }}
     >
       <PastelIcon tone="accent" sx={{ bgcolor: 'var(--pt-surface)' }}>
-        <InstallMobileRoundedIcon />
+        <InstallMobileOutlinedIcon />
       </PastelIcon>
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
@@ -98,7 +98,7 @@ export function InstallHint() {
           setDismissed(true)
         }}
       >
-        <CloseRoundedIcon fontSize="small" />
+        <CloseOutlinedIcon fontSize="small" />
       </IconButton>
     </Paper>
   )
@@ -122,7 +122,7 @@ export function InstallGuide() {
     return () => window.removeEventListener('beforeinstallprompt', onPrompt)
   }, [])
 
-  const icons: ReactNode[] = [null, <IosShareRoundedIcon key="share" fontSize="inherit" />, <AddBoxOutlinedIcon key="add" fontSize="inherit" />, null]
+  const icons: ReactNode[] = [null, <IosShareOutlinedIcon key="share" fontSize="inherit" />, <AddBoxOutlinedIcon key="add" fontSize="inherit" />, null]
 
   return (
     <SectionCard
@@ -131,14 +131,14 @@ export function InstallGuide() {
       subtitle={t.install.subtitle}
       action={
         platform === 'standalone' ? (
-          <PastelChip tone="mint" icon={<CheckCircleRoundedIcon />}>
+          <PastelChip tone="mint" icon={<CheckCircleOutlinedIcon />}>
             {t.install.installed}
           </PastelChip>
         ) : prompt ? (
           <Button
             size="small"
             variant="contained"
-            startIcon={<InstallMobileRoundedIcon />}
+            startIcon={<InstallMobileOutlinedIcon />}
             onClick={() => {
               void prompt.prompt()
               setPrompt(null)

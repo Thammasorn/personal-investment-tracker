@@ -1,8 +1,8 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import NoteAddRoundedIcon from '@mui/icons-material/NoteAddRounded'
-import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
+import NoteAddOutlinedIcon from '@mui/icons-material/NoteAddOutlined'
+import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
@@ -25,6 +25,7 @@ import type { JournalEntryView, JournalFilters } from '@/server/review/journal'
 import type { PastelName } from '@/theme/tokens'
 import { EmptyState, FormDialog, InstrumentPicker, LinkButton, PageHeader, PastelChip, useConfirm, type InstrumentOption } from '@/ui'
 import { reviewMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 const KINDS = ['BUY', 'SELL', 'SWITCH', 'ACCEPT', 'REJECT', 'SNOOZE', 'IPS_CHANGE', 'REVIEW', 'NOTE'] as const
 const MOODS = ['CALM', 'CONFIDENT', 'ANXIOUS', 'FOMO', 'UNSURE'] as const
@@ -95,7 +96,7 @@ export function JournalView({ entries, filters, instruments, portfolios }: Props
         title={t.jTitle}
         subtitle={t.jSubtitle}
         actions={
-          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setAdding(true)} data-testid="journal-add">
+          <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => setAdding(true)} data-testid="journal-add">
             {t.jAdd}
           </Button>
         }
@@ -119,7 +120,7 @@ export function JournalView({ entries, filters, instruments, portfolios }: Props
           <MenuItem value="">{t.jAll}</MenuItem>
           {MOODS.map((m) => (
             <MenuItem key={m} value={m}>
-              {MOOD_EMOJI[m]} {t.moods[m]}
+              <Glyph icon={MOOD_EMOJI[m]} /> {t.moods[m]}
             </MenuItem>
           ))}
         </TextField>
@@ -153,7 +154,7 @@ export function JournalView({ entries, filters, instruments, portfolios }: Props
               filtered ? (
                 <Button onClick={() => router.push(routes.journal())}>{t.jClear}</Button>
               ) : (
-                <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setAdding(true)}>
+                <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => setAdding(true)}>
                   {t.jAdd}
                 </Button>
               )
@@ -176,7 +177,7 @@ export function JournalView({ entries, filters, instruments, portfolios }: Props
                       </PastelChip>
                       {e.mood && (
                         <Typography variant="caption" color="text.secondary">
-                          {MOOD_EMOJI[e.mood] ?? ''} {t.moods[e.mood] ?? e.mood}
+                          <Glyph icon={MOOD_EMOJI[e.mood]} /> {t.moods[e.mood] ?? e.mood}
                         </Typography>
                       )}
                       <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto !important' }}>
@@ -198,17 +199,17 @@ export function JournalView({ entries, filters, instruments, portfolios }: Props
                       )}
                       <Box sx={{ flex: 1 }} />
                       {e.notePageId ? (
-                        <LinkButton href={routes.note(e.notePageId)} size="small" startIcon={<OpenInNewRoundedIcon />}>
+                        <LinkButton href={routes.note(e.notePageId)} size="small" startIcon={<OpenInNewOutlinedIcon />}>
                           {t.jOpenNote}
                         </LinkButton>
                       ) : (
-                        <Button size="small" startIcon={<NoteAddRoundedIcon />} loading={busyId === e.id} onClick={() => void expand(e)} data-testid="journal-expand">
+                        <Button size="small" startIcon={<NoteAddOutlinedIcon />} loading={busyId === e.id} onClick={() => void expand(e)} data-testid="journal-expand">
                           {t.jExpand}
                         </Button>
                       )}
                       <Tooltip title={t.jDelete}>
                         <IconButton size="small" aria-label={t.jDelete} onClick={() => void remove(e)}>
-                          <DeleteOutlineRoundedIcon fontSize="small" />
+                          <DeleteOutlineOutlinedIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
                     </Stack>
@@ -298,7 +299,8 @@ function AddEntryDialog({
             {MOODS.map((m) => (
               <Chip
                 key={m}
-                label={`${MOOD_EMOJI[m]} ${t.moods[m]}`}
+                icon={<Glyph icon={MOOD_EMOJI[m]} />}
+                label={t.moods[m]}
                 color={mood === m ? 'primary' : 'default'}
                 variant={mood === m ? 'filled' : 'outlined'}
                 onClick={() => setMood(mood === m ? null : m)}

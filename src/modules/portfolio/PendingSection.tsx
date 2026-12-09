@@ -1,5 +1,5 @@
 'use client'
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
+import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
@@ -15,6 +15,7 @@ import type { TxView } from '@/server/portfolio/transactions'
 import { FormDialog, NumberField, PastelChip, SectionCard, useConfirm } from '@/ui'
 import { portfolioMessages } from './messages'
 import { TX_TONE, trimNum, unitOf } from './meta'
+import { Glyph } from '@/ui/Glyph'
 
 type Group = { key: string; legs: TxView[] }
 
@@ -202,7 +203,7 @@ export function PendingDrafts({
                   <Button
                     variant="contained"
                     size="small"
-                    startIcon={<CheckRoundedIcon />}
+                    startIcon={<CheckOutlinedIcon />}
                     onClick={() => setConfirming({ draft: g.legs[g.legs.length - 1]!, isPair: g.legs.length > 1 })}
                     data-testid="pending-confirm"
                   >
@@ -243,7 +244,7 @@ export function PendingSection({ drafts, today, onEdit }: { drafts: TxView[]; to
       tone="butter"
       title={
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <span>⏳ {t.pendingTitle}</span>
+          <span><Glyph icon="⏳" /> {t.pendingTitle}</span>
           <PastelChip tone="peach">{groupDrafts(drafts).length}</PastelChip>
         </Stack>
       }

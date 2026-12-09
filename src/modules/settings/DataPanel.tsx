@@ -1,10 +1,10 @@
 'use client'
-import DataObjectRoundedIcon from '@mui/icons-material/DataObjectRounded'
-import DeleteForeverRoundedIcon from '@mui/icons-material/DeleteForeverRounded'
-import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
-import GavelRoundedIcon from '@mui/icons-material/GavelRounded'
-import TableChartRoundedIcon from '@mui/icons-material/TableChartRounded'
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded'
+import DataObjectOutlinedIcon from '@mui/icons-material/DataObjectOutlined'
+import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined'
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
+import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined'
+import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined'
+import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -36,7 +36,7 @@ function ExportOption({ href, icon, tone, title, helper, testId }: { href: strin
       </Stack>
       <Box sx={{ mt: 'auto' }}>
         {/* a plain download link: the browser saves the file, no client-side navigation */}
-        <Button component="a" href={href} download variant="outlined" startIcon={<DownloadRoundedIcon />} data-testid={testId} fullWidth>
+        <Button component="a" href={href} download variant="outlined" startIcon={<DownloadOutlinedIcon />} data-testid={testId} fullWidth>
           {title}
         </Button>
       </Box>
@@ -87,12 +87,12 @@ function DeleteAccountDialog({ open, onClose, email }: { open: boolean; onClose:
       disabled={!matches || !ack}
       maxWidth="xs"
       extraActions={
-        <Button component="a" href={routes.exportData('json')} download size="small" startIcon={<DownloadRoundedIcon />} disabled={busy}>
+        <Button component="a" href={routes.exportData('json')} download size="small" startIcon={<DownloadOutlinedIcon />} disabled={busy}>
           {d.deleteExportFirst}
         </Button>
       }
     >
-      <Alert severity="error" icon={<WarningAmberRoundedIcon />}>
+      <Alert severity="error" icon={<WarningAmberOutlinedIcon />}>
         {d.deleteDialogBody}
       </Alert>
       <Typography variant="body2">{d.deleteTypeEmail(email)}</Typography>
@@ -128,10 +128,10 @@ export function DataPanel({ email }: { email: string }) {
       <SectionCard title={d.exportTitle} subtitle={d.exportSubtitle}>
         <Grid container spacing={1.5}>
           <Grid size={{ xs: 12, sm: 6 }}>
-            <ExportOption href={routes.exportData('json')} icon={<DataObjectRoundedIcon />} tone="accent" title={d.exportJson} helper={d.exportJsonHelper} testId="export-json" />
+            <ExportOption href={routes.exportData('json')} icon={<DataObjectOutlinedIcon />} tone="accent" title={d.exportJson} helper={d.exportJsonHelper} testId="export-json" />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
-            <ExportOption href={routes.exportData('csv')} icon={<TableChartRoundedIcon />} tone="mint" title={d.exportCsv} helper={d.exportCsvHelper} testId="export-csv" />
+            <ExportOption href={routes.exportData('csv')} icon={<TableChartOutlinedIcon />} tone="mint" title={d.exportCsv} helper={d.exportCsvHelper} testId="export-csv" />
           </Grid>
         </Grid>
         <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1.5 }}>
@@ -144,7 +144,7 @@ export function DataPanel({ email }: { email: string }) {
           {d.rightsItems.map((item) => (
             <Stack key={item} component="li" direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }}>
               <PastelIcon tone="sky" size={22} sx={{ mt: '1px' }}>
-                <GavelRoundedIcon />
+                <GavelOutlinedIcon />
               </PastelIcon>
               <Typography variant="body2">{item}</Typography>
             </Stack>
@@ -177,7 +177,7 @@ export function DataPanel({ email }: { email: string }) {
           <Button
             variant="contained"
             color="error"
-            startIcon={<DeleteForeverRoundedIcon />}
+            startIcon={<DeleteForeverOutlinedIcon />}
             onClick={() => setOpen(true)}
             data-testid="delete-account"
             sx={{ flexShrink: 0 }}

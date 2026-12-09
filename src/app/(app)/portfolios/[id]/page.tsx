@@ -1,4 +1,4 @@
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
 import Box from '@mui/material/Box'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
@@ -19,6 +19,7 @@ import { getPortfolioDetailData } from '@/server/portfolio/portfolios'
 import { getPortfolioIncome, getQuickAddData, listPendingTransactions, listTransactions } from '@/server/portfolio/transactions'
 import { requireUser } from '@/server/session'
 import { DataAsOf, Money, PageHeader, PastelChip, PastelIcon, Pct, SectionCard, StatCard, StatusChip, LinkButton } from '@/ui'
+import { iconize } from '@/ui/Glyph'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -75,7 +76,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
         href={routes.portfolios()}
         size="small"
         color="inherit"
-        startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 16 }} />}
+        startIcon={<ArrowBackOutlinedIcon sx={{ fontSize: 16 }} />}
         sx={{ mb: 1, ml: -1, color: 'text.secondary', fontWeight: 500 }}
       >
         {t.listTitle}
@@ -87,7 +88,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
           <Stack direction="row" spacing={0.75} component="span" sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5, mt: 0.25 }}>
             <PastelChip tone={tone}>{t.portfolioType[p.type]}</PastelChip>
             <StatusChip status={data.status} locale={locale} />
-            <span>{[p.institution, data.accountLast4 ? `•••• ${data.accountLast4}` : null, data.goal ? `${data.goal.icon ?? '🎯'} ${data.goal.name}` : null].filter(Boolean).join(' · ')}</span>
+            <span>{iconize([p.institution, data.accountLast4 ? `•••• ${data.accountLast4}` : null, data.goal ? `${data.goal.icon ?? '🎯'} ${data.goal.name}` : null].filter(Boolean).join(' · '))}</span>
           </Stack>
         }
         actions={

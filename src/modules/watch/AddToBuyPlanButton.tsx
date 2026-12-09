@@ -1,5 +1,5 @@
 'use client'
-import AddShoppingCartRoundedIcon from '@mui/icons-material/AddShoppingCartRounded'
+import AddShoppingCartOutlinedIcon from '@mui/icons-material/AddShoppingCartOutlined'
 import Button from '@mui/material/Button'
 import { useCallback, useState } from 'react'
 import { useT } from '@/i18n/client'
@@ -29,7 +29,7 @@ export function AddToBuyPlanButton({
   const close = useCallback(() => setOpen(false), [])
   return (
     <>
-      <Button size={size} variant={variant} startIcon={<AddShoppingCartRoundedIcon />} onClick={() => setOpen(true)} data-testid="add-to-buy-plan">
+      <Button size={size} variant={variant} startIcon={<AddShoppingCartOutlinedIcon />} onClick={() => setOpen(true)} data-testid="add-to-buy-plan">
         {label ?? t.plan.addToPlan}
       </Button>
       {open && <BuyPlanEditor query={{ instrumentId: instrumentId ?? null, notePageId: notePageId ?? null }} onClose={close} />}

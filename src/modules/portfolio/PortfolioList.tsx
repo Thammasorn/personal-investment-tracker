@@ -1,7 +1,7 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
@@ -26,6 +26,7 @@ import { portfolioMessages } from './messages'
 import { PORTFOLIO_EMOJI, portfolioTone } from './meta'
 import { PortfolioFormDialog, type PortfolioFormValue } from './PortfolioFormDialog'
 import { Sparkline } from './Sparkline'
+import { iconize } from '@/ui/Glyph'
 
 function Period({ label, pnl, pct, currency }: { label: string; pnl: number; pct: number; currency: Currency }) {
   return (
@@ -117,7 +118,7 @@ function Card({ card, onEdit }: { card: PortfolioCard; onEdit: () => void }) {
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
           <Typography variant="caption" color="text.secondary" noWrap>
             {p.hasTransactions ? t.holdingsCount(p.holdings.length) : t.noHoldingsYet}
-            {card.goalName ? ` · ${card.goalName}` : ''}
+            {card.goalName ? iconize(` · ${card.goalName}`) : ''}
           </Typography>
           {p.holdings.some((h) => h.stale) && <DataAsOf date={p.priceAsOf} locale={locale} stale />}
         </Stack>
@@ -165,7 +166,7 @@ export function PortfolioList({ data }: { data: PortfolioListData }) {
   }
 
   const createButton = (
-    <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreating(true)} data-testid="new-portfolio">
+    <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => setCreating(true)} data-testid="new-portfolio">
       {t.newPortfolio}
     </Button>
   )
@@ -178,7 +179,7 @@ export function PortfolioList({ data }: { data: PortfolioListData }) {
         actions={
           cards.length > 0 ? (
             <>
-              <Button component={Link} href={routes.importCsv()} variant="outlined" color="inherit" startIcon={<UploadFileRoundedIcon />}>
+              <Button component={Link} href={routes.importCsv()} variant="outlined" color="inherit" startIcon={<UploadFileOutlinedIcon />}>
                 {t.importCsv}
               </Button>
               {createButton}

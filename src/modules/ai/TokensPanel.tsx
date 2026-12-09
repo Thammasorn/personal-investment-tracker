@@ -1,8 +1,8 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
-import KeyRoundedIcon from '@mui/icons-material/KeyRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
+import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -54,7 +54,7 @@ function CopyBlock({ text, label, testId }: { text: string; label: string; testI
       <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover', fontFamily: 'monospace', fontSize: '0.8rem', wordBreak: 'break-all' }} data-testid={testId}>
         {text}
       </Box>
-      <Button variant="outlined" size="small" onClick={copy} startIcon={<ContentCopyRoundedIcon />} sx={{ alignSelf: 'flex-start' }}>
+      <Button variant="outlined" size="small" onClick={copy} startIcon={<ContentCopyOutlinedIcon />} sx={{ alignSelf: 'flex-start' }}>
         {label}
       </Button>
     </Stack>
@@ -80,7 +80,7 @@ function McpSteps({ token, scopes }: { token?: string; scopes?: ApiScope[] }) {
       {steps.map((step, i) => (
         <Stack key={i} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
           <PastelIcon tone={i === 0 && token ? (missing.length ? 'butter' : 'mint') : 'lavender'} size={28}>
-            {i === 0 && token && !missing.length ? <CheckRoundedIcon sx={{ fontSize: 16 }} /> : <span className="tnum">{i + 1}</span>}
+            {i === 0 && token && !missing.length ? <CheckOutlinedIcon sx={{ fontSize: 16 }} /> : <span className="tnum">{i + 1}</span>}
           </PastelIcon>
           <Box sx={{ minWidth: 0, flex: 1, pt: 0.25 }}>
             <Typography variant="body2">{step}</Typography>
@@ -227,7 +227,7 @@ function ShowOnce({ fresh, onClose }: { fresh: FreshToken | null; onClose: () =>
         <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover', fontFamily: 'monospace', fontSize: '0.85rem', wordBreak: 'break-all' }} data-testid="new-token">
           {token}
         </Box>
-        <Button variant="contained" onClick={copy} startIcon={copied ? <CheckRoundedIcon /> : <ContentCopyRoundedIcon />}>
+        <Button variant="contained" onClick={copy} startIcon={copied ? <CheckOutlinedIcon /> : <ContentCopyOutlinedIcon />}>
           {copied ? t.copied : t.copy}
         </Button>
         <FormControlLabel control={<Checkbox checked={ack} onChange={(e) => setAck(e.target.checked)} />} label={th.tokenDialog.ack} />
@@ -267,7 +267,7 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
   }
 
   const newButton = (
-    <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setCreating(true)}>
+    <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => setCreating(true)}>
       {t.newToken}
     </Button>
   )
@@ -285,7 +285,7 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
                 <Stack key={tok.id} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ px: 2.5, py: 1.75, alignItems: { sm: 'center' }, opacity: tok.status === 'ACTIVE' ? 1 : 0.65 }} data-testid="token-row">
                   <Stack direction="row" spacing={1.5} sx={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
                     <PastelIcon tone="lilac" size={36}>
-                      <KeyRoundedIcon />
+                      <KeyOutlinedIcon />
                     </PastelIcon>
                     <Box sx={{ minWidth: 0 }}>
                       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>

@@ -1,5 +1,5 @@
-import LockOpenRoundedIcon from '@mui/icons-material/LockOpenRounded'
-import LockRoundedIcon from '@mui/icons-material/LockRounded'
+import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined'
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { getLocale, getT } from '@/i18n/server'
@@ -33,10 +33,10 @@ export async function LotsCard({ lots, summary }: { lots: TaxLotView[]; summary:
   return (
     <SectionCard id="lots" title={t.lotsTitle} subtitle={t.lotsSubtitle} dense>
       <Stack direction="row" sx={{ px: 2.5, pb: 1.5, gap: 1, flexWrap: 'wrap' }}>
-        <PastelChip tone="peach" size="medium" icon={<LockRoundedIcon />}>
+        <PastelChip tone="peach" size="medium" icon={<LockOutlinedIcon />}>
           {t.lotsLocked} <Money value={summary.lockedValueThb} dp={0} />
         </PastelChip>
-        <PastelChip tone="mint" size="medium" icon={<LockOpenRoundedIcon />}>
+        <PastelChip tone="mint" size="medium" icon={<LockOpenOutlinedIcon />}>
           {t.lotsSellable} <Money value={summary.sellableValueThb} dp={0} />
         </PastelChip>
         {summary.nextUnlockDate && (

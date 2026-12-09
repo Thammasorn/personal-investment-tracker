@@ -4,7 +4,7 @@
  * content (title + 📄 + the view's card properties, empty values omitted), the ⋯ "ข้อมูลบนการ์ด" menu items, a
  * one-line quick-add input and the "missing column" empty state.
  */
-import CheckRounded from '@mui/icons-material/CheckRounded'
+import CheckOutlined from '@mui/icons-material/CheckOutlined'
 import DragIndicator from '@mui/icons-material/DragIndicator'
 import MoreHoriz from '@mui/icons-material/MoreHoriz'
 import Box from '@mui/material/Box'
@@ -266,7 +266,7 @@ export function MenuHeading({ children }: { children: ReactNode }): JSX.Element 
 export function CheckItem(p: { on: boolean; role: 'menuitemradio' | 'menuitemcheckbox'; onClick: () => void; children: ReactNode }): JSX.Element {
   return (
     <MenuItem role={p.role} aria-checked={p.on} onClick={p.onClick} dense>
-      <ListItemIcon>{p.on ? <CheckRounded fontSize="small" aria-hidden="true" /> : null}</ListItemIcon>
+      <ListItemIcon>{p.on ? <CheckOutlined fontSize="small" aria-hidden="true" /> : null}</ListItemIcon>
       <ListItemText>{p.children}</ListItemText>
     </MenuItem>
   )

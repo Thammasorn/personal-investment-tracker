@@ -1,6 +1,6 @@
 'use client'
-import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded'
-import NorthEastRoundedIcon from '@mui/icons-material/NorthEastRounded'
+import ChevronLeftOutlinedIcon from '@mui/icons-material/ChevronLeftOutlined'
+import NorthEastOutlinedIcon from '@mui/icons-material/NorthEastOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import List from '@mui/material/List'
@@ -81,7 +81,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
                         primary: { sx: { fontSize: '0.875rem', fontWeight: active ? 600 : 500, color: active ? pastel[s.tone].fg : 'text.primary' } },
                       }}
                     />
-                    {s.external && <NorthEastRoundedIcon aria-label={t.hub.opensElsewhere} sx={{ fontSize: 14, color: 'text.disabled' }} />}
+                    {s.external && <NorthEastOutlinedIcon aria-label={t.hub.opensElsewhere} sx={{ fontSize: 14, color: 'text.disabled' }} />}
                   </ListItemButton>
                 )
               })}
@@ -97,7 +97,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
             href={routes.settings()}
             size="small"
             color="inherit"
-            startIcon={<ChevronLeftRoundedIcon />}
+            startIcon={<ChevronLeftOutlinedIcon />}
             className="no-print"
             sx={{ display: { xs: 'inline-flex', md: 'none' }, ml: -1.25, mb: 0.5, color: 'text.secondary' }}
           >

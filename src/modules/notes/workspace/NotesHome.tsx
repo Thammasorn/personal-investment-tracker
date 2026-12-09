@@ -1,7 +1,7 @@
 'use client'
 /** /notes — the notebook home (NOTE-04 / 06 / 11 / 16): start a page from a template, pinned + recent pages and
  *  the idea pipeline at a glance. On phones the page tree opens as a drawer from here. */
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -23,6 +23,7 @@ import { NotesMobileNav } from './NotesWorkspace'
 import { NoteRow } from './NoteRow'
 import { TypeCards } from './TypeCards'
 import { usePageActions } from './usePageActions'
+import { Glyph } from '@/ui/Glyph'
 
 export type HomeRecent = { id: string; title: string; icon: string | null; type: NoteType; excerpt: string; updatedAt: string }
 
@@ -42,7 +43,7 @@ export function NotesHome({ recent, ideaCounts }: { recent: HomeRecent[]; ideaCo
         title={`📒 ${t.title}`}
         subtitle={t.subtitle}
         actions={
-          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => newPage()} data-testid="notes-home-new">
+          <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => newPage()} data-testid="notes-home-new">
             {t.newPage}
           </Button>
         }
@@ -106,7 +107,7 @@ export function NotesHome({ recent, ideaCounts }: { recent: HomeRecent[]; ideaCo
                 <Box sx={{ px: 1, pb: 1 }}>
                   {favorites.map((f) => (
                     <Box key={f.id} component={Link} href={routes.note(f.id)} sx={{ display: 'flex', gap: 1, alignItems: 'center', px: 1.5, py: 1, borderRadius: '12px', color: 'inherit', textDecoration: 'none', '&:hover': { bgcolor: 'action.hover' } }}>
-                      <span aria-hidden>{f.icon ?? DEFAULT_PAGE_ICON}</span>
+                      <Glyph icon={f.icon ?? DEFAULT_PAGE_ICON} />
                       <Typography sx={{ fontSize: '0.9rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.title || t.untitled}</Typography>
                     </Box>
                   ))}

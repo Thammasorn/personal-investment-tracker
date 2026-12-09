@@ -1,5 +1,5 @@
 'use client'
-import SyncRoundedIcon from '@mui/icons-material/SyncRounded'
+import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined'
 import Button from '@mui/material/Button'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -41,7 +41,7 @@ export function RefreshNowButton() {
   return (
     <Button
       variant="contained"
-      startIcon={<SyncRoundedIcon />}
+      startIcon={<SyncOutlinedIcon />}
       loading={busy}
       loadingPosition="start"
       onClick={run}

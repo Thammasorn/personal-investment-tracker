@@ -1,6 +1,6 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
@@ -29,6 +29,7 @@ import { InstrumentPicker } from '@/ui/InstrumentPicker'
 import { NumberField } from '@/ui/NumberField'
 import { goalsMessages } from './messages'
 import { IPS_TEMPLATES, findTemplate, type IpsTemplate } from './templates'
+import { Glyph } from '@/ui/Glyph'
 
 export type PolicyHolding = { instrumentId: string; symbol: string; name: string; assetClass: AssetClass; weightPct: number }
 
@@ -176,7 +177,7 @@ export function PolicyFormDialog({
                 }}
                 sx={{ px: 1.5, py: 0.75, borderRadius: 999, fontSize: '0.82rem', fontWeight: 600, border: '1px solid', borderColor: active ? pastel.accent.main : 'divider', bgcolor: active ? pastel.accent.bg : 'transparent', color: active ? pastel.accent.fg : 'text.primary' }}
               >
-                {tpl.icon} {tpl.name[locale]}
+                <Glyph icon={tpl.icon} /> {tpl.name[locale]}
               </ButtonBase>
             )
           })}
@@ -255,17 +256,17 @@ export function PolicyFormDialog({
                 slotProps={{ htmlInput: { 'aria-label': `${labelOf(r)} %`, style: { textAlign: 'right' } } }}
               />
               <IconButton size="small" aria-label={`${f.remove} ${labelOf(r)}`} onClick={() => set('rows', d.rows.filter((_x, j) => j !== i))}>
-                <DeleteOutlineRoundedIcon fontSize="small" />
+                <DeleteOutlineOutlinedIcon fontSize="small" />
               </IconButton>
             </Stack>
           ))}
         </Stack>
 
         <Stack useFlexGap direction="row" spacing={1} sx={{ mt: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
-          <Button size="small" variant="outlined" startIcon={<AddRoundedIcon />} onClick={(e) => setMenu({ el: e.currentTarget, kind: 'INSTRUMENT' })}>
+          <Button size="small" variant="outlined" startIcon={<AddOutlinedIcon />} onClick={(e) => setMenu({ el: e.currentTarget, kind: 'INSTRUMENT' })}>
             {f.addInstrument}
           </Button>
-          <Button size="small" variant="outlined" startIcon={<AddRoundedIcon />} onClick={(e) => setMenu({ el: e.currentTarget, kind: 'ASSET_CLASS' })} disabled={freeClasses.length === 0}>
+          <Button size="small" variant="outlined" startIcon={<AddOutlinedIcon />} onClick={(e) => setMenu({ el: e.currentTarget, kind: 'ASSET_CLASS' })} disabled={freeClasses.length === 0}>
             {f.addClass}
           </Button>
           {holdings.length > 0 && (
@@ -323,7 +324,7 @@ export function PolicyFormDialog({
                     setMenu(null)
                   }}
                 >
-                  🔎 {f.searchOther}
+                  <Glyph icon="🔎" /> {f.searchOther}
                 </MenuItem>,
               ]
             : freeClasses.map((c) => (

@@ -1,7 +1,7 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import EditRoundedIcon from '@mui/icons-material/EditRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Button from '@mui/material/Button'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -20,7 +20,7 @@ export function AddGoalButton({ variant = 'contained' }: { variant?: 'contained'
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant={variant} startIcon={<AddRoundedIcon />} onClick={() => setOpen(true)} data-testid="add-goal">
+      <Button variant={variant} startIcon={<AddOutlinedIcon />} onClick={() => setOpen(true)} data-testid="add-goal">
         {t.addGoal}
       </Button>
       <GoalFormDialog open={open} onClose={() => setOpen(false)} />
@@ -48,10 +48,10 @@ export function GoalHeaderActions({ goal }: { goal: GoalSummary }) {
 
   return (
     <>
-      <Button variant="outlined" startIcon={<EditRoundedIcon />} onClick={() => setOpen(true)}>
+      <Button variant="outlined" startIcon={<EditOutlinedIcon />} onClick={() => setOpen(true)}>
         {t.editGoal}
       </Button>
-      <Button color="error" startIcon={<DeleteOutlineRoundedIcon />} onClick={remove} loading={busy}>
+      <Button color="error" startIcon={<DeleteOutlineOutlinedIcon />} onClick={remove} loading={busy}>
         {t.deleteGoal}
       </Button>
       <GoalFormDialog key={`${goal.id}:${open}`} open={open} onClose={() => setOpen(false)} goal={goal} />

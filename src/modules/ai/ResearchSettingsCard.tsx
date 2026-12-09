@@ -4,7 +4,7 @@
  * the daily research cadence. Claude reads the frameworks from /api/ai/research-queue and the
  * snapshot at run time, so an edit applies from the next run without re-copying the prompt.
  */
-import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded'
+import RestartAltOutlinedIcon from '@mui/icons-material/RestartAltOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import FormControlLabel from '@mui/material/FormControlLabel'
@@ -85,7 +85,7 @@ export function ResearchSettingsCard({ initial }: { initial: ResearchSettings })
             <Typography variant="caption" color="text.secondary" sx={{ flex: 1, minWidth: 200 }}>
               {tab === 'PORTFOLIO' ? t.settingsPortfolioHint : t.settingsFrameworkHint}
             </Typography>
-            <Button size="small" startIcon={<RestartAltRoundedIcon />} disabled={!isCustom(tab)} onClick={() => setTexts((s) => ({ ...s, [tab]: DEFAULT_FRAMEWORKS[tab] }))}>
+            <Button size="small" startIcon={<RestartAltOutlinedIcon />} disabled={!isCustom(tab)} onClick={() => setTexts((s) => ({ ...s, [tab]: DEFAULT_FRAMEWORKS[tab] }))}>
               {t.settingsReset}
             </Button>
           </Stack>

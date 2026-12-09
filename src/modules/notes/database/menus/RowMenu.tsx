@@ -6,7 +6,7 @@
  * shows "ลบ N แถว · เลิกทำ" and Mod+Z undoes it) — no dialog. Read-only viewers get เปิด only. Focus goes back to the
  * element the menu was opened from (or `fallbackFocus` when that element left the page, e.g. a deleted row).
  */
-import ContentCopy from '@mui/icons-material/ContentCopy'
+import ContentCopy from '@mui/icons-material/ContentCopyOutlined'
 import DeleteOutline from '@mui/icons-material/DeleteOutlined'
 import OpenInFull from '@mui/icons-material/OpenInFull'
 import Divider from '@mui/material/Divider'

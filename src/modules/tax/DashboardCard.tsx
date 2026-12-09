@@ -43,7 +43,7 @@ export default async function DashboardCard({ userId }: { userId: string }) {
         </>
       ) : (
         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-          {t.dashFull} 🎉
+          {t.dashFull}
         </Typography>
       )}
       <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>

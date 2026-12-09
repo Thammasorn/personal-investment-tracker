@@ -1,13 +1,13 @@
-import AccountBalanceRoundedIcon from '@mui/icons-material/AccountBalanceRounded'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import CurrencyExchangeRoundedIcon from '@mui/icons-material/CurrencyExchangeRounded'
-import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded'
-import ErrorOutlineRoundedIcon from '@mui/icons-material/ErrorOutlineRounded'
+import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined'
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
+import CurrencyExchangeOutlinedIcon from '@mui/icons-material/CurrencyExchangeOutlined'
+import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined'
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
-import QueryStatsRoundedIcon from '@mui/icons-material/QueryStatsRounded'
-import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded'
-import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
-import ShowChartRoundedIcon from '@mui/icons-material/ShowChartRounded'
+import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined'
+import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined'
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined'
+import ShowChartOutlinedIcon from '@mui/icons-material/ShowChartOutlined'
 import Box from '@mui/material/Box'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
@@ -154,7 +154,7 @@ export default async function SystemSettingsPage() {
         <Grid size={{ xs: 6, md: 3 }}>
           <StatCard
             tone="accent"
-            icon={<ShowChartRoundedIcon />}
+            icon={<ShowChartOutlinedIcon />}
             label={t.statTracked}
             value={freshness.length}
             footer={t.statTrackedFooter(auto.length, manualCount)}
@@ -163,7 +163,7 @@ export default async function SystemSettingsPage() {
         <Grid size={{ xs: 6, md: 3 }}>
           <StatCard
             tone={stale.length > 0 ? 'coral' : 'mint'}
-            icon={stale.length > 0 ? <ErrorOutlineRoundedIcon /> : <CheckCircleRoundedIcon />}
+            icon={stale.length > 0 ? <ErrorOutlineOutlinedIcon /> : <CheckCircleOutlinedIcon />}
             label={t.statStale}
             value={
               <>
@@ -179,7 +179,7 @@ export default async function SystemSettingsPage() {
         <Grid size={{ xs: 6, md: 3 }}>
           <StatCard
             tone="sky"
-            icon={<CurrencyExchangeRoundedIcon />}
+            icon={<CurrencyExchangeOutlinedIcon />}
             label={t.statFx}
             value={fx.rate === null ? '–' : formatNumber(fx.rate, 4)}
             footer={
@@ -200,7 +200,7 @@ export default async function SystemSettingsPage() {
         <Grid size={{ xs: 6, md: 3 }}>
           <StatCard
             tone={lastPriceRun?.ok === false ? 'coral' : 'butter'}
-            icon={<ScheduleRoundedIcon />}
+            icon={<ScheduleOutlinedIcon />}
             label={t.statLastRun}
             value={
               <Typography
@@ -318,19 +318,19 @@ export default async function SystemSettingsPage() {
                 </Typography>
               )}
               <SourceRow
-                icon={<QueryStatsRoundedIcon />}
+                icon={<QueryStatsOutlinedIcon />}
                 tone="lilac"
                 name={t.sourceYahooName}
                 what={t.sourceYahooWhat}
               />
               <SourceRow
-                icon={<SavingsRoundedIcon />}
+                icon={<SavingsOutlinedIcon />}
                 tone="peach"
                 name={t.sourceFinnomenaName}
                 what={t.sourceFinnomenaWhat}
               />
               <SourceRow
-                icon={<AccountBalanceRoundedIcon />}
+                icon={<AccountBalanceOutlinedIcon />}
                 tone="sky"
                 name={t.sourceSecName}
                 what={sources.sec.enabled ? t.sourceSecWhat : `${t.sourceSecWhat} — ${t.secOffHint}`}
@@ -339,7 +339,7 @@ export default async function SystemSettingsPage() {
                 }
               />
               <SourceRow
-                icon={<EditNoteRoundedIcon />}
+                icon={<EditNoteOutlinedIcon />}
                 tone="grey"
                 name={t.sourceManualName}
                 what={t.sourceManualWhat}

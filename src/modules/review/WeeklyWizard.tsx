@@ -1,5 +1,5 @@
 'use client'
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import Drawer from '@mui/material/Drawer'
@@ -20,6 +20,7 @@ import { reviewMessages } from './messages'
 import { ResultCard } from './ResultCard'
 import { useReviewSession } from './useReviewSession'
 import { ReviewDone, WizardShell } from './WizardShell'
+import { Glyph } from '@/ui/Glyph'
 
 type InboxDecision = 'ACCEPT' | 'REJECT' | 'SNOOZE' | 'DONE'
 
@@ -97,7 +98,7 @@ export function WeeklyWizard({ data }: { data: WeeklyReviewData }) {
                       data-testid="review-inbox-item"
                     >
                       <PastelIcon tone={meta.tone} size={36}>
-                        <span aria-hidden>{meta.icon}</span>
+                        <Glyph icon={meta.icon} />
                       </PastelIcon>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>
@@ -112,7 +113,7 @@ export function WeeklyWizard({ data }: { data: WeeklyReviewData }) {
                           )}
                         </Stack>
                       </Box>
-                      <ChevronRightRoundedIcon color="action" />
+                      <ChevronRightOutlinedIcon color="action" />
                     </ButtonBase>
                   )
                 })}
@@ -136,7 +137,7 @@ export function WeeklyWizard({ data }: { data: WeeklyReviewData }) {
             subtitle={data.ai ? t.aiReceived(formatDateTime(data.ai.receivedAt, locale)) : undefined}
             action={
               data.ai ? (
-                <LinkButton href={routes.aiReport(data.ai.id)} size="small" endIcon={<ChevronRightRoundedIcon />}>
+                <LinkButton href={routes.aiReport(data.ai.id)} size="small" endIcon={<ChevronRightOutlinedIcon />}>
                   {t.aiOpen}
                 </LinkButton>
               ) : undefined

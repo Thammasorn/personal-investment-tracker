@@ -1,5 +1,5 @@
 'use client'
-import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded'
+import ReplayOutlinedIcon from '@mui/icons-material/ReplayOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
@@ -44,7 +44,7 @@ export function RiskPanel({ history, fallbackLevel }: { history: RiskHistoryItem
             title={r.resultTitle}
             subtitle={formatDateTime(latest.createdAt, locale)}
             action={
-              <Button size="small" variant="outlined" startIcon={<ReplayRoundedIcon />} onClick={() => setQuiz(true)} data-testid="risk-retake">
+              <Button size="small" variant="outlined" startIcon={<ReplayOutlinedIcon />} onClick={() => setQuiz(true)} data-testid="risk-retake">
                 {r.retake}
               </Button>
             }

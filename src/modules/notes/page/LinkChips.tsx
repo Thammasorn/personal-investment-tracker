@@ -1,8 +1,8 @@
 'use client'
 /** NOTE-05: the entities a page is linked to, as chips — add (type-ahead over instruments, portfolios, goals,
  *  buckets) and remove. */
-import AddLinkRoundedIcon from '@mui/icons-material/AddLinkRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
+import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import List from '@mui/material/List'
@@ -20,6 +20,7 @@ import { pastel, type PastelName } from '@/theme/tokens'
 import { FormDialog } from '@/ui'
 import type { LinkChip, LookupItem } from '../lib/types'
 import { notesMessages } from '../messages'
+import { Glyph } from '@/ui/Glyph'
 
 export const ENTITY_TONE: Record<NoteLinkEntity, PastelName> = { INSTRUMENT: 'sky', PORTFOLIO: 'mint', GOAL: 'pink', BUCKET: 'peach', AI_REPORT: 'lilac' }
 const ENTITY_ICON: Record<NoteLinkEntity, string> = { INSTRUMENT: '📈', PORTFOLIO: '💼', GOAL: '🎯', BUCKET: '🪙', AI_REPORT: '🤖' }
@@ -29,7 +30,7 @@ export function EntityChip({ chip, onRemove, removeLabel }: { chip: LinkChip; on
   const tone = pastel[ENTITY_TONE[chip.entityType]]
   const body = (
     <>
-      <span aria-hidden>{chip.entityType === 'GOAL' || chip.entityType === 'BUCKET' ? '' : ENTITY_ICON[chip.entityType]}</span>
+      <Glyph icon={chip.entityType === 'GOAL' || chip.entityType === 'BUCKET' ? '' : ENTITY_ICON[chip.entityType]} />
       {chip.label}
     </>
   )
@@ -46,7 +47,7 @@ export function EntityChip({ chip, onRemove, removeLabel }: { chip: LinkChip; on
       )}
       {onRemove && (
         <ButtonBase aria-label={removeLabel} onClick={onRemove} sx={{ mr: 0.5, p: '2px', borderRadius: '50%', color: 'inherit', opacity: 0.6, '&:hover': { opacity: 1 } }}>
-          <CloseRoundedIcon sx={{ fontSize: 14 }} />
+          <CloseOutlinedIcon sx={{ fontSize: 14 }} />
         </ButtonBase>
       )}
     </Box>
@@ -87,8 +88,8 @@ function AddLinkDialog({ open, onClose, onPick, linked }: { open: boolean; onClo
           const entityType = KIND_ENTITY[item.kind]
           return (
             <ListItemButton key={`${item.kind}:${item.id}`} onClick={() => onPick(entityType, item.id)} sx={{ gap: 1.25, py: 0.75 }}>
-              <Box aria-hidden sx={{ width: 30, height: 30, display: 'grid', placeItems: 'center', borderRadius: '10px', bgcolor: pastel[ENTITY_TONE[entityType]].bg, fontSize: 15 }}>
-                {('icon' in item && item.icon) || ENTITY_ICON[entityType]}
+              <Box aria-hidden sx={{ width: 30, height: 30, display: 'grid', placeItems: 'center', borderRadius: '10px', bgcolor: pastel[ENTITY_TONE[entityType]].bg, color: pastel[ENTITY_TONE[entityType]].fg, fontSize: 15 }}>
+                <Glyph icon={('icon' in item && item.icon) || ENTITY_ICON[entityType]} />
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography noWrap sx={{ fontSize: '0.9rem', fontWeight: 600 }}>
@@ -139,7 +140,7 @@ export function LinkChips({ pageId, links, canEdit, onChange }: { pageId: string
       ))}
       {canEdit && (
         <ButtonBase onClick={() => setOpen(true)} data-testid="note-add-link" sx={{ gap: 0.5, px: 1.25, py: 0.4, borderRadius: 999, border: '1px dashed var(--pt-border)', color: 'text.secondary', fontSize: '0.78rem', fontWeight: 500, '&:hover': { bgcolor: 'action.hover' } }}>
-          <AddLinkRoundedIcon sx={{ fontSize: 15 }} />
+          <AddLinkOutlinedIcon sx={{ fontSize: 15 }} />
           {t.links.add}
         </ButtonBase>
       )}

@@ -1,7 +1,7 @@
 'use client'
 /** AI-15: follow-ups Claude scheduled for itself (or the user added) — list, add, cancel. */
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
@@ -55,7 +55,7 @@ export function AddFollowUpButton({ instrumentId, variant = 'text' }: { instrume
 
   return (
     <>
-      <Button size="small" variant={variant} startIcon={<AddRoundedIcon />} onClick={() => setOpen(true)}>
+      <Button size="small" variant={variant} startIcon={<AddOutlinedIcon />} onClick={() => setOpen(true)}>
         {t.followUpAdd}
       </Button>
       <FormDialog open={open} onClose={() => setOpen(false)} title={t.followUpAddTitle} onSubmit={submit} busy={busy} disabled={task.trim().length < 3}>
@@ -153,7 +153,7 @@ export function FollowUpList({ items, showSymbol, emptyCompact = true }: { items
             {f.status === 'OPEN' && (
               <Tooltip title={t.followUpCancel}>
                 <IconButton size="small" aria-label={t.followUpCancel} onClick={() => void cancel(f)}>
-                  <CloseRoundedIcon fontSize="small" />
+                  <CloseOutlinedIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
             )}

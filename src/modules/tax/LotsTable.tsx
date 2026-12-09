@@ -1,6 +1,6 @@
 'use client'
-import LockOpenRoundedIcon from '@mui/icons-material/LockOpenRounded'
-import LockRoundedIcon from '@mui/icons-material/LockRounded'
+import LockOpenOutlinedIcon from '@mui/icons-material/LockOpenOutlined'
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
@@ -22,8 +22,8 @@ import { taxMessages, type TaxMessages } from './messages'
 const STATUS_ORDER: TaxLotView['status'][] = ['SELLABLE', 'LOCKED', 'NEEDS_BIRTH_YEAR', 'NO_CONFIG']
 
 function StatusChip({ lot, t }: { lot: TaxLotView; t: TaxMessages }) {
-  if (lot.status === 'SELLABLE') return <PastelChip tone="mint" icon={<LockOpenRoundedIcon />}>{t.lotSELLABLE}</PastelChip>
-  if (lot.status === 'LOCKED') return <PastelChip tone="peach" icon={<LockRoundedIcon />}>{t.lotLOCKED}</PastelChip>
+  if (lot.status === 'SELLABLE') return <PastelChip tone="mint" icon={<LockOpenOutlinedIcon />}>{t.lotSELLABLE}</PastelChip>
+  if (lot.status === 'LOCKED') return <PastelChip tone="peach" icon={<LockOutlinedIcon />}>{t.lotLOCKED}</PastelChip>
   if (lot.status === 'NEEDS_BIRTH_YEAR') return <PastelChip tone="butter">{t.lotNEEDS_BIRTH_YEAR}</PastelChip>
   return <PastelChip tone="grey">{t.lotNO_CONFIG(lot.taxYear)}</PastelChip>
 }

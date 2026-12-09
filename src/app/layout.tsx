@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { IBM_Plex_Sans_Thai } from 'next/font/google'
+import { IBM_Plex_Sans_Thai, Noto_Emoji } from 'next/font/google'
 import { cookies } from 'next/headers'
 import type { ReactNode } from 'react'
 import { LOCALE_COOKIE, THEME_COOKIE, parseLocale } from '@/i18n'
@@ -11,6 +11,19 @@ const plexThai = IBM_Plex_Sans_Thai({
   weight: ['400', '500', '600', '700'],
   variable: '--font-plex-thai',
   display: 'swap',
+})
+
+/**
+ * Monochrome outline emoji: any emoji that is still plain text (a note title, AI-written text, a custom
+ * icon) is drawn flat in the text colour instead of the platform's colour emoji. Loaded per unicode
+ * range on demand, so nothing is fetched until a page actually shows one.
+ */
+const notoEmoji = Noto_Emoji({
+  subsets: ['emoji'],
+  variable: '--font-emoji',
+  display: 'swap',
+  preload: false,
+  adjustFontFallback: false,
 })
 
 export const metadata: Metadata = {
@@ -40,7 +53,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html
       lang={locale}
-      className={`${plexThai.variable} ${mode === 'dark' ? 'dark' : 'light'}${privacy ? ' pt-privacy' : ''}`}
+      className={`${plexThai.variable} ${notoEmoji.variable} ${mode === 'dark' ? 'dark' : 'light'}${privacy ? ' pt-privacy' : ''}`}
       suppressHydrationWarning
     >
       <body>

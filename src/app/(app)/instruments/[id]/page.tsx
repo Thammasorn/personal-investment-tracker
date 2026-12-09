@@ -1,4 +1,4 @@
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
 import Box from '@mui/material/Box'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
@@ -53,7 +53,7 @@ export default async function InstrumentPage({ params }: { params: Promise<{ id:
         href={back}
         size="small"
         color="inherit"
-        startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 16 }} />}
+        startIcon={<ArrowBackOutlinedIcon sx={{ fontSize: 16 }} />}
         sx={{ mb: 1, ml: -1, color: 'text.secondary', fontWeight: 500 }}
       >
         {data.holdings[0]?.portfolioName ?? t.listTitle}

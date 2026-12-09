@@ -1,4 +1,4 @@
-import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsActiveRounded'
+import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined'
 import Box from '@mui/material/Box'
 import Grid from '@mui/material/Grid'
 import Paper from '@mui/material/Paper'
@@ -12,6 +12,7 @@ import { PastelChip, SectionCard } from '@/ui'
 import { InstallGuide } from './InstallHint'
 import { LinkButton } from './LinkButton'
 import { settingsMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 /** /settings/about — version, Release 1 scope, install + notification how-to, disclaimer (§8). */
 export async function AboutContent() {
@@ -63,7 +64,7 @@ export async function AboutContent() {
               ))}
             </Stack>
             <Stack direction="row" sx={{ mt: 2, flexWrap: 'wrap', gap: 1 }}>
-              <LinkButton href={routes.alerts()} variant="outlined" size="small" startIcon={<NotificationsActiveRoundedIcon />}>
+              <LinkButton href={routes.alerts()} variant="outlined" size="small" startIcon={<NotificationsActiveOutlinedIcon />}>
                 {a.notifyCta}
               </LinkButton>
               <LinkButton href={routes.onboarding()} variant="text" size="small" data-testid="about-tour">
@@ -80,7 +81,7 @@ export async function AboutContent() {
             <Grid key={item.title} size={{ xs: 12, sm: 6 }}>
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
                 <Box aria-hidden sx={{ fontSize: 22, lineHeight: 1.3, width: 28, textAlign: 'center', flexShrink: 0 }}>
-                  {item.icon}
+                  <Glyph icon={item.icon} />
                 </Box>
                 <Box>
                   <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>

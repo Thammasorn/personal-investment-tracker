@@ -1,5 +1,5 @@
 'use client'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
+import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
 import Box from '@mui/material/Box'
 import Collapse from '@mui/material/Collapse'
 import Grid from '@mui/material/Grid'
@@ -126,7 +126,7 @@ function ExpandButton({ row, t, open, onToggle }: { row: HealthRow; t: WatchMess
         onToggle()
       }}
     >
-      <ExpandMoreRoundedIcon sx={{ transition: 'transform .2s', transform: open ? 'rotate(180deg)' : 'none' }} />
+      <ExpandMoreOutlinedIcon sx={{ transition: 'transform .2s', transform: open ? 'rotate(180deg)' : 'none' }} />
     </IconButton>
   )
 }

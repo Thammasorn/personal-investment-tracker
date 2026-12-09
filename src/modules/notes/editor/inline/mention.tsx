@@ -12,6 +12,7 @@ import { DEFAULT_PAGE_ICON } from '../../lib/icons'
 import { notesMessages } from '../../messages'
 import { mentionConfig } from '../block-configs'
 import { useInstrumentRef, usePageRef } from '../useNoteRef'
+import { Glyph } from '@/ui/Glyph'
 
 function Chip({ href, ok, className, children, title }: { href: string; ok: boolean; className: string; children: React.ReactNode; title?: string }): JSX.Element {
   const router = useRouter()
@@ -37,7 +38,7 @@ function PageChip({ id }: { id: string }): JSX.Element {
   const label = ref.status === 'ok' ? ref.title || m.untitled : ref.status === 'deleted' ? m.editor.subpage.deleted : ref.status === 'loading' ? '…' : m.editor.subpage.missing
   return (
     <Chip href={routes.note(id)} ok={ref.status === 'ok'} className="mention-page">
-      <span aria-hidden>{ref.status === 'ok' ? (ref.icon ?? DEFAULT_PAGE_ICON) : DEFAULT_PAGE_ICON}</span> {label}
+      <Glyph icon={ref.status === 'ok' ? (ref.icon ?? DEFAULT_PAGE_ICON) : DEFAULT_PAGE_ICON} /> {label}
     </Chip>
   )
 }

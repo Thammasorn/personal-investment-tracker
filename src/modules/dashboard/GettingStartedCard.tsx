@@ -1,6 +1,6 @@
 'use client'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
@@ -54,7 +54,7 @@ export function GettingStartedCard({ checklist }: { checklist: StartChecklist })
             aria-label={t.start.hide}
             data-testid="start-hide"
           >
-            <CloseRoundedIcon fontSize="small" />
+            <CloseOutlinedIcon fontSize="small" />
           </IconButton>
         }
       >
@@ -89,7 +89,7 @@ export function GettingStartedCard({ checklist }: { checklist: StartChecklist })
               data-done={s.done}
             >
               {s.done ? (
-                <CheckCircleRoundedIcon
+                <CheckCircleOutlinedIcon
                   sx={{ color: pastel.mint.fg, fontSize: 22, flexShrink: 0 }}
                 />
               ) : (

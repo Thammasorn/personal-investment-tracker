@@ -9,7 +9,7 @@ import Close from '@mui/icons-material/Close'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp'
-import OpenInFullRounded from '@mui/icons-material/OpenInFullRounded'
+import OpenInFullOutlined from '@mui/icons-material/OpenInFullOutlined'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
 import Drawer from '@mui/material/Drawer'
@@ -121,7 +121,7 @@ function PanelBody(p: RowPanelProps & { row: DbRowDTO }): JSX.Element {
         <Tooltip title={t.openAsPage}>
           <span>
             <IconButton aria-label={t.openAsPage} disabled={!body.data} onClick={() => body.data && router.push(routes.note(body.data.page.id))}>
-              <OpenInFullRounded fontSize="small" />
+              <OpenInFullOutlined fontSize="small" />
             </IconButton>
           </span>
         </Tooltip>

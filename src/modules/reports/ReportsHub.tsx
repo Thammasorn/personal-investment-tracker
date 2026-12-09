@@ -1,5 +1,5 @@
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
-import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
+import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
@@ -12,6 +12,7 @@ import { routes } from '@/lib/routes'
 import type { PastelName } from '@/theme/tokens'
 import { PageHeader, PastelIcon, SectionCard } from '@/ui'
 import { reportsMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 export type ReportsHubData = {
   ytdTwrPct: number | null
@@ -46,7 +47,7 @@ function HubCard({
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
           <PastelIcon tone={tone} size={48}>
             <span aria-hidden style={{ fontSize: 22 }}>
-              {emoji}
+              <Glyph icon={emoji} />
             </span>
           </PastelIcon>
           <Stack sx={{ flex: 1, minWidth: 0 }}>
@@ -65,7 +66,7 @@ function HubCard({
               {line}
             </Typography>
           </Stack>
-          <ChevronRightRoundedIcon color="action" />
+          <ChevronRightOutlinedIcon color="action" />
         </Stack>
       </SectionCard>
     </Link>
@@ -114,14 +115,14 @@ export async function ReportsHub({ data }: { data: ReportsHubData }) {
               <Button
                 href={routes.exportData('csv')}
                 variant="outlined"
-                startIcon={<DownloadRoundedIcon />}
+                startIcon={<DownloadOutlinedIcon />}
               >
                 CSV
               </Button>
               <Button
                 href={routes.exportData('json')}
                 variant="outlined"
-                startIcon={<DownloadRoundedIcon />}
+                startIcon={<DownloadOutlinedIcon />}
               >
                 JSON
               </Button>

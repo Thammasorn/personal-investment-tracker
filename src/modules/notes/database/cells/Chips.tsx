@@ -14,6 +14,7 @@ import { useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
 import { pastel } from '@/theme/tokens'
 import { dbMessages } from '../messages'
+import { Glyph } from '@/ui/Glyph'
 
 const chipSx = {
   display: 'inline-flex',
@@ -63,7 +64,7 @@ export function BodyMark(): JSX.Element {
   const label = useT(dbMessages).rows.hasBody
   return (
     <Box component="span" role="img" aria-label={label} title={label} sx={{ flex: 'none', fontSize: '0.8rem', opacity: 0.75 }}>
-      📄
+      <Glyph icon="📄" />
     </Box>
   )
 }

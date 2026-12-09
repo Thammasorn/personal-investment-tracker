@@ -1,5 +1,5 @@
 'use client'
-import PrintRoundedIcon from '@mui/icons-material/PrintRounded'
+import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined'
 import Button from '@mui/material/Button'
 import GlobalStyles from '@mui/material/GlobalStyles'
 import { useT } from '@/i18n/client'
@@ -32,7 +32,7 @@ export function PrintButton() {
           },
         }}
       />
-      <Button variant="contained" className="no-print" startIcon={<PrintRoundedIcon />} onClick={() => window.print()} data-testid="print-report" sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
+      <Button variant="contained" className="no-print" startIcon={<PrintOutlinedIcon />} onClick={() => window.print()} data-testid="print-report" sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
         {t.print}
       </Button>
     </>

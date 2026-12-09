@@ -1,8 +1,8 @@
 'use client'
-import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded'
-import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded'
+import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined'
+import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
-import SettingsBrightnessRoundedIcon from '@mui/icons-material/SettingsBrightnessRounded'
+import SettingsBrightnessOutlinedIcon from '@mui/icons-material/SettingsBrightnessOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
@@ -218,15 +218,15 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
               sx={{ flexWrap: 'wrap' }}
             >
               <ToggleButton value="light" sx={{ px: 2, gap: 0.75 }} data-testid="theme-light">
-                <LightModeRoundedIcon fontSize="small" />
+                <LightModeOutlinedIcon fontSize="small" />
                 {p.themeLight}
               </ToggleButton>
               <ToggleButton value="dark" sx={{ px: 2, gap: 0.75 }} data-testid="theme-dark">
-                <DarkModeRoundedIcon fontSize="small" />
+                <DarkModeOutlinedIcon fontSize="small" />
                 {p.themeDark}
               </ToggleButton>
               <ToggleButton value="system" sx={{ px: 2, gap: 0.75 }} data-testid="theme-system">
-                <SettingsBrightnessRoundedIcon fontSize="small" />
+                <SettingsBrightnessOutlinedIcon fontSize="small" />
                 {p.themeSystem}
               </ToggleButton>
             </ToggleButtonGroup>

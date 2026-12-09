@@ -1,5 +1,5 @@
 'use client'
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded'
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -27,7 +27,7 @@ export function DashboardCardBody({ overview }: { overview: AiOverview }) {
     >
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
         <PastelIcon tone="lilac">
-          <AutoAwesomeRoundedIcon />
+          <AutoAwesomeOutlinedIcon />
         </PastelIcon>
         <Box sx={{ minWidth: 0 }}>
           <Typography component="div" sx={{ fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.3 }} className="tnum">

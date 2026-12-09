@@ -14,6 +14,7 @@ import { EmptyState, PastelIcon, SectionCard } from '@/ui/Cards'
 import { PastelChip } from '@/ui/Chips'
 import { LinkButton } from '@/ui/LinkButton'
 import { watchMessages, type WatchMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 const FLAG_ICON: Record<HygieneFlagType, string> = { TOO_SMALL: '🔍', OVERLAP: '👯', THESIS_STALE: '⏰', TOO_MANY: '📦' }
 const FLAG_TONE: Record<HygieneFlagType, PastelName> = { TOO_SMALL: 'sky', OVERLAP: 'lilac', THESIS_STALE: 'butter', TOO_MANY: 'peach' }
@@ -102,7 +103,7 @@ function AiViews({ ids, symbols, aiViews }: { ids: string[]; symbols: string[]; 
   if (seen.length === 0)
     return (
       <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>
-        ✨ {t.hygiene.aiPending}
+        <Glyph icon="✨" /> {t.hygiene.aiPending}
       </Typography>
     )
   return (

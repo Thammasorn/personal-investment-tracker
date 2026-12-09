@@ -1,7 +1,7 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import EditRoundedIcon from '@mui/icons-material/EditRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
@@ -42,7 +42,7 @@ export function ProfileCard({ taxYear, profile, position, groupCapKeys }: Props)
       subtitle={t.profileSubtitle}
       sx={{ height: '100%' }}
       action={
-        <Button size="small" startIcon={<EditRoundedIcon />} onClick={() => setOpen(true)}>
+        <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => setOpen(true)}>
           {t.edit}
         </Button>
       }
@@ -248,7 +248,7 @@ function ProfileDialog({
               </TextField>
             )}
             <IconButton aria-label={t.remove} onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))} size="small">
-              <DeleteOutlineRoundedIcon fontSize="small" />
+              <DeleteOutlineOutlinedIcon fontSize="small" />
             </IconButton>
           </Stack>
         </Stack>
@@ -260,10 +260,10 @@ function ProfileDialog({
         </Typography>
         <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
           {DEDUCTION_PRESETS.filter((p) => !used.has(p.key)).map((p) => (
-            <Chip key={p.key} icon={<AddRoundedIcon />} label={presetLabel(p, locale)} onClick={() => addPreset(p)} size="small" variant="outlined" />
+            <Chip key={p.key} icon={<AddOutlinedIcon />} label={presetLabel(p, locale)} onClick={() => addPreset(p)} size="small" variant="outlined" />
           ))}
           <Chip
-            icon={<AddRoundedIcon />}
+            icon={<AddOutlinedIcon />}
             label={t.addCustom}
             onClick={() => setRows((rs) => [...rs, { id: nextId(), key: `OTHER_${Date.now()}`, label: '', amount: '', groupCapKey: '' }])}
             size="small"

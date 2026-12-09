@@ -19,6 +19,7 @@ import type { HoldingView, PortfolioView } from '@/server/core/valuation'
 import { ActionChip } from '@/modules/ai/ResearchChips'
 import { Money, NoMatch, PastelChip, Pct, SortCell, SortLabel, TableToolbar, useTableView } from '@/ui'
 import { portfolioMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 const priceDp = (p: number) => (p < 10 ? 4 : 2)
 
@@ -216,7 +217,7 @@ export function HoldingsTable({ portfolio, aiActions }: { portfolio: PortfolioVi
               <TableRow>
                 <TableCell sx={{ pl: '20px !important' }}>
                   <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                    💵 {t.cashLine}
+                    <Glyph icon="💵" /> {t.cashLine}
                   </Typography>
                 </TableCell>
                 <TableCell colSpan={3} />
@@ -283,7 +284,7 @@ export function HoldingsTable({ portfolio, aiActions }: { portfolio: PortfolioVi
         {showCash && (
           <Stack direction="row" sx={{ px: 2, py: 1.5, justifyContent: 'space-between' }}>
             <Typography variant="body2" sx={{ fontWeight: 700 }}>
-              💵 {t.cashLine}
+              <Glyph icon="💵" /> {t.cashLine}
             </Typography>
             <Money value={usd ? portfolio.cash : portfolio.cashThb} currency={usd ? portfolio.currency : 'THB'} sx={{ fontWeight: 700 }} />
           </Stack>

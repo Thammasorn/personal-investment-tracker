@@ -10,6 +10,7 @@ import { pastel } from '@/theme/tokens'
 import { EmptyState, KeyValue, LinkButton, Money, PastelChip, SectionCard } from '@/ui'
 import { fundTypeTone, groupLabel, holdingRuleText } from './labels'
 import { taxMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 /** Two-part bar: what is already bought against the cap, with an optional plan marker. */
 function RoomBar({ usedPct, planPct, tone }: { usedPct: number; planPct: number | null; tone: keyof typeof pastel }) {
@@ -148,7 +149,7 @@ export async function RoomCards({ rooms }: { rooms: RoomView[] }) {
               )}
               {r.excess > 0 && <KeyValue label={t.roomExcess} value={<Money value={r.excess} dp={0} />} />}
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                🔒 {t.roomHolding}: {holdingRuleText(r.holdingRule, t)}
+                <Glyph icon="🔒" /> {t.roomHolding}: {holdingRuleText(r.holdingRule, t)}
                 {r.continuityNote ? ` · ${r.continuityNote}` : ''}
               </Typography>
             </SectionCard>

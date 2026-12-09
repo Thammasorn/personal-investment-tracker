@@ -13,6 +13,7 @@ import { FOLDER_ICON } from '../lib/icons'
 import { NOTE_TYPE_META } from '../lib/templates'
 import { timeAgo } from '../lib/time'
 import { notesMessages } from '../messages'
+import { Glyph } from '@/ui/Glyph'
 
 export function NoteRow({
   id,
@@ -47,8 +48,8 @@ export function NoteRow({
       data-testid="note-row"
       sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', px: 1.5, py: 1.25, borderRadius: '14px', color: 'inherit', textDecoration: 'none', '&:hover': { bgcolor: 'action.hover' } }}
     >
-      <Box aria-hidden sx={{ width: 36, height: 36, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '11px', bgcolor: `var(--pt-${meta.tone}-bg)`, fontSize: 18 }}>
-        {icon ?? meta.icon}
+      <Box aria-hidden sx={{ width: 36, height: 36, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '11px', bgcolor: `var(--pt-${meta.tone}-bg)`, color: `var(--pt-${meta.tone}-fg)`, fontSize: 18 }}>
+        <Glyph icon={icon ?? meta.icon} />
       </Box>
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>

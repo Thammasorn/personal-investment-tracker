@@ -40,7 +40,7 @@ src/app/(app)/…     authenticated pages (thin: load data → render module com
 src/app/api/…       route handlers (AI API, cron, files, search)
 src/ui/             shared UI kit — use it, do not re-invent (PageHeader, SectionCard, StatCard, Money, Pct,
                     DeltaChip, PastelChip, StatusChip, SeverityChip, EmptyState, KeyValue, FormDialog,
-                    useConfirm, NumberField, InstrumentPicker, AiDisclaimer, DataAsOf, PastelIcon)
+                    useConfirm, NumberField, InstrumentPicker, AiDisclaimer, DataAsOf, PastelIcon, Glyph)
 src/theme/          theme + tokens (SOLID, ACCENT, pastel.*, CHART_COLORS, GAIN/LOSS, pastelFor)
 src/shell/          app chrome (sidebar, top bar, bottom nav) + nav definition
 src/i18n/           tiny typed i18n (defineMessages / useT / getT)
@@ -102,6 +102,11 @@ scripts/            seed-demo.ts (+ scripts/seed/<module>.ts), dev tools
   `<StatusChip>` (GREEN/YELLOW/RED), `<SeverityChip>`.
 - Controls are pills: `<Tabs>` render as pill rows (no underline — do not add a `borderBottom`), buttons and
   chips are fully rounded, icon tiles are circles (`<PastelIcon>`).
+- Icons are flat outlined Material icons (`@mui/icons-material/*Outlined`) — never filled / rounded variants
+  and never emoji in the UI. Icon values kept as data (kind maps, templates, the `icon` column of goals /
+  buckets / note pages) stay emoji **keys** and are drawn by `<Glyph icon={key} />` from `@/ui/Glyph` (add new
+  keys to its table); `<PastelIcon>`, `<EmptyState icon>`, `<StatCard icon>`, `<PastelChip>` and card / page
+  titles resolve keys by themselves, `iconize(text)` does it for a string. No decorative emoji in messages.
 - Numbers: tabular (`className="tnum"`), always with a unit/label, right-aligned in tables.
 - Charts: `@mui/x-charts` with `CHART_COLORS` (slot 0 is the accent — use it for the main series), height
   220–300, minimal axes, area fills at ~15 % opacity, wrapped in `data-private` when they show amounts.

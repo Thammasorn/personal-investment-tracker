@@ -8,13 +8,14 @@ import { formatDate } from '@/lib/format'
 import { PastelChip } from '@/ui'
 import { ACTION_TONE, FLOW_TONE, POSITION_TONE, RISK_TONE, STAGE_TONE, VALUATION_TONE } from './labels'
 import { researchMessages } from './research-messages'
+import { Glyph } from '@/ui/Glyph'
 
 const ACTION_ICON: Record<AssetAction, string> = { BUY: '🟢', ADD: '➕', HOLD: '⏸️', TRIM: '✂️', SELL: '🔻', SWITCH: '🔁', WATCH: '👀', AVOID: '✋' }
 
 export function ActionChip({ action, size = 'small' }: { action: AssetAction; size?: 'small' | 'medium' }) {
   const t = useT(researchMessages)
   return (
-    <PastelChip tone={ACTION_TONE[action]} size={size} icon={<span aria-hidden>{ACTION_ICON[action]}</span>}>
+    <PastelChip tone={ACTION_TONE[action]} size={size} icon={<Glyph icon={ACTION_ICON[action]} />}>
       {t.action[action]}
     </PastelChip>
   )
@@ -68,7 +69,7 @@ export function AiViewChip({ view, symbol }: { view: AiViewData | undefined; sym
   const cp = view.counterpart ? ` ${view.action === 'ADD' || view.action === 'BUY' ? t.aiView.from(view.counterpart) : t.aiView.into(view.counterpart)}` : ''
   return (
     <Box component={Link} href={view.href} sx={{ textDecoration: 'none', display: 'inline-flex' }}>
-      <PastelChip tone={view.action === 'REVIEW' ? 'butter' : ACTION_TONE[view.action]} icon={<span aria-hidden>✨</span>}>
+      <PastelChip tone={view.action === 'REVIEW' ? 'butter' : ACTION_TONE[view.action]} icon={<Glyph icon="✨" />}>
         {symbol ? `${symbol} · ` : ''}
         {t.aiView.prefix}: {label}
         {cp} · {formatDate(view.asOf, locale, 'dayMonth')}

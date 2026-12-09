@@ -1,6 +1,6 @@
 'use client'
 /** Instrument / holding page (PORT-04, PORT-05): price chart with trades, positions, lots, dividends. */
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -77,7 +77,7 @@ export function InstrumentActions({
 
   return (
     <>
-      <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setDialog('tx')} data-testid="instrument-add-tx">
+      <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => setDialog('tx')} data-testid="instrument-add-tx">
         {t.addTx}
       </Button>
       {ins.manualPrice && (

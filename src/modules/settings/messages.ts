@@ -516,7 +516,7 @@ const th: SettingsDict = {
     next: 'ถัดไป',
     finish: 'เริ่มใช้งาน',
     // a name that already starts with "คุณ" must not become "คุณคุณ…"
-    welcomeTitle: (name) => `ยินดีต้อนรับ${name ? ` คุณ${name.replace(/^คุณ\s*/, '')}` : ''} 👋`,
+    welcomeTitle: (name) => `ยินดีต้อนรับ${name ? ` คุณ${name.replace(/^คุณ\s*/, '')}` : ''}`,
     welcomeBody: 'Portracker ช่วยให้การลงทุนหลายที่ของคุณกลับมาอยู่ในที่เดียว และบอกคุณเฉพาะเรื่องที่ควรดู — ใช้เวลาวันละราว 1 นาที',
     pains: [
       { icon: '🧩', pain: 'พอร์ตกระจัดกระจาย', fix: 'รวมหุ้น US หุ้นไทย กองทุน และเงินพัก ไว้ในภาพรวมหน้าเดียว' },
@@ -539,7 +539,7 @@ const th: SettingsDict = {
     ],
     demoTitle: 'อยากลองข้อมูลตัวอย่างก่อน?',
     demoBody: 'ผู้ดูแลระบบสร้างบัญชีเดโมที่มีข้อมูลครบทุกโมดูลได้ด้วยคำสั่ง npm run seed:demo บนระบบที่ยังไม่มีเจ้าของ',
-    doneTitle: 'พร้อมแล้ว 🎉',
+    doneTitle: 'พร้อมแล้ว',
     doneBody: 'เปิดหน้าภาพรวมทุกวันสัก 1 นาที ถ้าทุกอย่างเป็นสีเขียวก็ปิดแอปได้เลย',
     doneTips: [
       'ติดตั้งลงหน้าจอโฮมของ iPhone เพื่อเปิดได้เร็วและรับการแจ้งเตือน',
@@ -848,7 +848,7 @@ const en: SettingsDict = {
     back: 'Back',
     next: 'Next',
     finish: 'Get started',
-    welcomeTitle: (name) => `Welcome${name ? `, ${name}` : ''} 👋`,
+    welcomeTitle: (name) => `Welcome${name ? `, ${name}` : ''}`,
     welcomeBody: 'Portracker brings your scattered investments back into one place and tells you only what needs attention — about a minute a day.',
     pains: [
       { icon: '🧩', pain: 'Scattered portfolios', fix: 'US stocks, Thai stocks, funds and waiting cash on a single overview' },
@@ -871,7 +871,7 @@ const en: SettingsDict = {
     ],
     demoTitle: 'Want to try sample data first?',
     demoBody: 'An administrator can create a demo account with data in every module by running npm run seed:demo on a system that has no owner yet.',
-    doneTitle: 'All set 🎉',
+    doneTitle: 'All set',
     doneBody: 'Open the overview for a minute each day. If everything is green, you can close the app.',
     doneTips: [
       'Install it on your iPhone Home Screen for quick access and notifications',

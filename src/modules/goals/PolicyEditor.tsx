@@ -1,5 +1,5 @@
 'use client'
-import EditRoundedIcon from '@mui/icons-material/EditRounded'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
@@ -25,7 +25,7 @@ export function PolicyEditButton({ portfolioId, policy, holdings, defaultBandPct
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="contained" startIcon={<EditRoundedIcon />} onClick={() => setOpen(true)} data-testid="edit-policy">
+      <Button variant="contained" startIcon={<EditOutlinedIcon />} onClick={() => setOpen(true)} data-testid="edit-policy">
         {policy ? t.strategy.edit : t.strategy.create}
       </Button>
       {open && <PolicyFormDialog open onClose={() => setOpen(false)} portfolioId={portfolioId} policy={policy} holdings={holdings} defaultBandPct={defaultBandPct} />}

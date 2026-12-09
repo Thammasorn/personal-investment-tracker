@@ -1,4 +1,4 @@
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
 import Box from '@mui/material/Box'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
@@ -132,7 +132,7 @@ function StrategyLine({ row: { portfolio: p, policy, drift }, t }: { row: Strate
         <Typography variant="body2" color="primary" sx={{ fontWeight: 600, display: { xs: 'none', sm: 'block' }, whiteSpace: 'nowrap' }}>
           {policy ? t.strategy.open : t.strategy.write}
         </Typography>
-        <ChevronRightRoundedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+        <ChevronRightOutlinedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
       </LinkBox>
     </Box>
   )

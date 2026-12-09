@@ -1,6 +1,6 @@
 'use client'
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
+import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined'
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
@@ -21,6 +21,7 @@ import { riskMessages } from './riskMessages'
 import type { RiskLevel } from './riskProfile'
 import { RiskQuiz } from './RiskQuiz'
 import { RISK_LEVEL_TONE, RiskResult } from './RiskResult'
+import { Glyph } from '@/ui/Glyph'
 
 const STEPS = ['welcome', 'risk', 'start', 'done'] as const
 const PAIN_TONES: PastelName[] = ['sky', 'mint', 'pink', 'peach']
@@ -95,7 +96,7 @@ export function OnboardingFlow({ name, riskLevel }: { name: string; riskLevel: R
                 <Grid key={p.pain} size={{ xs: 12, sm: 6 }}>
                   <Stack direction="row" spacing={1.5} sx={{ p: 1.75, height: '100%', borderRadius: '16px', bgcolor: pastel[PAIN_TONES[i % PAIN_TONES.length]!].bg, alignItems: 'flex-start' }}>
                     <Box sx={{ fontSize: 26, lineHeight: 1.2 }} aria-hidden>
-                      {p.icon}
+                      <Glyph icon={p.icon} />
                     </Box>
                     <Box>
                       <Typography variant="subtitle2" sx={{ fontWeight: 700, color: pastel[PAIN_TONES[i % PAIN_TONES.length]!].fg }}>
@@ -132,7 +133,7 @@ export function OnboardingFlow({ name, riskLevel }: { name: string; riskLevel: R
             ) : level ? (
               <Stack spacing={2}>
                 <Stack direction="row" spacing={1.5} sx={{ p: 1.75, borderRadius: '16px', bgcolor: pastel[RISK_LEVEL_TONE[level]].bg, alignItems: 'center' }}>
-                  <CheckCircleRoundedIcon sx={{ color: pastel[RISK_LEVEL_TONE[level]].fg }} />
+                  <CheckCircleOutlinedIcon sx={{ color: pastel[RISK_LEVEL_TONE[level]].fg }} />
                   <Box>
                     <Typography variant="subtitle2" sx={{ fontWeight: 700, color: pastel[RISK_LEVEL_TONE[level]].fg }}>
                       {o.riskDoneTitle(level, r.levels[level].name)}
@@ -152,7 +153,7 @@ export function OnboardingFlow({ name, riskLevel }: { name: string; riskLevel: R
             ) : (
               <Stack spacing={1.5} sx={{ alignItems: 'center', textAlign: 'center', py: 3 }}>
                 <Box sx={{ fontSize: 44, lineHeight: 1 }} aria-hidden>
-                  🧭
+                  <Glyph icon="🧭" />
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>
                   {r.intro}
@@ -200,7 +201,7 @@ export function OnboardingFlow({ name, riskLevel }: { name: string; riskLevel: R
                           </Typography>
                           <Stack direction="row" spacing={0.5} sx={{ mt: 1, alignItems: 'center', color: pastel[def.tone].fg, fontSize: '0.8rem', fontWeight: 600 }}>
                             <span>{p.cta}</span>
-                            <ArrowForwardRoundedIcon sx={{ fontSize: 16 }} />
+                            <ArrowForwardOutlinedIcon sx={{ fontSize: 16 }} />
                           </Stack>
                         </Box>
                       </ButtonBase>
@@ -234,7 +235,7 @@ export function OnboardingFlow({ name, riskLevel }: { name: string; riskLevel: R
             <Stack component="ul" spacing={1} sx={{ listStyle: 'none', m: 0, p: 0, textAlign: 'left', maxWidth: 460 }}>
               {o.doneTips.map((tip) => (
                 <Stack key={tip} component="li" direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }}>
-                  <CheckCircleRoundedIcon sx={{ fontSize: 18, mt: '2px', color: pastel.mint.main }} />
+                  <CheckCircleOutlinedIcon sx={{ fontSize: 18, mt: '2px', color: pastel.mint.main }} />
                   <Typography variant="body2">{tip}</Typography>
                 </Stack>
               ))}

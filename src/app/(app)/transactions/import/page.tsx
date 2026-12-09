@@ -1,4 +1,4 @@
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
 import { getT } from '@/i18n/server'
 import { routes } from '@/lib/routes'
 import { ImportWizard } from '@/modules/portfolio/ImportWizard'
@@ -28,7 +28,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         href={defaultPortfolioId ? routes.portfolio(defaultPortfolioId) : routes.transactions()}
         size="small"
         color="inherit"
-        startIcon={<ArrowBackRoundedIcon sx={{ fontSize: 16 }} />}
+        startIcon={<ArrowBackOutlinedIcon sx={{ fontSize: 16 }} />}
         sx={{ mb: 1, ml: -1, color: 'text.secondary', fontWeight: 500 }}
       >
         {defaultPortfolioId ? portfolios.find((p) => p.id === defaultPortfolioId)?.name : t.txTitle}

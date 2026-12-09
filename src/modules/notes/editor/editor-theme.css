@@ -6,7 +6,7 @@
 
 .bn-root.bn-root[data-color-scheme] {
   --bn-ui-base-z-index: 1160; /* above the app header (1100) and bottom nav (1150), below MUI Modal (1300) */
-  --bn-font-family: var(--font-plex-thai), 'IBM Plex Sans Thai', system-ui, -apple-system, sans-serif;
+  --bn-font-family: var(--font-plex-thai), 'IBM Plex Sans Thai', var(--font-emoji), system-ui, -apple-system, sans-serif;
   --bn-border-radius: 12px;
   --bn-colors-editor-text: var(--pt-text);
   --bn-colors-editor-background: transparent;

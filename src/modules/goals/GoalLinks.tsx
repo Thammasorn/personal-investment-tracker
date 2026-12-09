@@ -1,6 +1,6 @@
 'use client'
-import AddLinkRoundedIcon from '@mui/icons-material/AddLinkRounded'
-import LinkOffRoundedIcon from '@mui/icons-material/LinkOffRounded'
+import AddLinkOutlinedIcon from '@mui/icons-material/AddLinkOutlined'
+import LinkOffOutlinedIcon from '@mui/icons-material/LinkOffOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
@@ -50,7 +50,7 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
       title={t.links.title}
       subtitle={t.links.subtitle}
       action={
-        <Button size="small" variant="outlined" startIcon={<AddLinkRoundedIcon />} onClick={() => setOpen(true)} data-testid="link-more">
+        <Button size="small" variant="outlined" startIcon={<AddLinkOutlinedIcon />} onClick={() => setOpen(true)} data-testid="link-more">
           {t.links.add}
         </Button>
       }
@@ -61,7 +61,7 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
           icon="🔗"
           title={t.links.empty}
           action={
-            <Button size="small" variant="contained" startIcon={<AddLinkRoundedIcon />} onClick={() => setOpen(true)}>
+            <Button size="small" variant="contained" startIcon={<AddLinkOutlinedIcon />} onClick={() => setOpen(true)}>
               {t.links.add}
             </Button>
           }
@@ -90,7 +90,7 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
               <Money value={l.valueThb} dp={0} sx={{ fontWeight: 600 }} />
               <Tooltip title={t.links.unlink}>
                 <IconButton size="small" aria-label={`${t.links.unlink} ${l.name}`} disabled={busy === l.id} onClick={() => void unlink(l)}>
-                  <LinkOffRoundedIcon fontSize="small" />
+                  <LinkOffOutlinedIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
             </Stack>

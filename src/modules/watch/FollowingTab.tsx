@@ -1,6 +1,6 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import MoreVertRoundedIcon from '@mui/icons-material/MoreVertRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import MoreVertOutlinedIcon from '@mui/icons-material/MoreVertOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
@@ -35,6 +35,7 @@ import { FollowDialog } from './FollowDialog'
 import { watchMessages, type WatchMessages } from './messages'
 import { ROLE_TONE } from './ThesisSummary'
 import { ThesisButtons } from './ThesisButtons'
+import { Glyph } from '@/ui/Glyph'
 
 type Sort = 'symbol' | 'day' | 'fromHigh'
 
@@ -91,7 +92,7 @@ function FollowCard({ f, aiView, t }: { f: FollowView; aiView: AiViewData | unde
                 </PastelChip>
               </Box>
             )}
-            {f.plan?.near && f.plan.status === 'WATCHING' && <PastelChip tone="butter">⏳ {t.follow.near}</PastelChip>}
+            {f.plan?.near && f.plan.status === 'WATCHING' && <PastelChip tone="butter"><Glyph icon="⏳" /> {t.follow.near}</PastelChip>}
             {f.held && <PastelChip tone="grey">{t.follow.held}</PastelChip>}
           </Stack>
           <Typography variant="caption" color="text.secondary" noWrap component="div">
@@ -107,7 +108,7 @@ function FollowCard({ f, aiView, t }: { f: FollowView; aiView: AiViewData | unde
         {f.followed && (
           <>
             <IconButton size="small" aria-label={t.follow.more} onClick={(e) => setMenu(e.currentTarget)} sx={{ mt: -0.5, mr: -1 }}>
-              <MoreVertRoundedIcon fontSize="small" />
+              <MoreVertOutlinedIcon fontSize="small" />
             </IconButton>
             <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
               <MenuItem
@@ -170,13 +171,13 @@ function FollowCard({ f, aiView, t }: { f: FollowView; aiView: AiViewData | unde
               </span>
             </Tooltip>
           )}
-          {f.thesis.upsidePct !== null && <PastelChip tone={f.thesis.upsidePct > 0 ? 'mint' : 'coral'}>🎯 {t.follow.upside(formatPct(f.thesis.upsidePct, { dp: 1, sign: true }))}</PastelChip>}
+          {f.thesis.upsidePct !== null && <PastelChip tone={f.thesis.upsidePct > 0 ? 'mint' : 'coral'}><Glyph icon="🎯" /> {t.follow.upside(formatPct(f.thesis.upsidePct, { dp: 1, sign: true }))}</PastelChip>}
         </Stack>
       )}
 
       {(f.note || f.thesis.thesis?.reason) && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>
-          💬 {f.note ?? f.thesis.thesis?.reason}
+          <Glyph icon="💬" /> {f.note ?? f.thesis.thesis?.reason}
         </Typography>
       )}
 
@@ -218,7 +219,7 @@ export function FollowingTab({ items, aiViews }: { items: FollowView[]; aiViews:
   )
 
   const add = (
-    <Button variant="contained" size="small" startIcon={<AddRoundedIcon />} onClick={() => setAdding(true)} data-testid="follow-add">
+    <Button variant="contained" size="small" startIcon={<AddOutlinedIcon />} onClick={() => setAdding(true)} data-testid="follow-add">
       {t.follow.add}
     </Button>
   )

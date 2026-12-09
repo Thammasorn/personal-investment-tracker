@@ -4,13 +4,13 @@
  * weights by asset class / sector / country / currency / company with the user's thresholds,
  * look-through of ETFs and funds, the AI's view of the level and the rotation plan.
  */
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded'
-import DonutSmallRoundedIcon from '@mui/icons-material/DonutSmallRounded'
-import GroupWorkRoundedIcon from '@mui/icons-material/GroupWorkRounded'
-import ReportProblemRoundedIcon from '@mui/icons-material/ReportProblemRounded'
-import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded'
-import TuneRoundedIcon from '@mui/icons-material/TuneRounded'
+import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined'
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
+import DonutSmallOutlinedIcon from '@mui/icons-material/DonutSmallOutlined'
+import GroupWorkOutlinedIcon from '@mui/icons-material/GroupWorkOutlined'
+import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined'
+import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined'
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined'
 import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
 import Grid from '@mui/material/Grid'
@@ -37,6 +37,7 @@ import { pastel } from '@/theme/tokens'
 import { RISK_TONE, STATUS_TONE as ACTION_STATUS_TONE } from './labels'
 import { aiMessages } from './messages'
 import { researchMessages, type ResearchMessages } from './research-messages'
+import { Glyph } from '@/ui/Glyph'
 
 const PORTFOLIO_FLAG_DIMS: readonly ExposureDimension[] = ['SINGLE_NAME', 'SECTOR']
 const ASSET_CLASS_TH: Record<string, string> = {
@@ -301,7 +302,7 @@ function Rotation({ items, review, t }: { items: { r: RotationItem; i: number }[
           <Box key={i} sx={{ py: 1.5 }} data-testid="rotation-row">
             <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
               <Typography sx={{ fontWeight: 700 }}>{end(r.from, 'from')}</Typography>
-              <ArrowForwardRoundedIcon fontSize="small" color="action" />
+              <ArrowForwardOutlinedIcon fontSize="small" color="action" />
               <Typography sx={{ fontWeight: 700 }}>{end(r.to, 'to')}</Typography>
               {r.to?.category && r.to?.symbol && (
                 <Typography variant="caption" color="text.secondary">
@@ -319,23 +320,23 @@ function Rotation({ items, review, t }: { items: { r: RotationItem; i: number }[
             </Box>
             {r.trigger && (
               <Typography variant="caption" color="text.secondary" component="div">
-                ⏳ {t.rotationTrigger(r.trigger)}
+                <Glyph icon="⏳" /> {t.rotationTrigger(r.trigger)}
               </Typography>
             )}
             {r.risks && (
               <Typography variant="caption" color="text.secondary" component="div">
-                ⚠️ {r.risks}
+                <Glyph icon="⚠️" /> {r.risks}
               </Typography>
             )}
             {st && (
               <Box sx={{ mt: 0.75 }}>
                 {st.kind === 'ACTION' ? (
                   <Link href={routes.inbox()} style={{ textDecoration: 'none' }}>
-                    <PastelChip tone={ACTION_STATUS_TONE[st.status as ActionStatus]}>📥 {ta.status[st.status as ActionStatus]}</PastelChip>
+                    <PastelChip tone={ACTION_STATUS_TONE[st.status as ActionStatus]}><Glyph icon="📥" /> {ta.status[st.status as ActionStatus]}</PastelChip>
                   </Link>
                 ) : (
                   <Link href={`${routes.aiAssets()}#follow-ups`} style={{ textDecoration: 'none' }}>
-                    <PastelChip tone="accent">🗓️ {t.followUpStatus[st.status as 'OPEN']}</PastelChip>
+                    <PastelChip tone="accent"><Glyph icon="🗓️" /> {t.followUpStatus[st.status as 'OPEN']}</PastelChip>
                   </Link>
                 )}
               </Box>
@@ -376,10 +377,10 @@ export function PortfolioLevelsView({
 
   const actions = (
     <>
-      <LinkButton href={routes.aiAssets()} variant="outlined" startIcon={<AutoAwesomeRoundedIcon />}>
+      <LinkButton href={routes.aiAssets()} variant="outlined" startIcon={<AutoAwesomeOutlinedIcon />}>
         {t.assetsNav}
       </LinkButton>
-      <LinkButton href={routes.settingsThresholds()} variant="text" startIcon={<TuneRoundedIcon />}>
+      <LinkButton href={routes.settingsThresholds()} variant="text" startIcon={<TuneOutlinedIcon />}>
         {t.statFlagsHint}
       </LinkButton>
     </>
@@ -406,7 +407,12 @@ export function PortfolioLevelsView({
               {overview.portfolios.map((p) => (
                 <Chip
                   key={p.id}
-                  label={`${p.name} · ${formatPct(p.weightOfTotalPct, { dp: 0 })}${p.level.flags.length ? ' ⚠️' : ''}`}
+                  label={
+                  <>
+                    {`${p.name} · ${formatPct(p.weightOfTotalPct, { dp: 0 })}`}
+                    {p.level.flags.length ? <Glyph icon="⚠️" sx={{ ml: 0.5 }} /> : null}
+                  </>
+                }
                   color={selected === p.id ? 'primary' : 'default'}
                   variant={selected === p.id ? 'filled' : 'outlined'}
                   onClick={() => router.push(routes.aiPortfolio(p.id))}
@@ -418,22 +424,22 @@ export function PortfolioLevelsView({
               <Grid size={{ xs: 6, md: 3 }}>
                 <StatCard
                   tone="accent"
-                  icon={<SavingsRoundedIcon />}
+                  icon={<SavingsOutlinedIcon />}
                   label={t.statValue}
                   value={<Money value={level.valueThb} dp={0} />}
                   footer={overview.priceAsOf ? <DataAsOf date={overview.priceAsOf} locale={locale} /> : null}
                 />
               </Grid>
               <Grid size={{ xs: 6, md: 3 }}>
-                <StatCard tone="mint" icon={<GroupWorkRoundedIcon />} label={t.statEffective} value={t.statEffectiveValue(level.effectiveHoldings.toFixed(1))} footer={t.statEffectiveHint} />
+                <StatCard tone="mint" icon={<GroupWorkOutlinedIcon />} label={t.statEffective} value={t.statEffectiveValue(level.effectiveHoldings.toFixed(1))} footer={t.statEffectiveHint} />
               </Grid>
               <Grid size={{ xs: 6, md: 3 }}>
-                <StatCard tone="sky" icon={<DonutSmallRoundedIcon />} label={t.statTop5} value={formatPct(level.top5Pct, { dp: 1 })} footer={t.statTop5Hint} />
+                <StatCard tone="sky" icon={<DonutSmallOutlinedIcon />} label={t.statTop5} value={formatPct(level.top5Pct, { dp: 1 })} footer={t.statTop5Hint} />
               </Grid>
               <Grid size={{ xs: 6, md: 3 }}>
                 <StatCard
                   tone={level.flags.length ? 'coral' : 'grey'}
-                  icon={<ReportProblemRoundedIcon />}
+                  icon={<ReportProblemOutlinedIcon />}
                   label={t.statFlags}
                   value={level.flags.length || t.statFlagsNone}
                   footer={level.flags.slice(0, 3).map((f) => f.key).join(', ') || null}

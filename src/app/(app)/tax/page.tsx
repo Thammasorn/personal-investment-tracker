@@ -1,4 +1,4 @@
-import TuneRoundedIcon from '@mui/icons-material/TuneRounded'
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined'
 import Alert from '@mui/material/Alert'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
@@ -66,7 +66,7 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
         actions={
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <YearSwitcher year={year} years={view.years} currentYear={currentYear} />
-            <LinkButton href={routes.taxConfig(year)} variant="outlined" startIcon={<TuneRoundedIcon />} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
+            <LinkButton href={routes.taxConfig(year)} variant="outlined" startIcon={<TuneOutlinedIcon />} sx={{ whiteSpace: "nowrap", flexShrink: 0 }}>
               {t.openConfig}
             </LinkButton>
           </Stack>

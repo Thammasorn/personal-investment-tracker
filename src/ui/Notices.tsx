@@ -1,5 +1,5 @@
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
-import ScheduleIcon from '@mui/icons-material/Schedule'
+import ScheduleIcon from '@mui/icons-material/ScheduleOutlined'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'

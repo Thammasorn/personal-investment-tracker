@@ -3,15 +3,15 @@
  * NOTE-18: a folder. It has a name and an icon but no content of its own — instead of the editor the screen lists
  * what is inside (live from the page tree) with "new page here" / "new sub-folder". Same header row as a note page.
  */
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import CreateNewFolderOutlinedIcon from '@mui/icons-material/CreateNewFolderOutlined'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import DriveFileMoveOutlinedIcon from '@mui/icons-material/DriveFileMoveOutlined'
 import FileCopyOutlinedIcon from '@mui/icons-material/FileCopyOutlined'
-import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded'
-import StarBorderRoundedIcon from '@mui/icons-material/StarBorderRounded'
-import StarRoundedIcon from '@mui/icons-material/StarRounded'
+import MoreHorizOutlinedIcon from '@mui/icons-material/MoreHorizOutlined'
+import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined'
+import StarOutlinedIcon from '@mui/icons-material/StarOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -39,6 +39,7 @@ import { NotesMobileNav } from '../workspace/NotesWorkspace'
 import { usePageActions } from '../workspace/usePageActions'
 import { IconPicker } from './IconPicker'
 import { PageCrumbs, PageTitle, useMetaSaver } from './NotePageScreen'
+import { Glyph } from '@/ui/Glyph'
 
 const GUTTER = { xs: '20px', sm: '48px', md: '56px' }
 
@@ -90,13 +91,13 @@ export function FolderScreen({ view }: { view: PageView }) {
         {canEdit && (
           <Tooltip title={favorite ? t.page.unfavorite : t.page.favorite}>
             <IconButton aria-label={favorite ? t.page.unfavorite : t.page.favorite} aria-pressed={favorite} onClick={() => void toggleFavorite()}>
-              {favorite ? <StarRoundedIcon sx={{ color: pastel.butter.main }} /> : <StarBorderRoundedIcon />}
+              {favorite ? <StarOutlinedIcon sx={{ color: pastel.butter.main }} /> : <StarBorderOutlinedIcon />}
             </IconButton>
           </Tooltip>
         )}
         {canEdit && (
           <IconButton aria-label={t.page.actions} aria-haspopup="menu" onClick={(e) => setMenu(e.currentTarget)} data-testid="note-actions">
-            <MoreHorizRoundedIcon />
+            <MoreHorizOutlinedIcon />
           </IconButton>
         )}
         <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)} slotProps={{ paper: { sx: { minWidth: 250 } } }}>
@@ -121,7 +122,7 @@ export function FolderScreen({ view }: { view: PageView }) {
           <Divider />
           <MenuItem onClick={() => void remove()} sx={{ color: 'var(--pt-coral-fg)' }}>
             <ListItemIcon sx={{ color: 'inherit' }}>
-              <DeleteOutlineRoundedIcon fontSize="small" />
+              <DeleteOutlineOutlinedIcon fontSize="small" />
             </ListItemIcon>
             {t.page.delete}
           </MenuItem>
@@ -163,7 +164,7 @@ export function FolderScreen({ view }: { view: PageView }) {
             </Box>
             <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
               <PastelChip tone="butter" size="medium">
-                <span aria-hidden>{FOLDER_ICON}</span>
+                <Glyph icon={FOLDER_ICON} />
                 {t.folder.label}
               </PastelChip>
               {canEdit && (
@@ -174,7 +175,7 @@ export function FolderScreen({ view }: { view: PageView }) {
             </Stack>
             {canAdd && kids.length > 0 && (
               <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, pt: 0.5 }}>
-                <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={newPage} data-testid="note-folder-new-page">
+                <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={newPage} data-testid="note-folder-new-page">
                   {t.folder.newPageIn}
                 </Button>
                 <Button variant="outlined" color="inherit" startIcon={<CreateNewFolderOutlinedIcon />} onClick={newFolder} sx={{ borderColor: 'var(--pt-border)' }}>
@@ -192,7 +193,7 @@ export function FolderScreen({ view }: { view: PageView }) {
               action={
                 canAdd ? (
                   <Stack direction="row" sx={{ flexWrap: 'wrap', justifyContent: 'center', gap: 1 }}>
-                    <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={newPage} data-testid="note-folder-new-page">
+                    <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={newPage} data-testid="note-folder-new-page">
                       {t.folder.newPageIn}
                     </Button>
                     <Button variant="outlined" color="inherit" startIcon={<CreateNewFolderOutlinedIcon />} onClick={newFolder} sx={{ borderColor: 'var(--pt-border)' }}>

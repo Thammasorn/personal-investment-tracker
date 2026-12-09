@@ -15,6 +15,7 @@ import { snapshotUpdateAction } from '@/server/portfolio/actions'
 import { FormDialog, InstrumentPicker, NumberField, type InstrumentOption } from '@/ui'
 import { portfolioMessages } from './messages'
 import { unitOf } from './meta'
+import { Glyph } from '@/ui/Glyph'
 
 type Mode = 'units' | 'value'
 
@@ -121,7 +122,7 @@ export function SnapshotUpdateDialog({ open, onClose, portfolio, today }: { open
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                💵 {t.snapCash}
+                <Glyph icon="💵" /> {t.snapCash}
               </Typography>
               <Typography variant="caption" color="text.secondary" className="tnum">
                 {t.snapNow} {formatMoney(portfolio.cash, { currency: portfolio.currency })}

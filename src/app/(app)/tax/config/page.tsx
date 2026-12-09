@@ -1,4 +1,4 @@
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import { todayBkk } from '@/domain/dates'
@@ -32,7 +32,7 @@ export default async function TaxConfigPage({ searchParams }: { searchParams: Pr
           <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <YearSwitcher year={year} years={years} currentYear={currentYear} target="config" />
             <AddYearButton suggested={suggested} />
-            <LinkButton href={routes.tax(year)} startIcon={<ArrowBackRoundedIcon />} sx={{ whiteSpace: 'nowrap' }}>
+            <LinkButton href={routes.tax(year)} startIcon={<ArrowBackOutlinedIcon />} sx={{ whiteSpace: 'nowrap' }}>
               {t.backToPlanner}
             </LinkButton>
           </Stack>

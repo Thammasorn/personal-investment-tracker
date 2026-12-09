@@ -1,8 +1,8 @@
 'use client'
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import EditRoundedIcon from '@mui/icons-material/EditRounded'
-import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
@@ -58,7 +58,7 @@ export function ThesisButtons({ view, showDelete = true, addVariant = 'contained
   if (!view.thesis) {
     return (
       <>
-        <Button size="small" variant={addVariant} startIcon={<EditRoundedIcon />} onClick={() => setOpen(true)} data-testid="thesis-add">
+        <Button size="small" variant={addVariant} startIcon={<EditOutlinedIcon />} onClick={() => setOpen(true)} data-testid="thesis-add">
           {t.thesis.add}
         </Button>
         {open && <ThesisDialog open onClose={() => setOpen(false)} target={target} thesis={null} />}
@@ -71,7 +71,7 @@ export function ThesisButtons({ view, showDelete = true, addVariant = 'contained
       <Button
         size="small"
         variant={view.reviewDue || view.stale ? 'contained' : 'outlined'}
-        startIcon={<TaskAltRoundedIcon />}
+        startIcon={<TaskAltOutlinedIcon />}
         onClick={review}
         loading={busy === 'review'}
         data-testid="thesis-reviewed"
@@ -83,13 +83,13 @@ export function ThesisButtons({ view, showDelete = true, addVariant = 'contained
       </Button>
       <Tooltip title={t.edit}>
         <IconButton size="small" aria-label={`${t.edit} ${view.symbol}`} onClick={() => setOpen(true)}>
-          <EditRoundedIcon fontSize="small" />
+          <EditOutlinedIcon fontSize="small" />
         </IconButton>
       </Tooltip>
       {showDelete && (
         <Tooltip title={t.delete}>
           <IconButton size="small" aria-label={`${t.delete} ${view.symbol}`} onClick={remove} disabled={busy === 'delete'}>
-            <DeleteOutlineRoundedIcon fontSize="small" />
+            <DeleteOutlineOutlinedIcon fontSize="small" />
           </IconButton>
         </Tooltip>
       )}

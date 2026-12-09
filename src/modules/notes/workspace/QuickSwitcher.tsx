@@ -1,6 +1,6 @@
 'use client'
 /** NOTE-10: Ctrl/⌘+K quick switcher — recent pages when empty, title + content search while typing. */
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
 import Box from '@mui/material/Box'
 import Dialog from '@mui/material/Dialog'
 import InputBase from '@mui/material/InputBase'
@@ -18,6 +18,7 @@ import { DEFAULT_PAGE_ICON } from '../lib/icons'
 import { NOTE_TYPE_META } from '../lib/templates'
 import type { LookupItem } from '../lib/types'
 import { notesMessages } from '../messages'
+import { Glyph } from '@/ui/Glyph'
 
 export function QuickSwitcher({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT(notesMessages)
@@ -60,7 +61,7 @@ export function QuickSwitcher({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-label={t.switcher.title} slotProps={{ paper: { sx: { position: 'fixed', top: { xs: 12, sm: '12vh' }, m: { xs: 1.5, sm: 4 }, width: { xs: 'calc(100% - 24px)', sm: undefined } } } }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 2, py: 1.25, borderBottom: '1px solid var(--pt-border)' }}>
-        <SearchRoundedIcon sx={{ color: 'text.secondary' }} />
+        <SearchOutlinedIcon sx={{ color: 'text.secondary' }} />
         <InputBase
           autoFocus
           fullWidth
@@ -86,7 +87,7 @@ export function QuickSwitcher({ open, onClose }: { open: boolean; onClose: () =>
             item.kind !== 'page' ? null : (
               <ListItemButton key={item.id} selected={i === cursor} onMouseEnter={() => setCursor(i)} onClick={() => activate(i)} sx={{ gap: 1.25, py: 0.75 }}>
                 <Box aria-hidden sx={{ width: 24, textAlign: 'center', fontSize: 17 }}>
-                  {item.icon ?? (item.type === 'GENERAL' ? DEFAULT_PAGE_ICON : NOTE_TYPE_META[item.type].icon)}
+                  <Glyph icon={item.icon ?? (item.type === 'GENERAL' ? DEFAULT_PAGE_ICON : NOTE_TYPE_META[item.type].icon)} />
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography noWrap sx={{ fontSize: '0.92rem', fontWeight: 500 }}>
@@ -109,7 +110,7 @@ export function QuickSwitcher({ open, onClose }: { open: boolean; onClose: () =>
           )}
           {debounced && (
             <ListItemButton selected={cursor === items.length} onMouseEnter={() => setCursor(items.length)} onClick={() => activate(items.length)} sx={{ gap: 1.25, color: 'primary.main' }}>
-              <SearchRoundedIcon sx={{ fontSize: 20 }} />
+              <SearchOutlinedIcon sx={{ fontSize: 20 }} />
               <Typography sx={{ fontSize: '0.88rem' }}>{t.switcher.seeAll(debounced)}</Typography>
             </ListItemButton>
           )}

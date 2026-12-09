@@ -3,6 +3,7 @@ import type { SxProps, Theme } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 import type { PortfolioStatus, Severity } from '@/domain/enums'
 import { SEVERITY_TONE, STATUS_TONE, pastel, type PastelName } from '@/theme/tokens'
+import { iconize } from './Glyph'
 
 /** Soft tinted pill — the app's standard tag / badge. */
 export function PastelChip({
@@ -34,12 +35,12 @@ export function PastelChip({
         bgcolor: pastel[tone].bg,
         color: pastel[tone].fg,
         whiteSpace: 'nowrap',
-        '& svg': { fontSize: '1em' },
+        '& svg': { fontSize: '1.15em', verticalAlign: 'middle', flexShrink: 0 },
         ...sx,
       }}
     >
       {icon}
-      {children}
+      {iconize(children)}
     </Box>
   )
 }

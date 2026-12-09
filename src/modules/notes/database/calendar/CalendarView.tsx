@@ -20,7 +20,7 @@ import {
   useDraggable,
   useDroppable,
 } from '@dnd-kit/core'
-import AddRounded from '@mui/icons-material/AddRounded'
+import AddOutlined from '@mui/icons-material/AddOutlined'
 import ChevronLeft from '@mui/icons-material/ChevronLeft'
 import ChevronRight from '@mui/icons-material/ChevronRight'
 import ExpandLess from '@mui/icons-material/ExpandLess'
@@ -523,7 +523,7 @@ function DayCell(p: {
         <Box sx={{ flex: 1 }} />
         {p.cardCtx.canEdit && !adding ? (
           <IconButton data-day-add="" size="small" aria-label={addLabel} title={addLabel} onClick={() => setAdding(true)} sx={{ p: 0.25, color: 'text.secondary' }}>
-            <AddRounded sx={{ fontSize: 16 }} />
+            <AddOutlined sx={{ fontSize: 16 }} />
           </IconButton>
         ) : null}
       </Stack>
@@ -746,7 +746,7 @@ function Agenda(p: {
               ) : null}
               {p.cardCtx.canEdit ? (
                 <IconButton aria-label={addLabel} onClick={() => setAdding(d.date)} sx={{ color: 'text.secondary' }}>
-                  <AddRounded fontSize="small" />
+                  <AddOutlined fontSize="small" />
                 </IconButton>
               ) : null}
             </Stack>
@@ -890,7 +890,7 @@ export function CalendarMenuItems({ view, close }: DatabaseViewMenuProps): JSX.E
           }}
         >
           <ListItemIcon>
-            <AddRounded fontSize="small" aria-hidden="true" />
+            <AddOutlined fontSize="small" aria-hidden="true" />
           </ListItemIcon>
           <ListItemText>{t.createDateColumn}</ListItemText>
         </MenuItem>

@@ -1,7 +1,7 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import EditRoundedIcon from '@mui/icons-material/EditRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Divider from '@mui/material/Divider'
@@ -128,7 +128,7 @@ export function FundRulesEditor({ view }: { view: TaxConfigView }) {
       title={t.cfgRulesTitle}
       subtitle={t.cfgRulesHelp}
       action={
-        <Button size="small" startIcon={<AddRoundedIcon />} onClick={() => open(null)} sx={{ whiteSpace: 'nowrap' }}>
+        <Button size="small" startIcon={<AddOutlinedIcon />} onClick={() => open(null)} sx={{ whiteSpace: 'nowrap' }}>
           {t.cfgRuleAdd}
         </Button>
       }
@@ -165,7 +165,7 @@ export function FundRulesEditor({ view }: { view: TaxConfigView }) {
                   </Typography>
                 )}
               </Box>
-              <Button size="small" startIcon={<EditRoundedIcon />} onClick={() => open(r)} sx={{ flexShrink: 0 }}>
+              <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => open(r)} sx={{ flexShrink: 0 }}>
                 {t.edit}
               </Button>
             </Stack>
@@ -184,7 +184,7 @@ export function FundRulesEditor({ view }: { view: TaxConfigView }) {
         disabled={!form.fundType.trim()}
         extraActions={
           editing?.rule ? (
-            <Button color="error" startIcon={<DeleteOutlineRoundedIcon />} onClick={() => editing.rule && remove(editing.rule)}>
+            <Button color="error" startIcon={<DeleteOutlineOutlinedIcon />} onClick={() => editing.rule && remove(editing.rule)}>
               {t.cfgRuleDelete}
             </Button>
           ) : undefined

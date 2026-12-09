@@ -1,5 +1,5 @@
 'use client'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
+import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
 import Alert from '@mui/material/Alert'
 import AlertTitle from '@mui/material/AlertTitle'
 import Box from '@mui/material/Box'
@@ -22,6 +22,7 @@ import type { SellWarning } from '@/server/tax'
 import { FormDialog, InstrumentPicker, NumberField, PastelChip, type InstrumentOption } from '@/ui'
 import { portfolioMessages } from './messages'
 import { trimNum, unitOf } from './meta'
+import { Glyph, iconize } from '@/ui/Glyph'
 
 type FormType = TransactionType | 'SWITCH'
 
@@ -709,8 +710,8 @@ export function TransactionFormDialog({
               fontSize: '0.875rem',
             }}
           >
-            <span>📝 {t.txJournalToggle}</span>
-            <ExpandMoreRoundedIcon sx={{ transform: journalOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s', color: 'text.secondary' }} />
+            <span><Glyph icon="📝" /> {t.txJournalToggle}</span>
+            <ExpandMoreOutlinedIcon sx={{ transform: journalOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s', color: 'text.secondary' }} />
           </Box>
           <Collapse in={journalOpen}>
             <Stack spacing={2.5} sx={{ px: 1.5, pt: 1.25, pb: 1.75 }}>
@@ -749,7 +750,7 @@ export function TransactionFormDialog({
                         cursor: 'pointer',
                       }}
                     >
-                      {t.mood[m]}
+                      {iconize(t.mood[m])}
                     </Box>
                   ))}
                 </Stack>

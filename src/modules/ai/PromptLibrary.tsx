@@ -1,8 +1,8 @@
 'use client'
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
-import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
+import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
+import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined'
 import Accordion from '@mui/material/Accordion'
 import AccordionDetails from '@mui/material/AccordionDetails'
 import AccordionSummary from '@mui/material/AccordionSummary'
@@ -43,7 +43,7 @@ function CopyButton({ text, size = 'small' }: { text: string; size?: 'small' | '
     }
   }
   return (
-    <Button size={size} variant="outlined" onClick={copy} startIcon={done ? <CheckRoundedIcon /> : <ContentCopyRoundedIcon />}>
+    <Button size={size} variant="outlined" onClick={copy} startIcon={done ? <CheckOutlinedIcon /> : <ContentCopyOutlinedIcon />}>
       {done ? t.copied : t.copy}
     </Button>
   )
@@ -162,7 +162,7 @@ export function PromptLibrary({
         <ResearchSettingsCard initial={research} />
 
         <Accordion disableGutters variant="outlined" defaultExpanded={mode === 'cloud'} key={mode === 'cloud' ? 'open' : 'closed'} sx={{ borderRadius: 4, '&::before': { display: 'none' } }} data-testid="prompts-advanced">
-          <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
+          <AccordionSummary expandIcon={<ExpandMoreOutlinedIcon />}>
             <Box>
               <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 700 }}>
                 {th.guide.advanced}
@@ -180,7 +180,7 @@ export function PromptLibrary({
                   const rec = RECOMMENDED_SCHEDULE[type]
                   return (
                     <Accordion key={type} disableGutters variant="outlined" sx={{ '&:not(:last-of-type)': { borderBottom: 0 } }}>
-                      <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
+                      <AccordionSummary expandIcon={<ExpandMoreOutlinedIcon />}>
                         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', minWidth: 0, flexWrap: 'wrap', rowGap: 0.5 }}>
                           <PastelIcon tone={TYPE_TONE[type]} size={32}>
                             {TYPE_ICON[type]}
@@ -188,7 +188,7 @@ export function PromptLibrary({
                           <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                             {typeLabel(type, locale)}
                           </Typography>
-                          <PastelChip tone="grey" icon={<ScheduleRoundedIcon />}>
+                          <PastelChip tone="grey" icon={<ScheduleOutlinedIcon />}>
                             {t.recommended}: {rec[locale]}
                           </PastelChip>
                         </Stack>

@@ -11,6 +11,7 @@ import { Money } from '@/ui/Money'
 import { GoalRing, VERDICT_TONE, VerdictChip, goalIcon } from './GoalBits'
 import { LinkBox, LinkText } from './links'
 import { goalsMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 const MAX_ROWS = 3
 
@@ -23,7 +24,7 @@ export default async function DashboardCard({ userId }: { userId: string }) {
       <SectionCard title={t.dash.title} sx={{ height: '100%' }}>
         <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
           <Typography variant="body2" color="text.secondary">
-            🎯 {t.dash.emptyBody}
+            <Glyph icon="🎯" /> {t.dash.emptyBody}
           </Typography>
           <LinkButton href={routes.goals()} size="small" variant="outlined">
             {t.dash.empty}
@@ -56,7 +57,7 @@ export default async function DashboardCard({ userId }: { userId: string }) {
             <GoalRing pct={g.progressPct} tone={VERDICT_TONE[g.verdict]} size={44} thickness={4} />
             <Box sx={{ minWidth: 0, flex: 1 }}>
               <Typography className="goal-name" variant="body2" noWrap sx={{ fontWeight: 600 }}>
-                {goalIcon(g)} {g.name}
+                <Glyph icon={goalIcon(g)} /> {g.name}
               </Typography>
               <Typography variant="caption" color="text.secondary" className="tnum">
                 <Money value={g.currentValueThb} dp={0} compact /> / <Money value={g.targetAmount} dp={0} compact />
@@ -73,7 +74,7 @@ export default async function DashboardCard({ userId }: { userId: string }) {
           variant="caption"
           sx={{ display: 'block', mt: 1.5, px: 1.25, py: 0.75, borderRadius: 2, bgcolor: pastel.peach.bg, color: pastel.peach.fg, textDecoration: 'none' }}
         >
-          ⚖️ {t.dash.drift(d.portfolioName)}
+          <Glyph icon="⚖️" /> {t.dash.drift(d.portfolioName)}
         </LinkText>
       ))}
     </SectionCard>

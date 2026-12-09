@@ -31,6 +31,7 @@ import { getStartChecklist } from '@/server/dashboard/start'
 import { requireUser } from '@/server/session'
 import { PastelChip } from '@/ui/Chips'
 import { DataAsOf } from '@/ui/Notices'
+import { Glyph } from '@/ui/Glyph'
 
 export const dynamic = 'force-dynamic'
 
@@ -60,7 +61,7 @@ export default async function DashboardPage() {
       {/* 1 — greeting, date, data freshness (MKT-07) */}
       <Box>
         <Typography variant="h3" component="h1" sx={{ fontSize: { xs: '1.5rem', md: '1.875rem' }, lineHeight: 1.25 }}>
-          {t.hello(greet, user.name)} 👋
+          {t.hello(greet, user.name)}
         </Typography>
         <Stack direction="row" sx={{ mt: 0.75, alignItems: 'center', flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.5 }}>
           <Typography variant="body1" color="text.secondary">
@@ -70,7 +71,7 @@ export default async function DashboardPage() {
           {stale > 0 && (
             <Tooltip title={t.stalePricesHint(data.staleSymbols.slice(0, 6).join(', '))} enterTouchDelay={0}>
               <span>
-                <PastelChip tone="butter">⏱️ {t.stalePrices(stale)}</PastelChip>
+                <PastelChip tone="butter"><Glyph icon="⏱️" /> {t.stalePrices(stale)}</PastelChip>
               </span>
             </Tooltip>
           )}

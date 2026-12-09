@@ -27,7 +27,7 @@ export const dashboardMessages = defineMessages({
 
     todo: {
       title: 'สิ่งที่ต้องทำวันนี้',
-      empty: 'วันนี้ไม่มีอะไรต้องทำ ✅',
+      empty: 'วันนี้ไม่มีอะไรต้องทำ',
       emptyHint: 'ทุกพอร์ตเป็นไปตามแผน กลับมาดูใหม่พรุ่งนี้ได้เลย',
       seeAll: (n: number) => `ดูทั้งหมด (${n})`,
       openInbox: 'เปิดกล่องสิ่งที่ต้องทำ',
@@ -138,7 +138,7 @@ export const dashboardMessages = defineMessages({
       },
     },
     empty: {
-      title: 'ยินดีต้อนรับสู่ Portracker 🌱',
+      title: 'ยินดีต้อนรับสู่ Portracker',
       body: 'ยังไม่มีพอร์ตในระบบ เริ่มจาก 3 ขั้นตอนนี้ แล้วหน้านี้จะสรุปทุกอย่างให้ในหน้าเดียว',
       steps: [
         { icon: '📁', title: 'สร้างพอร์ตแรก', body: 'เช่น หุ้น US, หุ้นไทย หรือกองทุนลดหย่อนภาษี' },
@@ -160,7 +160,7 @@ export const dashboardMessages = defineMessages({
       group: { CRITICAL: 'เร่งด่วน — ต้องตัดสินใจ', NORMAL: 'ควรพิจารณา', INFO: 'แจ้งให้ทราบ' },
       acceptedGroup: 'รับแล้ว รอทำ',
       acceptedHint: 'ทำรายการจริงที่โบรกเกอร์/แอปธนาคาร แล้วกลับมายืนยันรายการร่าง — เรื่องที่ไม่มีรายการร่างให้กด "ทำแล้ว"',
-      emptyTodo: 'วันนี้ไม่มีอะไรต้องทำ ✅',
+      emptyTodo: 'วันนี้ไม่มีอะไรต้องทำ',
       emptyTodoHint: 'เมื่อมีเรื่องที่ต้องตัดสินใจ ระบบจะนำมาไว้ที่นี่',
       emptySnoozed: 'ไม่มีรายการที่เลื่อนไว้',
       emptySnoozedHint: 'รายการที่กด "เลื่อน" จะมาอยู่ที่นี่ และกลับไปที่ "ต้องทำ" เมื่อถึงวัน',
@@ -203,7 +203,7 @@ export const dashboardMessages = defineMessages({
         ACCEPT: 'รับแล้ว — ย้ายไปที่ "รับแล้ว รอทำ"',
         REJECT: 'ปฏิเสธแล้ว',
         SNOOZE: (d: string) => `เลื่อนไปถึง ${d}`,
-        DONE: 'เรียบร้อย ✅',
+        DONE: 'เรียบร้อย',
         REOPEN: 'นำกลับมาที่ "ต้องทำ" แล้ว',
       },
       aiDraft: {
@@ -359,7 +359,7 @@ export const dashboardMessages = defineMessages({
 
     todo: {
       title: 'To do today',
-      empty: 'Nothing to do today ✅',
+      empty: 'Nothing to do today',
       emptyHint: 'Every portfolio is on plan. Check back tomorrow.',
       seeAll: (n: number) => `See all (${n})`,
       openInbox: 'Open To do',
@@ -470,7 +470,7 @@ export const dashboardMessages = defineMessages({
       },
     },
     empty: {
-      title: 'Welcome to Portracker 🌱',
+      title: 'Welcome to Portracker',
       body: 'There are no portfolios yet. Start with these three steps and this page will sum everything up for you.',
       steps: [
         { icon: '📁', title: 'Create your first portfolio', body: 'For example US stocks, Thai stocks or tax-saving funds' },
@@ -492,7 +492,7 @@ export const dashboardMessages = defineMessages({
       group: { CRITICAL: 'Urgent — decision needed', NORMAL: 'Worth considering', INFO: 'For your information' },
       acceptedGroup: 'Accepted, waiting to be done',
       acceptedHint: 'Do it at your broker / banking app, then come back and confirm the drafts — press "Done" when there are none',
-      emptyTodo: 'Nothing to do today ✅',
+      emptyTodo: 'Nothing to do today',
       emptyTodoHint: 'When something needs a decision it will appear here',
       emptySnoozed: 'Nothing snoozed',
       emptySnoozedHint: 'Snoozed items wait here and return to "To do" when their date arrives',
@@ -535,7 +535,7 @@ export const dashboardMessages = defineMessages({
         ACCEPT: 'Accepted — moved to "waiting to be done"',
         REJECT: 'Rejected',
         SNOOZE: (d: string) => `Snoozed until ${d}`,
-        DONE: 'All done ✅',
+        DONE: 'All done',
         REOPEN: 'Back in "To do"',
       },
       aiDraft: {

@@ -1,6 +1,6 @@
 'use client'
 /** The dashboard's list-style cards: to-do (DASH-03), portfolios (DASH-02), movers (DASH-04), upcoming (DASH-05). */
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
@@ -84,7 +84,7 @@ export function ActionRow({ action, compact }: { action: ActionView; compact?: b
           </Typography>
         </Stack>
       </Box>
-      <ChevronRightRoundedIcon sx={{ color: 'text.disabled', alignSelf: 'center' }} />
+      <ChevronRightOutlinedIcon sx={{ color: 'text.disabled', alignSelf: 'center' }} />
     </RowLink>
   )
 }
@@ -101,7 +101,7 @@ export function TodoCard({ actions }: { actions: DashboardData['actions'] }) {
       sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}
       action={
         actions.open > 0 ? (
-          <Button component={Link} href={routes.inbox()} size="small" endIcon={<ChevronRightRoundedIcon />}>
+          <Button component={Link} href={routes.inbox()} size="small" endIcon={<ChevronRightOutlinedIcon />}>
             {t.todo.seeAll(actions.open)}
           </Button>
         ) : undefined
@@ -131,7 +131,7 @@ export function TodoCard({ actions }: { actions: DashboardData['actions'] }) {
             sx={{ width: '100%', justifyContent: 'space-between', px: 1.5, py: 1, borderRadius: 3, bgcolor: pastel.sky.bg, color: pastel.sky.fg, fontSize: '0.82rem', fontWeight: 600 }}
           >
             {t.todo.accepted(actions.accepted)}
-            <ChevronRightRoundedIcon fontSize="small" />
+            <ChevronRightOutlinedIcon fontSize="small" />
           </ButtonBase>
         </Box>
       )}
@@ -222,7 +222,7 @@ export function PortfolioGrid({ portfolios }: { portfolios: PortfolioCardView[] 
         <Typography variant="h6" component="h2">
           {t.portfolios.title}
         </Typography>
-        <Button component={Link} href={routes.portfolios()} size="small" endIcon={<ChevronRightRoundedIcon />}>
+        <Button component={Link} href={routes.portfolios()} size="small" endIcon={<ChevronRightOutlinedIcon />}>
           {t.portfolios.seeAll}
         </Button>
       </Stack>

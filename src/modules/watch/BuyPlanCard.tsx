@@ -11,6 +11,7 @@ import { AddToBuyPlanButton } from './AddToBuyPlanButton'
 import { BuyPlanCardBody } from './BuyPlanCardBody'
 import { PLAN_STATUS_TONE } from './BuyPlanTones'
 import { watchMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 /**
  * Slot (WATCH-07…16) shown on the instrument page: the buy plan for this instrument (conditions
@@ -24,7 +25,7 @@ export default async function BuyPlanCard({ instrumentId }: { instrumentId: stri
       <SectionCard title={t.tabs.watchlist}>
         <Stack spacing={1.5} sx={{ alignItems: 'flex-start' }} data-testid="buy-plan-card">
           <Typography variant="body2" color="text.secondary">
-            🛒 {t.plan.card.empty}
+            <Glyph icon="🛒" /> {t.plan.card.empty}
           </Typography>
           <AddToBuyPlanButton instrumentId={instrumentId} />
         </Stack>
@@ -36,7 +37,7 @@ export default async function BuyPlanCard({ instrumentId }: { instrumentId: stri
       title={t.tabs.watchlist}
       action={
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-          {plan.near && plan.status === 'WATCHING' && <PastelChip tone="butter">⏳ {t.plan.near}</PastelChip>}
+          {plan.near && plan.status === 'WATCHING' && <PastelChip tone="butter"><Glyph icon="⏳" /> {t.plan.near}</PastelChip>}
           <PastelChip tone={PLAN_STATUS_TONE[plan.status]}>{t.plan.status[plan.status]}</PastelChip>
         </Stack>
       }

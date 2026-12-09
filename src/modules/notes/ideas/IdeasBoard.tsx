@@ -13,7 +13,7 @@ import {
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
@@ -44,6 +44,7 @@ import { ConvictionDots, StatusPicker } from '../page/IdeaProps'
 import { EntityChip } from '../page/LinkChips'
 import { NotesMobileNav } from '../workspace/NotesWorkspace'
 import { usePageActions } from '../workspace/usePageActions'
+import { Glyph } from '@/ui/Glyph'
 
 function CardBody({ idea }: { idea: IdeaCard }) {
   const t = useT(notesMessages)
@@ -51,7 +52,7 @@ function CardBody({ idea }: { idea: IdeaCard }) {
     <>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
         <Box aria-hidden sx={{ fontSize: 18, lineHeight: 1.4 }}>
-          {idea.icon ?? '💡'}
+          <Glyph icon={idea.icon ?? '💡'} />
         </Box>
         <Typography
           component={Link}
@@ -279,7 +280,7 @@ function IdeasTable({
                       '&:hover': { textDecoration: 'underline' },
                     }}
                   >
-                    {i.icon ?? '💡'} {i.title || t.untitled}
+                    <Glyph icon={i.icon ?? '💡'} /> {i.title || t.untitled}
                   </Typography>
                 </TableCell>
                 <TableCell>
@@ -371,7 +372,7 @@ export function IdeasBoard({ initial }: { initial: IdeaCard[] }) {
             )}
             <Button
               variant="contained"
-              startIcon={<AddRoundedIcon />}
+              startIcon={<AddOutlinedIcon />}
               onClick={() => void create({ type: 'IDEA' })}
               data-testid="ideas-new"
             >

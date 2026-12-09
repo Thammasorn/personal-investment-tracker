@@ -1,5 +1,5 @@
 'use client'
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -25,6 +25,7 @@ import { kindLabel, kindMeta } from '../kinds'
 import { useMaskAmounts } from '../privacy'
 import { dashboardMessages } from '../messages'
 import { ActionDetail, StatusPill } from './ActionDetail'
+import { Glyph } from '@/ui/Glyph'
 
 export type InboxTab = 'todo' | 'snoozed' | 'decided'
 const TABS: InboxTab[] = ['todo', 'snoozed', 'decided']
@@ -58,8 +59,8 @@ function InboxCard({ item, onOpen }: { item: ActionView; onOpen: (id: string) =>
           )}
           <Stack direction="row" sx={{ mt: 1, alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5 }}>
             {item.status === 'OPEN' ? <SeverityChip severity={item.severity} locale={locale} /> : <StatusPill status={item.status} />}
-            {item.source === 'AI' && <PastelChip tone="lilac">✨ {t.inbox.fromAi}</PastelChip>}
-            {item.source === 'RULE' && <PastelChip tone="grey">⚙️ {t.inbox.fromRule}</PastelChip>}
+            {item.source === 'AI' && <PastelChip tone="lilac"><Glyph icon="✨" /> {t.inbox.fromAi}</PastelChip>}
+            {item.source === 'RULE' && <PastelChip tone="grey"><Glyph icon="⚙️" /> {t.inbox.fromRule}</PastelChip>}
             <Typography variant="caption" color="text.secondary">
               {kindLabel(t, item.kind)}
               {item.status === 'SNOOZED' && item.snoozedUntil
@@ -77,7 +78,7 @@ function InboxCard({ item, onOpen }: { item: ActionView; onOpen: (id: string) =>
             </Typography>
           )}
         </Box>
-        <ChevronRightRoundedIcon sx={{ color: 'text.disabled', alignSelf: 'center' }} />
+        <ChevronRightOutlinedIcon sx={{ color: 'text.disabled', alignSelf: 'center' }} />
       </ButtonBase>
     </Paper>
   )

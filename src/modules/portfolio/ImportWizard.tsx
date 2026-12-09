@@ -3,10 +3,10 @@
  * PORT-06 — CSV import wizard: file (or template) → column mapping (auto-detected, saved per
  * broker) → per-row validation preview → confirm as one batch. Past batches can be undone.
  */
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
-import UndoRoundedIcon from '@mui/icons-material/UndoRounded'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
+import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined'
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -278,7 +278,7 @@ export function ImportWizard({
           cursor: 'pointer',
         }}
       >
-        <UploadFileRoundedIcon sx={{ fontSize: 40, color: 'primary.main' }} />
+        <UploadFileOutlinedIcon sx={{ fontSize: 40, color: 'primary.main' }} />
         <Typography sx={{ fontWeight: 600 }}>{t.impDrop}</Typography>
         <Typography variant="body2" color="text.secondary">
           {t.impDropHint}
@@ -296,7 +296,7 @@ export function ImportWizard({
         />
       </Box>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
-        <Button variant="outlined" startIcon={<DownloadRoundedIcon />} onClick={() => download('portracker-template.csv', buildTemplateCsv())} sx={{ flexShrink: 0 }}>
+        <Button variant="outlined" startIcon={<DownloadOutlinedIcon />} onClick={() => download('portracker-template.csv', buildTemplateCsv())} sx={{ flexShrink: 0 }}>
           {t.impTemplate}
         </Button>
         <Typography variant="body2" color="text.secondary">
@@ -339,7 +339,7 @@ export function ImportWizard({
             {mappingId && (
               <Tooltip title={t.impDeleteMapping}>
                 <IconButton size="small" onClick={() => removeMapping(mappingId)} aria-label={t.impDeleteMapping} sx={{ mt: 0.5 }}>
-                  <DeleteOutlineRoundedIcon fontSize="small" />
+                  <DeleteOutlineOutlinedIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
             )}
@@ -574,7 +574,7 @@ export function ImportWizard({
                   {b.remaining > 0 && (
                     <Tooltip title={t.impUndo}>
                       <IconButton size="small" onClick={() => undo(b)} aria-label={t.impUndo} data-testid="import-undo">
-                        <UndoRoundedIcon fontSize="small" />
+                        <UndoOutlinedIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
                   )}

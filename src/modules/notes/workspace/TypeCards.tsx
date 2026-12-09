@@ -9,6 +9,7 @@ import { useT } from '@/i18n/client'
 import { pastel } from '@/theme/tokens'
 import { NOTE_TYPE_META } from '../lib/templates'
 import { notesMessages } from '../messages'
+import { Glyph } from '@/ui/Glyph'
 
 export function TypeCards({ types, onPick, busy, compact }: { types: readonly NoteType[]; onPick: (type: NoteType) => void; busy?: boolean; compact?: boolean }) {
   const t = useT(notesMessages)
@@ -37,8 +38,8 @@ export function TypeCards({ types, onPick, busy, compact }: { types: readonly No
               '&:hover': { bgcolor: pastel[meta.tone].bg, borderColor: 'transparent' },
             }}
           >
-            <Box aria-hidden sx={{ width: compact ? 32 : 40, height: compact ? 32 : 40, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '12px', bgcolor: pastel[meta.tone].bg, fontSize: compact ? 17 : 20 }}>
-              {meta.icon}
+            <Box aria-hidden sx={{ width: compact ? 32 : 40, height: compact ? 32 : 40, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '12px', bgcolor: pastel[meta.tone].bg, color: pastel[meta.tone].fg, fontSize: compact ? 17 : 20 }}>
+              <Glyph icon={meta.icon} />
             </Box>
             <Box sx={{ minWidth: 0 }}>
               <Typography sx={{ fontWeight: 600, fontSize: '0.88rem', lineHeight: 1.35 }}>{compact ? t.typesShort[type] : t.types[type]}</Typography>

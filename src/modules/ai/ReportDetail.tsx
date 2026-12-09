@@ -1,7 +1,7 @@
 'use client'
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded'
-import LaunchRoundedIcon from '@mui/icons-material/LaunchRounded'
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
+import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined'
+import LaunchOutlinedIcon from '@mui/icons-material/LaunchOutlined'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
 import Grid from '@mui/material/Grid'
@@ -22,6 +22,7 @@ import { aiMessages } from './messages'
 import { periodText } from './ReportList'
 import { ActionChip } from './ResearchChips'
 import { researchMessages } from './research-messages'
+import { Glyph } from '@/ui/Glyph'
 
 function hostOf(url: string): string {
   try {
@@ -37,7 +38,7 @@ function SourceLinks({ urls }: { urls: string[] }) {
     <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 1 }}>
       {urls.map((u) => (
         <MuiLink key={u} href={u} target="_blank" rel="noopener noreferrer" underline="none">
-          <PastelChip tone="sky" icon={<LaunchRoundedIcon />}>
+          <PastelChip tone="sky" icon={<LaunchOutlinedIcon />}>
             {hostOf(u)}
           </PastelChip>
         </MuiLink>
@@ -110,7 +111,7 @@ function RecCard({ r, index }: { r: RecommendationView; index: number }) {
       {r.risks && (
         <Box sx={{ mt: 1, p: 1.25, borderRadius: 2, bgcolor: 'var(--pt-peach-bg)', color: 'var(--pt-peach-fg)' }}>
           <Typography variant="caption" component="div" sx={{ fontWeight: 600, mb: 0.5 }}>
-            ⚠️ {t.risks}
+            <Glyph icon="⚠️" /> {t.risks}
           </Typography>
           <ReadableText text={r.risks} />
         </Box>
@@ -145,7 +146,7 @@ export function ReportDetail({ report }: { report: Detail }) {
   return (
     <>
       <Box sx={{ mb: 1 }}>
-        <LinkButton href={routes.ai()} size="small" startIcon={<ArrowBackRoundedIcon />} sx={{ ml: -1 }}>
+        <LinkButton href={routes.ai()} size="small" startIcon={<ArrowBackOutlinedIcon />} sx={{ ml: -1 }}>
           {t.back}
         </LinkButton>
       </Box>
@@ -155,7 +156,7 @@ export function ReportDetail({ report }: { report: Detail }) {
         subtitle={periodText(r, locale)}
         actions={
           r.notePageId ? (
-            <LinkButton href={routes.note(r.notePageId)} variant="outlined" startIcon={<EditNoteRoundedIcon />}>
+            <LinkButton href={routes.note(r.notePageId)} variant="outlined" startIcon={<EditNoteOutlinedIcon />}>
               {t.openNote}
             </LinkButton>
           ) : undefined
@@ -396,7 +397,7 @@ export function ReportDetail({ report }: { report: Detail }) {
                     <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                       {t.noteHint}
                     </Typography>
-                    <LinkButton href={routes.note(r.notePageId)} variant="outlined" fullWidth startIcon={<EditNoteRoundedIcon />}>
+                    <LinkButton href={routes.note(r.notePageId)} variant="outlined" fullWidth startIcon={<EditNoteOutlinedIcon />}>
                       {t.openNote}
                     </LinkButton>
                   </>

@@ -1,5 +1,5 @@
 'use client'
-import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded'
+import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
@@ -31,7 +31,7 @@ export function UnverifiedBanner({ year, showLink = true }: { year: number; show
         alignItems: { xs: 'flex-start', sm: 'center' },
       }}
     >
-      <WarningAmberRoundedIcon sx={{ flexShrink: 0 }} />
+      <WarningAmberOutlinedIcon sx={{ flexShrink: 0 }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
           {t.unverifiedTitle(year)}

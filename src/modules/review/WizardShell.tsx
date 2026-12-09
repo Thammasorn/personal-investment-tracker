@@ -1,7 +1,7 @@
 'use client'
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
+import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined'
+import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import LinearProgress from '@mui/material/LinearProgress'
@@ -87,15 +87,15 @@ export function WizardShell({
           border: '1px solid var(--pt-border)',
         }}
       >
-        <Button startIcon={<ArrowBackRoundedIcon />} disabled={step === 0 || finishing} onClick={() => onStep(step - 1)}>
+        <Button startIcon={<ArrowBackOutlinedIcon />} disabled={step === 0 || finishing} onClick={() => onStep(step - 1)}>
           {t.back}
         </Button>
         {last ? (
-          <Button variant="contained" startIcon={<CheckRoundedIcon />} loading={finishing} onClick={onFinish} data-testid="finish-review">
+          <Button variant="contained" startIcon={<CheckOutlinedIcon />} loading={finishing} onClick={onFinish} data-testid="finish-review">
             {finishing ? t.finishing : t.finish}
           </Button>
         ) : (
-          <Button variant="contained" endIcon={<ArrowForwardRoundedIcon />} onClick={() => onStep(step + 1)} data-testid="next-step">
+          <Button variant="contained" endIcon={<ArrowForwardOutlinedIcon />} onClick={() => onStep(step + 1)} data-testid="next-step">
             {t.next}
           </Button>
         )}

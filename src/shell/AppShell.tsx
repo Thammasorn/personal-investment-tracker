@@ -1,12 +1,12 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded'
-import LightModeRoundedIcon from '@mui/icons-material/LightModeRounded'
-import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded'
-import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
-import TranslateRoundedIcon from '@mui/icons-material/TranslateRounded'
-import VisibilityOffRoundedIcon from '@mui/icons-material/VisibilityOffRounded'
-import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined'
+import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined'
+import LogoutOutlinedIcon from '@mui/icons-material/LogoutOutlined'
+import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined'
+import TranslateOutlinedIcon from '@mui/icons-material/TranslateOutlined'
+import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined'
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
 import Avatar from '@mui/material/Avatar'
 import Badge from '@mui/material/Badge'
 import BottomNavigation from '@mui/material/BottomNavigation'
@@ -191,7 +191,7 @@ function TopActions({ user }: { user: { name: string; email: string } }) {
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', '& > .MuiIconButton-root': ROUND_BTN }}>
       <Tooltip title={hidden ? t.privacyOff : t.privacyOn}>
         <IconButton onClick={toggle} aria-label={hidden ? t.privacyOff : t.privacyOn} data-testid="privacy-toggle">
-          {hidden ? <VisibilityOffRoundedIcon /> : <VisibilityRoundedIcon />}
+          {hidden ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
         </IconButton>
       </Tooltip>
       <Tooltip title={dark ? t.themeLight : t.themeDark}>
@@ -203,7 +203,7 @@ function TopActions({ user }: { user: { name: string; email: string } }) {
             startTransition(() => void setThemeAction(next))
           }}
         >
-          {dark ? <LightModeRoundedIcon /> : <DarkModeRoundedIcon />}
+          {dark ? <LightModeOutlinedIcon /> : <DarkModeOutlinedIcon />}
         </IconButton>
       </Tooltip>
       <NotificationBell />
@@ -230,19 +230,19 @@ function TopActions({ user }: { user: { name: string; email: string } }) {
           }}
         >
           <ListItemIcon>
-            <TranslateRoundedIcon fontSize="small" />
+            <TranslateOutlinedIcon fontSize="small" />
           </ListItemIcon>
           {t.language}
         </MenuItem>
         <MenuItem component={Link} href={routes.settings()} onClick={() => setAnchor(null)}>
           <ListItemIcon>
-            <MenuRoundedIcon fontSize="small" />
+            <MenuOutlinedIcon fontSize="small" />
           </ListItemIcon>
           {t.nav.settings}
         </MenuItem>
         <MenuItem onClick={() => startTransition(() => void signOutAction())}>
           <ListItemIcon>
-            <LogoutRoundedIcon fontSize="small" />
+            <LogoutOutlinedIcon fontSize="small" />
           </ListItemIcon>
           {t.signOut}
         </MenuItem>
@@ -292,7 +292,7 @@ export function AppShell({
             fullWidth
             size="large"
             variant="contained"
-            startIcon={<AddRoundedIcon />}
+            startIcon={<AddOutlinedIcon />}
             onClick={() => setQuickAdd(true)}
             data-testid="quick-add"
             sx={{ bgcolor: ACCENT.bg, color: ACCENT.fg, '&:hover': { bgcolor: ACCENT.bg, filter: 'brightness(0.95)' } }}
@@ -344,7 +344,7 @@ export function AppShell({
         onClick={() => setQuickAdd(true)}
         sx={{ display: { xs: 'flex', md: 'none' }, position: 'fixed', right: 16, bottom: 'calc(92px + env(safe-area-inset-bottom))', zIndex: 1200 }}
       >
-        <AddRoundedIcon />
+        <AddOutlinedIcon />
       </Fab>
       <Paper
         className="no-print"
@@ -397,7 +397,7 @@ export function AppShell({
             label={t.navShort.more}
             icon={
               <BottomIcon active={bottomValue === 'more'}>
-                <MenuRoundedIcon />
+                <MenuOutlinedIcon />
               </BottomIcon>
             }
             data-testid="bottom-nav-more"

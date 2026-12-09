@@ -1,5 +1,5 @@
 'use client'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
@@ -50,7 +50,7 @@ export function ConfirmContributionDialog({ open, onClose, bucket }: { open: boo
     return (
       <FormDialog open={open} onClose={onClose} title={t.confirmDoneTitle} hideActions maxWidth="sm">
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', p: 1.5, borderRadius: 3, bgcolor: pastel.mint.bg }}>
-          <CheckCircleRoundedIcon sx={{ color: pastel.mint.main, fontSize: 32 }} />
+          <CheckCircleOutlinedIcon sx={{ color: pastel.mint.main, fontSize: 32 }} />
           <Box>
             <Typography variant="body2" color="text.secondary">
               {t.confirmDoneBalance}

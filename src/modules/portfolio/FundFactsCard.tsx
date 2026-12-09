@@ -1,5 +1,5 @@
-import DescriptionRoundedIcon from '@mui/icons-material/DescriptionRounded'
-import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
+import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined'
 import Button from '@mui/material/Button'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
@@ -109,8 +109,8 @@ export async function FundFactsCard({ instrument }: { instrument: InstrumentRow 
               rel="noopener noreferrer"
               variant="outlined"
               size="small"
-              startIcon={<DescriptionRoundedIcon />}
-              endIcon={<OpenInNewRoundedIcon sx={{ fontSize: 14 }} />}
+              startIcon={<DescriptionOutlinedIcon />}
+              endIcon={<OpenInNewOutlinedIcon sx={{ fontSize: 14 }} />}
             >
               {t.ffFactSheet}
             </Button>
@@ -122,7 +122,7 @@ export async function FundFactsCard({ instrument }: { instrument: InstrumentRow 
               rel="noopener noreferrer"
               size="small"
               color="inherit"
-              endIcon={<OpenInNewRoundedIcon sx={{ fontSize: 14 }} />}
+              endIcon={<OpenInNewOutlinedIcon sx={{ fontSize: 14 }} />}
             >
               {t.ffProspectus}
             </Button>

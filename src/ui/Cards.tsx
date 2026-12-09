@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography'
 import type { SxProps, Theme } from '@mui/material/styles'
 import type { ReactNode } from 'react'
 import { pastel, type PastelName } from '@/theme/tokens'
+import { Glyph, iconize } from './Glyph'
 
 /** Page title row: title + optional subtitle on the left, actions on the right. */
 export function PageHeader({
@@ -28,7 +29,7 @@ export function PageHeader({
         {icon}
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h3" component="h1" sx={{ fontSize: { xs: '1.5rem', md: '1.875rem' }, lineHeight: 1.25 }}>
-            {title}
+            {iconize(title)}
           </Typography>
           {subtitle && (
             <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -91,7 +92,7 @@ export function SectionCard({
         >
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="h6" component="h2" sx={{ fontSize: '1.0625rem' }}>
-              {title}
+              {iconize(title)}
             </Typography>
             {subtitle && (
               <Typography variant="caption" color="text.secondary">
@@ -143,7 +144,7 @@ export function StatCard({
   )
 }
 
-/** Round tinted tile for an icon or an emoji. */
+/** Round tinted tile for an icon — a Material icon element, or an icon key (see `Glyph`). */
 export function PastelIcon({
   tone = 'accent',
   size = 40,
@@ -172,7 +173,7 @@ export function PastelIcon({
         ...sx,
       }}
     >
-      {children}
+      {typeof children === 'string' ? <Glyph icon={children} /> : children}
     </Box>
   )
 }
@@ -201,13 +202,15 @@ export function EmptyState({
           display: 'grid',
           placeItems: 'center',
           bgcolor: 'var(--pt-grey-bg)',
-          fontSize: compact ? 28 : 40,
+          color: 'text.secondary',
+          fontSize: compact ? 26 : 36,
           lineHeight: 1,
+          '& svg': { fontSize: compact ? 28 : 38 },
         }}
       >
-        {icon}
+        {typeof icon === 'string' ? <Glyph icon={icon} /> : icon}
       </Box>
-      <Typography variant="h6">{title}</Typography>
+      <Typography variant="h6">{iconize(title)}</Typography>
       {description && (
         <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>
           {description}

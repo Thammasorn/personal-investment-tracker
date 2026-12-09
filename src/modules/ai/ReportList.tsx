@@ -1,7 +1,7 @@
 'use client'
-import ArticleRoundedIcon from '@mui/icons-material/ArticleRounded'
-import InboxRoundedIcon from '@mui/icons-material/InboxRounded'
-import MarkEmailUnreadRoundedIcon from '@mui/icons-material/MarkEmailUnreadRounded'
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
+import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined'
+import MarkEmailUnreadOutlinedIcon from '@mui/icons-material/MarkEmailUnreadOutlined'
 import Box from '@mui/material/Box'
 import CardActionArea from '@mui/material/CardActionArea'
 import Grid from '@mui/material/Grid'
@@ -95,15 +95,15 @@ export function ReportList({ reports, openAiActions }: { reports: ReportListItem
           <>
             <Grid container spacing={2}>
               <Grid size={{ xs: 6, md: 4 }}>
-                <StatCard tone="accent" icon={<ArticleRoundedIcon />} label={t.statReports} value={reports.length} />
+                <StatCard tone="accent" icon={<ArticleOutlinedIcon />} label={t.statReports} value={reports.length} />
               </Grid>
               <Grid size={{ xs: 6, md: 4 }}>
-                <StatCard tone="coral" icon={<MarkEmailUnreadRoundedIcon />} label={t.statUnread} value={unread} />
+                <StatCard tone="coral" icon={<MarkEmailUnreadOutlinedIcon />} label={t.statUnread} value={unread} />
               </Grid>
               <Grid size={{ xs: 12, md: 4 }}>
                 <StatCard
                   tone="butter"
-                  icon={<InboxRoundedIcon />}
+                  icon={<InboxOutlinedIcon />}
                   label={t.statOpen}
                   value={openAiActions}
                   footer={

@@ -1,4 +1,4 @@
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
 import Box from '@mui/material/Box'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
@@ -13,6 +13,7 @@ import type { ReviewHistoryItem, ReviewStatus, ReviewStatusItem } from '@/server
 import type { PastelName } from '@/theme/tokens'
 import { EmptyState, LinkButton, PageHeader, PastelChip, PastelIcon, SectionCard } from '@/ui'
 import { reviewMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 type T = (typeof reviewMessages)['th']
 
@@ -31,7 +32,7 @@ function StatusCard({ item, t, locale }: { item: ReviewStatusItem; t: T; locale:
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           <PastelIcon tone={weekly ? 'sky' : 'lilac'} size={44}>
             <span aria-hidden style={{ fontSize: 20 }}>
-              {weekly ? '🗓️' : '📅'}
+              <Glyph icon={weekly ? '🗓️' : '📅'} />
             </span>
           </PastelIcon>
           <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -102,7 +103,7 @@ export async function ReviewHub({
             title={t.journalTitle}
             subtitle={t.journalBlurb}
             action={
-              <LinkButton href={routes.journal()} size="small" endIcon={<ChevronRightRoundedIcon />}>
+              <LinkButton href={routes.journal()} size="small" endIcon={<ChevronRightOutlinedIcon />}>
                 {t.openJournal}
               </LinkButton>
             }
@@ -156,7 +157,7 @@ export async function ReviewHub({
                           {h.decisions ? ` · ${t.decisions(h.decisions)}` : ''}
                         </Typography>
                       </Box>
-                      {h.notePageId && <ChevronRightRoundedIcon color="action" fontSize="small" />}
+                      {h.notePageId && <ChevronRightOutlinedIcon color="action" fontSize="small" />}
                     </Stack>
                   )
                   return h.notePageId ? (

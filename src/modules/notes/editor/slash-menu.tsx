@@ -16,6 +16,7 @@ import { ViewIcon } from '../database/ViewTabs'
 import { rankSuggestionItems, slashShouldOpen } from '../lib/suggest'
 import { notesMessages, type NotesT } from '../messages'
 import type { AppEditor } from './schema'
+import { Glyph } from '@/ui/Glyph'
 
 export interface SlashCtx {
   /** Creates the child page and resolves its id, or null after a failure (already toasted). */
@@ -38,7 +39,7 @@ function subpageItem(editor: AppEditor, ctx: SlashCtx, s: SlashT['subpage']): De
     subtext: s.subtext,
     aliases: [...s.aliases],
     group: s.group,
-    icon: <span aria-hidden>📄</span>,
+    icon: <Glyph icon="📄" />,
     onItemClick: () => {
       // Placeholder card first ("กำลังสร้างหน้า…") so the cursor stays put during the async call.
       const block = insertOrUpdateBlockForSlashMenu(editor, { type: 'subpage', props: { pageId: '' } })
@@ -88,7 +89,7 @@ function calloutItem(editor: AppEditor, s: SlashT['callout']): DefaultReactSugge
     subtext: s.subtext,
     aliases: [...s.aliases],
     group: s.group,
-    icon: <span aria-hidden>💡</span>,
+    icon: <Glyph icon="💡" />,
     onItemClick: () => {
       insertOrUpdateBlockForSlashMenu(editor, { type: 'quote', props: { backgroundColor: 'yellow' } })
     },

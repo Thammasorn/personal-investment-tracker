@@ -1,5 +1,5 @@
 'use client'
-import EditRoundedIcon from '@mui/icons-material/EditRounded'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import LinearProgress from '@mui/material/LinearProgress'
@@ -22,6 +22,7 @@ import type { PlanView, RoomView } from '@/server/tax'
 import { saveTaxPlanAction } from '@/server/tax/actions'
 import { EmptyState, FormDialog, KeyValue, Money, NumberField, PastelChip, SectionCard } from '@/ui'
 import { taxMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 const METHODS: PlanMethod[] = ['DCA', 'LUMP_SUM', 'MIXED']
 
@@ -42,7 +43,7 @@ export function PlanCard({ taxYear, plan, rooms, canEdit }: { taxYear: number; p
       sx={{ height: '100%' }}
       action={
         plan.hasTargets && canEdit ? (
-          <Button size="small" startIcon={<EditRoundedIcon />} onClick={() => setOpen(true)}>
+          <Button size="small" startIcon={<EditOutlinedIcon />} onClick={() => setOpen(true)}>
             {t.planEdit}
           </Button>
         ) : undefined
@@ -131,7 +132,7 @@ export function PlanCard({ taxYear, plan, rooms, canEdit }: { taxYear: number; p
               <Box>
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 0.5 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {bucket.icon ?? '💰'} {bucket.name}
+                    <Glyph icon={bucket.icon ?? '💰'} /> {bucket.name}
                   </Typography>
                   {plan.remaining > 0 &&
                     (plan.bucketGap !== null && plan.bucketGap >= 0 ? (

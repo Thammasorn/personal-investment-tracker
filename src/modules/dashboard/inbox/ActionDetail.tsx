@@ -1,8 +1,8 @@
 'use client'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
-import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
-import SnoozeRoundedIcon from '@mui/icons-material/SnoozeRounded'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
+import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
+import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined'
+import SnoozeOutlinedIcon from '@mui/icons-material/SnoozeOutlined'
 import Alert from '@mui/material/Alert'
 import AlertTitle from '@mui/material/AlertTitle'
 import Box from '@mui/material/Box'
@@ -34,6 +34,7 @@ import { isTaskKind, kindLabel, kindMeta } from '../kinds'
 import { useMaskAmounts } from '../privacy'
 import { dashboardMessages } from '../messages'
 import { PayloadView } from './PayloadView'
+import { Glyph, iconize } from '@/ui/Glyph'
 
 type Decision = 'ACCEPT' | 'REJECT' | 'SNOOZE' | 'DONE' | 'REOPEN'
 type Preset = 'TOMORROW' | 'WEEK' | 'MONTH'
@@ -134,13 +135,13 @@ export function ActionDetail({
           </Typography>
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
             <SeverityChip severity={item.severity} locale={locale} />
-            {isAi && <PastelChip tone="lilac">✨ {t.inbox.fromAi}</PastelChip>}
-            {item.source === 'RULE' && <PastelChip tone="grey">⚙️ {t.inbox.fromRule}</PastelChip>}
+            {isAi && <PastelChip tone="lilac"><Glyph icon="✨" /> {t.inbox.fromAi}</PastelChip>}
+            {item.source === 'RULE' && <PastelChip tone="grey"><Glyph icon="⚙️" /> {t.inbox.fromRule}</PastelChip>}
             {item.status !== 'OPEN' && <StatusPill status={item.status} />}
           </Stack>
         </Box>
         <IconButton onClick={onClose} aria-label={t.inbox.detail.close} data-testid="action-detail-close">
-          <CloseRoundedIcon />
+          <CloseOutlinedIcon />
         </IconButton>
       </Stack>
 
@@ -195,7 +196,7 @@ export function ActionDetail({
               component={Link}
               href={href}
               variant="outlined"
-              endIcon={<OpenInNewRoundedIcon />}
+              endIcon={<OpenInNewOutlinedIcon />}
               sx={{ alignSelf: 'flex-start' }}
               data-testid="action-link"
             >
@@ -266,7 +267,7 @@ export function ActionDetail({
                           color: mood === m ? pastel.accent.fg : 'text.secondary',
                         }}
                       >
-                        {t.inbox.mood[m]}
+                        {iconize(t.inbox.mood[m])}
                       </ButtonBase>
                     ))}
                   </Stack>
@@ -274,7 +275,7 @@ export function ActionDetail({
               </Collapse>
               {!showNote && (
                 <Button size="small" color="inherit" onClick={() => setShowNote(true)} sx={{ mb: 1, color: 'text.secondary', ml: -1 }} data-testid="add-note">
-                  ✍️ {t.inbox.decide.addNote}
+                  <Glyph icon="✍️" /> {t.inbox.decide.addNote}
                 </Button>
               )}
             </>
@@ -313,8 +314,8 @@ export function ActionDetail({
                 variant="text"
                 size="large"
                 color="inherit"
-                startIcon={<SnoozeRoundedIcon />}
-                endIcon={<ExpandMoreRoundedIcon />}
+                startIcon={<SnoozeOutlinedIcon />}
+                endIcon={<ExpandMoreOutlinedIcon />}
                 loading={busy === 'SNOOZE'}
                 disabled={!!busy && busy !== 'SNOOZE'}
                 onClick={(e) => setSnoozeAnchor(e.currentTarget)}

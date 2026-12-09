@@ -4,8 +4,8 @@
  * latest FULL analysis (industry cycle, flows, leader / laggard, valuation vs peers; fund metrics
  * for funds), risks, 30-day advice history, follow-ups and the per-instrument instructions.
  */
-import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded'
-import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
+import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined'
+import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
@@ -33,6 +33,7 @@ import { AskAiButton } from './AskAiButton'
 import { RISK_TONE } from './labels'
 import { ActionChip, FlowChip, PositionChip, RiskChip, StageChip, ValuationChip } from './ResearchChips'
 import { researchMessages, type ResearchMessages } from './research-messages'
+import { Glyph } from '@/ui/Glyph'
 
 const num = (n: number | undefined | null, dp = 1) => (n === undefined || n === null ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: dp }))
 
@@ -272,7 +273,7 @@ function InstructionButton({ instrumentId, current }: { instrumentId: string; cu
   }
   return (
     <>
-      <Button size="small" variant={current ? 'outlined' : 'text'} startIcon={<EditNoteRoundedIcon />} onClick={() => setOpen(true)}>
+      <Button size="small" variant={current ? 'outlined' : 'text'} startIcon={<EditNoteOutlinedIcon />} onClick={() => setOpen(true)}>
         {current ? t.instructionActive : t.instructionButton}
       </Button>
       <FormDialog open={open} onClose={() => setOpen(false)} title={t.instructionTitle} onSubmit={save} busy={busy}>
@@ -358,12 +359,14 @@ export function AiAnalysisCard({ instrumentId, symbol, data }: { instrumentId: s
                     <Stack spacing={1.25}>
                       {a.news.map((n, i) => (
                         <Stack key={i} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-                          <Box sx={{ pt: 0.25 }}>{n.impact === 'POS' ? '🟢' : n.impact === 'NEG' ? '🔴' : '⚪'}</Box>
+                          <Box sx={{ pt: 0.25 }}>
+                            <Glyph icon={n.impact === 'POS' ? '🟢' : n.impact === 'NEG' ? '🔴' : '⚪'} />
+                          </Box>
                           <Box sx={{ minWidth: 0 }}>
                             <Typography variant="body2" sx={{ fontWeight: 600 }}>
                               {n.url && /^https?:\/\//.test(n.url) ? (
                                 <a href={n.url} target="_blank" rel="noreferrer noopener" style={{ color: 'inherit' }}>
-                                  {n.title} <OpenInNewRoundedIcon sx={{ fontSize: 12, verticalAlign: 'baseline' }} />
+                                  {n.title} <OpenInNewOutlinedIcon sx={{ fontSize: 12, verticalAlign: 'baseline' }} />
                                 </a>
                               ) : (
                                 n.title

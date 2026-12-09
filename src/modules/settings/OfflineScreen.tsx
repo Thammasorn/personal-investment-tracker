@@ -1,6 +1,6 @@
 'use client'
-import CloudOffRoundedIcon from '@mui/icons-material/CloudOffRounded'
-import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
+import CloudOffOutlinedIcon from '@mui/icons-material/CloudOffOutlined'
+import RefreshOutlinedIcon from '@mui/icons-material/RefreshOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
@@ -66,7 +66,7 @@ export function OfflineScreen() {
       <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 }, width: '100%', maxWidth: 440, boxShadow: 'var(--pt-shadow)' }}>
         <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>
           <PastelIcon tone="butter" size={56}>
-            <CloudOffRoundedIcon />
+            <CloudOffOutlinedIcon />
           </PastelIcon>
           <Typography variant="h3" component="h1" data-testid="offline-title">
             {t.pwa.offlineTitle}
@@ -75,7 +75,7 @@ export function OfflineScreen() {
             {t.pwa.offlineBody}
           </Typography>
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', justifyContent: 'center', rowGap: 1 }}>
-            <Button variant="contained" startIcon={<RefreshRoundedIcon />} onClick={() => window.location.reload()}>
+            <Button variant="contained" startIcon={<RefreshOutlinedIcon />} onClick={() => window.location.reload()}>
               {t.pwa.offlineRetry}
             </Button>
             <Button component="a" href={routes.home()} variant="outlined">

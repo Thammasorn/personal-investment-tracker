@@ -1,6 +1,6 @@
 'use client'
-import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded'
-import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded'
+import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
+import SwapHorizOutlinedIcon from '@mui/icons-material/SwapHorizOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
@@ -70,7 +70,7 @@ export function GlideCard({ glide, summary, shockPct }: { glide: GlideView; summ
                   variant="contained"
                   color={critical ? 'error' : 'primary'}
                   size="small"
-                  startIcon={<SwapHorizRoundedIcon />}
+                  startIcon={<SwapHorizOutlinedIcon />}
                   sx={{ flexShrink: 0 }}
                 >
                   {t.recordTrade}
@@ -80,7 +80,7 @@ export function GlideCard({ glide, summary, shockPct }: { glide: GlideView; summ
           </>
         ) : (
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <CheckCircleRoundedIcon sx={{ color: pastel.mint.main, fontSize: 36 }} />
+            <CheckCircleOutlinedIcon sx={{ color: pastel.mint.main, fontSize: 36 }} />
             <Box>
               <Typography variant="body1" sx={{ fontWeight: 600 }}>
                 {t.glideOkTitle}

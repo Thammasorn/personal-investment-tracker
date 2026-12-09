@@ -1,4 +1,4 @@
-import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
 import Box from '@mui/material/Box'
 import Divider from '@mui/material/Divider'
 import Grid from '@mui/material/Grid'
@@ -40,7 +40,7 @@ export function GoalDetail({
         href={routes.goals()}
         sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 1, color: 'text.secondary', textDecoration: 'none', fontSize: '0.85rem' }}
       >
-        <ArrowBackRoundedIcon sx={{ fontSize: 16 }} />
+        <ArrowBackOutlinedIcon sx={{ fontSize: 16 }} />
         {t.back}
       </LinkBox>
       <PageHeader

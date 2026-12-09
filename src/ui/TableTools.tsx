@@ -1,7 +1,7 @@
 'use client'
-import ClearRoundedIcon from '@mui/icons-material/ClearRounded'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
-import SouthRoundedIcon from '@mui/icons-material/SouthRounded'
+import ClearOutlinedIcon from '@mui/icons-material/ClearOutlined'
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
+import SouthOutlinedIcon from '@mui/icons-material/SouthOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
@@ -204,13 +204,13 @@ export function TableToolbar<T, K extends string>({
             input: {
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchRoundedIcon fontSize="small" />
+                  <SearchOutlinedIcon fontSize="small" />
                 </InputAdornment>
               ),
               endAdornment: view.q ? (
                 <InputAdornment position="end">
                   <IconButton size="small" edge="end" onClick={() => view.setQ('')} aria-label={t.clear}>
-                    <ClearRoundedIcon fontSize="small" />
+                    <ClearOutlinedIcon fontSize="small" />
                   </IconButton>
                 </InputAdornment>
               ) : undefined,
@@ -246,7 +246,7 @@ export function TableToolbar<T, K extends string>({
                 onClick={() => view.sort && view.setSort({ key: view.sort.key, dir: view.sort.dir === 'asc' ? 'desc' : 'asc' })}
                 aria-label={t.flip}
               >
-                <SouthRoundedIcon fontSize="small" sx={{ transition: 'transform .15s', transform: view.sort?.dir === 'asc' ? 'rotate(180deg)' : 'none' }} />
+                <SouthOutlinedIcon fontSize="small" sx={{ transition: 'transform .15s', transform: view.sort?.dir === 'asc' ? 'rotate(180deg)' : 'none' }} />
               </IconButton>
             </span>
           </Tooltip>

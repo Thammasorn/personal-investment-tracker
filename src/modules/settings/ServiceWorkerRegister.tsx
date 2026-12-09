@@ -1,5 +1,5 @@
 'use client'
-import CloudOffRoundedIcon from '@mui/icons-material/CloudOffRounded'
+import CloudOffOutlinedIcon from '@mui/icons-material/CloudOffOutlined'
 import Box from '@mui/material/Box'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useRef, useSyncExternalStore } from 'react'
@@ -167,7 +167,7 @@ export function ServiceWorkerRegister() {
             boxShadow: 'var(--pt-shadow)',
           }}
         >
-          <CloudOffRoundedIcon sx={{ fontSize: 16, flexShrink: 0 }} />
+          <CloudOffOutlinedIcon sx={{ fontSize: 16, flexShrink: 0 }} />
           {t.pwa.offlineBanner}
         </Box>
       )}

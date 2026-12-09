@@ -4,8 +4,8 @@
  * left, the page on the right. On phones the tree is a drawer (and the body of the /notes screen itself).
  * Also hosts what every notes screen shares: the tree query, the Ctrl/⌘+K switcher and the "new page" dialog.
  */
-import MenuOpenRoundedIcon from '@mui/icons-material/MenuOpenRounded'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
+import MenuOpenOutlinedIcon from '@mui/icons-material/MenuOpenOutlined'
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
 import Box from '@mui/material/Box'
 import Drawer from '@mui/material/Drawer'
 import IconButton from '@mui/material/IconButton'
@@ -56,10 +56,10 @@ export function NotesMobileNav() {
   return (
     <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
       <IconButton aria-label={t.tree.open} onClick={openDrawer} data-testid="notes-open-drawer" sx={{ ml: -1 }}>
-        <MenuOpenRoundedIcon sx={{ transform: 'scaleX(-1)' }} />
+        <MenuOpenOutlinedIcon sx={{ transform: 'scaleX(-1)' }} />
       </IconButton>
       <IconButton aria-label={t.tree.search} onClick={openSwitcher}>
-        <SearchRoundedIcon />
+        <SearchOutlinedIcon />
       </IconButton>
     </Box>
   )

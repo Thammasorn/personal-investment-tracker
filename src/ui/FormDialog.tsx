@@ -1,5 +1,5 @@
 'use client'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -59,7 +59,7 @@ export function FormDialog({
         <DialogTitle sx={{ pr: 7 }}>
           {title}
           <IconButton aria-label="ปิด" onClick={onClose} disabled={busy} sx={{ position: 'absolute', right: 12, top: 12 }}>
-            <CloseRoundedIcon />
+            <CloseOutlinedIcon />
           </IconButton>
         </DialogTitle>
         {/* top padding leaves room for the first field's floating label; 24px between fields keeps each

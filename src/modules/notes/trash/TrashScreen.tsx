@@ -1,8 +1,8 @@
 'use client'
 /** NOTE-12: the trash — one row per delete (a page and its sub-pages go and come back together). Select several to
  *  restore or purge them at once; "empty trash" purges everything. */
-import DeleteForeverRoundedIcon from '@mui/icons-material/DeleteForeverRounded'
-import RestoreRoundedIcon from '@mui/icons-material/RestoreRounded'
+import DeleteForeverOutlinedIcon from '@mui/icons-material/DeleteForeverOutlined'
+import RestoreOutlinedIcon from '@mui/icons-material/RestoreOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
@@ -23,6 +23,7 @@ import type { TrashItem } from '../lib/types'
 import { notesMessages } from '../messages'
 import { useNotesWorkspace } from '../workspace/context'
 import { NotesMobileNav } from '../workspace/NotesWorkspace'
+import { Glyph } from '@/ui/Glyph'
 
 export function TrashScreen({ items }: { items: TrashItem[] }) {
   const t = useT(notesMessages)
@@ -82,7 +83,7 @@ export function TrashScreen({ items }: { items: TrashItem[] }) {
         subtitle={t.trash.subtitle}
         actions={
           items.length > 0 ? (
-            <Button color="error" variant="outlined" disabled={busy} startIcon={<DeleteForeverRoundedIcon />} onClick={() => void emptyAll()}>
+            <Button color="error" variant="outlined" disabled={busy} startIcon={<DeleteForeverOutlinedIcon />} onClick={() => void emptyAll()}>
               {t.trash.emptyAll}
             </Button>
           ) : undefined
@@ -105,7 +106,7 @@ export function TrashScreen({ items }: { items: TrashItem[] }) {
               </Typography>
               {chosen.length > 0 && (
                 <>
-                  <Button size="small" variant="contained" disabled={busy} startIcon={<RestoreRoundedIcon />} onClick={() => void restore(chosen)} data-testid="trash-restore-selected">
+                  <Button size="small" variant="contained" disabled={busy} startIcon={<RestoreOutlinedIcon />} onClick={() => void restore(chosen)} data-testid="trash-restore-selected">
                     {t.trash.restore}
                   </Button>
                   <Button size="small" color="error" disabled={busy} onClick={() => void purge(chosen)}>
@@ -118,7 +119,7 @@ export function TrashScreen({ items }: { items: TrashItem[] }) {
               <Stack key={i.batch} direction="row" spacing={1} sx={{ alignItems: 'center', px: 1, py: 1, borderBottom: '1px solid var(--pt-border)', '&:last-of-type': { borderBottom: 'none' } }} data-testid="trash-row">
                 <Checkbox checked={selected.has(i.batch)} onChange={() => toggle(i.batch)} slotProps={{ input: { 'aria-label': i.title || t.untitled } }} />
                 <Box aria-hidden sx={{ fontSize: 20 }}>
-                  {i.icon ?? NOTE_TYPE_META[i.type].icon}
+                  <Glyph icon={i.icon ?? NOTE_TYPE_META[i.type].icon} />
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600, fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.title || t.untitled}</Typography>
@@ -132,12 +133,12 @@ export function TrashScreen({ items }: { items: TrashItem[] }) {
                 </PastelChip>
                 <Tooltip title={t.trash.restore}>
                   <IconButton aria-label={`${t.trash.restore} ${i.title}`} disabled={busy} onClick={() => void restore([i])}>
-                    <RestoreRoundedIcon />
+                    <RestoreOutlinedIcon />
                   </IconButton>
                 </Tooltip>
                 <Tooltip title={t.trash.purge}>
                   <IconButton aria-label={`${t.trash.purge} ${i.title}`} disabled={busy} onClick={() => void purge([i])} sx={{ color: 'var(--pt-coral-fg)' }}>
-                    <DeleteForeverRoundedIcon />
+                    <DeleteForeverOutlinedIcon />
                   </IconButton>
                 </Tooltip>
               </Stack>

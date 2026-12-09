@@ -5,7 +5,7 @@
  */
 import CloudDoneOutlinedIcon from '@mui/icons-material/CloudDoneOutlined'
 import CloudOffOutlinedIcon from '@mui/icons-material/CloudOffOutlined'
-import SyncRoundedIcon from '@mui/icons-material/SyncRounded'
+import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined'
 import Box from '@mui/material/Box'
 import type { JSX } from 'react'
 import { useT } from '@/i18n/client'
@@ -35,7 +35,7 @@ export function SaveStatus({ state, pending = false }: { state: SaveState; pendi
         '@keyframes pt-spin': { to: { transform: 'rotate(-360deg)' } },
       }}
     >
-      {text !== '' && (shown === 'error' ? <CloudOffOutlinedIcon /> : shown === 'saved' ? <CloudDoneOutlinedIcon /> : <SyncRoundedIcon sx={{ animation: 'pt-spin 1.2s linear infinite' }} />)}
+      {text !== '' && (shown === 'error' ? <CloudOffOutlinedIcon /> : shown === 'saved' ? <CloudDoneOutlinedIcon /> : <SyncOutlinedIcon sx={{ animation: 'pt-spin 1.2s linear infinite' }} />)}
       {text}
     </Box>
   )

@@ -11,6 +11,7 @@ import { PastelChip } from '@/ui/Chips'
 import { LinkButton } from '@/ui/LinkButton'
 import { BuyPlanLink } from './BuyPlanLink'
 import { watchMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 const MAX_ROWS = 3
 
@@ -55,9 +56,9 @@ export default async function DashboardCard({ userId }: { userId: string }) {
             </Box>
             <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
               {p.status === 'READY' ? (
-                <PastelChip tone="mint">🎯 {t.plan.status.READY}</PastelChip>
+                <PastelChip tone="mint"><Glyph icon="🎯" /> {t.plan.status.READY}</PastelChip>
               ) : p.near ? (
-                <PastelChip tone="butter">⏳ {t.plan.near}</PastelChip>
+                <PastelChip tone="butter"><Glyph icon="⏳" /> {t.plan.near}</PastelChip>
               ) : p.distancePct !== null ? (
                 <Typography variant="caption" className="tnum" color="text.secondary">
                   {t.plan.toGo(formatPct(p.distancePct, { dp: 1 }))}

@@ -1,6 +1,6 @@
 'use client'
 import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined'
-import BookmarkAddedRoundedIcon from '@mui/icons-material/BookmarkAddedRounded'
+import BookmarkAddedOutlinedIcon from '@mui/icons-material/BookmarkAddedOutlined'
 import Button from '@mui/material/Button'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -35,7 +35,7 @@ export function FollowButton({ instrumentId, symbol, following, size = 'small' }
         size={size}
         variant={following ? 'contained' : 'outlined'}
         color={following ? 'secondary' : 'primary'}
-        startIcon={following ? <BookmarkAddedRoundedIcon /> : <BookmarkAddOutlinedIcon />}
+        startIcon={following ? <BookmarkAddedOutlinedIcon /> : <BookmarkAddOutlinedIcon />}
         onClick={following ? unfollow : () => setOpen(true)}
         loading={busy}
         data-testid="follow-toggle"

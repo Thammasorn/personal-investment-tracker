@@ -1,8 +1,8 @@
 'use client'
 /** NOTE-10: full-notebook search (title + body, Thai works) with type and "linked to" filters. Results are
  *  rendered on the server from the URL (`q`, `type`, `entityType`, `entityId`); this component edits the URL. */
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
@@ -65,7 +65,7 @@ export function SearchScreen({ filters, hits }: { filters: SearchFilters; hits: 
               input: {
                 startAdornment: (
                   <InputAdornment position="start">
-                    <SearchRoundedIcon fontSize="small" />
+                    <SearchOutlinedIcon fontSize="small" />
                   </InputAdornment>
                 ),
               },
@@ -88,7 +88,7 @@ export function SearchScreen({ filters, hits }: { filters: SearchFilters; hits: 
             <Typography variant="caption" color="text.secondary">
               {t.search.linkedTo}
             </Typography>
-            <Chip size="small" label={`${t.entity[filters.link.entityType]}: ${filters.link.label || '—'}`} onDelete={() => go({ link: null })} deleteIcon={<CloseRoundedIcon aria-label={t.search.clearLink} />} />
+            <Chip size="small" label={`${t.entity[filters.link.entityType]}: ${filters.link.label || '—'}`} onDelete={() => go({ link: null })} deleteIcon={<CloseOutlinedIcon aria-label={t.search.clearLink} />} />
           </Stack>
         )}
       </Paper>

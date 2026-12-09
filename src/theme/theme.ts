@@ -44,7 +44,7 @@ export const theme = createTheme({
     },
   },
   typography: {
-    fontFamily: 'var(--font-plex-thai), "IBM Plex Sans Thai", system-ui, -apple-system, sans-serif',
+    fontFamily: 'var(--font-plex-thai), "IBM Plex Sans Thai", var(--font-emoji), system-ui, -apple-system, sans-serif',
     fontSize: 14,
     h1: { fontSize: '2.125rem', fontWeight: 600, lineHeight: 1.25 },
     h2: { fontSize: '1.75rem', fontWeight: 600, lineHeight: 1.3 },

@@ -1,6 +1,6 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import FormControlLabel from '@mui/material/FormControlLabel'
@@ -133,14 +133,14 @@ export function GeneralRulesCard({ view }: { view: TaxConfigView }) {
                   disabled={form.brackets.length <= 1}
                   onClick={() => patch({ brackets: form.brackets.filter((x) => x.id !== b.id) })}
                 >
-                  <DeleteOutlineRoundedIcon fontSize="small" />
+                  <DeleteOutlineOutlinedIcon fontSize="small" />
                 </IconButton>
               </Stack>
             ))}
           </Stack>
           <Button
             size="small"
-            startIcon={<AddRoundedIcon />}
+            startIcon={<AddOutlinedIcon />}
             sx={{ mt: 1 }}
             onClick={() => patch({ brackets: [...form.brackets, { id: nextId(), upTo: '', ratePct: '' }] })}
           >
@@ -178,12 +178,12 @@ export function GeneralRulesCard({ view }: { view: TaxConfigView }) {
                 />
                 <NumberField size="small" label={t.cfgGroupCap} unit="฿" unitPosition="start" value={g.cap} onValueChange={(v) => setGroup(g.id, { cap: v })} sx={{ flex: 1, minWidth: 0 }} />
                 <IconButton aria-label={t.remove} size="small" sx={{ mt: 0.75 }} onClick={() => patch({ groups: form.groups.filter((x) => x.id !== g.id) })}>
-                  <DeleteOutlineRoundedIcon fontSize="small" />
+                  <DeleteOutlineOutlinedIcon fontSize="small" />
                 </IconButton>
               </Stack>
             ))}
           </Stack>
-          <Button size="small" startIcon={<AddRoundedIcon />} sx={{ mt: 1 }} onClick={() => patch({ groups: [...form.groups, { id: nextId(), key: '', cap: '' }] })}>
+          <Button size="small" startIcon={<AddOutlinedIcon />} sx={{ mt: 1 }} onClick={() => patch({ groups: [...form.groups, { id: nextId(), key: '', cap: '' }] })}>
             {t.cfgGroupAdd}
           </Button>
         </Box>
@@ -224,7 +224,7 @@ export function AddYearButton({ suggested }: { suggested: number }) {
     })
   return (
     <>
-      <Button variant="outlined" startIcon={<AddRoundedIcon />} onClick={() => setOpen(true)} sx={{ whiteSpace: 'nowrap' }}>
+      <Button variant="outlined" startIcon={<AddOutlinedIcon />} onClick={() => setOpen(true)} sx={{ whiteSpace: 'nowrap' }}>
         {t.cfgAddYear}
       </Button>
       <FormDialog

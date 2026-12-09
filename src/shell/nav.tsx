@@ -1,16 +1,16 @@
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded'
-import BarChartRoundedIcon from '@mui/icons-material/BarChartRounded'
-import ChecklistRoundedIcon from '@mui/icons-material/ChecklistRounded'
-import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded'
-import FlagRoundedIcon from '@mui/icons-material/FlagRounded'
-import HomeRoundedIcon from '@mui/icons-material/HomeRounded'
-import PieChartRoundedIcon from '@mui/icons-material/PieChartRounded'
-import QueryStatsRoundedIcon from '@mui/icons-material/QueryStatsRounded'
-import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded'
-import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded'
-import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded'
-import SpaRoundedIcon from '@mui/icons-material/SpaRounded'
-import TaskAltRoundedIcon from '@mui/icons-material/TaskAltRounded'
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
+import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined'
+import ChecklistOutlinedIcon from '@mui/icons-material/ChecklistOutlined'
+import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined'
+import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined'
+import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined'
+import PieChartOutlinedIcon from '@mui/icons-material/PieChartOutlined'
+import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined'
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined'
+import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined'
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined'
+import SpaOutlinedIcon from '@mui/icons-material/SpaOutlined'
+import TaskAltOutlinedIcon from '@mui/icons-material/TaskAltOutlined'
 import type { ReactNode } from 'react'
 import { routes } from '@/lib/routes'
 import type { PastelName } from '@/theme/tokens'
@@ -37,39 +37,39 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     key: 'daily',
     items: [
-      { key: 'home', href: routes.home(), icon: <HomeRoundedIcon />, tone: 'lavender', match: ['/'] },
-      { key: 'inbox', href: routes.inbox(), icon: <TaskAltRoundedIcon />, tone: 'coral', match: ['/inbox'] },
+      { key: 'home', href: routes.home(), icon: <HomeOutlinedIcon />, tone: 'lavender', match: ['/'] },
+      { key: 'inbox', href: routes.inbox(), icon: <TaskAltOutlinedIcon />, tone: 'coral', match: ['/inbox'] },
     ],
   },
   {
     key: 'invest',
     items: [
-      { key: 'portfolios', href: routes.portfolios(), icon: <PieChartRoundedIcon />, tone: 'sky', match: ['/portfolios', '/instruments'] },
-      { key: 'transactions', href: routes.transactions(), icon: <ReceiptLongRoundedIcon />, tone: 'grey', match: ['/transactions'] },
-      { key: 'watch', href: routes.watch(), icon: <QueryStatsRoundedIcon />, tone: 'pink', match: ['/watch'] },
+      { key: 'portfolios', href: routes.portfolios(), icon: <PieChartOutlinedIcon />, tone: 'sky', match: ['/portfolios', '/instruments'] },
+      { key: 'transactions', href: routes.transactions(), icon: <ReceiptLongOutlinedIcon />, tone: 'grey', match: ['/transactions'] },
+      { key: 'watch', href: routes.watch(), icon: <QueryStatsOutlinedIcon />, tone: 'pink', match: ['/watch'] },
     ],
   },
   {
     key: 'plan',
     items: [
-      { key: 'goals', href: routes.goals(), icon: <FlagRoundedIcon />, tone: 'mint', match: ['/goals', '/strategy'] },
-      { key: 'tax', href: routes.tax(), icon: <SpaRoundedIcon />, tone: 'butter', match: ['/tax'] },
-      { key: 'buckets', href: routes.buckets(), icon: <SavingsRoundedIcon />, tone: 'peach', match: ['/buckets'] },
+      { key: 'goals', href: routes.goals(), icon: <FlagOutlinedIcon />, tone: 'mint', match: ['/goals', '/strategy'] },
+      { key: 'tax', href: routes.tax(), icon: <SpaOutlinedIcon />, tone: 'butter', match: ['/tax'] },
+      { key: 'buckets', href: routes.buckets(), icon: <SavingsOutlinedIcon />, tone: 'peach', match: ['/buckets'] },
     ],
   },
   {
     key: 'think',
     items: [
-      { key: 'ai', href: routes.ai(), icon: <AutoAwesomeRoundedIcon />, tone: 'lilac', match: ['/ai'] },
-      { key: 'notes', href: routes.notes(), icon: <EditNoteRoundedIcon />, tone: 'butter', match: ['/notes'] },
-      { key: 'review', href: routes.review(), icon: <ChecklistRoundedIcon />, tone: 'mint', match: ['/review'] },
-      { key: 'reports', href: routes.reports(), icon: <BarChartRoundedIcon />, tone: 'sky', match: ['/reports'] },
+      { key: 'ai', href: routes.ai(), icon: <AutoAwesomeOutlinedIcon />, tone: 'lilac', match: ['/ai'] },
+      { key: 'notes', href: routes.notes(), icon: <EditNoteOutlinedIcon />, tone: 'butter', match: ['/notes'] },
+      { key: 'review', href: routes.review(), icon: <ChecklistOutlinedIcon />, tone: 'mint', match: ['/review'] },
+      { key: 'reports', href: routes.reports(), icon: <BarChartOutlinedIcon />, tone: 'sky', match: ['/reports'] },
     ],
   },
   {
     key: 'system',
     // alerts (notifications, rules, channels) are reached from the bell and from Settings
-    items: [{ key: 'settings', href: routes.settings(), icon: <SettingsRoundedIcon />, tone: 'grey', match: ['/settings', '/alerts'] }],
+    items: [{ key: 'settings', href: routes.settings(), icon: <SettingsOutlinedIcon />, tone: 'grey', match: ['/settings', '/alerts'] }],
   },
 ]
 

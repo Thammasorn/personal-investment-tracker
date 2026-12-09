@@ -1,5 +1,5 @@
 'use client'
-import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
+import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Collapse from '@mui/material/Collapse'
@@ -23,6 +23,7 @@ import { pastel } from '@/theme/tokens'
 import { FormDialog, NumberField } from '@/ui'
 import { baht0, defaultIcon } from './helpers'
 import { bucketMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 const ICONS = ['🌿', '🛡️', '🪣', '🏥', '🚗', '🏠', '🎓', '✈️', '🎁', '💼', '🧾', '💍']
 
@@ -188,9 +189,12 @@ export function BucketFormDialog({
                   border: '2px solid',
                   borderColor: selected ? pastel.accent.main : 'transparent',
                   bgcolor: selected ? pastel.accent.bg : pastel.grey.bg,
+                  color: selected ? pastel.accent.fg : 'text.primary',
+                  display: 'grid',
+                  placeItems: 'center',
                 }}
               >
-                {i}
+                <Glyph icon={i} />
               </Box>
             )
           })}
@@ -263,7 +267,7 @@ export function BucketFormDialog({
       )}
 
       <Box>
-        <Button size="small" color="inherit" onClick={() => setMore((m) => !m)} endIcon={<ExpandMoreRoundedIcon sx={{ transform: more ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />}>
+        <Button size="small" color="inherit" onClick={() => setMore((m) => !m)} endIcon={<ExpandMoreOutlinedIcon sx={{ transform: more ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />}>
           {t.moreOptions}
         </Button>
         <Collapse in={more} unmountOnExit>

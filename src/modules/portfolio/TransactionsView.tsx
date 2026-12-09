@@ -1,9 +1,9 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
-import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
-import TuneRoundedIcon from '@mui/icons-material/TuneRounded'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined'
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Collapse from '@mui/material/Collapse'
@@ -94,13 +94,13 @@ export function TransactionsView({
         subtitle={t.txSubtitle}
         actions={
           <>
-            <Button component="a" href={routes.exportData('csv')} variant="outlined" color="inherit" startIcon={<DownloadRoundedIcon />}>
+            <Button component="a" href={routes.exportData('csv')} variant="outlined" color="inherit" startIcon={<DownloadOutlinedIcon />}>
               CSV
             </Button>
-            <Button component={Link} href={routes.importCsv(filters.portfolioId)} variant="outlined" color="inherit" startIcon={<UploadFileRoundedIcon />}>
+            <Button component={Link} href={routes.importCsv(filters.portfolioId)} variant="outlined" color="inherit" startIcon={<UploadFileOutlinedIcon />}>
               {t.importCsv}
             </Button>
-            <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate} data-testid="add-transaction">
+            <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={openCreate} data-testid="add-transaction">
               {t.addTx}
             </Button>
           </>
@@ -129,7 +129,7 @@ export function TransactionsView({
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
-                        <SearchRoundedIcon fontSize="small" />
+                        <SearchOutlinedIcon fontSize="small" />
                       </InputAdornment>
                     ),
                   },
@@ -137,7 +137,7 @@ export function TransactionsView({
                 }}
               />
             </Box>
-            <Button color="inherit" startIcon={<TuneRoundedIcon />} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
+            <Button color="inherit" startIcon={<TuneOutlinedIcon />} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
               {t.filters}
               {active > 0 ? ` (${active})` : ''}
             </Button>
@@ -228,7 +228,7 @@ export function TransactionsView({
               title={t.txEmptyTitle}
               description={t.txEmptyDesc}
               action={
-                <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openCreate}>
+                <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={openCreate}>
                   {t.addTx}
                 </Button>
               }

@@ -4,7 +4,7 @@
  * a new folder on the spot). Rendered by whoever opens them (tree panel, folder screen, page header), which holds
  * the state; `onDone` names the folder whose contents changed so the tree can open it.
  */
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
@@ -19,6 +19,7 @@ import { PAGE_MAX_DEPTH_INDEX, folderTargets } from '../lib/tree'
 import { notesMessages } from '../messages'
 import { useNotesWorkspace } from './context'
 import { usePageActions } from './usePageActions'
+import { Glyph } from '@/ui/Glyph'
 
 export type FolderDialogState =
   | { kind: 'create'; parentId: string | null; /** the row to put into the new folder */ moveId?: string }
@@ -113,7 +114,7 @@ export function FolderDialogs({ state, onChange, onDone }: { state: FolderDialog
         <Stack spacing={0.25} data-testid="notes-move-targets">
           <ButtonBase disabled={busy || moved?.parentId === null} onClick={() => void moveTo(null)} sx={destSx}>
             <Box component="span" aria-hidden sx={{ width: 22, textAlign: 'center' }}>
-              📒
+              <Glyph icon="📒" />
             </Box>
             <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
               {t.folder.moveTop}
@@ -123,7 +124,7 @@ export function FolderDialogs({ state, onChange, onDone }: { state: FolderDialog
           {targets.map((f) => (
             <ButtonBase key={f.id} disabled={busy || moved?.parentId === f.id} onClick={() => void moveTo(f)} sx={{ ...destSx, pl: 1.5 + Math.min(f.depth, 6) * 2 }}>
               <Box component="span" aria-hidden sx={{ width: 22, textAlign: 'center' }}>
-                {f.icon ?? FOLDER_ICON}
+                <Glyph icon={f.icon ?? FOLDER_ICON} />
               </Box>
               <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {f.title || t.untitled}
@@ -137,7 +138,7 @@ export function FolderDialogs({ state, onChange, onDone }: { state: FolderDialog
             {t.folder.moveNone}
           </Typography>
         )}
-        <Button variant="outlined" color="inherit" startIcon={<AddRoundedIcon />} disabled={busy || !moved} onClick={() => moved && onChange({ kind: 'create', parentId: null, moveId: moved.id })} sx={{ alignSelf: 'flex-start', borderColor: 'var(--pt-border)' }}>
+        <Button variant="outlined" color="inherit" startIcon={<AddOutlinedIcon />} disabled={busy || !moved} onClick={() => moved && onChange({ kind: 'create', parentId: null, moveId: moved.id })} sx={{ alignSelf: 'flex-start', borderColor: 'var(--pt-border)' }}>
           {t.folder.moveNew}
         </Button>
       </FormDialog>

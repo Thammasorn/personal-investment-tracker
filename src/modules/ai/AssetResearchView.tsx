@@ -4,12 +4,12 @@
  * top-down summary of its latest FULL analysis, risk and date; plus the follow-up list.
  * Desktop: one table; phones: stacked cards.
  */
-import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded'
-import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded'
-import ChangeCircleRoundedIcon from '@mui/icons-material/ChangeCircleRounded'
-import EventRepeatRoundedIcon from '@mui/icons-material/EventRepeatRounded'
-import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded'
-import TouchAppRoundedIcon from '@mui/icons-material/TouchAppRounded'
+import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined'
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
+import ChangeCircleOutlinedIcon from '@mui/icons-material/ChangeCircleOutlined'
+import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined'
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
+import TouchAppOutlinedIcon from '@mui/icons-material/TouchAppOutlined'
 import Box from '@mui/material/Box'
 import CardActionArea from '@mui/material/CardActionArea'
 import Chip from '@mui/material/Chip'
@@ -36,6 +36,7 @@ import { AiDisclaimer, DataAsOf, EmptyState, LinkButton, NoMatch, PageHeader, Pa
 import { AddFollowUpButton, FollowUpList } from './FollowUpList'
 import { ActionChip, Dash, FlowChip, PositionChip, RiskChip, StageChip, ValuationChip } from './ResearchChips'
 import { researchMessages, type ResearchMessages } from './research-messages'
+import { Glyph } from '@/ui/Glyph'
 
 type Filter = 'all' | 'changed' | 'act' | 'watch'
 
@@ -56,7 +57,7 @@ function AssetName({ r, t }: { r: AssetRow; t: ResearchMessages }) {
         )}
         {r.requested && (
           <PastelChip tone="butter" sx={{ fontSize: '0.68rem', px: 0.75 }}>
-            ⏳ {t.requestedBadge}
+            <Glyph icon="⏳" /> {t.requestedBadge}
           </PastelChip>
         )}
       </Stack>
@@ -73,7 +74,7 @@ function Advice({ r, t }: { r: AssetRow; t: ResearchMessages }) {
     <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
       <ActionChip action={r.latest.action} />
       {r.changed && r.latest.prevAction && (
-        <PastelChip tone="coral" icon={<ChangeCircleRoundedIcon />} sx={{ fontSize: '0.68rem' }}>
+        <PastelChip tone="coral" icon={<ChangeCircleOutlinedIcon />} sx={{ fontSize: '0.68rem' }}>
           {t.changedFrom(t.action[r.latest.prevAction])}
         </PastelChip>
       )}
@@ -263,10 +264,10 @@ export function AssetResearchView({ rows, asOf, followUps }: { rows: AssetRow[];
 
   const actions = (
     <>
-      <LinkButton href={routes.aiPortfolio()} variant="outlined" startIcon={<AccountTreeRoundedIcon />}>
+      <LinkButton href={routes.aiPortfolio()} variant="outlined" startIcon={<AccountTreeOutlinedIcon />}>
         {t.portfolioNav}
       </LinkButton>
-      <LinkButton href={`${routes.aiPrompts()}#research-settings`} variant="text" startIcon={<AutoAwesomeRoundedIcon />}>
+      <LinkButton href={`${routes.aiPrompts()}#research-settings`} variant="text" startIcon={<AutoAwesomeOutlinedIcon />}>
         {t.settingsButton}
       </LinkButton>
     </>
@@ -294,16 +295,16 @@ export function AssetResearchView({ rows, asOf, followUps }: { rows: AssetRow[];
           <>
             <Grid container spacing={2}>
               <Grid size={{ xs: 6, md: 3 }}>
-                <StatCard tone="accent" icon={<FactCheckRoundedIcon />} label={t.statAnalysed} value={t.statAnalysedOf(analysed, rows.length)} footer={asOf ? <DataAsOf date={asOf} locale={locale} /> : null} />
+                <StatCard tone="accent" icon={<FactCheckOutlinedIcon />} label={t.statAnalysed} value={t.statAnalysedOf(analysed, rows.length)} footer={asOf ? <DataAsOf date={asOf} locale={locale} /> : null} />
               </Grid>
               <Grid size={{ xs: 6, md: 3 }}>
-                <StatCard tone="coral" icon={<ChangeCircleRoundedIcon />} label={t.statChanged} value={changed.length} footer={t.statChangedHint} />
+                <StatCard tone="coral" icon={<ChangeCircleOutlinedIcon />} label={t.statChanged} value={changed.length} footer={t.statChangedHint} />
               </Grid>
               <Grid size={{ xs: 6, md: 3 }}>
-                <StatCard tone="mint" icon={<TouchAppRoundedIcon />} label={t.statToAct} value={toAct.length} footer={t.statToActHint} />
+                <StatCard tone="mint" icon={<TouchAppOutlinedIcon />} label={t.statToAct} value={toAct.length} footer={t.statToActHint} />
               </Grid>
               <Grid size={{ xs: 6, md: 3 }}>
-                <StatCard tone="butter" icon={<EventRepeatRoundedIcon />} label={t.statFollowUps} value={followUps.length} />
+                <StatCard tone="butter" icon={<EventRepeatOutlinedIcon />} label={t.statFollowUps} value={followUps.length} />
               </Grid>
             </Grid>
 

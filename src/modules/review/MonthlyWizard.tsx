@@ -1,5 +1,5 @@
 'use client'
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
+import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import FormControlLabel from '@mui/material/FormControlLabel'
@@ -24,6 +24,7 @@ import { reviewMessages } from './messages'
 import { ResultCard } from './ResultCard'
 import { useReviewSession } from './useReviewSession'
 import { ReviewDone, WizardShell } from './WizardShell'
+import { Glyph } from '@/ui/Glyph'
 
 const VERDICT_TONE: Record<string, PastelName> = { ACHIEVED: 'mint', ON_TRACK: 'mint', AT_RISK: 'butter', BEHIND: 'coral', OVERDUE: 'coral' }
 const DECISIONS: HygieneDecision[] = ['KEEP', 'ADD', 'TRIM']
@@ -94,7 +95,7 @@ export function MonthlyWizard({ data }: { data: MonthlyReviewData }) {
               <SectionCard
                 title={t.goalsTitle}
                 action={
-                  <LinkButton href={routes.goals()} size="small" endIcon={<ChevronRightRoundedIcon />}>
+                  <LinkButton href={routes.goals()} size="small" endIcon={<ChevronRightOutlinedIcon />}>
                     {t.openPage}
                   </LinkButton>
                 }
@@ -109,7 +110,7 @@ export function MonthlyWizard({ data }: { data: MonthlyReviewData }) {
                     <Row key={g.id}>
                       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
                         <Typography variant="subtitle2" noWrap>
-                          {g.icon ? `${g.icon} ` : ''}
+                          {g.icon ? <Glyph icon={g.icon} sx={{ mr: 0.5 }} /> : null}
                           {g.name}
                         </Typography>
                         <PastelChip tone={VERDICT_TONE[g.verdict] ?? 'grey'} size="small">
@@ -160,7 +161,7 @@ export function MonthlyWizard({ data }: { data: MonthlyReviewData }) {
                             : ''}
                       </Typography>
                     </Box>
-                    <LinkButton href={routes.strategy(d.portfolioId)} size="small" variant={d.outOfBand ? 'contained' : 'text'} endIcon={<ChevronRightRoundedIcon />}>
+                    <LinkButton href={routes.strategy(d.portfolioId)} size="small" variant={d.outOfBand ? 'contained' : 'text'} endIcon={<ChevronRightOutlinedIcon />}>
                       {t.openStrategy}
                     </LinkButton>
                   </Stack>
@@ -177,7 +178,7 @@ export function MonthlyWizard({ data }: { data: MonthlyReviewData }) {
             title={t.hygieneTitle}
             subtitle={t.hygieneHelp}
             action={
-              <LinkButton href={routes.hygiene()} size="small" endIcon={<ChevronRightRoundedIcon />}>
+              <LinkButton href={routes.hygiene()} size="small" endIcon={<ChevronRightOutlinedIcon />}>
                 {t.openHygiene}
               </LinkButton>
             }
@@ -218,7 +219,7 @@ export function MonthlyWizard({ data }: { data: MonthlyReviewData }) {
                               <AiViewChip view={h.ai} />
                             ) : (
                               <Typography variant="caption" color="text.secondary" component="div">
-                                ✨ {t.aiPending}
+                                <Glyph icon="✨" /> {t.aiPending}
                               </Typography>
                             )}
                           </Box>
@@ -264,7 +265,7 @@ export function MonthlyWizard({ data }: { data: MonthlyReviewData }) {
           <SectionCard
             title={t.taxTitle(tax?.taxYear ?? Number(data.today.slice(0, 4)))}
             action={
-              <LinkButton href={routes.tax(tax?.taxYear)} size="small" endIcon={<ChevronRightRoundedIcon />}>
+              <LinkButton href={routes.tax(tax?.taxYear)} size="small" endIcon={<ChevronRightOutlinedIcon />}>
                 {t.openTax}
               </LinkButton>
             }
@@ -321,7 +322,7 @@ export function MonthlyWizard({ data }: { data: MonthlyReviewData }) {
           <SectionCard
             title={t.bucketsTitle}
             action={
-              <LinkButton href={routes.buckets()} size="small" endIcon={<ChevronRightRoundedIcon />}>
+              <LinkButton href={routes.buckets()} size="small" endIcon={<ChevronRightOutlinedIcon />}>
                 {t.openBuckets}
               </LinkButton>
             }
@@ -335,7 +336,7 @@ export function MonthlyWizard({ data }: { data: MonthlyReviewData }) {
                 <Row key={b.id}>
                   <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 0.5 }}>
                     <Typography variant="subtitle2" noWrap>
-                      {b.icon ? `${b.icon} ` : ''}
+                      {b.icon ? <Glyph icon={b.icon} sx={{ mr: 0.5 }} /> : null}
                       {b.name}
                     </Typography>
                     <PastelChip tone={b.onTrack ? 'mint' : 'coral'} size="small">
@@ -373,7 +374,7 @@ export function MonthlyWizard({ data }: { data: MonthlyReviewData }) {
                 {s.state.ipsChange && (
                   <Stack spacing={1} sx={{ mt: 1.5 }}>
                     {data.portfolios.map((p) => (
-                      <LinkButton key={p.id} href={routes.strategy(p.id)} variant="outlined" endIcon={<ChevronRightRoundedIcon />} sx={{ justifyContent: 'space-between' }}>
+                      <LinkButton key={p.id} href={routes.strategy(p.id)} variant="outlined" endIcon={<ChevronRightOutlinedIcon />} sx={{ justifyContent: 'space-between' }}>
                         {p.name}
                       </LinkButton>
                     ))}

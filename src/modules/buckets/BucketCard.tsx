@@ -1,6 +1,6 @@
 'use client'
-import EventRoundedIcon from '@mui/icons-material/EventRounded'
-import SavingsRoundedIcon from '@mui/icons-material/SavingsRounded'
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined'
+import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined'
 import Box from '@mui/material/Box'
 import CardActionArea from '@mui/material/CardActionArea'
 import LinearProgress from '@mui/material/LinearProgress'
@@ -71,13 +71,13 @@ export function BucketCard({ bucket: b }: { bucket: BucketSummary }) {
 
           <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 1 }}>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-              <EventRoundedIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+              <EventOutlinedIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
               <Typography variant="body2">
                 {formatDate(b.dueDate, locale)} · <b>{dueIn(t, b)}</b>
               </Typography>
             </Stack>
             <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
-              <SavingsRoundedIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+              <SavingsOutlinedIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
               <Typography variant="body2" component="span">
                 {b.monthlyContribution > 0 ? (
                   <>

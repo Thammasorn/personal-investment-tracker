@@ -1,6 +1,6 @@
 'use client'
-import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded'
-import NorthEastRoundedIcon from '@mui/icons-material/NorthEastRounded'
+import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
+import NorthEastOutlinedIcon from '@mui/icons-material/NorthEastOutlined'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
@@ -81,9 +81,9 @@ export function SettingsHub({ summary }: { summary: HubSummary }) {
                       </Typography>
                     </Box>
                     {s.external ? (
-                      <NorthEastRoundedIcon aria-label={t.hub.opensElsewhere} sx={{ fontSize: 18, color: 'text.disabled' }} />
+                      <NorthEastOutlinedIcon aria-label={t.hub.opensElsewhere} sx={{ fontSize: 18, color: 'text.disabled' }} />
                     ) : (
-                      <ChevronRightRoundedIcon sx={{ color: 'text.disabled' }} />
+                      <ChevronRightOutlinedIcon sx={{ color: 'text.disabled' }} />
                     )}
                   </ButtonBase>
                 </Paper>

@@ -1,9 +1,9 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import FlagRoundedIcon from '@mui/icons-material/FlagRounded'
-import SyncAltRoundedIcon from '@mui/icons-material/SyncAltRounded'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
+import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined'
+import SyncAltOutlinedIcon from '@mui/icons-material/SyncAltOutlined'
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
@@ -55,13 +55,13 @@ export function PortfolioActions({
   const [dialog, setDialog] = useState<'tx' | 'snapshot' | 'edit' | null>(null)
   return (
     <>
-      <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setDialog('tx')} data-testid="add-transaction">
+      <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => setDialog('tx')} data-testid="add-transaction">
         {t.addTx}
       </Button>
-      <Button variant="outlined" color="inherit" startIcon={<SyncAltRoundedIcon />} onClick={() => setDialog('snapshot')} data-testid="snapshot-update">
+      <Button variant="outlined" color="inherit" startIcon={<SyncAltOutlinedIcon />} onClick={() => setDialog('snapshot')} data-testid="snapshot-update">
         {t.snapshotUpdate}
       </Button>
-      <Button component={Link} href={routes.strategy(portfolio.id)} variant="outlined" color="inherit" startIcon={<FlagRoundedIcon />}>
+      <Button component={Link} href={routes.strategy(portfolio.id)} variant="outlined" color="inherit" startIcon={<FlagOutlinedIcon />}>
         {t.strategy}
       </Button>
       <Button variant="outlined" color="inherit" startIcon={<EditOutlinedIcon />} onClick={() => setDialog('edit')} data-testid="edit-portfolio">
@@ -146,17 +146,17 @@ export function PortfolioTabs({
               action={
                 <Stack spacing={1.5} sx={{ alignItems: 'center' }}>
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: 'center' }}>
-                    <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setAdding(firstType)} data-testid="empty-add-first">
+                    <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => setAdding(firstType)} data-testid="empty-add-first">
                       {t.startFirstTx}
                     </Button>
-                    <Button variant="outlined" startIcon={<SyncAltRoundedIcon />} onClick={() => setAdding('snapshot')} data-testid="empty-snapshot">
+                    <Button variant="outlined" startIcon={<SyncAltOutlinedIcon />} onClick={() => setAdding('snapshot')} data-testid="empty-snapshot">
                       {t.snapshotUpdate}
                     </Button>
-                    <Button component={Link} href={routes.importCsv(portfolio.id)} variant="outlined" startIcon={<UploadFileRoundedIcon />}>
+                    <Button component={Link} href={routes.importCsv(portfolio.id)} variant="outlined" startIcon={<UploadFileOutlinedIcon />}>
                       {t.importCsv}
                     </Button>
                   </Stack>
-                  <Button component={Link} href={routes.strategy(portfolio.id)} size="small" color="inherit" startIcon={<FlagRoundedIcon />} sx={{ color: 'text.secondary' }}>
+                  <Button component={Link} href={routes.strategy(portfolio.id)} size="small" color="inherit" startIcon={<FlagOutlinedIcon />} sx={{ color: 'text.secondary' }}>
                     {t.startThenPlan}
                   </Button>
                 </Stack>
@@ -174,7 +174,7 @@ export function PortfolioTabs({
               title={t.txEmptyTitle}
               description={t.txEmptyDesc}
               action={
-                <Button variant="contained" size="small" startIcon={<AddRoundedIcon />} onClick={() => setAdding(firstType)}>
+                <Button variant="contained" size="small" startIcon={<AddOutlinedIcon />} onClick={() => setAdding(firstType)}>
                   {t.addTx}
                 </Button>
               }
@@ -201,7 +201,7 @@ export function PortfolioTabs({
               description={t.divEmptyDesc}
               action={
                 portfolio.holdings.length > 0 ? (
-                  <Button variant="outlined" size="small" startIcon={<AddRoundedIcon />} onClick={() => setAdding('DIVIDEND')}>
+                  <Button variant="outlined" size="small" startIcon={<AddOutlinedIcon />} onClick={() => setAdding('DIVIDEND')}>
                     {t.addDividend}
                   </Button>
                 ) : undefined

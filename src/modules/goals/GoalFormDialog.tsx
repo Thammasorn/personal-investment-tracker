@@ -18,6 +18,7 @@ import { FormDialog } from '@/ui/FormDialog'
 import { NumberField } from '@/ui/NumberField'
 import { CATEGORY_ICON } from './GoalBits'
 import { goalsMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 const CATEGORIES = ['RETIREMENT', 'HOME', 'EMERGENCY', 'EDUCATION', 'TRAVEL', 'OTHER']
 const ICONS = ['🏝️', '🏠', '🛟', '🎓', '✈️', '🚗', '💍', '👶', '💼', '🎯']
@@ -125,9 +126,9 @@ export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose
                 key={i}
                 onClick={() => set('icon', i)}
                 aria-pressed={active}
-                sx={{ width: 40, height: 40, borderRadius: 2, fontSize: 20, bgcolor: active ? pastel.accent.bg : 'transparent', border: '1px solid', borderColor: active ? pastel.accent.main : 'divider' }}
+                sx={{ width: 40, height: 40, borderRadius: 2, fontSize: 20, bgcolor: active ? pastel.accent.bg : 'transparent', border: '1px solid', borderColor: active ? pastel.accent.main : 'divider', color: active ? pastel.accent.fg : 'text.primary' }}
               >
-                {i}
+                <Glyph icon={i} />
               </ButtonBase>
             )
           })}

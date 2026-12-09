@@ -1,7 +1,7 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import EditRoundedIcon from '@mui/icons-material/EditRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
@@ -26,6 +26,7 @@ import { pastel } from '@/theme/tokens'
 import { FormDialog, KeyValue, Money, NumberField, PastelChip, SectionCard } from '@/ui'
 import { baht0 } from './helpers'
 import { bucketMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 type Row = { name: string; premium: string; dueDate: string; kind: NonNullable<InsurancePolicyInfo['kind']> }
 
@@ -71,12 +72,12 @@ function PoliciesDialog({ open, onClose, bucketId, policies, dueDate, target }: 
             <NumberField label={t.policyPremium} value={r.premium} onValueChange={(x) => patch(i, { premium: x })} unit="฿" size="small" sx={{ flex: 1 }} />
             <TextField label={t.policyDue} type="date" value={r.dueDate} onChange={(e) => patch(i, { dueDate: e.target.value })} size="small" slotProps={{ inputLabel: { shrink: true } }} sx={{ flex: 1 }} />
             <IconButton aria-label={t.remove} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} sx={{ alignSelf: { xs: 'flex-end', md: 'center' } }}>
-              <DeleteOutlineRoundedIcon fontSize="small" />
+              <DeleteOutlineOutlinedIcon fontSize="small" />
             </IconButton>
           </Stack>
         </Box>
       ))}
-      <Button startIcon={<AddRoundedIcon />} onClick={() => setRows((rs) => [...rs, blank()])} sx={{ alignSelf: 'flex-start' }}>
+      <Button startIcon={<AddOutlinedIcon />} onClick={() => setRows((rs) => [...rs, blank()])} sx={{ alignSelf: 'flex-start' }}>
         {t.policiesAdd}
       </Button>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -107,7 +108,7 @@ export function LinksCard({ detail, onEditLinks }: { detail: BucketDetail; onEdi
       title={t.linksTitle}
       sx={{ height: '100%' }}
       action={
-        <Button size="small" startIcon={<EditRoundedIcon />} onClick={onEditLinks}>
+        <Button size="small" startIcon={<EditOutlinedIcon />} onClick={onEditLinks}>
           {t.linkEdit}
         </Button>
       }
@@ -190,7 +191,7 @@ export function LinksCard({ detail, onEditLinks }: { detail: BucketDetail; onEdi
               {t.goalLinkTitle}
             </Typography>
             <Button size="small" component={Link} href={routes.goal(detail.goal.id)} color="inherit" sx={{ fontWeight: 600 }}>
-              {detail.goal.icon ? `${detail.goal.icon} ` : ''}
+              {detail.goal.icon ? <Glyph icon={detail.goal.icon} sx={{ mr: 0.5 }} /> : null}
               {detail.goal.name}
             </Button>
           </Stack>

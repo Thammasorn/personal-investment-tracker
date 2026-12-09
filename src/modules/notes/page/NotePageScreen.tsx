@@ -5,19 +5,19 @@
  * blank page and the block editor. Header fields are local state seeded from the RSC view and saved through
  * server actions (they never bump the content version, so they cannot conflict with the editor).
  */
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded'
+import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
 import DriveFileMoveOutlinedIcon from '@mui/icons-material/DriveFileMoveOutlined'
 import FileCopyOutlinedIcon from '@mui/icons-material/FileCopyOutlined'
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
-import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded'
-import NavigateNextRoundedIcon from '@mui/icons-material/NavigateNextRounded'
-import OpenInFullRoundedIcon from '@mui/icons-material/OpenInFullRounded'
-import CloseFullscreenRoundedIcon from '@mui/icons-material/CloseFullscreenRounded'
-import StarBorderRoundedIcon from '@mui/icons-material/StarBorderRounded'
-import StarRoundedIcon from '@mui/icons-material/StarRounded'
-import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded'
+import MoreHorizOutlinedIcon from '@mui/icons-material/MoreHorizOutlined'
+import NavigateNextOutlinedIcon from '@mui/icons-material/NavigateNextOutlined'
+import OpenInFullOutlinedIcon from '@mui/icons-material/OpenInFullOutlined'
+import CloseFullscreenOutlinedIcon from '@mui/icons-material/CloseFullscreenOutlined'
+import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined'
+import StarOutlinedIcon from '@mui/icons-material/StarOutlined'
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Breadcrumbs from '@mui/material/Breadcrumbs'
@@ -63,6 +63,7 @@ import { usePageActions } from '../workspace/usePageActions'
 import { IconPicker } from './IconPicker'
 import { IdeaProps } from './IdeaProps'
 import { LinkChips } from './LinkChips'
+import { Glyph } from '@/ui/Glyph'
 
 const TITLE_DEBOUNCE_MS = 600
 const GUTTER = { xs: '28px', sm: '48px', md: '56px' }
@@ -133,9 +134,14 @@ export function PageTitle({ pageId, value, canEdit, onChange, onEnter, placehold
 /** Where the page sits: notebook › ancestors › the page itself (on phones only the page). */
 export function PageCrumbs({ trail, current }: { trail: PageCrumb[]; current: { title: string; icon: string | null } }) {
   const t = useT(notesMessages)
-  const crumbLabel = (c: { title: string; icon: string | null }) => `${c.icon ? `${c.icon} ` : ''}${c.title || t.untitled}`
+  const crumbLabel = (c: { title: string; icon: string | null }) => (
+    <>
+      {c.icon ? <Glyph icon={c.icon} sx={{ mr: 0.5 }} /> : null}
+      {c.title || t.untitled}
+    </>
+  )
   return (
-    <Breadcrumbs aria-label={t.page.breadcrumb} separator={<NavigateNextRoundedIcon sx={{ fontSize: 16 }} />} sx={{ flex: 1, minWidth: 0, fontSize: '0.85rem', '& ol': { flexWrap: 'nowrap' }, '& li': { minWidth: 0 }, '& li:not(:last-of-type)': { display: { xs: 'none', sm: 'flex' } } }}>
+    <Breadcrumbs aria-label={t.page.breadcrumb} separator={<NavigateNextOutlinedIcon sx={{ fontSize: 16 }} />} sx={{ flex: 1, minWidth: 0, fontSize: '0.85rem', '& ol': { flexWrap: 'nowrap' }, '& li': { minWidth: 0 }, '& li:not(:last-of-type)': { display: { xs: 'none', sm: 'flex' } } }}>
       <Box component={Link} href={routes.notes()} sx={{ color: 'text.secondary', textDecoration: 'none', whiteSpace: 'nowrap', '&:hover': { textDecoration: 'underline' } }}>
         {t.page.root}
       </Box>
@@ -157,7 +163,7 @@ function TypeChip({ type, canEdit, onChange }: { type: NoteType; canEdit: boolea
   const meta = NOTE_TYPE_META[type]
   const chip = (
     <PastelChip tone={meta.tone} size="medium">
-      <span aria-hidden>{meta.icon}</span>
+      <Glyph icon={meta.icon} />
       {t.types[type]}
     </PastelChip>
   )
@@ -328,32 +334,32 @@ export function NotePageScreen({ view }: { view: PageView }) {
         {canEdit && (
           <Tooltip title={favorite ? t.page.unfavorite : t.page.favorite}>
             <IconButton aria-label={favorite ? t.page.unfavorite : t.page.favorite} aria-pressed={favorite} onClick={() => void toggleFavorite()} data-testid="note-favorite">
-              {favorite ? <StarRoundedIcon sx={{ color: pastel.butter.main }} /> : <StarBorderRoundedIcon />}
+              {favorite ? <StarOutlinedIcon sx={{ color: pastel.butter.main }} /> : <StarBorderOutlinedIcon />}
             </IconButton>
           </Tooltip>
         )}
         {canEdit && (
           <IconButton aria-label={t.page.actions} aria-haspopup="menu" onClick={(e) => setMenu(e.currentTarget)} data-testid="note-actions">
-            <MoreHorizRoundedIcon />
+            <MoreHorizOutlinedIcon />
           </IconButton>
         )}
         <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)} slotProps={{ paper: { sx: { minWidth: 250 } } }}>
           <MenuItem onClick={() => void copyMarkdown()}>
             <ListItemIcon>
-              <ContentCopyRoundedIcon fontSize="small" />
+              <ContentCopyOutlinedIcon fontSize="small" />
             </ListItemIcon>
             {t.page.copyMd}
           </MenuItem>
           <MenuItem onClick={() => void downloadMarkdown()}>
             <ListItemIcon>
-              <DownloadRoundedIcon fontSize="small" />
+              <DownloadOutlinedIcon fontSize="small" />
             </ListItemIcon>
             {t.page.exportMd}
           </MenuItem>
           {page.depth < PAGE_MAX_DEPTH_INDEX && !dbRow && (
             <MenuItem onClick={() => (setMenu(null), fileInput.current?.click())}>
               <ListItemIcon>
-                <UploadFileRoundedIcon fontSize="small" />
+                <UploadFileOutlinedIcon fontSize="small" />
               </ListItemIcon>
               {t.page.importHere}
             </MenuItem>
@@ -385,14 +391,14 @@ export function NotePageScreen({ view }: { view: PageView }) {
           </MenuItem>
           )}
           <MenuItem onClick={() => void toggleWidth()} sx={{ display: { xs: 'none', md: 'flex' } }}>
-            <ListItemIcon>{fullWidth ? <CloseFullscreenRoundedIcon fontSize="small" /> : <OpenInFullRoundedIcon fontSize="small" />}</ListItemIcon>
+            <ListItemIcon>{fullWidth ? <CloseFullscreenOutlinedIcon fontSize="small" /> : <OpenInFullOutlinedIcon fontSize="small" />}</ListItemIcon>
             {fullWidth ? t.page.normalWidth : t.page.fullWidth}
           </MenuItem>
           {!dbRow && <Divider />}
           {!dbRow && (
           <MenuItem onClick={() => void remove()} sx={{ color: 'var(--pt-coral-fg)' }}>
             <ListItemIcon sx={{ color: 'inherit' }}>
-              <DeleteOutlineRoundedIcon fontSize="small" />
+              <DeleteOutlineOutlinedIcon fontSize="small" />
             </ListItemIcon>
             {t.page.delete}
           </MenuItem>
@@ -432,7 +438,7 @@ export function NotePageScreen({ view }: { view: PageView }) {
             {type === 'AI_RESEARCH' && (
               <Alert
                 severity="info"
-                icon={<span aria-hidden>🤖</span>}
+                icon={<Glyph icon="🤖" />}
                 sx={{ bgcolor: pastel.lilac.bg, color: 'text.primary' }}
                 action={
                   page.aiReportId ? (
@@ -524,7 +530,7 @@ export function NotePageScreen({ view }: { view: PageView }) {
               <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, mt: 0.5 }}>
                 {view.children.map((c) => (
                   <ButtonBase key={c.id} component={Link} href={routes.note(c.id)} sx={{ gap: 0.75, px: 1.25, py: 0.75, borderRadius: '12px', border: '1px solid var(--pt-border)', fontSize: '0.85rem', '&:hover': { bgcolor: 'action.hover' } }}>
-                    <span aria-hidden>{c.icon ?? DEFAULT_PAGE_ICON}</span>
+                    <Glyph icon={c.icon ?? DEFAULT_PAGE_ICON} />
                     {c.title || t.untitled}
                   </ButtonBase>
                 ))}
@@ -544,7 +550,7 @@ function TemplateRow({ onPick }: { onPick: (key: string) => void }) {
       {TEMPLATE_KEYS.map((k) => (
         <Button key={k} variant="outlined" color="inherit" size="small" onClick={() => onPick(k)} data-testid={`note-template-${k}`} sx={{ borderColor: 'var(--pt-border)', bgcolor: pastel[NOTE_TYPE_META[k].tone].bg, '&:hover': { borderColor: 'var(--pt-border)' } }}>
           <Box component="span" aria-hidden sx={{ mr: 0.75 }}>
-            {NOTE_TYPE_META[k].icon}
+            <Glyph icon={NOTE_TYPE_META[k].icon} />
           </Box>
           {t.typesShort[k]}
         </Button>

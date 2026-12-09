@@ -12,6 +12,7 @@ import { atWordStart } from '../lib/suggest'
 import type { LookupItem } from '../lib/types'
 import { notesMessages, type NotesT } from '../messages'
 import type { AppEditor } from './schema'
+import { Glyph } from '@/ui/Glyph'
 
 export const MENTION_MAX_ITEMS = 12
 
@@ -40,11 +41,11 @@ export async function getMentionItems(editor: AppEditor, qc: QueryClient, query:
   // instruments first when the query looks like a ticker hit, pages otherwise — keep groups contiguous
   for (const it of items) {
     if (it.kind !== 'instrument') continue
-    out.push({ title: it.title, subtext: it.sublabel, group: m.editor.mention.groupInstruments, icon: <span aria-hidden>📈</span>, onItemClick: () => insertMention(editor, 'instrument', it.id) })
+    out.push({ title: it.title, subtext: it.sublabel, group: m.editor.mention.groupInstruments, icon: <Glyph icon="📈" />, onItemClick: () => insertMention(editor, 'instrument', it.id) })
   }
   for (const it of items) {
     if (it.kind !== 'page' || it.id === selfId) continue
-    out.push({ title: it.title || m.untitled, subtext: m.typesShort[it.type], group: m.editor.mention.groupPages, icon: <span aria-hidden>{it.icon ?? DEFAULT_PAGE_ICON}</span>, onItemClick: () => insertMention(editor, 'page', it.id) })
+    out.push({ title: it.title || m.untitled, subtext: m.typesShort[it.type], group: m.editor.mention.groupPages, icon: <Glyph icon={it.icon ?? DEFAULT_PAGE_ICON} />, onItemClick: () => insertMention(editor, 'page', it.id) })
   }
   return out.slice(0, MENTION_MAX_ITEMS)
 }

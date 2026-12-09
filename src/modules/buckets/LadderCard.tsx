@@ -1,5 +1,5 @@
 'use client'
-import TuneRoundedIcon from '@mui/icons-material/TuneRounded'
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
@@ -28,7 +28,7 @@ export function LadderCard({ bucketId, ladder, activeIndex, isDefault }: { bucke
       subtitle={t.ladderSub}
       sx={{ height: '100%' }}
       action={
-        <Button size="small" startIcon={<TuneRoundedIcon />} onClick={() => setEditing(true)}>
+        <Button size="small" startIcon={<TuneOutlinedIcon />} onClick={() => setEditing(true)}>
           {t.ladderEdit}
         </Button>
       }

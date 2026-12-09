@@ -11,6 +11,7 @@ import { useT } from '@/i18n/client'
 import { sendTestPushAction } from '@/server/alerts/actions'
 import { PastelIcon } from '@/ui/Cards'
 import { alertsMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 type State = 'loading' | 'unconfigured' | 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on'
 
@@ -191,7 +192,7 @@ export function PushToggle({ configured, publicKey, devices }: { configured: boo
       {/* the iPhone steps stay one tap away for anyone setting up a phone from another device */}
       {state !== 'ios-install' && state !== 'unconfigured' && !isIos && (
         <Box component="details" sx={{ '& summary': { cursor: 'pointer', fontSize: '0.82rem', color: 'text.secondary' } }}>
-          <summary>📲 {d.iosTitle}</summary>
+          <summary><Glyph icon="📲" /> {d.iosTitle}</summary>
           <Box sx={{ mt: 1 }}>
             <Typography variant="body2" sx={{ mb: 0.5 }}>
               {d.iosNeedInstall}
@@ -202,7 +203,7 @@ export function PushToggle({ configured, publicKey, devices }: { configured: boo
       )}
       {state === 'unconfigured' && (
         <Box component="details" sx={{ '& summary': { cursor: 'pointer', fontSize: '0.82rem', color: 'text.secondary' } }}>
-          <summary>📲 {d.iosTitle}</summary>
+          <summary><Glyph icon="📲" /> {d.iosTitle}</summary>
           <Box sx={{ mt: 1 }}>{iosSteps}</Box>
         </Box>
       )}

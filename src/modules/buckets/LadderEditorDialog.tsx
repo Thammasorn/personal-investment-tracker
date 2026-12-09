@@ -1,7 +1,7 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded'
-import LockRoundedIcon from '@mui/icons-material/LockRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
@@ -121,13 +121,13 @@ export function LadderEditorDialog({ open, onClose, bucketId, ladder }: { open: 
               </Stack>
               {!locked && rows.length > 1 && (
                 <IconButton size="small" aria-label={t.remove} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>
-                  <DeleteOutlineRoundedIcon fontSize="small" />
+                  <DeleteOutlineOutlinedIcon fontSize="small" />
                 </IconButton>
               )}
             </Stack>
             {locked && (
               <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mb: 2.25, color: pastel.sky.fg }}>
-                <LockRoundedIcon sx={{ fontSize: 16 }} />
+                <LockOutlinedIcon sx={{ fontSize: 16 }} />
                 <Typography variant="caption">{t.ladderMinRungLocked}</Typography>
               </Stack>
             )}
@@ -185,7 +185,7 @@ export function LadderEditorDialog({ open, onClose, bucketId, ladder }: { open: 
         )
       })}
       {rows.length < 6 && (
-        <Button startIcon={<AddRoundedIcon />} onClick={addRung} sx={{ alignSelf: 'flex-start' }}>
+        <Button startIcon={<AddOutlinedIcon />} onClick={addRung} sx={{ alignSelf: 'flex-start' }}>
           {t.ladderAddRung}
         </Button>
       )}

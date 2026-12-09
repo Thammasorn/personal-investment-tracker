@@ -1,6 +1,6 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import FormControlLabel from '@mui/material/FormControlLabel'
@@ -286,7 +286,7 @@ function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresh
                   {r.source === 'USER' && (
                     <Tooltip title={t.peerRemove}>
                       <IconButton size="small" aria-label={`${t.peerRemove} ${r.symbol}`} onClick={() => remove(r.id)} disabled={pending}>
-                        <CloseRoundedIcon fontSize="small" />
+                        <CloseOutlinedIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
                   )}
@@ -300,7 +300,7 @@ function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresh
         <Typography variant="caption" color="text.secondary">
           {fund.peers.length === 0 ? t.noPeers : rows.some((r) => r.perf) ? t.leaderHint : thresholdsNote}
         </Typography>
-        <Button size="small" startIcon={<AddRoundedIcon />} onClick={() => setAdding(true)}>
+        <Button size="small" startIcon={<AddOutlinedIcon />} onClick={() => setAdding(true)}>
           {t.peerAdd}
         </Button>
       </Stack>

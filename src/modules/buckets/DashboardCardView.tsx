@@ -11,6 +11,7 @@ import { pastel } from '@/theme/tokens'
 import { LinkButton, Money, SectionCard, StatusChip } from '@/ui'
 import { baht0, defaultIcon, dueIn, purposeTone, statusOf } from './helpers'
 import { bucketMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 const MAX_ROWS = 3
 
@@ -58,7 +59,7 @@ export function DashboardCardView({ buckets }: { buckets: BucketSummary[] }) {
               >
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
                   <Typography className="bucket-name" variant="body2" noWrap sx={{ fontWeight: 600, minWidth: 0 }}>
-                    {b.icon ?? defaultIcon(b.purpose)} {b.name}
+                    <Glyph icon={b.icon ?? defaultIcon(b.purpose)} /> {b.name}
                   </Typography>
                   <StatusChip status={st.status} label={st.label} />
                 </Stack>

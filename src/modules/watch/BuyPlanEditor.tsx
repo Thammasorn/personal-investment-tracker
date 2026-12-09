@@ -1,6 +1,6 @@
 'use client'
-import AddRoundedIcon from '@mui/icons-material/AddRounded'
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
@@ -38,6 +38,7 @@ import { FormDialog } from '@/ui/FormDialog'
 import { InstrumentPicker, type InstrumentOption } from '@/ui/InstrumentPicker'
 import { NumberField } from '@/ui/NumberField'
 import { watchMessages, type WatchMessages } from './messages'
+import { Glyph } from '@/ui/Glyph'
 
 export type BuyPlanQuery = { planId?: string | null; instrumentId?: string | null; notePageId?: string | null }
 
@@ -325,7 +326,7 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
                   <Chip
                     size="small"
                     variant="outlined"
-                    icon={<AddRoundedIcon />}
+                    icon={<AddOutlinedIcon />}
                     label={tpl.label[locale]}
                     onClick={() => addCondition(tpl.type, tpl.params(lastPrice))}
                     data-testid={`buy-template-${tpl.key}`}
@@ -377,13 +378,13 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
                       </Typography>
                       {explain && (
                         <Typography variant="caption" color="text.secondary">
-                          💡 {explain.explain[locale]}
+                          <Glyph icon="💡" /> {explain.explain[locale]}
                         </Typography>
                       )}
                     </Stack>
                     <Tooltip title={t.plan.removeCondition}>
                       <IconButton size="small" aria-label={t.plan.removeCondition} onClick={() => removeCond(c.key)}>
-                        <CloseRoundedIcon fontSize="small" />
+                        <CloseOutlinedIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
                   </Stack>
@@ -391,7 +392,7 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
               )
             })}
             <Box>
-              <Button size="small" startIcon={<AddRoundedIcon />} onClick={() => addCondition('PRICE_AT_OR_BELOW')} data-testid="buy-add-condition">
+              <Button size="small" startIcon={<AddOutlinedIcon />} onClick={() => addCondition('PRICE_AT_OR_BELOW')} data-testid="buy-add-condition">
                 {t.plan.addCondition}
               </Button>
             </Box>
@@ -412,7 +413,7 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
               <Typography variant="subtitle2">{t.plan.fTranches}</Typography>
               <Button
                 size="small"
-                startIcon={<AddRoundedIcon />}
+                startIcon={<AddOutlinedIcon />}
                 onClick={() =>
                   setTranches((cur) => [...cur, { id: null, label: '', pct: String(Math.max(0, 100 - cur.reduce((a, x) => a + (Number(x.pct) || 0), 0)) || ''), conditionKeys: [], bought: false }])
                 }
@@ -471,7 +472,7 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
                     </Typography>
                   ) : (
                     <IconButton size="small" aria-label={t.delete} onClick={() => setTranches((cur) => cur.filter((_y, j) => j !== i))}>
-                      <CloseRoundedIcon fontSize="small" />
+                      <CloseOutlinedIcon fontSize="small" />
                     </IconButton>
                   )}
                 </Stack>
