@@ -34,7 +34,8 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
   const [t, locale, txPage, pending, income, quick, aiActions] = await Promise.all([
     getT(portfolioMessages),
     getLocale(),
-    listTransactions(user.id, { portfolioId: id, status: 'CONFIRMED' }, { pageSize: 30 }),
+    // the whole ledger (up to 500 rows), so the tab's search / sort covers every transaction, not just the latest
+    listTransactions(user.id, { portfolioId: id, status: 'CONFIRMED' }, { pageSize: 500 }),
     listPendingTransactions(user.id, id),
     getPortfolioIncome(user.id, id),
     getQuickAddData(user.id),

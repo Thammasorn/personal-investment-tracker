@@ -199,7 +199,8 @@ export function TableToolbar<T, K extends string>({
           placeholder={placeholder ?? t.search}
           value={view.q}
           onChange={(e) => view.setQ(e.target.value)}
-          sx={{ flex: '1 1 180px', maxWidth: { sm: 300 } }}
+          // type="search" brings the browser's own ✕ — hide it, the clear button below does that job
+          sx={{ flex: '1 1 180px', maxWidth: { sm: 300 }, '& input::-webkit-search-cancel-button': { display: 'none' } }}
           slotProps={{
             input: {
               startAdornment: (

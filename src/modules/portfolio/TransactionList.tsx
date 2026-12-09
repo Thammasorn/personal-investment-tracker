@@ -3,6 +3,7 @@ import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import LinkOutlinedIcon from '@mui/icons-material/LinkOutlined'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
@@ -14,6 +15,7 @@ import TableRow from '@mui/material/TableRow'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import Link from 'next/link'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatMoney, formatQty } from '@/lib/format'
@@ -21,7 +23,7 @@ import { routes } from '@/lib/routes'
 import { deleteTransactionAction } from '@/server/portfolio/actions'
 import { nextSort, type SortState } from '@/lib/table'
 import type { TxSortKey, TxView } from '@/server/portfolio/transactions'
-import { Money, PastelChip, SortCell, TableToolbar, useConfirm, useTableView, type TableView } from '@/ui'
+import { Money, NoMatch, PastelChip, SortCell, TableToolbar, useConfirm, useTableView, type TableView } from '@/ui'
 import { portfolioMessages } from './messages'
 import { TX_TONE } from './meta'
 
@@ -34,6 +36,8 @@ const DESC_FIRST: readonly SortKey[] = ['date', 'qty', 'price', 'amount']
  * Click a column header to sort (phones get a "sort by" picker). The rows given are sorted here,
  * unless `sort` + `onSort` are passed: then the caller owns the order (the paged ledger sorts in
  * the database, so the order holds across pages).
+ * `searchable` adds a search box over the given rows (symbol, name, type, note) and the "sort by"
+ * picker on desktop too; `pageSize` shows that many rows at a time with a "show more" button.
  */
 export function TransactionList({
   rows: allRows,
@@ -42,6 +46,8 @@ export function TransactionList({
   readOnly,
   sort,
   onSort,
+  searchable = false,
+  pageSize,
 }: {
   rows: TxView[]
   onEdit?: (row: TxView) => void
@@ -49,6 +55,9 @@ export function TransactionList({
   readOnly?: boolean
   sort?: SortState<TxSortKey> | null
   onSort?: (sort: SortState<TxSortKey> | null) => void
+  /** local rows only — the paged ledger searches in the database */
+  searchable?: boolean
+  pageSize?: number
 }) {
   const t = useT(portfolioMessages)
   const locale = useLocale()
@@ -65,6 +74,7 @@ export function TransactionList({
       price: (r) => num(r.price),
       amount: (r) => r.cashEffect,
     },
+    search: (r) => [r.symbol ?? t.cash, r.instrumentName, t.txTypeShort[r.type], r.note],
     descFirst: DESC_FIRST,
   })
   const view: TableView<TxView, SortKey> = onSort
@@ -77,7 +87,9 @@ export function TransactionList({
         choose: (key) => key !== sort?.key && onSort(key === null ? null : { key: key as TxSortKey, dir: DESC_FIRST.includes(key) ? 'desc' : 'asc' }),
       }
     : local
-  const rows = view.rows
+  const [limit, setLimit] = useState(pageSize ?? Infinity)
+  const rows = view.rows.slice(0, limit)
+  const hidden = view.rows.length - rows.length
 
   const remove = async (row: TxView) => {
     const ok = await confirm({
@@ -156,14 +168,19 @@ export function TransactionList({
     <>
       <TableToolbar
         view={view}
-        searchable={false}
+        searchable={searchable && !onSort}
+        placeholder={t.txListSearch}
+        sortAlways={searchable}
         sortOptions={[
           { key: 'date', label: t.colDate },
           { key: 'type', label: t.colType },
           { key: 'symbol', label: t.colInstrument },
+          { key: 'qty', label: t.colQty },
+          { key: 'price', label: t.colPrice },
           { key: 'amount', label: t.colAmount },
         ]}
       />
+      {view.rows.length === 0 && view.q.trim() && <NoMatch view={view} />}
       {/* desktop */}
       <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
         <Table size="small" sx={{ '& td, & th': { py: 1.1 }, '& tr:last-child td': { borderBottom: 0 } }}>
@@ -278,6 +295,13 @@ export function TransactionList({
           </Box>
         ))}
       </Stack>
+      {hidden > 0 && (
+        <Stack direction="row" sx={{ justifyContent: 'center', py: 1.5, borderTop: '1px solid var(--pt-border)' }}>
+          <Button size="small" onClick={() => setLimit((n) => n + (pageSize ?? hidden))} data-testid="tx-show-more">
+            {t.showMoreTx(hidden)}
+          </Button>
+        </Stack>
+      )}
     </>
   )
 }

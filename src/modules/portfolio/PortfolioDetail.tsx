@@ -181,7 +181,7 @@ export function PortfolioTabs({
             />
           ) : (
             <>
-              <TransactionList rows={transactions} onEdit={setEditing} showPortfolio={false} />
+              <TransactionList rows={transactions} onEdit={setEditing} showPortfolio={false} searchable pageSize={30} />
               {transactionTotal > transactions.length && (
                 <Stack direction="row" sx={{ justifyContent: 'center', py: 1.5, borderTop: '1px solid var(--pt-border)' }}>
                   <Button component={Link} href={routes.transactions({ portfolioId: portfolio.id })} size="small">
