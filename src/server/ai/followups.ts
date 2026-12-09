@@ -9,7 +9,7 @@
  */
 import { and, asc, count, eq, inArray, isNull, like, lte, or, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { aiFollowUps, instruments } from '@/db/schema'
+import { aiFollowUps, goals, instruments } from '@/db/schema'
 import {
   FOLLOW_UP_EXPIRE_DAYS,
   MAX_OPEN_FOLLOW_UPS_PER_INSTRUMENT,
@@ -116,7 +116,8 @@ export async function applyFollowUps(
       .set(patch)
       .where(and(eq(aiFollowUps.userId, userId), eq(aiFollowUps.status, 'OPEN'), where))
       .returning({ id: aiFollowUps.id, key: aiFollowUps.key, instrumentId: aiFollowUps.instrumentId, result: aiFollowUps.result })
-    if (r.status === 'DONE') for (const row of rows) if (isNowRequest(row)) (out.answered ??= []).push({ instrumentId: row.instrumentId, result: row.result })
+    // a goal review request is announced by the ingest of its goal_reviews (with the goal's link)
+    if (r.status === 'DONE') for (const row of rows) if (isNowRequest(row) && !isGoalRequest(row)) (out.answered ??= []).push({ instrumentId: row.instrumentId, result: row.result })
     if (rows.length) out.resolved += rows.length
     else out.ignored.push({ task: r.id, reason: 'ไม่พบ follow-up ที่ยังเปิดอยู่ด้วย id/key นี้' })
   }
@@ -201,6 +202,58 @@ export async function addUserFollowUp(
  */
 export const NOW_KEY_PREFIX = 'now:'
 export const isNowRequest = (f: { key: string | null }) => !!f.key?.startsWith(NOW_KEY_PREFIX)
+
+/**
+ * GOAL-10 (proposed): "ขอ AI ช่วยปรับพอร์ตให้ถึงเป้า" — a request about one goal, key
+ * `now:goal:<goalId>:<date>`. It is answered by a GOAL_PLAN_REVIEW report (its `goal_reviews`
+ * close it), never by the daily asset research or the scheduled reviews.
+ */
+export const GOAL_REQUEST_PREFIX = `${NOW_KEY_PREFIX}goal:`
+export const isGoalRequest = (f: { key: string | null }) => !!f.key?.startsWith(GOAL_REQUEST_PREFIX)
+export const goalIdOfRequest = (f: { key: string | null }) => (isGoalRequest(f) ? (f.key!.slice(GOAL_REQUEST_PREFIX.length).split(':')[0] ?? null) : null)
+
+const GOAL_REQUEST_TASK = 'ช่วยดูว่าจะปรับพอร์ตอย่างไรให้ถึงเป้าหมายนี้ โดยไม่เสี่ยงเกินกรอบ (กดขอจากหน้าเป้าหมาย)'
+
+/** One request per goal per day: asking again while it waits returns the same request. */
+export async function requestGoalReview(userId: string, goalId: string, question?: string | null, today: ISODate = todayBkk()): Promise<FollowUpView> {
+  const [g] = await db.select({ id: goals.id }).from(goals).where(and(eq(goals.userId, userId), eq(goals.id, goalId)))
+  if (!g) throw notFound('ไม่พบเป้าหมายนี้')
+  const key = `${GOAL_REQUEST_PREFIX}${g.id}:${today}`
+  const task = question?.trim() ? `${GOAL_REQUEST_TASK} และตอบคำถาม: ${question.trim()}` : GOAL_REQUEST_TASK
+  const [existing] = await db.select().from(aiFollowUps).where(and(eq(aiFollowUps.userId, userId), eq(aiFollowUps.key, key)))
+  if (existing?.status === 'OPEN') return toView(existing, null)
+  if (existing) {
+    const [row] = await db
+      .update(aiFollowUps)
+      .set({ status: 'OPEN', task, result: null, resolvedAt: null, resolvedReportId: null, createdAt: new Date() })
+      .where(eq(aiFollowUps.id, existing.id))
+      .returning()
+    return toView(row!, null)
+  }
+  const [row] = await db.insert(aiFollowUps).values({ userId, instrumentId: null, key, dueDate: today, task, checkDepth: 'FULL', createdBy: 'USER' }).returning()
+  return toView(row!, null)
+}
+
+/** The goal requests still waiting, oldest first (optionally for one goal). */
+export async function listGoalRequests(userId: string, opts: { goalId?: string; today?: ISODate } = {}): Promise<FollowUpView[]> {
+  const prefix = opts.goalId ? `${GOAL_REQUEST_PREFIX}${opts.goalId}:` : GOAL_REQUEST_PREFIX
+  const rows = await db
+    .select()
+    .from(aiFollowUps)
+    .where(and(eq(aiFollowUps.userId, userId), eq(aiFollowUps.status, 'OPEN'), like(aiFollowUps.key, `${prefix}%`), lte(aiFollowUps.dueDate, opts.today ?? todayBkk())))
+    .orderBy(asc(aiFollowUps.createdAt))
+  return rows.map((r) => toView(r, null))
+}
+
+/** Closes the open requests of a goal once a review of it has arrived. Returns how many. */
+export async function closeGoalRequests(userId: string, goalId: string, reportUuid: string, result: string): Promise<number> {
+  const rows = await db
+    .update(aiFollowUps)
+    .set({ status: 'DONE', result: result.slice(0, 2000), resolvedAt: new Date(), resolvedReportId: reportUuid })
+    .where(and(eq(aiFollowUps.userId, userId), eq(aiFollowUps.status, 'OPEN'), like(aiFollowUps.key, `${GOAL_REQUEST_PREFIX}${goalId}:%`)))
+    .returning({ id: aiFollowUps.id })
+  return rows.length
+}
 
 const DEFAULT_REQUEST_TASK = 'วิเคราะห์ตัวนี้ใหม่ทั้งตัวตอนนี้ (กดขอจากแอป)'
 

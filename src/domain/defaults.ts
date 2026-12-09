@@ -1,5 +1,5 @@
 /** Product defaults (all user-editable in Settings / Tax config — nothing here is a hard rule). */
-import type { AssetClass } from './enums'
+import type { AssetClass, RiskGroup } from './enums'
 
 export const DEFAULT_THRESHOLDS = {
   minWeightPct: 2,
@@ -14,6 +14,10 @@ export const DEFAULT_THRESHOLDS = {
   maxSectorPct: 35,
   maxCountryPct: 70,
   maxCurrencyPct: 70,
+  /** GOAL-09: chance of reaching a goal the plan aims for (the "เติมเดือนละเท่าไร" figure) */
+  goalConfidencePct: 80,
+  /** GOAL-09: below this chance the goal gets an inbox item */
+  goalLowChancePct: 50,
 } as const
 
 export type ThresholdValues = { -readonly [K in keyof typeof DEFAULT_THRESHOLDS]: number }
@@ -176,3 +180,43 @@ export type LensThresholds = { -readonly [K in keyof typeof DEFAULT_LENS_THRESHO
  * ThaiDEX SET50 ETF): the price source has no history for the SET index itself.
  */
 export const DEFAULT_REGIME_INDICES = { US: '^GSPC', TH: 'TDEX.BK', VIX: '^VIX' } as const
+
+/**
+ * GOAL-09 (proposed): capital-market assumptions per risk group — long-run expected return and
+ * volatility, % a year, in THB (foreign assets include the currency swing). Seeds only: the
+ * user can override them in Settings, and the goal simulation adjusts them toward the history
+ * of the holdings actually owned.
+ */
+export const DEFAULT_CMA: Record<RiskGroup, { returnPct: number; volPct: number }> = {
+  EQUITY_TH: { returnPct: 7, volPct: 18 },
+  EQUITY_INTL: { returnPct: 8, volPct: 17 },
+  MIXED: { returnPct: 5.5, volPct: 10 },
+  BOND: { returnPct: 3, volPct: 4 },
+  CASH_LIKE: { returnPct: 1.75, volPct: 0.5 },
+  OTHER: { returnPct: 5, volPct: 15 },
+}
+
+/** GOAL-09: correlation between risk groups, in `RISK_GROUPS` order (symmetric, 1 on the diagonal). */
+export const RISK_GROUP_CORRELATION: readonly (readonly number[])[] = [
+  //  EQ_TH EQ_INTL MIXED BOND  CASH  OTHER
+  [1, 0.55, 0.8, 0.1, 0, 0.4],
+  [0.55, 1, 0.75, 0.1, 0, 0.4],
+  [0.8, 0.75, 1, 0.4, 0, 0.4],
+  [0.1, 0.1, 0.4, 1, 0.2, 0.2],
+  [0, 0, 0, 0.2, 1, 0],
+  [0.4, 0.4, 0.4, 0.2, 0, 1],
+]
+
+/**
+ * GOAL-09: "not too risky" — the highest yearly volatility (%) a goal's money should carry, the
+ * lower of what the risk profile allows (ACC-03 level 1…5; unknown = 3) and what the time left
+ * to the goal allows (money needed soon cannot wait out a fall).
+ */
+export const GOAL_RISK_CAPS = {
+  byProfile: { 1: 4, 2: 7, 3: 11, 4: 15, 5: 19 } as Record<number, number>,
+  byMonthsLeft: [
+    { maxMonths: 12, volPct: 3 },
+    { maxMonths: 36, volPct: 7 },
+    { maxMonths: 60, volPct: 11 },
+  ],
+}

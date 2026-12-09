@@ -7,7 +7,7 @@ import type { PastelName } from '@/theme/tokens'
 
 export type ThresholdKey = keyof ThresholdValues
 export type ThresholdUnit = 'pct' | 'days' | 'months'
-export type ThresholdGroup = 'watch' | 'portfolio' | 'tax' | 'ai'
+export type ThresholdGroup = 'watch' | 'portfolio' | 'goal' | 'tax' | 'ai'
 
 export type ThresholdField = {
   key: ThresholdKey
@@ -29,6 +29,8 @@ export const THRESHOLD_FIELDS: readonly ThresholdField[] = [
   { key: 'defaultDrawdownPct', group: 'portfolio', unit: 'pct', min: 1, max: 80, integer: false },
   { key: 'defaultRebalanceBandPct', group: 'portfolio', unit: 'pct', min: 1, max: 50, integer: false },
   { key: 'sharedOutflowReviewPct', group: 'portfolio', unit: 'pct', min: 1, max: 100, integer: false },
+  { key: 'goalConfidencePct', group: 'goal', unit: 'pct', min: 50, max: 99, integer: true },
+  { key: 'goalLowChancePct', group: 'goal', unit: 'pct', min: 5, max: 95, integer: true },
   { key: 'fundUnderperformMonths', group: 'tax', unit: 'months', min: 1, max: 36, integer: true },
   { key: 'fundDrawdownPct', group: 'tax', unit: 'pct', min: 1, max: 80, integer: false },
   { key: 'aiStaleGraceDays', group: 'ai', unit: 'days', min: 0, max: 30, integer: true },
@@ -37,6 +39,7 @@ export const THRESHOLD_FIELDS: readonly ThresholdField[] = [
 export const THRESHOLD_GROUPS: readonly { key: ThresholdGroup; tone: PastelName }[] = [
   { key: 'watch', tone: 'pink' },
   { key: 'portfolio', tone: 'sky' },
+  { key: 'goal', tone: 'mint' },
   { key: 'tax', tone: 'butter' },
   { key: 'ai', tone: 'lilac' },
 ]

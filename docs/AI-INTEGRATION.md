@@ -22,6 +22,8 @@ Claude ──GET /api/ai/snapshot──▶ anonymised JSON
                                                                  └─ follow_ups ─▶ ai_follow_ups (checked on their due date)
        ──GET /api/ai/ideas-context──▶ styles, market regime, lens facts, exclude list (IDEA-08)
                                     └─ POST STOCK_IDEAS ─▶ stock_ideas (cards on /ideas) + ONE inbox card (IDEA-06)
+       ──GET /api/ai/goal-context──▶ a goal, its funding, risk model, Monte Carlo, mix options (GOAL-10)
+                                    └─ POST GOAL_PLAN_REVIEW ─▶ goal_reviews (goal page, re-simulated) + recommendations
 Claude Code ──MCP POST /api/mcp──▶ the same services as tools (AI-16): ask about the portfolio, save notes on instrument pages
 User accepts an AI item ─▶ PENDING_CONFIRM draft transactions ─▶ user confirms after trading (AI-05, BR-08)
 ```
@@ -39,7 +41,7 @@ Authorization: Bearer ptk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 | Scope         | Allows                                                    |
 |---------------|-----------------------------------------------------------|
-| `ai:read`     | `GET /api/ai/snapshot`, `GET /api/ai/reports`, `GET /api/ai/prompt`, `GET /api/ai/research-queue` |
+| `ai:read`     | `GET /api/ai/snapshot`, `GET /api/ai/reports`, `GET /api/ai/prompt`, `GET /api/ai/research-queue`, `GET /api/ai/goal-context` |
 | `ai:write`    | `POST /api/ai/reports`, `POST /api/ai/runs`               |
 | `notes:read`  | `GET /api/ai/notes/{id}`, `GET /api/ai/notes/search`      |
 | `notes:write` | `POST /api/ai/notes`, `POST /api/ai/notes/{id}/append`    |
@@ -167,7 +169,7 @@ string split on new lines). Enum values are case-insensitive; numbers may be num
 | Field | Type | Notes |
 |---|---|---|
 | `report_id` | string ≤ 200 | idempotency key per user, e.g. `2026-W49-weekly` |
-| `type` | `WEEKLY_PORTFOLIO_REVIEW` · `MONTHLY_STRATEGY_REVIEW` · `TAX_FUND_SWITCH_REVIEW` · `SINKING_FUND_PLAN` · `EARNINGS_DIGEST` · `AD_HOC` · `DAILY_ASSET_RESEARCH` (AI-15) · `STOCK_IDEAS` (IDEA-06) | AI-03 |
+| `type` | `WEEKLY_PORTFOLIO_REVIEW` · `MONTHLY_STRATEGY_REVIEW` · `TAX_FUND_SWITCH_REVIEW` · `SINKING_FUND_PLAN` · `EARNINGS_DIGEST` · `AD_HOC` · `DAILY_ASSET_RESEARCH` (AI-15) · `STOCK_IDEAS` (IDEA-06) · `GOAL_PLAN_REVIEW` (GOAL-10) | AI-03 |
 | `period` | `{ start?, end? }` `YYYY-MM-DD` | |
 | `generated_at` | ISO timestamp | |
 | `summary` | string[] (1–20) | first 3 lines are shown in lists |
@@ -571,3 +573,28 @@ On `/ideas` the owner picks per idea: **ติดตาม** (the instrument is 
 **ไม่สนใจ**. None of them trades (BR-08). The card expires when every idea of the newest report is
 decided. The expected-schedule entry for `STOCK_IDEAS` is off by default, so `AI_STALE` stays quiet
 until the owner turns it on in `/ai/prompts`.
+
+## GOAL-09 / GOAL-10 (proposed) — chance of reaching a goal, and "ขอ AI ช่วยปรับพอร์ตให้ถึงเป้า"
+
+**Monte Carlo (GOAL-09).** The app simulates each goal's saved plan (contribution, yearly step-up,
+planned events) with what the funding portfolios hold today. Every holding falls into a risk group
+(`EQUITY_TH`, `EQUITY_INTL`, `MIXED`, `BOND`, `CASH_LIKE`, `OTHER`); each group starts from a long-run
+assumption (`DEFAULT_CMA`) nudged toward 36 months of the holdings' own history. `risk_cap_vol_pct` is
+"not too risky": the lower of what the ACC-03 risk level allows and what the time left allows. The
+snapshot carries it as `goals[].monte_carlo` (and `goals[].id`). A goal below `goalLowChancePct`, or
+above its cap, gets a `GOAL_LOW_CHANCE` inbox item (`goal-chance:<goalId>:<YYYY-MM>`) — facts only.
+
+**AI review (GOAL-10).** The goal page button stores a follow-up with key `now:goal:<goalId>:<date>`.
+It is not part of the research queue or the snapshot's `follow_ups`.
+- `GET /api/ai/research-queue?pending=1` → also `{next: "GOAL_PLAN_REVIEW", goal_id}` when a goal
+  request waits; `scripts/claude-research.sh ON_DEMAND` then runs that goal first.
+- `GET /api/ai/prompt?type=GOAL_PLAN_REVIEW&goal=<id>` → the prompt; `GET /api/ai/goal-context?goal=<id>`
+  (or MCP `get_goal_context`) → the goal, its funding (share %, holdings, IPS, `shared_with`), the risk
+  model, `simulation` and `mix_options` (20/40/60/80 % growth assets).
+- Claude answers with `goal_reviews[]` (`goal_ref` = the goal's id, `summary`, `proposed_mix`,
+  optional `monthly_contribution_thb` / `target_date` / `target_thb`, `rationale`, `risks`, `steps`)
+  and recommendations with `target.goal_ref`. A review whose `goal_ref` is not a goal id is reported
+  back in `goalReviews.ignored`.
+- Ingest closes the goal's request, notifies with a link to the goal page, links the note page to the
+  goal, and points the recommendations' inbox items at `/goals/<id>#ai`. The goal page re-runs the
+  Monte Carlo on the proposal (before → after) and warns when it goes beyond the cap.

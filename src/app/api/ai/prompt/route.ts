@@ -17,5 +17,7 @@ export const GET = withApiToken('ai:read', async (ctx) => {
   const token = p.get('token') || '$PORTRACKER_TOKEN'
   // AI-17: the on-demand run uses the daily-research prompt cut down to what the user just asked for
   const onDemand = type === 'DAILY_ASSET_RESEARCH' && p.get('only') === 'requested'
-  return { ok: true, type, prompt: buildPrompt(type, { appUrl, token, onDemand }) }
+  // GOAL-10: a goal review is about one goal (`goal=<id>`), or every goal with an open request
+  const goalId = type === 'GOAL_PLAN_REVIEW' ? p.get('goal') : null
+  return { ok: true, type, prompt: buildPrompt(type, { appUrl, token, onDemand, goalId }) }
 })

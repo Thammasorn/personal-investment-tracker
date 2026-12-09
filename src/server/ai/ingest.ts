@@ -10,6 +10,9 @@
  *      `follow_ups` / `follow_up_results` → ai_follow_ups, `allocation_review.rotation_plan`
  *      NOW → recommendations, PREPARE → follow-ups. DAILY_ASSET_RESEARCH creates no note page and
  *      notifies only when an action changed.
+ *   6. GOAL-10: `goal_reviews` (GOAL_PLAN_REVIEW) — each goal's open "ขอ AI ช่วยปรับพอร์ต" request is
+ *      closed, the note page is linked to the goal, recommendations with `target.goal_ref` point at
+ *      the goal page; the goal page reads the review back from the payload and re-simulates it.
  * Posting the same report_id again returns the stored report and creates nothing (a missing note
  * page from an earlier partial failure is repaired).
  */
@@ -61,6 +64,8 @@ export type IngestResult = {
   assets: { stored: number; changed: number; ignored: { symbol: string; reason: string }[] }
   /** AI-15: follow-ups created / resolved */
   followUps: ApplyFollowUpsResult
+  /** GOAL-10: goal reviews matched to a goal (by its id), and the ones that were not */
+  goalReviews: { applied: number; ignored: { goal_ref: string; reason: string }[] }
 }
 
 type InstrumentRow = Pick<typeof instruments.$inferSelect, 'id' | 'symbol' | 'market' | 'currency' | 'fundType' | 'taxEligible'>
@@ -248,7 +253,7 @@ async function createNote(
   userId: string,
   row: typeof aiReports.$inferSelect,
   report: AiReportInput,
-  resolved: { instrumentIds: string[]; portfolioIds: string[]; recTitles: string[]; portfolioLabel: (ref: string) => string | null },
+  resolved: { instrumentIds: string[]; portfolioIds: string[]; goalIds?: string[]; recTitles: string[]; portfolioLabel: (ref: string) => string | null },
 ): Promise<string | null> {
   try {
     const notes = await import('@/server/notes')
@@ -259,6 +264,7 @@ async function createNote(
       { entityType: 'AI_REPORT', entityId: row.id },
       ...resolved.instrumentIds.map((id) => ({ entityType: 'INSTRUMENT' as const, entityId: id })),
       ...resolved.portfolioIds.map((id) => ({ entityType: 'PORTFOLIO' as const, entityId: id })),
+      ...(resolved.goalIds ?? []).map((id) => ({ entityType: 'GOAL' as const, entityId: id })),
     ]
     const page = await notes.createNotePage(userId, {
       parentId: folder,
@@ -338,6 +344,19 @@ export async function ingestReport(
   }
   const recs = recInputs.map((r) => resolveRec(r, rs))
 
+  // GOAL-10: which goals the report is about
+  const goalRefs = [...(report.goal_reviews ?? []).map((r) => r.goal_ref), ...recInputs.map((r) => r.target?.goal_ref).filter((v): v is string => !!v)]
+  const goalIdOf = goalRefs.length ? await (await import('@/server/goals')).resolveGoalRefs(userId, [...new Set(goalRefs)], valuation) : new Map<string, string>()
+  const goalReviews: IngestResult['goalReviews'] = { applied: 0, ignored: [] }
+  const reviewedGoals: { goalId: string; summary: string }[] = []
+  for (const r of report.goal_reviews ?? []) {
+    const id = goalIdOf.get(r.goal_ref)
+    if (id && id === r.goal_ref) {
+      goalReviews.applied++
+      reviewedGoals.push({ goalId: id, summary: r.summary })
+    } else goalReviews.ignored.push({ goal_ref: r.goal_ref, reason: id ? 'ใช้ goal.id (uuid) จาก goal-context เป็น goal_ref' : 'ไม่พบเป้าหมายนี้' })
+  }
+
   const instrumentIds = [...new Set(recs.flatMap((x) => [x.instrument?.id, x.to?.id]).filter((v): v is string => !!v))]
   const prices = await getLatestPrices(instrumentIds)
 
@@ -356,7 +375,7 @@ export async function ingestReport(
         position: i,
         kind: rec.kind,
         severity: severityFor(rec),
-        target: (rec.target ?? {}) as Record<string, unknown>,
+        target: { ...(rec.target ?? {}), ...(rec.target?.goal_ref && goalIdOf.get(rec.target.goal_ref) ? { goal_id: goalIdOf.get(rec.target.goal_ref) } : {}) } as Record<string, unknown>,
         rationale: rec.rationale ?? null,
         risks: rec.risks ?? null,
         confidence: conf === null ? null : String(conf),
@@ -375,6 +394,7 @@ export async function ingestReport(
       bucket: x.bucket?.name,
     })
     recTitles.push(title)
+    const goalId = rec.target?.goal_ref ? goalIdOf.get(rec.target.goal_ref) : undefined
     const action = await upsertAction(userId, {
       source: 'AI',
       kind: actionKindFor(rec.kind),
@@ -387,7 +407,8 @@ export async function ingestReport(
         instrumentId: x.instrument?.id,
         portfolioId: x.portfolioId ?? undefined,
         bucketId: x.bucket?.id,
-        href: isDaily && x.instrument ? routes.instrument(x.instrument.id) : `${routes.aiReport(inserted.id)}#rec-${i + 1}`,
+        goalId,
+        href: goalId ? `${routes.goal(goalId)}#ai` : isDaily && x.instrument ? routes.instrument(x.instrument.id) : `${routes.aiReport(inserted.id)}#rec-${i + 1}`,
       },
       payload: payloadFor(x, recRow!.id, inserted.id),
       dedupeKey: `ai:rec:${recRow!.id}`,
@@ -404,6 +425,20 @@ export async function ingestReport(
       asOf,
       assets.items.map((a, i) => ({ ...a, recommendationId: recIndexOfAsset.has(i) ? (recIds[recIndexOfAsset.get(i)!] ?? null) : null })),
     )
+  }
+
+  // GOAL-10: the review answers the user's request for that goal (before follow_up_results, which may name it too)
+  for (const g of reviewedGoals) {
+    const closed = await (await import('./followups')).closeGoalRequests(userId, g.goalId, inserted.id, g.summary)
+    if (closed > 0 && opts.notify !== false) {
+      await notify(userId, {
+        kind: 'AI_REPORT_NEW',
+        severity: 'NORMAL',
+        title: 'AI เสนอแผนปรับพอร์ตให้ถึงเป้าหมายแล้ว',
+        body: g.summary.slice(0, 300),
+        href: `${routes.goal(g.goalId)}#ai`,
+      })
+    }
   }
 
   let followUps: ApplyFollowUpsResult = { created: 0, resolved: 0, ignored: [] }
@@ -443,6 +478,7 @@ export async function ingestReport(
     : await createNote(userId, inserted, report, {
         instrumentIds: [...noteInstruments],
         portfolioIds: [...notePortfolios],
+        goalIds: [...new Set([...reviewedGoals.map((g) => g.goalId), ...goalIdOf.values()])],
         recTitles,
         portfolioLabel: (ref) => rs.portfolioName(rs.portfolio(ref)),
       })
@@ -503,6 +539,7 @@ export async function ingestReport(
     watchlist,
     assets: { stored: assets.items.length, changed, ignored: assets.ignored },
     followUps,
+    goalReviews,
   }
 }
 
@@ -535,6 +572,7 @@ async function duplicate(userId: string, report: AiReportInput): Promise<IngestR
     watchlist: { applied: 0, ignored: [] },
     assets: { stored: 0, changed: 0, ignored: [] },
     followUps: { created: 0, resolved: 0, ignored: [] },
+    goalReviews: { applied: 0, ignored: [] },
   }
 }
 

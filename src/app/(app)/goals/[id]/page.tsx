@@ -4,12 +4,13 @@ import { GoalDetail } from '@/modules/goals/GoalDetail'
 import { goalsMessages } from '@/modules/goals/messages'
 import { getSettings } from '@/server/core/settings'
 import { getValuation } from '@/server/core/valuation'
-import { getGoalSummary, listGoalChoices, listLinkCandidates } from '@/server/goals'
+import { GoalAiCard } from '@/modules/goals/GoalAiCard'
+import { getGoalAiReview, getGoalAskState, getGoalRiskModel, getGoalSummary, listGoalChoices, listLinkCandidates } from '@/server/goals'
 import { requireUser } from '@/server/session'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** GOAL-01/02/07/08: one goal — progress ring, projection with planned events and adjustable assumptions, linked portfolios (by share) / buckets. */
+/** GOAL-01/02/07/08/09: one goal — progress ring, projection with planned events and adjustable assumptions, chance of reaching it (Monte Carlo), linked portfolios (by share) / buckets. */
 export default async function GoalPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser()
   const { id } = await params
@@ -24,5 +25,28 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
     getSettings(user.id),
   ])
   if (!goal) notFound()
-  return <GoalDetail goal={goal} candidates={candidates} goals={goals} today={valuation.today} birthYear={settings.birthYear} t={t} locale={locale} />
+  const risk = await getGoalRiskModel(user.id, goal, valuation, settings)
+  const [review, ask] = await Promise.all([getGoalAiReview(user.id, goal, risk, valuation.today), getGoalAskState(user.id, goal.id)])
+  return (
+    <GoalDetail
+      goal={goal}
+      candidates={candidates}
+      goals={goals}
+      today={valuation.today}
+      birthYear={settings.birthYear}
+      risk={risk}
+      priceAsOf={valuation.priceAsOf}
+      aiCard={
+        <GoalAiCard
+          goalId={goal.id}
+          review={review}
+          ask={ask}
+          currentMix={risk?.mix ?? null}
+          thresholds={{ confidencePct: settings.resolvedThresholds.goalConfidencePct, lowChancePct: settings.resolvedThresholds.goalLowChancePct }}
+        />
+      }
+      t={t}
+      locale={locale}
+    />
+  )
 }

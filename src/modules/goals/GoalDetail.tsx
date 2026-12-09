@@ -4,6 +4,7 @@ import Divider from '@mui/material/Divider'
 import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import type { ReactNode } from 'react'
 import type { ISODate } from '@/domain/dates'
 import type { Locale } from '@/domain/enums'
 import { formatDate } from '@/lib/format'
@@ -11,6 +12,7 @@ import { routes } from '@/lib/routes'
 import RelatedNotes from '@/modules/notes/RelatedNotes'
 import type { GoalChoice } from '@/server/goals/allocations'
 import type { GoalSummary, LinkCandidate } from '@/server/goals/goals'
+import type { GoalRiskModel } from '@/server/goals/risk'
 import { KeyValue, PageHeader, PastelIcon, SectionCard } from '@/ui/Cards'
 import { Money } from '@/ui/Money'
 import { GoalHeaderActions } from './GoalActions'
@@ -27,6 +29,9 @@ export function GoalDetail({
   goals,
   today,
   birthYear,
+  risk,
+  priceAsOf,
+  aiCard,
   t,
   locale,
 }: {
@@ -37,6 +42,11 @@ export function GoalDetail({
   today: ISODate
   /** for the age column of the yearly table */
   birthYear: number | null
+  /** GOAL-09: null when nothing is linked */
+  risk: GoalRiskModel | null
+  priceAsOf: ISODate | null
+  /** GOAL-10: the AI review card (a server component) */
+  aiCard?: ReactNode
   t: GoalsMessages
   locale: Locale
 }) {
@@ -98,8 +108,11 @@ export function GoalDetail({
           }}
           today={today}
           birthYear={birthYear}
+          risk={risk}
+          priceAsOf={priceAsOf}
         />
-        <Grid size={{ xs: 12, md: 6 }}>
+        {aiCard && <Grid size={{ xs: 12 }}>{aiCard}</Grid>}
+        <Grid size={{ xs: 12, md: 6 }} id="links">
           <GoalLinks goalId={g.id} links={g.links} candidates={candidates} goals={goals} />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>

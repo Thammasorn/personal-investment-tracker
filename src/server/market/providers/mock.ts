@@ -12,6 +12,7 @@
 import { addDays, eachDay, toDate, todayBkk, type ISODate } from '@/domain/dates'
 import type { Market } from '@/domain/enums'
 import { EMPTY_FUNDAMENTALS, type Fundamentals } from '@/domain/fundamentals'
+import { hash, mulberry32 } from '@/domain/random'
 import type { InstrumentCandidate } from '../index'
 import { assetClassFromAimc, deriveFundType, isTaxEligibleType } from './fund-classify'
 import {
@@ -27,17 +28,6 @@ import {
 
 export const MOCK_EPOCH: ISODate = '2019-01-01'
 
-function mulberry32(seed: number) {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-const hash = (s: string) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7)
 const isWeekday = (d: ISODate) => {
   const wd = toDate(d).getUTCDay()
   return wd !== 0 && wd !== 6

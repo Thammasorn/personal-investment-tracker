@@ -19,6 +19,11 @@
  *       remainder), out-of-band flags (BR-03), the rebalance plan (THB + units, with and
  *       without DCA-first), drawdown vs the IPS limit. Check `hasTargets` first.
  *
+ *   getGoalRiskModels(userId, goals, valuation, settings?) → Map<goalId, GoalRiskModel>
+ *       GOAL-09 (proposed): the risk groups the linked money sits in, each group's return /
+ *       volatility (assumption nudged toward the holdings' history), the mix's moments and the
+ *       "not too risky" volatility cap. `goalChance(goal, model, today)` runs the Monte Carlo.
+ *
  *   getPolicy / getCurrentPolicies / listPolicyVersions / savePolicy   IPS (GOAL-03/06)
  *
  *   planRebalanceLegs / draftRebalance / onAcceptRebalanceAction
@@ -34,7 +39,9 @@
  * `dca:<portfolioId>:<YYYY-MM>` (DCA_DUE), `goal-event:<goalId>:<eventId>:<start|end>:<date>`
  * (GOAL_EVENT — a planned event of a goal is within 30 days; `evaluateGoalEvents` re-checks only
  * these, without a valuation), `goal-split:<portfolioId>:<date>` (GOAL_SPLIT_REVIEW, INFO — money
- * left a portfolio shared by several goals; payload has the outflow and the current shares).
+ * left a portfolio shared by several goals; payload has the outflow and the current shares),
+ * `goal-chance:<goalId>:<YYYY-MM>` (GOAL_LOW_CHANCE — the Monte Carlo
+ * chance is below `goalLowChancePct`, or the money swings more than the goal's cap).
  */
 import { getSettings } from '@/server/core/settings'
 import { computeValuation } from '@/server/core/valuation'
@@ -45,6 +52,8 @@ export * from './allocations'
 export * from './policy'
 export * from './drift'
 export * from './rebalance-drafts'
+export * from './risk'
+export * from './ai-contract'
 export { describePlan, evaluateGoalEvents } from './rules'
 
 /** Re-evaluates the GOAL rules right away (after an IPS change) instead of waiting for the daily job. */

@@ -16,6 +16,7 @@ import { appendAiNote, createAiNote, readAiNote, searchAiNotes } from './notes-a
 import { listReports } from './reports'
 import { getInstrumentAnalysis } from './research'
 import { buildSnapshot } from './snapshot'
+import { buildGoalContext } from '../goals/ai-contract'
 import { buildIdeasContext } from '../ideas/ai-contract'
 import { ingestReportWithIdeas } from '../ideas/ingest'
 
@@ -192,6 +193,20 @@ export const MCP_TOOLS: McpTool[] = [
     readOnly: true,
     input: z.object({}),
     run: (ctx) => buildIdeasContext(ctx.userId),
+  }),
+  tool({
+    name: 'get_goal_context',
+    title: 'Goal plan context',
+    description:
+      'Everything needed to propose how a goal can be reached without too much risk (GOAL-10): the goal and its plan (target, date, monthly ' +
+      'contribution, planned events), the portfolios funding it (share %, holdings, IPS targets, other goals sharing them), the risk model ' +
+      '(mix per risk group, expected return / volatility per group, risk_cap_vol_pct = the most volatility that suits this goal), the Monte Carlo ' +
+      'of the current plan and the chance with 20/40/60/80 % growth assets. Without `goal_id`: the goals the user asked about. Answer with a ' +
+      'GOAL_PLAN_REVIEW report (`goal_reviews[]` with goal_ref = goal.id, plus recommendations with target.goal_ref) via submit_report.',
+    scope: 'ai:read',
+    readOnly: true,
+    input: z.object({ goal_id: z.string().uuid().optional() }),
+    run: (ctx, args) => buildGoalContext(ctx.userId, args.goal_id ?? null),
   }),
   tool({
     name: 'search_notes',

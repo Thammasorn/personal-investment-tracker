@@ -290,6 +290,7 @@ const th: SettingsDict = {
     groups: {
       watch: { title: 'ติดตามหุ้น', description: 'ใช้ตอนตรวจสุขภาพพอร์ตหุ้นรายตัว' },
       portfolio: { title: 'พอร์ตลงทุน', description: 'ใช้เมื่อพอร์ตยังไม่ได้กำหนดค่าเองในกลยุทธ์ (IPS)' },
+      goal: { title: 'เป้าหมาย', description: 'ใช้ตอนจำลองโอกาสถึงเป้าหมาย (Monte Carlo)' },
       tax: { title: 'กองทุนลดหย่อนภาษี', description: 'เมื่อไรควรพิจารณาสับเปลี่ยนกอง' },
       ai: { title: 'AI Research', description: 'เมื่อรายงานจาก Claude มาช้ากว่ากำหนด' },
     },
@@ -329,6 +330,14 @@ const th: SettingsDict = {
       sharedOutflowReviewPct: {
         label: 'เงินออกจากพอร์ตที่ใช้ร่วมหลายเป้าหมาย',
         helper: 'ถ้ามีเงินออกจากพอร์ตที่เก็บเงินให้หลายเป้าหมายเกินสัดส่วนนี้ของพอร์ต ระบบจะเตือนให้ดูว่าควรปรับการแบ่งเงินระหว่างเป้าหมายหรือไม่',
+      },
+      goalConfidencePct: {
+        label: 'โอกาสถึงเป้าที่อยากได้',
+        helper: 'ใช้คำนวณ “ต้องเติมเดือนละเท่าไร” ให้มีโอกาสถึงเป้าอย่างน้อยเท่านี้ — 80% แปลว่ายอมให้พลาดได้ 1 ใน 5 ของสถานการณ์ตลาด',
+      },
+      goalLowChancePct: {
+        label: 'เตือนเมื่อโอกาสถึงเป้าต่ำกว่า',
+        helper: 'เป้าหมายที่โอกาสถึงตามกำหนดต่ำกว่านี้ จะขึ้นในสิ่งที่ต้องทำ ให้กลับไปดูแผน',
       },
       fundUnderperformMonths: {
         label: 'กองแพ้กลุ่มเดียวกันติดต่อกัน',
@@ -628,6 +637,7 @@ const en: SettingsDict = {
     groups: {
       watch: { title: 'Stock watch', description: 'Used by the single-stock portfolio health check' },
       portfolio: { title: 'Portfolios', description: 'Used when a portfolio has no value of its own in its strategy (IPS)' },
+      goal: { title: 'Goals', description: 'Used when simulating the chance of reaching a goal (Monte Carlo)' },
       tax: { title: 'Tax-saving funds', description: 'When to consider switching funds' },
       ai: { title: 'AI Research', description: 'When a report from Claude is overdue' },
     },
@@ -667,6 +677,14 @@ const en: SettingsDict = {
       sharedOutflowReviewPct: {
         label: 'Money leaving a portfolio shared by several goals',
         helper: 'When more than this share of a portfolio that holds money for several goals leaves it, you are reminded to check how it is split between the goals',
+      },
+      goalConfidencePct: {
+        label: 'Chance of reaching a goal to aim for',
+        helper: 'Used for “how much a month” so the chance of reaching the goal is at least this — 80% means 1 in 5 market scenarios may still miss',
+      },
+      goalLowChancePct: {
+        label: 'Flag a goal when its chance is below',
+        helper: 'A goal whose chance of being reached on time is below this shows up in your to-do list',
       },
       fundUnderperformMonths: {
         label: 'Fund lags its peers for',

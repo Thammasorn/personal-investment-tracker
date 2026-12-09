@@ -106,6 +106,7 @@ export const ACTION_KINDS = [
   'DCA_DUE',
   'GOAL_EVENT',
   'GOAL_SPLIT_REVIEW',
+  'GOAL_LOW_CHANCE',
   'TAX_ROOM',
   'TAX_CHECKLIST',
   'PRICE_ALERT',
@@ -133,6 +134,8 @@ export const AI_REPORT_TYPES = [
   'AD_HOC',
   'DAILY_ASSET_RESEARCH',
   'STOCK_IDEAS',
+  /** GOAL-10 (proposed): on demand — how to reach one goal without taking too much risk */
+  'GOAL_PLAN_REVIEW',
 ] as const
 export type AiReportType = (typeof AI_REPORT_TYPES)[number]
 
@@ -238,3 +241,10 @@ export type ReviewKind = (typeof REVIEW_KINDS)[number]
 
 export const LOCALES = ['th', 'en'] as const
 export type Locale = (typeof LOCALES)[number]
+
+/**
+ * GOAL-09 (proposed): broad risk groups for the goal Monte Carlo — each has a capital-market
+ * assumption (expected return / volatility) and a correlation with the others.
+ */
+export const RISK_GROUPS = ['EQUITY_TH', 'EQUITY_INTL', 'MIXED', 'BOND', 'CASH_LIKE', 'OTHER'] as const
+export type RiskGroup = (typeof RISK_GROUPS)[number]

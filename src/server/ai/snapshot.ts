@@ -21,6 +21,7 @@ import {
   type SnapshotExposureLevel,
   type SnapshotExposures,
   type SnapshotGoal,
+  type SnapshotGoalChance,
   type SnapshotPortfolio,
   type SnapshotTax,
 } from '@/domain/ai-report'
@@ -71,10 +72,18 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
     optional('buckets', notes, async () => (await import('@/server/buckets')).getBucketSummaries?.(userId)),
     optional('goals', notes, async () => (await import('@/server/goals')).getGoalSummaries?.(userId, valuation)),
   ])
+  // GOAL-09: the Monte Carlo of each goal (a failure leaves `monte_carlo` null)
+  const goalRisk = goals?.length
+    ? await optional('goal_risk', notes, async () => (await import('@/server/goals')).getGoalRiskModels?.(userId, goals, valuation, settings))
+    : undefined
   const watch = await optional('watchlist', notes, async () => (await import('@/server/watch/ai-contract')).getWatchlistForAi?.(userId))
   const [exposure, followUps] = await Promise.all([
     optional('exposures', notes, async () => (await import('@/server/watch/exposure')).getExposure?.(userId, { valuation })),
-    optional('follow_ups', notes, async () => (await import('./followups')).listFollowUps(userId, { status: ['OPEN'] })),
+    optional('follow_ups', notes, async () => {
+      // GOAL-10: goal review requests are answered by GOAL_PLAN_REVIEW only (via goal-context)
+      const f = await import('./followups')
+      return (await f.listFollowUps(userId, { status: ['OPEN'] })).filter((x) => !f.isGoalRequest(x))
+    }),
   ])
 
   const healthBy = new Map((health?.rows ?? []).map((h) => [`${h.portfolioId}:${h.instrumentId}`, h.score]))
@@ -243,8 +252,30 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
       glide_down: b.glide.severity,
     }))
 
+  const chanceOf = async (g: NonNullable<typeof goals>[number]): Promise<SnapshotGoalChance | null> => {
+    const m = goalRisk?.get(g.id)
+    if (!m) return null
+    const { goalChance } = await import('@/server/goals')
+    const c = goalChance(g, m, today, { paths: 1000 })
+    return {
+      success_pct: c.successPct,
+      p10_thb: c.p10Thb,
+      p50_thb: c.p50Thb,
+      p90_thb: c.p90Thb,
+      required_monthly_for_confidence_thb: c.requiredMonthlyForConfidence,
+      confidence_pct: m.confidencePct,
+      event_shortfall_pct: c.eventShortfallPct,
+      expected_return_pct: m.returnPct,
+      vol_pct: m.volPct,
+      risk_cap_vol_pct: m.riskCapPct,
+      over_cap: c.overCap,
+      mix: m.mix.map((x) => ({ group: x.group, weight_pct: r2(x.weightPct) })),
+    }
+  }
+  const chances = new Map(await Promise.all((goals ?? []).map(async (g) => [g.id, await chanceOf(g)] as const)))
   const goalList: SnapshotGoal[] = (goals ?? []).map((g) => ({
     ref: goalRefs.get(g.id)!,
+    id: g.id,
     label: scrub(g.name),
     category: g.category,
     target_thb: r2(g.targetAmount),
@@ -276,6 +307,7 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
         instalments_left: e.monthly !== 0 ? timing.left : 0,
         status: timing.status,
       })),
+    monte_carlo: chances.get(g.id) ?? null,
   }))
 
   const level = (l: ExposureLevel, ref: string | null): SnapshotExposureLevel => ({

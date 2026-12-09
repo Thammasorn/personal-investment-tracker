@@ -13,6 +13,7 @@ import { ingestReport } from '@/server/ai/ingest'
 import { createApiToken } from '@/server/ai/tokens'
 import { getWatchlistForAi } from '@/server/watch/ai-contract'
 import type { SeedContext } from '../seed-demo'
+import { seedGoalReview } from './ai-goal-review'
 import { seedResearch } from './ai-research'
 
 export async function seed(ctx: SeedContext) {
@@ -192,4 +193,7 @@ export async function seed(ctx: SeedContext) {
 
   // AI-15: daily asset research, follow-ups, allocation review
   await seedResearch(ctx)
+
+  // GOAL-10: an AI answer to "ขอ AI ช่วยปรับพอร์ตให้ถึงเป้า" for the first goal
+  await seedGoalReview(ctx)
 }

@@ -93,12 +93,12 @@ describe('MCP protocol (AI-16)', () => {
     const readOnly = await token(userId, ['ai:read'])
     const list = await (await post(readOnly, rpc('tools/list'))).json()
     const names = list.result.tools.map((x: { name: string }) => x.name)
-    expect(names).toEqual(['get_portfolio_snapshot', 'get_instrument', 'list_ai_reports', 'get_stock_ideas_context'])
+    expect(names).toEqual(['get_portfolio_snapshot', 'get_instrument', 'list_ai_reports', 'get_stock_ideas_context', 'get_goal_context'])
     expect(list.result.tools[1].inputSchema).toMatchObject({ type: 'object', required: ['symbol'] })
     expect(list.result.tools[0].annotations.readOnlyHint).toBe(true)
 
     const all = await (await post(await token(userId), rpc('tools/list'))).json()
-    expect(all.result.tools).toHaveLength(9)
+    expect(all.result.tools).toHaveLength(10)
 
     const denied = await call(readOnly, 'create_note', { title: 'x', markdown: 'y' })
     expect(denied.isError).toBe(true)

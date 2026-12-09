@@ -11,7 +11,7 @@ import { AI_REPORT_TYPES, API_SCOPES, RESEARCH_DEPTHS, RESEARCH_FRAMEWORK_KEYS }
 import { routes } from '@/lib/routes'
 import { action } from '@/server/action'
 import { invalid } from '../errors'
-import { addUserFollowUp, cancelFollowUp, requestResearchNow } from './followups'
+import { addUserFollowUp, cancelFollowUp, requestGoalReview, requestResearchNow } from './followups'
 import { saveInstrumentInstruction, saveResearchSettings } from './research'
 import { saveAiSchedule } from './schedule'
 import { createApiToken, revokeApiToken } from './tokens'
@@ -108,6 +108,18 @@ export const requestResearchAction = action(
     const out = await requestResearchNow(userId, input)
     revalidatePath(routes.ai(), 'layout')
     if (input.instrumentId) revalidatePath(routes.instrument(input.instrumentId))
+    return out
+  },
+)
+
+/* ── GOAL-10 (proposed): "ขอ AI ช่วยปรับพอร์ตให้ถึงเป้า" — queue a goal review for the next on-demand run ── */
+
+export const requestGoalReviewAction = action(
+  z.object({ goalId: z.string().uuid(), question: z.string().trim().max(500, 'ยาวเกินไป').nullish() }),
+  async (input, { userId }) => {
+    const out = await requestGoalReview(userId, input.goalId, input.question)
+    revalidatePath(routes.goal(input.goalId))
+    revalidatePath(routes.ai(), 'layout')
     return out
   },
 )

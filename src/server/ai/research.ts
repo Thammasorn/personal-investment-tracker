@@ -37,7 +37,7 @@ import {
 import { getSettings, updateSettings } from '@/server/core/settings'
 import { computeValuation, getValuation, type Valuation } from '@/server/core/valuation'
 import { portfolioRefs } from '@/domain/ai-report'
-import { isNowRequest, listFollowUps, type FollowUpView } from './followups'
+import { isGoalRequest, isNowRequest, listFollowUps, type FollowUpView } from './followups'
 import { getAiStatus } from './status'
 
 /* ───────────────────────────── settings ───────────────────────────── */
@@ -214,7 +214,8 @@ export async function buildResearchQueue(userId: string, opts: { valuation?: Val
   const valuation = opts.valuation ?? (await computeValuation(userId))
   const today = valuation.today
   const settings = await getResearchSettings(userId)
-  const open = await listFollowUps(userId, { status: ['OPEN'] })
+  // GOAL-10: a goal review request is answered by its own run (GOAL_PLAN_REVIEW), not by this one
+  const open = (await listFollowUps(userId, { status: ['OPEN'] })).filter((f) => !isGoalRequest(f))
   const allDue = open.filter((f) => f.dueDate <= today)
   const due = opts.only === 'requested' ? allDue.filter(isNowRequest) : allDue
   const requestedIds = new Set(allDue.filter((f) => isNowRequest(f) && f.instrumentId).map((f) => f.instrumentId!))

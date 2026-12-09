@@ -7,7 +7,8 @@
 #          SINKING_FUND_PLAN | EARNINGS_DIGEST | AD_HOC | DAILY_ASSET_RESEARCH (AI-15: every holding, every morning)
 #          STOCK_IDEAS (IDEA-06: weekly scout — new names that fit the owner's styles, shown on /ideas)
 #          ON_DEMAND (AI-17: only what the user asked for with "ขอให้ AI วิเคราะห์" — run it every few
-#          minutes; it exits at once, without starting Claude, when nothing is waiting)
+#          minutes; it exits at once, without starting Claude, when nothing is waiting). A waiting
+#          "ขอ AI ช่วยปรับพอร์ตให้ถึงเป้า" request (GOAL-10) runs first, as GOAL_PLAN_REVIEW of that goal
 #
 # Environment
 #   PORTRACKER_TOKEN   required — API token (Settings → API token) with ai:read + ai:write (+ notes:* optional)
@@ -74,10 +75,17 @@ PROMPT_EXTRA=()
 if [[ "$TYPE" == "ON_DEMAND" ]]; then
   exec 8>"${TMPDIR:-/tmp}/portracker-on-demand.lock"
   if command -v flock >/dev/null 2>&1; then flock -n 8 || exit 0; fi
-  pending=$(curl -s -m 20 -K "$CURLRC" "$URL/api/ai/research-queue?pending=1" | field pending)
+  queue=$(curl -s -m 20 -K "$CURLRC" "$URL/api/ai/research-queue?pending=1")
+  pending=$(printf '%s' "$queue" | field pending)
   [[ "${pending:-0}" =~ ^[0-9]+$ && "${pending:-0}" -gt 0 ]] || exit 0
-  PROMPT_TYPE="DAILY_ASSET_RESEARCH"
-  PROMPT_EXTRA=(--data-urlencode "only=requested")
+  # GOAL-10: a goal review request ("ขอ AI ช่วยปรับพอร์ตให้ถึงเป้า") goes first, one goal per run
+  if [[ "$(printf '%s' "$queue" | field next)" == "GOAL_PLAN_REVIEW" ]]; then
+    PROMPT_TYPE="GOAL_PLAN_REVIEW"
+    PROMPT_EXTRA=(--data-urlencode "goal=$(printf '%s' "$queue" | field goal_id)")
+  else
+    PROMPT_TYPE="DAILY_ASSET_RESEARCH"
+    PROMPT_EXTRA=(--data-urlencode "only=requested")
+  fi
 fi
 
 echo "[claude-research] $(date '+%F %T') $TYPE → $URL"

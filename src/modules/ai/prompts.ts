@@ -4,7 +4,14 @@
  */
 import type { AiReportType } from '@/domain/enums'
 
-export type PromptVars = { appUrl: string; token: string; /** AI-17: daily research cut down to the user's "ask now" requests */ onDemand?: boolean }
+export type PromptVars = {
+  appUrl: string
+  token: string
+  /** AI-17: daily research cut down to the user's "ask now" requests */
+  onDemand?: boolean
+  /** GOAL-10: the goal a GOAL_PLAN_REVIEW is about (null = the goals with an open request) */
+  goalId?: string | null
+}
 
 export const TOKEN_PLACEHOLDER = '<วาง_TOKEN_ที่นี่>'
 
@@ -25,6 +32,7 @@ export const RECOMMENDED_SCHEDULE: Record<AiReportType, ScheduleHint> = {
   AD_HOC: { cron: null, th: 'เมื่อต้องการ', en: 'On demand' },
   DAILY_ASSET_RESEARCH: { cron: '30 6 * * *', th: 'ทุกวัน 06:30 (หลังตลาด US ปิด)', en: 'Every day 06:30 (after the US close)' },
   STOCK_IDEAS: { cron: '0 8 * * 6', th: 'ทุกวันเสาร์ 08:00', en: 'Every Saturday 08:00' },
+  GOAL_PLAN_REVIEW: { cron: null, th: 'เมื่อกดขอจากหน้าเป้าหมาย (รันผ่านรอบ ON_DEMAND)', en: 'When asked from a goal page (runs with ON_DEMAND)' },
 }
 
 /** DASH-05: the dashboard's "next 14 days" shows these next to the user's own dates. */
@@ -75,6 +83,7 @@ const FOCUS: Record<AiReportType, string[]> = {
   ],
   DAILY_ASSET_RESEARCH: [],
   STOCK_IDEAS: [],
+  GOAL_PLAN_REVIEW: [],
   AD_HOC: [
     'วิจัยหัวข้อที่ผู้ใช้ระบุ (เช่น เจาะลึกหุ้นหนึ่งตัว) โดยใช้ snapshot เป็นบริบทของพอร์ต',
     'ถ้าเป็นงานวิจัยอิสระที่ไม่ต้องมีคำแนะนำ ให้บันทึกลงสมุดโน้ตด้วย POST {APP_URL}/api/ai/notes แทนการส่งรายงาน',
@@ -90,6 +99,7 @@ const REPORT_ID_HINT: Record<AiReportType, string> = {
   AD_HOC: 'adhoc-<วันที่>-<หัวข้อสั้น ๆ>',
   DAILY_ASSET_RESEARCH: '<ปี>-<เดือน>-<วัน>-daily-assets เช่น 2026-12-08-daily-assets',
   STOCK_IDEAS: '<ปี>-W<สัปดาห์>-ideas เช่น 2026-W50-ideas',
+  GOAL_PLAN_REVIEW: 'goal-<8 ตัวแรกของ goal.id>-<ปี>-<เดือน>-<วัน>-<ชั่วโมงนาที> เช่น goal-1a2b3c4d-2026-12-09-1530',
 }
 
 const FOLLOW_UP_EXAMPLE = [
@@ -387,12 +397,112 @@ export function ideasSchemaExample(): string {
   )
 }
 
+/**
+ * GOAL-10 (proposed): how to reach one goal without taking too much risk. The app has already
+ * run the Monte Carlo (goal-context); Claude chooses the levers and the holdings, the app re-runs
+ * the simulation on Claude's proposed mix and shows the user before → after.
+ */
+function goalPrompt(url: string, token: string, goalId: string | null | undefined): string {
+  const ctx = `${url}/api/ai/goal-context${goalId ? `?goal=${goalId}` : ''}`
+  return [
+    'คุณคือผู้ช่วยวางแผนการลงทุนส่วนตัว ผู้ใช้กดขอให้ช่วยดูว่า "จะปรับพอร์ตอย่างไรให้ถึงเป้าหมายนี้ โดยไม่เสี่ยงเกินไป" ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',
+    '',
+    `1. เรียก GET ${ctx} พร้อม header "Authorization: Bearer ${token}"`,
+    goalId
+      ? '   ได้ goals = [เป้าหมายที่ขอ] พร้อมทุกอย่างที่ต้องใช้'
+      : '   ได้ goals = เป้าหมายที่ผู้ใช้กดขอไว้ (ถ้าว่าง ให้หยุดโดยไม่ต้องส่งรายงาน) — ทำทุกเป้าหมายในรายการ',
+    '   แต่ละเป้าหมายมี: goal (ยอด วันที่ เงินเติม แผนเหตุการณ์), funding (พอร์ตที่ผูกไว้ สัดส่วนที่เป็นของเป้าหมายนี้ holdings และ shared_with = เป้าหมายอื่นที่ใช้พอร์ตเดียวกัน),',
+    '   risk (กลุ่มสินทรัพย์ที่ถือ ผลตอบแทน/ความผันผวนที่คาดของแต่ละกลุ่ม risk_cap_vol_pct = เพดานความผันผวนที่เหมาะกับเป้าหมายนี้), simulation (ผล Monte Carlo ของแผนตอนนี้)',
+    '   และ mix_options (ผลจำลองถ้าเปลี่ยนสัดส่วนสินทรัพย์เสี่ยงเป็น 20/40/60/80%) — ตัวเลขเหล่านี้แอปคำนวณแล้ว ใช้ได้เลย ไม่ต้องคำนวณใหม่',
+    `2. ถ้าต้องการภาพรวมทั้งพอร์ต เรียก GET ${url}/api/ai/snapshot (header เดียวกัน)`,
+    '3. หาทางให้ถึงเป้า โดยไล่จากทางที่ปลอดภัยที่สุดก่อน:',
+    '   a) เงินเติมต่อเดือน: simulation.required_monthly_for_confidence_thb คือยอดที่ทำให้มีโอกาส confidence_pct — ทำได้จริงไหมเมื่อดูเงินเติมตอนนี้และ planned_events',
+    '   b) เลื่อนวันครบกำหนดหรือลดยอดเป้า ถ้าเป้าหมายยืดหยุ่นได้ (ดู category และ planned_events)',
+    '   c) ปรับสัดส่วนสินทรัพย์ — ห้ามเกิน risk.risk_cap_vol_pct ถ้าต้องเกินเพดานถึงจะทัน ให้บอกตรง ๆ ว่าควรใช้ทาง a/b แทน; เป้าหมายที่เหลือเวลาน้อยหรือถึงเป้าแล้ว ควรลดความเสี่ยงลง ไม่ใช่เพิ่ม',
+    '   d) เลือกหลักทรัพย์: ใช้ของที่ถืออยู่และ IPS ก่อน ถ้าต้องซื้อตัวใหม่ เลือกกองทุน/ETF ที่กระจายดี ค่าธรรมเนียมต่ำ หาซื้อได้ในไทย พร้อมแหล่งอ้างอิง',
+    '   e) พอร์ตที่มี shared_with: การเปลี่ยนสัดส่วนพอร์ตนั้นกระทบเป้าหมายอื่นด้วย — บอกผลกระทบนั้น หรือเสนอให้แยกเงินไปพอร์ตใหม่แทน',
+    '4. ใส่ผลใน goal_reviews (1 รายการต่อเป้าหมาย): goal_ref = goal.id ตามที่ได้มา, summary 1–2 ประโยค,',
+    '   proposed_mix = สัดส่วนต่อกลุ่ม (group ตาม risk.groups[].group รวม 100) ที่คุณเสนอ — แอปจะจำลองซ้ำแล้วแสดงก่อน/หลัง และเตือนถ้าเกินเพดาน,',
+    '   monthly_contribution_thb / target_date / target_thb เฉพาะเมื่อเสนอให้เปลี่ยน, rationale, risks, steps (สิ่งที่ต้องทำตามลำดับ), confidence และ sources',
+    '5. การซื้อขายที่ต้องทำ ใส่ใน recommendations โดยทุกข้อมี target.goal_ref = goal.id และ target.portfolio_ref ของพอร์ตนั้น:',
+    '   ปรับหลายตัวพร้อมกัน = kind "REBALANCE" พร้อม target.trades [{symbol, side BUY/SELL, amount_thb}], ซื้อเพิ่มตัวเดียว = "ADD", ลดตัวเดียว = "TRIM", กองลดหย่อน = "SWITCH_FUND" (ประเภทเดียวกันเท่านั้น)',
+    '   ถ้าคำตอบคือ "เติมเงินเพิ่ม" หรือ "ถือต่อ" ไม่ต้องมีรายการซื้อขาย ใช้ kind "HOLD" พร้อมเหตุผลได้',
+    '6. ตอบคำขอใน follow_up_results: id ตาม requests[].id ที่ได้จาก goal-context, status DONE, result = สรุป 1 บรรทัด',
+    `7. POST JSON ไปที่ ${url}/api/ai/reports พร้อม header "Authorization: Bearer ${token}" และ "Content-Type: application/json"`,
+    `   type = "GOAL_PLAN_REVIEW", report_id: ${REPORT_ID_HINT.GOAL_PLAN_REVIEW} — ถ้าได้ 422 ให้แก้ตามข้อความ error แล้วส่งใหม่; 200/201 = บันทึกแล้ว`,
+    '',
+    'กติกาที่ต้องทำตาม',
+    '- "ไม่เสี่ยงเกินไป" = ความผันผวนของสัดส่วนที่เสนอ ≤ risk.risk_cap_vol_pct (คิดจากระดับความเสี่ยงของผู้ใช้และเวลาที่เหลือ) — ถ้าผู้ใช้ยังไม่ได้ประเมินความเสี่ยง (risk_level = null) ให้แนะนำให้ประเมินด้วย',
+    '- ห้ามใช้เงินจาก bucket ที่ครบกำหนดภายใน 3 เดือนไปลงสินทรัพย์ผันผวน และห้ามแนะนำกู้เงินมาลงทุน',
+    '- ไม่ต้องสั่งซื้อขายใด ๆ แอปจะร่างรายการให้ผู้ใช้ยืนยันเองหลังทำที่โบรกเกอร์',
+    '- ผลจำลองไม่ใช่คำสัญญา บอกผู้ใช้ด้วยว่าตัวเลขขึ้นกับสมมติฐาน และควรกลับมาดูทุกปีหรือเมื่อแผนเปลี่ยน',
+    '- ระบุชัดว่าเป็นข้อมูลประกอบการตัดสินใจ ผู้ใช้เป็นผู้ตัดสินใจเอง',
+    '',
+    ...WRITING_RULES,
+    '',
+    'JSON schema (ตัวอย่าง):',
+    goalSchemaExample(),
+  ].join('\n')
+}
+
+export function goalSchemaExample(): string {
+  return JSON.stringify(
+    {
+      report_id: 'goal-1a2b3c4d-YYYY-MM-DD-HHmm',
+      type: 'GOAL_PLAN_REVIEW',
+      generated_at: 'YYYY-MM-DDTHH:mm:ss+07:00',
+      summary: ['โอกาสถึงเป้าตอนนี้และปัญหาหลัก', 'ทางที่เสนอ', 'ผลที่คาดหลังปรับ'],
+      goal_reviews: [
+        {
+          goal_ref: '<goal.id จาก goal-context>',
+          summary: 'เติมเพิ่มเดือนละ 3,000 บาท และลดหุ้นรายตัวไปกองดัชนี โอกาสขึ้นจาก 55% เป็นราว 80% โดยความผันผวนยังอยู่ในกรอบ',
+          proposed_mix: [
+            { group: 'EQUITY_INTL', weight_pct: 50 },
+            { group: 'EQUITY_TH', weight_pct: 15 },
+            { group: 'BOND', weight_pct: 25 },
+            { group: 'CASH_LIKE', weight_pct: 10 },
+          ],
+          monthly_contribution_thb: 13000,
+          rationale: '- สรุป: ...\n- ตัวเลข: ...',
+          risks: '- ตลาดแย่ช่วงใกล้ครบกำหนด: ...',
+          steps: '- เดือนนี้: ปรับเงินเติมที่โบรกเกอร์เป็น 13,000 บาท\n- ภายในเดือนนี้: ทำรายการปรับพอร์ตตามรายการด้านล่าง',
+          confidence: 0.6,
+          sources: ['https://...'],
+        },
+      ],
+      recommendations: [
+        {
+          kind: 'REBALANCE',
+          severity: 'NORMAL',
+          target: {
+            goal_ref: '<goal.id>',
+            portfolio_ref: '<portfolio_ref จาก funding>',
+            trades: [
+              { symbol: 'XXXX', side: 'SELL', amount_thb: 40000 },
+              { symbol: 'FUND_BOND', side: 'BUY', amount_thb: 40000 },
+            ],
+          },
+          rationale: EXAMPLE_RATIONALE,
+          risks: '- ค่าธรรมเนียม: ...',
+          confidence: 0.6,
+          sources: ['https://...'],
+        },
+      ],
+      follow_up_results: [{ id: '<requests[].id จาก goal-context>', status: 'DONE', result: 'เสนอแผนปรับพอร์ตแล้ว' }],
+      disclaimer: 'ข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน',
+    },
+    null,
+    2,
+  )
+}
+
 /** The full prompt for one report type, with the app URL and token filled in. */
 export function buildPrompt(type: AiReportType, vars: PromptVars): string {
   const url = vars.appUrl.replace(/\/+$/, '')
   const token = vars.token.trim() || TOKEN_PLACEHOLDER
   if (type === 'DAILY_ASSET_RESEARCH') return dailyPrompt(url, token, vars.onDemand)
   if (type === 'STOCK_IDEAS') return ideasPrompt(url, token)
+  if (type === 'GOAL_PLAN_REVIEW') return goalPrompt(url, token, vars.goalId)
   const focus = FOCUS[type].map((f, i) => `   ${String.fromCharCode(97 + i)}) ${f.replace('{APP_URL}', url)}`)
   return [
     'คุณคือผู้ช่วยวิจัยพอร์ตการลงทุนส่วนตัว ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',

@@ -83,6 +83,10 @@ export type Thresholds = {
   maxCountryPct: number
   /** AI-15: one foreign currency, all portfolios together (%). */
   maxCurrencyPct: number
+  /** GOAL-09: the chance of reaching a goal the plan aims for (%). */
+  goalConfidencePct: number
+  /** GOAL-09: a goal whose chance is below this gets an inbox item (%). */
+  goalLowChancePct: number
 }
 
 export type NotificationPrefs = {

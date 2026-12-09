@@ -199,6 +199,49 @@ function walk(s: Schedule, today: ISODate, start: Decimal, base: Decimal, r: Dec
   return rows
 }
 
+/**
+ * GOAL-09 (proposed): the plan's money flows month by month without any return — what a Monte
+ * Carlo walk adds after the growth of each month. Month m (1…n) puts in
+ *   base contribution × `baseFactor[m−1]`  +  `events[m−1]`
+ * so a walk can keep the base contribution as a free variable. Plain numbers, not Decimal.
+ */
+export type PlanCashFlows = {
+  /** steps until the target date */
+  n: number
+  /** today's value plus what moves before the first step */
+  start: number
+  /** yearly step-up of the base contribution in force in month m */
+  baseFactor: number[]
+  /** signed event flows of month m (lump sums + monthly events) */
+  events: number[]
+  /** month 0 (today) … n */
+  dates: ISODate[]
+  /** month 0 … n: divide by this for today's money */
+  deflators: number[]
+  marks: PlanMark[]
+}
+
+export function planCashFlows(g: PlanInput): PlanCashFlows {
+  const s = schedule(g.today, g.targetDate, g.plan?.events ?? [])
+  const year0 = yearOf(g.today)
+  const up = 1 + (g.plan?.contributionGrowthPct ?? 0) / 100
+  const inflation = 1 + monthlyRate(g.plan?.inflationPct ?? 0).toNumber()
+  const baseFactor: number[] = []
+  const events: number[] = []
+  const dates: ISODate[] = [g.today]
+  const deflators = [1]
+  for (let m = 1; m <= s.n; m++) {
+    const date = s.end(m)
+    baseFactor.push(up ** Math.max(0, yearOf(date) - year0))
+    let flow = s.lumps.get(m)?.toNumber() ?? 0
+    for (const run of s.runs) if (m >= run.from && m <= run.to) flow += run.amount.toNumber()
+    events.push(flow)
+    dates.push(date)
+    deflators.push(deflators[m - 1]! * inflation)
+  }
+  return { n: s.n, start: D(g.currentValue).plus(s.immediate).toNumber(), baseFactor, events, dates, deflators, marks: s.marks }
+}
+
 /** GOAL-07: progress, verdict and the month-by-month path of a goal with its planned events. */
 export function planProgress(g: PlanInput): PlanProgress {
   const current = D(g.currentValue)

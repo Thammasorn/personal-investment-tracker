@@ -17,6 +17,7 @@ import {
   AI_RECOMMENDATION_KINDS,
   AI_REPORT_TYPES,
   PORTFOLIO_STATUSES,
+  RISK_GROUPS,
   type AiRecommendationKind,
   type AiReportType,
   type AssetAction,
@@ -62,6 +63,8 @@ const target = z.looseObject({
   pct: num.optional(),
   /** a `ref` or `id` from the snapshot */
   portfolio_ref: z.string().trim().max(100).optional(),
+  /** GOAL-10: the goal (id from goal-context / snapshot) this recommendation serves */
+  goal_ref: z.string().trim().max(100).optional(),
   bucket_ref: z.string().trim().max(100).optional(),
   /** REBALANCE: explicit legs */
   trades: z.array(tradeLeg).max(50).optional(),
@@ -125,6 +128,29 @@ export function parseUpcomingEvents(raw: unknown): AiUpcomingEvent[] {
   })
 }
 
+/** GOAL-10 (proposed): Claude's plan for one goal — the app re-runs the Monte Carlo on it. */
+export const goalReviewSchema = z.looseObject({
+  /** the goal's id (goal-context `goal.id`) or its snapshot ref */
+  goal_ref: z.string().trim().min(1).max(100),
+  summary: z.string().trim().min(1).max(2000),
+  /** the mix Claude proposes for the goal's money, % per risk group */
+  proposed_mix: z
+    .array(z.looseObject({ group: z.preprocess(upper, z.enum(RISK_GROUPS)), weight_pct: num }))
+    .max(RISK_GROUPS.length)
+    .optional(),
+  /** proposed base monthly contribution / target date / target, when Claude suggests changing them */
+  monthly_contribution_thb: num.optional(),
+  target_date: isoDate.optional(),
+  target_thb: num.optional(),
+  rationale: z.string().trim().max(5000).optional(),
+  risks: z.string().trim().max(5000).optional(),
+  /** what to do, in order (the concrete trades are `recommendations` with `target.goal_ref`) */
+  steps: z.string().trim().max(5000).optional(),
+  confidence: num.optional(),
+  sources: sourceList,
+})
+export type GoalReviewInput = z.output<typeof goalReviewSchema>
+
 export const aiReportSchema = z.looseObject({
   report_id: z.string().trim().min(1, 'ต้องมี report_id').max(200),
   type: z.preprocess(upper, z.enum(AI_REPORT_TYPES)),
@@ -186,6 +212,8 @@ export const aiReportSchema = z.looseObject({
   follow_up_results: z.array(followUpResultSchema).max(60).optional(),
   /** AI-15: multi-level concentration / risk review and the rotation plan */
   allocation_review: allocationReviewSchema.optional(),
+  /** GOAL-10: one entry per goal reviewed (GOAL_PLAN_REVIEW) */
+  goal_reviews: z.array(goalReviewSchema).max(10).optional(),
   disclaimer: z.string().trim().max(2000).optional(),
 })
 
@@ -222,6 +250,7 @@ export const REPORT_TYPE_LABEL: Record<AiReportType, { th: string; en: string }>
   AD_HOC: { th: 'งานวิจัยเฉพาะเรื่อง', en: 'Ad-hoc research' },
   DAILY_ASSET_RESEARCH: { th: 'AI ไล่ดูรายตัวประจำวัน', en: 'Daily asset research' },
   STOCK_IDEAS: { th: 'ไอเดียหุ้นประจำสัปดาห์', en: 'Weekly stock ideas' },
+  GOAL_PLAN_REVIEW: { th: 'ปรับพอร์ตให้ถึงเป้าหมาย', en: 'Goal plan review' },
 }
 
 export const REC_KIND_LABEL: Record<AiRecommendationKind, { th: string; en: string }> = {
@@ -540,6 +569,7 @@ export const DEFAULT_AI_SCHEDULE: AiScheduleMap = {
   AD_HOC: { enabled: false, everyDays: 0 },
   DAILY_ASSET_RESEARCH: { enabled: false, everyDays: 1 },
   STOCK_IDEAS: { enabled: false, everyDays: 7 },
+  GOAL_PLAN_REVIEW: { enabled: false, everyDays: 0 },
 }
 
 /** AI-10: a report may be this many days late before the user is warned. */
@@ -783,6 +813,8 @@ export type SnapshotBucket = {
 
 export type SnapshotGoal = {
   ref: string
+  /** GOAL-10: the goal's id — what `goal_reviews[].goal_ref` should carry */
+  id: string
   label: string | null
   category: string
   target_thb: number
@@ -819,4 +851,26 @@ export type SnapshotGoal = {
     instalments_left: number | null
     status: string
   }[]
+  /**
+   * GOAL-09 (proposed): Monte Carlo of the saved plan with what the funding portfolios hold today
+   * (null = nothing linked). `vol_pct` above `risk_cap_vol_pct` means riskier than suits the goal.
+   */
+  monte_carlo: SnapshotGoalChance | null
+}
+
+export type SnapshotGoalChance = {
+  success_pct: number
+  p10_thb: number
+  p50_thb: number
+  p90_thb: number
+  /** base monthly contribution for a `confidence_pct` % chance (null = contributions alone cannot) */
+  required_monthly_for_confidence_thb: number | null
+  confidence_pct: number
+  event_shortfall_pct: number
+  expected_return_pct: number
+  vol_pct: number
+  risk_cap_vol_pct: number
+  over_cap: boolean
+  /** % of the goal's money per risk group */
+  mix: { group: string; weight_pct: number }[]
 }

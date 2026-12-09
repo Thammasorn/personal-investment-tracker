@@ -6,6 +6,8 @@
  *   DCA_DUE    DCA day reached, no BUY this month   INFO→NORMAL  dca:<portfolioId>:<YYYY-MM>
  *   GOAL_EVENT a planned event of a goal is near    NORMAL    goal-event:<goalId>:<eventId>:<start|end>:<date>
  *   GOAL_SPLIT_REVIEW  money left a shared portfolio INFO     goal-split:<portfolioId>:<date>
+ *   GOAL_LOW_CHANCE  the Monte Carlo chance of a goal is low, or its money is riskier than the
+ *              goal can carry (GOAL-09)                NORMAL    goal-chance:<goalId>:<YYYY-MM>
  *
  * Keys carry the month so a decision (accept / reject) holds for that month and the situation
  * is raised again next month if it is still true. Everything that is no longer true is expired
@@ -25,7 +27,9 @@ import type { RuleContext } from '@/server/core/rules'
 import type { Valuation } from '@/server/core/valuation'
 import { getPortfolioSplits } from './allocations'
 import { getDriftReports, type DriftReportView, type PlanView, type TradeView } from './drift'
+import { getGoalSummaries, type GoalSummary } from './goals'
 import { getCurrentPolicies } from './policy'
+import { getGoalRiskModels, goalChance, type GoalChance, type GoalRiskModel } from './risk'
 
 const baht = (n: number) => formatMoney(n, { dp: 0 })
 const pts = (n: number) => formatPct(Math.abs(n), { dp: 1 })
@@ -265,6 +269,80 @@ export async function evaluateSharedOutflows(userId: string, today: ISODate, val
   await resolveActions(userId, 'goal-split:', keep, { includeAccepted: true })
 }
 
+/** paths for the daily check — enough for a stable whole-percent answer */
+const RULE_PATHS = 1000
+
+function goalChanceDraft(g: GoalSummary, m: GoalRiskModel, c: GoalChance, low: boolean) {
+  const pct = (v: number) => formatPct(v, { dp: 0 })
+  const risky = c.overCap
+  const title = low
+    ? `โอกาสถึงเป้าหมาย "${g.name}" ตามกำหนดเหลือราว ${pct(c.successPct)}`
+    : `เงินของเป้าหมาย "${g.name}" เสี่ยงเกินกรอบที่เหมาะกับคุณ`
+  const facts: string[] = []
+  if (low) {
+    facts.push(
+      `จำลองตลาด ${formatNumber(RULE_PATHS, 0)} แบบด้วยสัดส่วนที่ถือจริงตอนนี้ มีราว ${pct(c.successPct)} ที่ถึง ${baht(g.targetAmount)} ภายใน ${formatDate(g.targetDate, 'th')}`,
+    )
+    if (c.requiredMonthlyForConfidence !== null)
+      facts.push(`ถ้าอยากมีโอกาส ${pct(m.confidencePct)} ต้องเติมราวเดือนละ ${baht(c.requiredMonthlyForConfidence)} (ตอนนี้ ${baht(g.monthlyContribution)})`)
+    facts.push(`กรณีตลาดแย่ 1 ใน 10 ยอดวันครบกำหนดจะอยู่ราว ${baht(c.p10Thb)}`)
+  }
+  if (risky) {
+    facts.push(
+      `สัดส่วนตอนนี้แกว่งราว ${pct(m.volPct)} ต่อปี เกินกรอบ ${pct(m.riskCapPct)} ที่เหมาะกับระดับความเสี่ยงของคุณและเวลาที่เหลือ ${g.monthsLeft} เดือน — ปีที่แย่อาจลดลงราว ${pct(Math.abs(m.badYearPct))}`,
+    )
+  }
+  return {
+    title,
+    body: [
+      ...facts,
+      'ทำไมสำคัญ: ตัวเลขคาดการณ์ปกติใช้ผลตอบแทนเฉลี่ยเส้นเดียว แต่ตลาดจริงขึ้นลง การจำลองนี้บอกว่าแผนพลาดได้แค่ไหน',
+      'สิ่งที่ทำได้: เพิ่มเงินเติม · เลื่อนวันหรือลดยอดเป้า · ปรับสัดส่วนให้อยู่ในกรอบ — ดูตาราง "ลองสัดส่วนอื่น" หรือกด "ขอ AI ช่วยปรับพอร์ต" ที่หน้าเป้าหมาย',
+    ].join('\n'),
+    payload: {
+      goalId: g.id,
+      successPct: c.successPct,
+      lowChancePct: m.lowChancePct,
+      volPct: m.volPct,
+      riskCapPct: m.riskCapPct,
+      requiredMonthlyThb: c.requiredMonthlyForConfidence,
+      p10Thb: c.p10Thb,
+    },
+  }
+}
+
+/**
+ * GOAL-09: flags a goal whose Monte Carlo chance is below the settings threshold, or whose money
+ * swings more than the goal can carry. States facts only — how to change the mix is the AI's /
+ * the user's call.
+ */
+export async function evaluateGoalChances(ctx: RuleContext): Promise<void> {
+  const { userId, today, valuation, settings } = ctx
+  const month = monthKey(today)
+  // an achieved goal can still lose its money to a fall before it is spent — only the risk check applies to it
+  const summaries = (await getGoalSummaries(userId, valuation)).filter((g) => g.verdict !== 'OVERDUE' && g.monthsLeft > 0)
+  const models = await getGoalRiskModels(userId, summaries, valuation, settings)
+  const keep: string[] = []
+  for (const g of summaries) {
+    const m = models.get(g.id)
+    if (!m) continue
+    const c = goalChance(g, m, today, { paths: RULE_PATHS })
+    const low = g.verdict !== 'ACHIEVED' && c.successPct < m.lowChancePct
+    if (!low && !c.overCap) continue
+    const key = `goal-chance:${g.id}:${month}`
+    keep.push(key)
+    await upsertAction(userId, {
+      source: 'RULE',
+      kind: 'GOAL_LOW_CHANCE',
+      severity: 'NORMAL',
+      dedupeKey: key,
+      ref: { goalId: g.id, href: `${routes.goal(g.id)}#chance` },
+      ...goalChanceDraft(g, m, c, low),
+    })
+  }
+  await resolveActions(userId, 'goal-chance:', keep, { includeAccepted: true })
+}
+
 export async function evaluate(ctx: RuleContext): Promise<void> {
   const { userId, today, valuation } = ctx
   const month = monthKey(today)
@@ -354,4 +432,5 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
 
   await evaluateGoalEvents(userId, today)
   await evaluateSharedOutflows(userId, today, valuation, ctx.settings.resolvedThresholds.sharedOutflowReviewPct)
+  await evaluateGoalChances(ctx)
 }
