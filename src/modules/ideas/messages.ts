@@ -1,10 +1,10 @@
 import { defineMessages } from '@/i18n'
 
-/** IDEAS module texts (IDEA-01…08). Lens explainers are condensed from docs/research/stock-selection.md. */
+/** IDEAS module texts (IDEA-01…08). Lens explainers are condensed from docs/research/stock-selection.md (figures cited there). */
 export const ideasMessages = defineMessages({
   th: {
     title: 'ไอเดียหุ้น',
-    subtitle: 'มองหุ้นที่คุณถือหรือติดตามผ่านแนวคิดเลือกหุ้น 5 แบบ ดูสภาวะตลาด และรับไอเดียใหม่จาก Claude',
+    subtitle: 'มองหุ้นที่คุณถือหรือติดตามผ่านแนวคิดเลือกหุ้น 9 แบบ ดูสภาวะตลาด และรับไอเดียใหม่จาก Claude',
     factsNote: 'ผลตรวจในหน้านี้เป็นข้อเท็จจริงจากราคาและงบการเงิน ไม่ใช่คำแนะนำให้ซื้อหรือขาย',
 
     regime: {
@@ -28,15 +28,19 @@ export const ideasMessages = defineMessages({
     },
 
     lens: {
-      title: 'มองหุ้นของคุณผ่าน 5 แนวคิด',
+      title: 'มองหุ้นของคุณผ่าน 9 แนวคิด',
       subtitle: 'แต่ละแนวเป็นรายการตรวจข้อเท็จจริง: ผ่าน · ไม่ผ่าน · ไม่มีข้อมูล — เรียงจากตัวที่ตรงเกณฑ์มากที่สุด',
       state: { PASS: 'ผ่าน', FAIL: 'ไม่ผ่าน', UNKNOWN: 'ไม่มีข้อมูล' },
-      name: { MOMENTUM: 'Momentum', GROWTH: 'Growth', VALUE: 'Value', DIVIDEND: 'ปันผล', CANSLIM: 'CANSLIM' },
+      name: { MOMENTUM: 'Momentum', GROWTH: 'Growth', GARP: 'GARP', VALUE: 'Value', QUALITY: 'คุณภาพ', FSCORE: 'F-Score', DIVIDEND: 'ปันผล', LOW_VOL: 'ผันผวนต่ำ', CANSLIM: 'CANSLIM' },
       tagline: {
         MOMENTUM: 'ตามหุ้นที่ราคากำลังแข็งแรง',
         GROWTH: 'กิจการที่โตจริงและทำกำไรเก่ง',
+        GARP: 'โตดีในราคาที่สมเหตุสมผล',
         VALUE: 'ราคาถูกเทียบกับกำไรและทรัพย์สิน',
+        QUALITY: 'ทำกำไรเก่ง สม่ำเสมอ หนี้น้อย',
+        FSCORE: 'ตรวจสุขภาพการเงิน 9 ข้อของ Piotroski',
         DIVIDEND: 'ปันผลสม่ำเสมอและจ่ายไหว',
+        LOW_VOL: 'ราคาแกว่งน้อยกว่าตลาด',
         CANSLIM: 'เกณฑ์ 7 ข้อของ William O\'Neil',
       },
       fit: { STRONG: 'ตรงเกณฑ์มาก', PARTIAL: 'ตรงบางส่วน', WEAK: 'ตรงน้อย', NO_DATA: 'ข้อมูลไม่พอ' },
@@ -53,7 +57,7 @@ export const ideasMessages = defineMessages({
       empty: 'ยังไม่มีหุ้นให้ตรวจ',
       emptyHint: 'บันทึกการซื้อหุ้น หรือกดติดตามหุ้นที่สนใจ แล้วระบบจะตรวจให้ทุกแนว',
       emptyCta: 'ไปที่หุ้นที่ติดตาม',
-      notApplicable: 'แนวนี้ใช้กับหุ้นรายตัวเท่านั้น — ETF และกองทุนดูได้ที่แนว Momentum กับปันผล',
+      notApplicable: 'แนวนี้ใช้กับหุ้นรายตัวเท่านั้น — ETF ดูได้ที่แนว Momentum ปันผล และผันผวนต่ำ',
       statementsAsOf: (d: string) => `งบการเงินถึง ${d}`,
       noStatements: 'ยังไม่มีงบการเงิน',
       fetchStatements: 'ดึงข้อมูลงบ',
@@ -66,7 +70,7 @@ export const ideasMessages = defineMessages({
       unit: { x: 'เท่า', years: 'ปี' },
       rank: (n: number) => `อันดับ ${n}/100`,
       all: 'ดูทุกตัวในหน้าไอเดียหุ้น',
-      cardTitle: 'มุมมอง 5 แนวคิด',
+      cardTitle: 'มุมมอง 9 แนวคิด',
       cardSubtitle: 'ข้อเท็จจริงจากราคาและงบ — ไม่ใช่คำแนะนำ',
     },
 
@@ -87,9 +91,29 @@ export const ideasMessages = defineMessages({
         pitfalls: 'ของถูกอาจถูกเพราะธุรกิจถดถอย ("กับดักของถูก"): กว่าครึ่งของหุ้น P/B ต่ำให้ผลแย่กว่าตลาด และการคัดเฉพาะตัวที่งบแข็งแรงช่วยได้มาก (Piotroski, 2000) — แนวนี้เคยแพ้ยาวตั้งแต่ปี 2007 ถึงกลางปี 2020 และเกณฑ์ของ Graham เข้มสำหรับหุ้นเทคโนโลยีที่ทรัพย์สินจับต้องได้น้อย',
       },
       DIVIDEND: {
-        what: 'ปันผลที่สม่ำเสมอและจ่ายไหว: ดูอัตราปันผล ประวัติการจ่าย และดูว่ากำไรกับกระแสเงินสดรองรับเงินที่จ่ายหรือไม่',
+        what: 'ปันผลที่สม่ำเสมอและจ่ายไหว: ดูอัตราปันผล ประวัติการจ่าย การเพิ่มปันผลต่อเนื่อง และดูว่ากำไรกับกระแสเงินสดรองรับเงินที่จ่ายหรือไม่',
         evidence: 'ปันผลสูงไม่ได้แปลว่าผลตอบแทนรวมสูง — ผลของกลยุทธ์ปันผลอธิบายได้ด้วยความถูกและคุณภาพของกิจการเป็นส่วนใหญ่ (Vanguard, 2017) บริษัทที่เพิ่มปันผลต่อเนื่องทำได้ดีกว่ากลุ่มที่จ่ายสูงที่สุด และบริษัทที่ลดปันผลให้ผลแย่ที่สุด (Hartford Funds / Ned Davis Research)',
         pitfalls: 'อัตราปันผลที่สูงผิดปกติมักมาจากราคาที่ตกหนักหรือการจ่ายเกินกำไร ("yield trap") — ปันผลหุ้นไทยถูกหักภาษี ณ ที่จ่าย 10% ส่วนหุ้นสหรัฐฯ ปกติถูกหัก 30% และลดเหลือ 15% ตามอนุสัญญาภาษีเมื่อยื่นแบบ W-8BEN',
+      },
+      GARP: {
+        what: 'Growth at a reasonable price ตามแนวของ Peter Lynch: ยอมจ่าย P/E ได้ไม่เกินอัตราการโตของกำไร วัดด้วย PEG = P/E หารด้วย (อัตราโตของกำไรต่อปี + อัตราปันผล) — ประมาณ 1 ถือว่าราคาสมเหตุสมผล ยิ่งต่ำยิ่งถูก',
+        evidence: 'หลักฐานมีน้อยกว่าแนวอื่น เพราะเป็นหลักคิดของนักลงทุน ไม่ใช่ปัจจัยที่งานวิจัยยืนยัน: ยังไม่พบงานที่ผ่านการประเมินซึ่งทดสอบเกณฑ์ "PEG ไม่เกิน 1" โดยตรง และการโตของกำไรเองก็มักไม่คงทนเกินกว่าความบังเอิญ (Chan, Karceski & Lakonishok, 2003)',
+        pitfalls: 'อัตราโตที่ใส่ในสูตรคือการคาดเดา — ระบบใช้การโตในอดีต ไม่ใช่ประมาณการของนักวิเคราะห์ PEG ใช้ไม่ได้กับหุ้นวัฏจักร บริษัทขาดทุน หรือบริษัทที่โตช้ามาก และตัวกรองตามแนว Lynch ของ AAII ตัดบริษัทที่โตเกิน 50% ต่อปีออก เพราะมักรักษาไว้ไม่ได้',
+      },
+      QUALITY: {
+        what: 'กิจการที่ทำกำไรเก่ง สม่ำเสมอ หนี้น้อย และกำไรมาเป็นเงินสดจริง แนวนี้ตรวจกำไรขั้นต้นเทียบสินทรัพย์ ROE ผลตอบแทนต่อเงินทุนที่ใช้ ความนิ่งของกำไร หนี้ และการออกหุ้นเพิ่ม',
+        evidence: 'หุ้นสหรัฐฯ ที่กำไรขั้นต้นเทียบสินทรัพย์สูง ให้ผลตอบแทนสูงกว่ากลุ่มต่ำ 0.31% ต่อเดือน (1963–2010; Novy-Marx, 2013) หุ้นคุณภาพสูงชนะหุ้นคุณภาพต่ำอย่างมีนัยสำคัญใน 18 จาก 24 ประเทศ (Asness, Frazzini & Pedersen, 2019) และบริษัทที่กำไรส่วนใหญ่เป็นเงินสดให้ผลดีกว่าบริษัทที่กำไรมาจากรายการค้างรับ 10.4% ในปีถัดไป (Sloan, 1996)',
+        pitfalls: 'งานวิจัยจัดอันดับหุ้นเทียบกันทั้งตลาด ไม่มีเกณฑ์ตัวเลขตายตัว — เกณฑ์ในหน้านี้เป็นค่าตั้งต้นตามแนวปฏิบัติ ของดีมักแพง จึงควรดูคู่กับ Value หรือ GARP ส่วน ROE สูงอาจมาจากการกู้หรือซื้อหุ้นคืน และธนาคารไม่มีกำไรขั้นต้น จึงตรวจได้เพียงบางข้อ',
+      },
+      FSCORE: {
+        what: 'คะแนน 9 ข้อของ Joseph Piotroski (2000) ตอบแค่ใช่หรือไม่ใช่ จากงบสองปีติดกัน: มีกำไรไหม เงินสดเข้าจริงไหม หนี้ลดไหม สภาพคล่องดีขึ้นไหม ออกหุ้นเพิ่มไหม อัตรากำไรและการใช้สินทรัพย์ดีขึ้นไหม — ผ่าน 8–9 ข้อถือว่าแข็งแรง ผ่าน 0–2 ข้อถือว่าอ่อน',
+        evidence: 'ในกลุ่มหุ้นราคาถูกของสหรัฐฯ ปี 1976–1996 หุ้นที่ได้ 8–9 คะแนนชนะตลาด 13.4% ในปีถัดไป ส่วนกลุ่ม 0–1 คะแนนแพ้ 9.6% (Piotroski, 2000) และนอกสหรัฐฯ ปี 2000–2018 กลุ่มคะแนนสูงชนะกลุ่มคะแนนต่ำราว 10% ต่อปี ทั้งในตลาดพัฒนาแล้วและตลาดเกิดใหม่ (Walkshäusl, 2020)',
+        pitfalls: 'เทียบแค่ปีนี้กับปีก่อน จึงแกว่งง่ายในธุรกิจวัฏจักรและปีวิกฤต ต้นฉบับใช้คัดเฉพาะหุ้นราคาถูก และได้ผลมากในหุ้นเล็กที่ไม่มีนักวิเคราะห์ติดตาม ใช้กับธนาคารและสถาบันการเงินไม่ได้ — เหมาะเป็นใบตรวจสุขภาพของหุ้นที่ถือ มากกว่าเป็นเหตุผลซื้อ',
+      },
+      LOW_VOL: {
+        what: 'หุ้นที่ราคาแกว่งน้อยกว่าตลาด แนวนี้ดูแต่ราคา: ความผันผวน 1 ปีเทียบดัชนี ค่า beta ช่วงที่ราคาลงลึกที่สุด และอันดับความนิ่งในรายการของคุณ',
+        evidence: 'หุ้นที่นิ่งที่สุดให้ผลตอบแทนไม่แพ้หุ้นที่หวือหวาที่สุด ทั้งที่เสี่ยงน้อยกว่ามาก: เงิน 1 ดอลลาร์ในกลุ่มผันผวนต่ำสุดของสหรัฐฯ โตเป็น 59.55 ดอลลาร์ ขณะที่กลุ่มผันผวนสูงสุดเหลือ 0.58 ดอลลาร์ (1968–2008; Baker, Bradley & Wurgler, 2011) และในตลาดหุ้นไทยปี 2004–2015 หุ้น beta ต่ำก็ชนะหุ้น beta สูง (Saengchote, 2017)',
+        pitfalls: 'ความเสียหายกระจุกอยู่ที่หุ้นหวือหวาที่สุด แนวนี้จึงเหมาะเป็นสัญญาณเตือนมากกว่าเหตุผลซื้อ หุ้นนิ่งมักอยู่ในกลุ่มสาธารณูปโภคและของใช้จำเป็น ไวต่อดอกเบี้ย และตามตลาดไม่ทันในปีที่ตลาดขึ้นแรง: ดัชนี MSCI EM Minimum Volatility ได้ 13.4% เทียบ 33.6% ของตลาดในปี 2025 แต่ลงน้อยกว่าในปี 2022 (−14.0% เทียบ −20.1%) — เกณฑ์เทียบดัชนีเป็นค่าตั้งต้นตามแนวปฏิบัติ',
       },
       CANSLIM: {
         what: 'เกณฑ์ 7 ข้อของ William O\'Neil สำหรับหาหุ้นเติบโตที่กำลังเป็นตัวนำตลาด: C กำไรไตรมาสล่าสุด · A กำไรรายปี · N ของใหม่หรือราคาทำจุดสูงสุดใหม่ · S แรงซื้อ · L ตัวนำ · I สถาบันถือ · M ทิศทางตลาด',
@@ -132,7 +156,7 @@ export const ideasMessages = defineMessages({
   },
   en: {
     title: 'Stock ideas',
-    subtitle: 'See what you hold or follow through five stock-selection lenses, check the market regime, and get new ideas from Claude',
+    subtitle: 'See what you hold or follow through nine stock-selection lenses, check the market regime, and get new ideas from Claude',
     factsNote: 'Everything on this page is a fact from prices and statements — not advice to trade.',
 
     regime: {
@@ -156,15 +180,19 @@ export const ideasMessages = defineMessages({
     },
 
     lens: {
-      title: 'Your stocks through five lenses',
+      title: 'Your stocks through nine lenses',
       subtitle: 'Each lens is a checklist of facts: pass · fail · no data — best fit first',
       state: { PASS: 'Pass', FAIL: 'Fail', UNKNOWN: 'No data' },
-      name: { MOMENTUM: 'Momentum', GROWTH: 'Growth', VALUE: 'Value', DIVIDEND: 'Dividend', CANSLIM: 'CANSLIM' },
+      name: { MOMENTUM: 'Momentum', GROWTH: 'Growth', GARP: 'GARP', VALUE: 'Value', QUALITY: 'Quality', FSCORE: 'F-Score', DIVIDEND: 'Dividend', LOW_VOL: 'Low volatility', CANSLIM: 'CANSLIM' },
       tagline: {
         MOMENTUM: 'Follow prices that are strong',
         GROWTH: 'Businesses that grow and earn well',
+        GARP: 'Good growth at a reasonable price',
         VALUE: 'Cheap against earnings and assets',
+        QUALITY: 'Profitable, steady, lightly indebted',
+        FSCORE: 'Piotroski\'s nine financial-health checks',
         DIVIDEND: 'Steady dividends the company can afford',
+        LOW_VOL: 'Swings less than the market',
         CANSLIM: 'William O\'Neil\'s seven checks',
       },
       fit: { STRONG: 'Strong fit', PARTIAL: 'Partial fit', WEAK: 'Weak fit', NO_DATA: 'Not enough data' },
@@ -181,7 +209,7 @@ export const ideasMessages = defineMessages({
       empty: 'No stocks to check yet',
       emptyHint: 'Record a purchase or follow a stock, and every lens is checked for you',
       emptyCta: 'Go to followed stocks',
-      notApplicable: 'This lens applies to single stocks only — ETFs and funds appear under Momentum and Dividend',
+      notApplicable: 'This lens applies to single stocks only — ETFs appear under Momentum, Dividend and Low volatility',
       statementsAsOf: (d: string) => `Statements to ${d}`,
       noStatements: 'No statements yet',
       fetchStatements: 'Fetch statements',
@@ -194,7 +222,7 @@ export const ideasMessages = defineMessages({
       unit: { x: '×', years: 'yrs' },
       rank: (n: number) => `rank ${n}/100`,
       all: 'See every stock on the ideas page',
-      cardTitle: 'Five lenses',
+      cardTitle: 'Nine lenses',
       cardSubtitle: 'Facts from prices and statements — not advice',
     },
 
@@ -215,9 +243,29 @@ export const ideasMessages = defineMessages({
         pitfalls: 'Cheap can mean a declining business (a "value trap"): more than half of low-P/B stocks underperform, and screening for financial strength helps a lot (Piotroski, 2000). Value lagged from 2007 to mid-2020, and Graham\'s thresholds are strict for asset-light technology companies.',
       },
       DIVIDEND: {
-        what: 'Dividends that are steady and affordable: the yield, the payment record, and whether profit and cash flow cover what is paid out.',
+        what: 'Dividends that are steady and affordable: the yield, the payment record, a run of increases, and whether profit and cash flow cover what is paid out.',
         evidence: 'A high yield is not a high total return — dividend strategies are mostly explained by cheapness and quality (Vanguard, 2017). Companies that keep raising dividends did better than the highest yielders, and dividend cutters did worst (Hartford Funds / Ned Davis Research).',
         pitfalls: 'An unusually high yield often comes from a collapsed price or paying out more than is earned (a "yield trap"). Thai dividends carry 10% withholding tax; US dividends 30% by default, 15% under the tax treaty with a W-8BEN on file.',
+      },
+      GARP: {
+        what: 'Growth at a reasonable price, after Peter Lynch: pay a P/E no higher than the earnings growth you get. Measured by PEG = P/E divided by (yearly earnings growth + dividend yield) — about 1 is a fair price, lower is cheaper.',
+        evidence: 'Thinner than for the other lenses — it is an investor\'s rule of thumb, not a factor research has confirmed: no peer-reviewed test of "PEG of 1 or less" was found, and earnings growth itself rarely persists beyond chance (Chan, Karceski & Lakonishok, 2003).',
+        pitfalls: 'The growth figure in the formula is a guess — the app uses past growth, not analysts\' forecasts. PEG fails for cyclicals, loss-makers and very slow growers, and AAII\'s Lynch screen drops companies growing faster than 50% a year because that pace rarely lasts.',
+      },
+      QUALITY: {
+        what: 'Businesses that earn well, steadily, with little debt, and whose profit arrives as cash. The lens checks gross profit against assets, ROE, return on capital employed, how steady earnings are, debt and new share issuance.',
+        evidence: 'US stocks with high gross profit to assets beat the low group by 0.31% a month (1963–2010; Novy-Marx, 2013); high-quality stocks beat low-quality ones significantly in 18 of 24 countries (Asness, Frazzini & Pedersen, 2019); and companies whose earnings are mostly cash beat those built on accruals by 10.4% the following year (Sloan, 1996).',
+        pitfalls: 'The research ranks stocks against each other and gives no absolute cut-off — the thresholds here are conventional starting points. Quality is often expensive, so read it next to Value or GARP. A high ROE can come from borrowing or buybacks, and banks have no gross profit, so only some checks apply to them.',
+      },
+      FSCORE: {
+        what: 'Joseph Piotroski\'s nine yes / no signals (2000) from two consecutive years of statements: is it profitable, does the cash arrive, did debt fall, did liquidity improve, were shares issued, did margin and asset use improve — 8–9 is strong, 0–2 is weak.',
+        evidence: 'Among cheap US stocks in 1976–1996, those scoring 8–9 beat the market by 13.4% the following year while those scoring 0–1 lagged by 9.6% (Piotroski, 2000); outside the US in 2000–2018 high scorers beat low scorers by about 10% a year in developed and emerging markets alike (Walkshäusl, 2020).',
+        pitfalls: 'It only compares this year with last, so it is noisy for cyclicals and crisis years. The original applies it to cheap stocks only, and the edge was largest in small stocks no analyst follows. It does not apply to banks and financials — better as a health check on what you hold than as a reason to buy.',
+      },
+      LOW_VOL: {
+        what: 'Stocks whose price swings less than the market. Price only: 1-year volatility against the index, beta, the deepest fall within the year, and how calm it is within your own list.',
+        evidence: 'The calmest stocks returned no less than the wildest ones at far lower risk: one dollar in the lowest-volatility fifth of US stocks grew to $59.55 while the highest-volatility fifth shrank to $0.58 (1968–2008; Baker, Bradley & Wurgler, 2011), and on the Thai market in 2004–2015 low-beta stocks also beat high-beta ones (Saengchote, 2017).',
+        pitfalls: 'The damage sits in the wildest stocks, so this works better as a warning than as a reason to buy. Calm stocks cluster in utilities and staples, are sensitive to interest rates and lag in strong bull years: the MSCI EM Minimum Volatility index returned 13.4% against the market\'s 33.6% in 2025, but fell less in 2022 (−14.0% against −20.1%). The index-relative thresholds are conventional starting points.',
       },
       CANSLIM: {
         what: 'William O\'Neil\'s seven checks for growth stocks that lead the market: C current quarterly earnings · A annual earnings · N something new / new price highs · S demand · L leader · I institutions · M market direction.',

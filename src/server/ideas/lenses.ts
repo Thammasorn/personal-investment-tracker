@@ -36,7 +36,7 @@ import { fundamentalsProviderFor } from '@/server/market/providers'
 import { getRegimeIndexRows } from '@/server/market/regime'
 import { getWatchlistInstrumentsForAi } from '@/server/watch/ai-contract'
 
-/** Days of bars the lenses need: 12 months of momentum + a 200-day average with room for holidays. */
+/** Days of bars the lenses need: 12 months of momentum / volatility + a 200-day average with room for holidays. */
 export const LENS_BAR_DAYS = 430
 const DIVIDEND_YEARS = 5
 
@@ -79,6 +79,8 @@ export type IdeasBoard = {
   /** oldest price date among the rows — "ข้อมูล ณ วันที่" (MKT-07) */
   priceAsOf: ISODate | null
 }
+
+const negate = (v: number | null): number | null => (v === null ? null : -v)
 
 type Inst = { id: string; symbol: string; name: string; market: Market; assetClass: AssetClass; currency: Currency; sector: string | null; manualPrice: boolean }
 
@@ -154,11 +156,13 @@ export async function computeIdeasBoard(userId: string, opts: { valuation?: Valu
   const price = new Map(insts.map((i) => [i.id, priceFacts(facts.bars.get(i.id) ?? [], today)]))
   const t = resolveLensThresholds(settings.thresholds)
   const rs = rsPercentiles(insts.map((i) => ({ id: i.id, value: price.get(i.id)!.mom12_1 })), t.minUniverseForRank)
+  // calmest = highest rank, so the volatility is ranked upside down
+  const calm = rsPercentiles(insts.map((i) => ({ id: i.id, value: negate(price.get(i.id)!.vol1y) })), t.minUniverseForRank)
   const regimes = regimesOf(today, indexBars, insts.map((i) => ({ market: regimeMarketOf(i.market), p: price.get(i.id)! })), settings)
   const regimeOf = (m: RegimeMarket | null) => regimes.find((r) => r.market === m)?.state ?? null
 
   const rows = insts
-    .map((i) => rowOf(i, { today, facts, price: price.get(i.id)!, indexBars, rsPercentile: rs.get(i.id) ?? null, regime: regimeOf(regimeMarketOf(i.market)), settings, held: weight.has(i.id), followed: followedIds.has(i.id), weight: weight.get(i.id) ?? 0 }))
+    .map((i) => rowOf(i, { today, facts, price: price.get(i.id)!, indexBars, rsPercentile: rs.get(i.id) ?? null, calmPercentile: calm.get(i.id) ?? null, regime: regimeOf(regimeMarketOf(i.market)), settings, held: weight.has(i.id), followed: followedIds.has(i.id), weight: weight.get(i.id) ?? 0 }))
     .sort((a, b) => a.symbol.localeCompare(b.symbol))
   const dates = rows.map((r) => r.priceDate).filter((d): d is ISODate => !!d)
   return { today, rows, regimes, settings, priceAsOf: dates.length ? dates.reduce((a, b) => (a < b ? a : b)) : null }
@@ -170,6 +174,7 @@ type RowCtx = {
   price: PriceFacts
   indexBars: { US: LensBar[]; TH: LensBar[] }
   rsPercentile: number | null
+  calmPercentile: number | null
   regime: MarketRegime['state'] | null
   settings: IdeaSettingsResolved
   held: boolean
@@ -193,6 +198,7 @@ function rowOf(i: Inst, c: RowCtx): LensRow {
       dividends: c.facts.divs.get(i.id) ?? [],
       fundamentals: stored?.data ?? null,
       rsPercentile: c.rsPercentile,
+      calmPercentile: c.calmPercentile,
       regime: c.regime,
     },
     c.settings.thresholds,
@@ -250,6 +256,7 @@ export async function getInstrumentLenses(userId: string, instrumentId: string):
     price: priceFacts(facts.bars.get(inst.id) ?? [], board.today),
     indexBars,
     rsPercentile: null,
+    calmPercentile: null,
     regime: board.regimes.find((r) => r.market === market)?.state ?? null,
     settings: board.settings,
     held: false,

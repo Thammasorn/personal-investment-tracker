@@ -184,8 +184,8 @@ export const MCP_TOOLS: McpTool[] = [
     name: 'get_stock_ideas_context',
     title: 'Stock-ideas context',
     description:
-      'Facts for proposing stock ideas or researching a name (IDEA-08): the owner\'s preferred styles (MOMENTUM / GROWTH / VALUE / DIVIDEND / ' +
-      'CANSLIM) and note, the lens thresholds, the market regime for the US and Thailand, every lens check (PASS / FAIL / UNKNOWN with the measured ' +
+      'Facts for proposing stock ideas or researching a name (IDEA-08): the owner\'s preferred styles (MOMENTUM / GROWTH / GARP / VALUE / QUALITY / ' +
+      'FSCORE / DIVIDEND / LOW_VOL / CANSLIM) and note, the lens thresholds, the market regime for the US and Thailand, every lens check (PASS / FAIL / UNKNOWN with the measured ' +
       'value) of the names already held or followed, and `exclude` — names not to propose. Send new ideas as `ideas[]` in a report of type ' +
       'STOCK_IDEAS via submit_report. Lens checks are facts from prices and statements, not recommendations.',
     scope: 'ai:read',

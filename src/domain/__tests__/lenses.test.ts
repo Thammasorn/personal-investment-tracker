@@ -5,9 +5,11 @@ import { EMPTY_FUNDAMENTALS, type FiscalPoint, type Fundamentals } from '../fund
 import {
   LENSES,
   applicableLenses,
+  betaVs,
   evaluateLens,
   evaluateLenses,
   marketRegime,
+  maxDrawdownPct,
   momentum12_1,
   monthEndAverage,
   priceFacts,
@@ -18,6 +20,7 @@ import {
   rsPercentiles,
   summarise,
   upDownVolume,
+  volatilityPct,
   type LensBar,
   type LensCheck,
   type LensInput,
@@ -42,6 +45,7 @@ const pts = (...rows: [string, number][]): FiscalPoint[] => rows.map(([asOf, val
 const strong: Fundamentals = {
   currency: 'USD',
   annual: {
+    ...EMPTY_FUNDAMENTALS.annual,
     revenue: pts(['2022-12-31', 300], ['2023-12-31', 360], ['2024-12-31', 430], ['2025-12-31', 520]),
     netIncome: pts(['2022-12-31', 30], ['2023-12-31', 40], ['2024-12-31', 52], ['2025-12-31', 70]),
     equity: pts(['2024-12-31', 180], ['2025-12-31', 220]),
@@ -63,6 +67,24 @@ const strong: Fundamentals = {
   },
   ttmNetIncome: { asOf: '2026-03-31', value: 75 },
 }
+
+/** `strong` with the balance-sheet lines the quality and F-Score lenses read. */
+const rich: Fundamentals = {
+  ...strong,
+  annual: {
+    ...strong.annual,
+    operatingCashFlow: pts(['2024-12-31', 50], ['2025-12-31', 80]),
+    totalAssets: pts(['2022-12-31', 400], ['2023-12-31', 440], ['2024-12-31', 500], ['2025-12-31', 560]),
+    currentAssets: pts(['2024-12-31', 150], ['2025-12-31', 180]),
+    currentLiabilities: pts(['2024-12-31', 100], ['2025-12-31', 110]),
+    grossProfit: pts(['2024-12-31', 172], ['2025-12-31', 218.4]),
+    longTermDebt: pts(['2024-12-31', 100], ['2025-12-31', 90]),
+    ebit: pts(['2025-12-31', 95]),
+    shares: pts(['2024-12-31', 10], ['2025-12-31', 10]),
+  },
+}
+/** A market that goes up 1 % and gives it back, day after day — and a stock that moves `k` times as much. */
+const swing = (k: number) => series((i) => 100 * (i % 2 ? 1 + 0.01 * k : 1))
 
 const yearly = (amount: number, years: number) =>
   Array.from({ length: years }, (_, k) => ({ xdDate: addDays(TODAY, -30 - 365 * k), amount }))
@@ -86,8 +108,8 @@ const states = (checks: LensCheck[]) => Object.fromEntries(checks.map((c) => [c.
 describe('IDEA-01 strategy lenses', () => {
   it('each kind of instrument gets the lenses that make sense for it', () => {
     expect(applicableLenses('EQUITY', 'US')).toEqual([...LENSES])
-    expect(applicableLenses('EQUITY', 'SET')).toHaveLength(5)
-    expect(applicableLenses('ETF', 'US')).toEqual(['MOMENTUM', 'DIVIDEND'])
+    expect(applicableLenses('EQUITY', 'SET')).toHaveLength(9)
+    expect(applicableLenses('ETF', 'US')).toEqual(['MOMENTUM', 'DIVIDEND', 'LOW_VOL'])
     expect(applicableLenses('FUND_EQUITY', 'TH_FUND')).toEqual([])
     expect(applicableLenses('OTHER', 'INDEX')).toEqual([])
     expect(applicableLenses('CASH', 'US')).toEqual([])
@@ -278,7 +300,9 @@ describe('IDEA-01 strategy lenses', () => {
 
   it('dividend: yield, years paid, not cut, payout and cash cover', () => {
     const r = evaluateLens('DIVIDEND', base)
-    expect(r).toMatchObject({ passed: 5, known: 5, total: 5, fit: 'STRONG' })
+    // the same amount every year: paid, covered, not cut — but not raised
+    expect(r).toMatchObject({ passed: 5, known: 6, total: 6, fit: 'STRONG' })
+    expect(by(r.checks, 'DIV_GROWTH_STREAK')).toMatchObject({ value: 0, threshold: 3, state: 'FAIL' })
     expect(by(r.checks, 'DIV_YIELD').value).toBe(3.26)
     expect(by(r.checks, 'DIV_YEARS_PAID')).toMatchObject({ value: 5, threshold: 5 })
     expect(by(r.checks, 'DIV_PAYOUT').value).toBe(30)
@@ -298,15 +322,194 @@ describe('IDEA-01 strategy lenses', () => {
     expect(states(fresh.checks)).toMatchObject({ DIV_YIELD: 'UNKNOWN', DIV_YEARS_PAID: 'UNKNOWN', DIV_NOT_CUT: 'UNKNOWN' })
     // a non-payer is a weak fit, not "not enough data"
     const none = evaluateLens('DIVIDEND', { ...base, dividends: [], fundamentals: { ...strong, annual: { ...strong.annual, dividendsPaid: [] } } })
-    expect(none).toMatchObject({ fit: 'WEAK', passed: 0, known: 2 })
+    expect(none).toMatchObject({ fit: 'WEAK', passed: 0, known: 3 })
     expect(by(none.checks, 'DIV_YIELD')).toMatchObject({ value: 0, state: 'FAIL' })
     expect(by(none.checks, 'DIV_YIELD').detail?.th).toContain('ไม่มีปันผล')
     expect(fresh.fit).toBe('NO_DATA')
     const etf = evaluateLens('DIVIDEND', { ...base, assetClass: 'ETF', fundamentals: null })
-    expect(etf.checks.map((c) => c.code)).toEqual(['DIV_YIELD', 'DIV_YEARS_PAID', 'DIV_NOT_CUT'])
+    expect(etf.checks.map((c) => c.code)).toEqual(['DIV_YIELD', 'DIV_YEARS_PAID', 'DIV_NOT_CUT', 'DIV_GROWTH_STREAK'])
     const payer = evaluateLens('DIVIDEND', { ...base, fundamentals: { ...strong, annual: { ...strong.annual, freeCashFlow: [], netIncome: pts(['2025-12-31', -1]) } } })
     expect(by(payer.checks, 'DIV_PAYOUT').state).toBe('UNKNOWN')
     expect(by(payer.checks, 'DIV_FCF_COVER').detail?.th).toContain('ไม่มีข้อมูลกระแสเงินสดอิสระ')
+  })
+
+  it('dividend: a run of yearly increases is counted, and unknown when the history is too short to show it', () => {
+    const raised = [6, 5, 4, 3, 3].map((amount, k) => ({ xdDate: addDays(TODAY, -30 - 365 * k), amount }))
+    expect(by(evaluateLens('DIVIDEND', { ...base, dividends: raised }).checks, 'DIV_GROWTH_STREAK')).toMatchObject({ value: 3, state: 'PASS' })
+    // two years of history can show at most one increase — not enough to say "three in a row"
+    const young = { ...base, historyStart: addDays(TODAY, -365 * 2 - 10), dividends: raised.slice(0, 2) }
+    expect(by(evaluateLens('DIVIDEND', young).checks, 'DIV_GROWTH_STREAK')).toMatchObject({ state: 'UNKNOWN', value: null })
+    // …but a streak that already broke inside those years is a fact
+    const broke = { ...young, dividends: [...raised.slice(0, 2)].reverse().map((d, k) => ({ ...d, xdDate: addDays(TODAY, -30 - 365 * k) })) }
+    expect(by(evaluateLens('DIVIDEND', broke).checks, 'DIV_GROWTH_STREAK')).toMatchObject({ state: 'FAIL', value: 0 })
+  })
+
+  it('QUALITY: profitable, steady, cash-backed, lightly indebted, not diluting', () => {
+    const r = evaluateLens('QUALITY', { ...base, fundamentals: rich })
+    expect(r.checks.map((c) => c.code)).toEqual([
+      'QUA_GROSS_PROFITABILITY',
+      'QUA_ROE',
+      'QUA_ROCE',
+      'QUA_PROFIT_EVERY_YEAR',
+      'QUA_EARNINGS_STABLE',
+      'QUA_CASH_CONVERSION',
+      'QUA_DEBT_EQUITY',
+      'QUA_NO_DILUTION',
+    ])
+    expect(r).toMatchObject({ passed: 8, known: 8, total: 8, fit: 'STRONG' })
+    expect(by(r.checks, 'QUA_GROSS_PROFITABILITY')).toMatchObject({ value: 39, asOf: '2025-12-31' }) // 218.4 / 560
+    expect(by(r.checks, 'QUA_ROE').value).toBe(35) // 70 / avg(220, 180)
+    expect(by(r.checks, 'QUA_ROCE').value).toBe(21.11) // 95 / (560 − 110)
+    expect(by(r.checks, 'QUA_EARNINGS_STABLE').value).toBe(30) // the slowest of +33 %, +30 %, +35 %
+    expect(by(r.checks, 'QUA_CASH_CONVERSION').value).toBe(1.14) // 80 / 70
+    expect(by(r.checks, 'QUA_DEBT_EQUITY')).toMatchObject({ value: 0.5, state: 'PASS' })
+    expect(by(r.checks, 'QUA_NO_DILUTION')).toMatchObject({ value: 0, state: 'PASS' })
+
+    const shaky = evaluateLens('QUALITY', {
+      ...base,
+      fundamentals: {
+        ...rich,
+        annual: {
+          ...rich.annual,
+          netIncome: pts(['2022-12-31', 30], ['2023-12-31', -5], ['2024-12-31', 60], ['2025-12-31', 40]),
+          operatingCashFlow: pts(['2025-12-31', 20]),
+          shares: pts(['2024-12-31', 10], ['2025-12-31', 11]),
+        },
+      },
+    })
+    expect(states(shaky.checks)).toMatchObject({ QUA_PROFIT_EVERY_YEAR: 'FAIL', QUA_EARNINGS_STABLE: 'FAIL', QUA_CASH_CONVERSION: 'FAIL', QUA_NO_DILUTION: 'FAIL' })
+    // the worst year is the one that turned a profit of 30 into a loss of 5
+    expect(by(shaky.checks, 'QUA_EARNINGS_STABLE').value).toBe(-116.67)
+    expect(by(shaky.checks, 'QUA_NO_DILUTION').value).toBe(10)
+
+    // banks: no gross profit, EBIT, cash-flow or debt reading — the rest still says something
+    const bank = evaluateLens('QUALITY', { ...base, fundamentals: rich, sector: 'Financial Services' })
+    expect(states(bank.checks)).toMatchObject({ QUA_GROSS_PROFITABILITY: 'UNKNOWN', QUA_ROCE: 'UNKNOWN', QUA_CASH_CONVERSION: 'UNKNOWN', QUA_DEBT_EQUITY: 'UNKNOWN', QUA_ROE: 'PASS' })
+    expect(by(bank.checks, 'QUA_ROCE').detail?.th).toContain('ธนาคาร')
+    expect(bank).toMatchObject({ known: 4, fit: 'STRONG' })
+    // statements from before the balance-sheet lines were stored: unknown, not failed
+    const old = evaluateLens('QUALITY', base)
+    expect(states(old.checks)).toMatchObject({ QUA_GROSS_PROFITABILITY: 'UNKNOWN', QUA_ROCE: 'UNKNOWN', QUA_NO_DILUTION: 'UNKNOWN', QUA_ROE: 'PASS' })
+    expect(evaluateLens('QUALITY', { ...base, fundamentals: null }).fit).toBe('NO_DATA')
+  })
+
+  it('GARP: growth in a sane range, Lynch\'s dividend-adjusted PEG, the latest quarter and debt', () => {
+    const r = evaluateLens('GARP', { ...base, fundamentals: rich })
+    expect(r.checks.map((c) => c.code)).toEqual(['GARP_GROWTH', 'GARP_GROWTH_LASTING', 'GARP_PEG', 'GARP_QUARTER', 'GARP_DEBT_EQUITY'])
+    expect(r).toMatchObject({ passed: 5, known: 5, fit: 'STRONG' })
+    // two years of share counts are not enough for a growth rate → net income stands in, and says so
+    expect(by(r.checks, 'GARP_GROWTH')).toMatchObject({ value: 32.64, proxy: true })
+    expect(by(r.checks, 'GARP_GROWTH').label.th).toContain('(3 ปี)')
+    // P/E 24.51 (price 183.8 × 10 shares ÷ 75 earned in the last four quarters) ÷ (32.64 % growth + 3.26 % yield)
+    expect(by(r.checks, 'GARP_PEG')).toMatchObject({ value: 0.68, threshold: 1, state: 'PASS', proxy: true })
+    expect(by(r.checks, 'GARP_QUARTER').value).toBe(33.33)
+
+    // with a share count for every year the growth is per share: buybacks lift it
+    const perShare = { ...rich, annual: { ...rich.annual, shares: pts(['2022-12-31', 12], ['2023-12-31', 12], ['2024-12-31', 11], ['2025-12-31', 10]) } }
+    expect(by(evaluateLens('GARP', { ...base, fundamentals: perShare }).checks, 'GARP_GROWTH')).toMatchObject({ value: 40.95, proxy: false })
+
+    // growing too fast to last, and an expensive price for slow growth
+    const rocket = { ...rich, annual: { ...rich.annual, netIncome: pts(['2022-12-31', 10], ['2023-12-31', 20], ['2024-12-31', 40], ['2025-12-31', 80]) } }
+    expect(by(evaluateLens('GARP', { ...base, fundamentals: rocket }).checks, 'GARP_GROWTH_LASTING')).toMatchObject({ value: 100, state: 'FAIL' })
+    const slow = { ...rich, annual: { ...rich.annual, netIncome: pts(['2022-12-31', 64], ['2023-12-31', 66], ['2024-12-31', 68], ['2025-12-31', 70]) } }
+    const pricey = evaluateLens('GARP', { ...base, dividends: [], fundamentals: slow })
+    expect(by(pricey.checks, 'GARP_GROWTH')).toMatchObject({ value: 3.03, state: 'FAIL' })
+    expect(by(pricey.checks, 'GARP_PEG')).toMatchObject({ value: 8.09, state: 'FAIL' }) // 24.51 ÷ 3.03
+    // shrinking earnings: there is no PEG to speak of
+    const shrinking = { ...rich, annual: { ...rich.annual, netIncome: pts(['2022-12-31', 90], ['2023-12-31', 80], ['2024-12-31', 75], ['2025-12-31', 70]) } }
+    const none = by(evaluateLens('GARP', { ...base, dividends: [], fundamentals: shrinking }).checks, 'GARP_PEG')
+    expect(none.state).toBe('UNKNOWN')
+    expect(none.detail?.th).toContain('กำไรไม่โต')
+  })
+
+  it('FSCORE: Piotroski\'s nine signals from two years of statements', () => {
+    const r = evaluateLens('FSCORE', { ...base, fundamentals: rich })
+    expect(r.checks.map((c) => c.code)).toEqual([
+      'FS_ROA',
+      'FS_CFO',
+      'FS_ROA_UP',
+      'FS_ACCRUAL',
+      'FS_LEVERAGE_DOWN',
+      'FS_LIQUIDITY_UP',
+      'FS_NO_NEW_SHARES',
+      'FS_MARGIN_UP',
+      'FS_TURNOVER_UP',
+    ])
+    expect(r).toMatchObject({ passed: 9, known: 9, total: 9, fit: 'STRONG' })
+    expect(by(r.checks, 'FS_ROA')).toMatchObject({ value: 14, asOf: '2025-12-31' }) // 70 / opening assets 500
+    expect(by(r.checks, 'FS_CFO').value).toBe(16) // 80 / 500
+    expect(by(r.checks, 'FS_ROA_UP').value).toBe(2.18) // 14 % − 52 / 440
+    expect(by(r.checks, 'FS_ACCRUAL').value).toBe(2)
+    expect(by(r.checks, 'FS_LEVERAGE_DOWN').value).toBe(-4.3) // 90 / 530 − 100 / 470
+    expect(by(r.checks, 'FS_LIQUIDITY_UP').value).toBe(0.14) // 180 / 110 − 150 / 100
+    expect(by(r.checks, 'FS_MARGIN_UP').value).toBe(2) // 42 % − 40 %
+    expect(by(r.checks, 'FS_TURNOVER_UP').value).toBe(0.06) // 520 / 500 − 430 / 440
+
+    const weak = evaluateLens('FSCORE', {
+      ...base,
+      fundamentals: {
+        ...rich,
+        annual: {
+          ...rich.annual,
+          netIncome: pts(['2022-12-31', 30], ['2023-12-31', 40], ['2024-12-31', 52], ['2025-12-31', -10]),
+          operatingCashFlow: pts(['2024-12-31', 50], ['2025-12-31', -20]),
+          longTermDebt: pts(['2024-12-31', 100], ['2025-12-31', 160]),
+          currentAssets: pts(['2024-12-31', 150], ['2025-12-31', 120]),
+          grossProfit: pts(['2024-12-31', 172], ['2025-12-31', 150]),
+          shares: pts(['2024-12-31', 10], ['2025-12-31', 12]),
+          revenue: pts(['2022-12-31', 300], ['2023-12-31', 360], ['2024-12-31', 430], ['2025-12-31', 420]),
+        },
+      },
+    })
+    expect(weak).toMatchObject({ passed: 0, known: 9, fit: 'WEAK' })
+    // the original paper leaves banks aside — every signal is unknown there, with the reason
+    const bank = evaluateLens('FSCORE', { ...base, fundamentals: rich, sector: 'Banks—Regional' })
+    expect(bank).toMatchObject({ known: 0, fit: 'NO_DATA' })
+    expect(bank.checks.every((c) => c.detail?.th.includes('ธนาคาร'))).toBe(true)
+    // a debt-free company has no leverage to reduce: that one signal is unknown, the rest stand
+    const debtFree = evaluateLens('FSCORE', { ...base, fundamentals: { ...rich, annual: { ...rich.annual, longTermDebt: [] } } })
+    expect(by(debtFree.checks, 'FS_LEVERAGE_DOWN').state).toBe('UNKNOWN')
+    expect(debtFree).toMatchObject({ passed: 8, known: 8 })
+    expect(evaluateLens('FSCORE', base).fit).toBe('NO_DATA')
+  })
+
+  it('LOW_VOL: volatility and beta against the index, the deepest fall, and the calm rank', () => {
+    const calm = evaluateLens('LOW_VOL', { ...base, bars: swing(0.5), indexBars: swing(1), calmPercentile: 90 })
+    expect(calm.checks.map((c) => c.code)).toEqual(['LV_VOL_VS_INDEX', 'LV_BETA', 'LV_DRAWDOWN', 'LV_CALM_RANK'])
+    expect(calm).toMatchObject({ passed: 4, known: 4, fit: 'STRONG' })
+    expect(by(calm.checks, 'LV_VOL_VS_INDEX')).toMatchObject({ value: 0.5, threshold: 1.25 })
+    expect(by(calm.checks, 'LV_VOL_VS_INDEX').detail?.th).toMatch(/ตัวนี้ .*% ต่อปี · ดัชนี .*%/)
+    expect(by(calm.checks, 'LV_BETA').value).toBe(0.5)
+    expect(by(calm.checks, 'LV_DRAWDOWN').value).toBe(-0.5)
+
+    const wild = evaluateLens('LOW_VOL', { ...base, bars: swing(3), indexBars: swing(1), calmPercentile: 10 })
+    expect(states(wild.checks)).toMatchObject({ LV_VOL_VS_INDEX: 'FAIL', LV_BETA: 'FAIL', LV_DRAWDOWN: 'PASS', LV_CALM_RANK: 'FAIL' })
+    expect(by(wild.checks, 'LV_BETA').value).toBeGreaterThan(2.9)
+    expect(by(evaluateLens('LOW_VOL', { ...base, bars: falling, indexBars: swing(1) }).checks, 'LV_DRAWDOWN')).toMatchObject({ value: -59.58, state: 'FAIL' })
+
+    // ETFs get this lens too; without an index or a big enough list the relative checks are unknown
+    const alone = evaluateLens('LOW_VOL', { ...base, assetClass: 'ETF', bars: swing(1), indexBars: [], calmPercentile: null })
+    expect(states(alone.checks)).toMatchObject({ LV_VOL_VS_INDEX: 'UNKNOWN', LV_BETA: 'UNKNOWN', LV_DRAWDOWN: 'PASS', LV_CALM_RANK: 'UNKNOWN' })
+    expect(alone.fit).toBe('NO_DATA')
+    const young = evaluateLens('LOW_VOL', { ...base, bars: swing(1).slice(-60), indexBars: swing(1) })
+    expect(young.checks.every((c) => c.state === 'UNKNOWN')).toBe(true)
+  })
+
+  it('risk measures: yearly volatility, beta on shared days, deepest fall within a year', () => {
+    // ±1 % every day ≈ 1 % daily standard deviation → about 15.8 % a year
+    expect(volatilityPct(swing(1), TODAY)).toBeCloseTo(15.8, 0)
+    expect(volatilityPct(flat, TODAY)).toBe(0)
+    expect(volatilityPct(swing(1).slice(-100), TODAY)).toBeNull()
+    expect(betaVs(swing(2), swing(1), TODAY)).toBeCloseTo(2, 1)
+    expect(betaVs(swing(1), flat, TODAY)).toBeNull() // an index that never moves explains nothing
+    // only days both traded count — every other index day missing still leaves enough pairs
+    expect(betaVs(swing(1), swing(1).filter((_, i) => i % 3 !== 0), TODAY)).not.toBeNull()
+    expect(betaVs(swing(1), swing(1).slice(-50), TODAY)).toBeNull()
+    expect(maxDrawdownPct(rising, TODAY)).toBe(0)
+    expect(maxDrawdownPct(swing(1).slice(-200), TODAY)).toBeNull()
+    // a fall and a partial recovery: the depth is measured from the peak before it
+    const dip = series((i) => (i < 300 ? 100 : i < 350 ? 70 : 90))
+    expect(maxDrawdownPct(dip, TODAY)).toBe(-30)
   })
 
   it('CANSLIM: seven letters, proxies are marked, "I" is left to Claude', () => {
@@ -340,16 +543,20 @@ describe('IDEA-01 strategy lenses', () => {
 
   it('evaluateLenses returns only the lenses that apply', () => {
     expect(evaluateLenses(base).map((r) => r.lens)).toEqual([...LENSES])
-    expect(evaluateLenses({ ...base, assetClass: 'ETF' }).map((r) => r.lens)).toEqual(['MOMENTUM', 'DIVIDEND'])
+    expect(evaluateLenses({ ...base, assetClass: 'ETF' }).map((r) => r.lens)).toEqual(['MOMENTUM', 'DIVIDEND', 'LOW_VOL'])
     expect(evaluateLenses({ ...base, assetClass: 'FUND_EQUITY', market: 'TH_FUND' })).toEqual([])
   })
 
   it('states facts only — no check ever tells the owner to trade', () => {
-    const texts = [...evaluateLenses(base), ...evaluateLenses({ ...base, fundamentals: null, bars: [], indexBars: [], rsPercentile: null })]
+    const texts = [
+      ...evaluateLenses(base),
+      ...evaluateLenses({ ...base, fundamentals: rich, sector: 'Financial Services' }),
+      ...evaluateLenses({ ...base, fundamentals: null, bars: [], indexBars: [], rsPercentile: null }),
+    ]
       .flatMap((r) => r.checks)
       .concat(marketRegime({ market: 'US', indexSymbol: '^GSPC', today: TODAY, indexBars: rising }).checks)
       .flatMap((c) => [c.label.th, c.label.en, c.detail?.th ?? '', c.detail?.en ?? ''])
-    expect(texts.length).toBeGreaterThan(100)
+    expect(texts.length).toBeGreaterThan(300)
     for (const t of texts) expect(t).not.toMatch(/ซื้อ|ขาย|\bbuy\b|\bsell\b/i)
   })
 })

@@ -58,7 +58,22 @@ const MARKET_ALIASES: Record<string, IdeaMarket> = {
   THAILAND: 'SET',
   BK: 'SET',
 }
-const LENS_ALIASES: Record<string, Lens> = { INCOME: 'DIVIDEND', DIVIDENDS: 'DIVIDEND', QUALITY: 'GROWTH', GARP: 'GROWTH', TREND: 'MOMENTUM', CAN_SLIM: 'CANSLIM' }
+const LENS_ALIASES: Record<string, Lens> = {
+  INCOME: 'DIVIDEND',
+  DIVIDENDS: 'DIVIDEND',
+  DIVIDEND_GROWTH: 'DIVIDEND',
+  TREND: 'MOMENTUM',
+  CAN_SLIM: 'CANSLIM',
+  PEG: 'GARP',
+  MOAT: 'QUALITY',
+  PROFITABILITY: 'QUALITY',
+  F_SCORE: 'FSCORE',
+  PIOTROSKI: 'FSCORE',
+  LOW_VOLATILITY: 'LOW_VOL',
+  LOWVOL: 'LOW_VOL',
+  LOW_BETA: 'LOW_VOL',
+  DEFENSIVE: 'LOW_VOL',
+}
 
 export const stockIdeaSchema = z.looseObject({
   symbol: z.string().trim().min(1).max(32),
@@ -181,7 +196,17 @@ export function resolveIdeaSettings(raw: IdeaSettings | null | undefined): IdeaS
 
 /* ───────────────────────────── note ───────────────────────────── */
 
-const LENS_NAME: Record<Lens, string> = { MOMENTUM: 'Momentum', GROWTH: 'Growth', VALUE: 'Value', DIVIDEND: 'ปันผล', CANSLIM: 'CANSLIM' }
+const LENS_NAME: Record<Lens, string> = {
+  MOMENTUM: 'Momentum',
+  GROWTH: 'Growth',
+  GARP: 'GARP',
+  VALUE: 'Value',
+  QUALITY: 'Quality',
+  FSCORE: 'F-Score',
+  DIVIDEND: 'ปันผล',
+  LOW_VOL: 'ผันผวนต่ำ',
+  CANSLIM: 'CANSLIM',
+}
 
 /** Body of the IDEA note created from an idea ("เก็บเป็นโน้ตไอเดีย", NOTE-06). */
 export function ideaNoteMarkdown(idea: Pick<StockIdea, 'symbol' | 'headline' | 'why' | 'risks' | 'whatToCheck' | 'entryNote' | 'lenses' | 'sources'>, asOf: string): string {

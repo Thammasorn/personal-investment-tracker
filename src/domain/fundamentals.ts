@@ -30,6 +30,15 @@ export type Fundamentals = {
     dividendsPaid: FiscalPoint[]
     /** ordinary shares outstanding at year end */
     shares: FiscalPoint[]
+    totalAssets: FiscalPoint[]
+    /** empty for banks and insurers — their balance sheets are not split into current / non-current */
+    currentAssets: FiscalPoint[]
+    currentLiabilities: FiscalPoint[]
+    /** revenue less cost of goods sold; empty for banks and insurers */
+    grossProfit: FiscalPoint[]
+    longTermDebt: FiscalPoint[]
+    /** earnings before interest and tax; empty for banks and insurers */
+    ebit: FiscalPoint[]
   }
   quarterly: {
     revenue: FiscalPoint[]
@@ -49,7 +58,22 @@ export type Fundamentals = {
 
 export const EMPTY_FUNDAMENTALS: Fundamentals = {
   currency: null,
-  annual: { revenue: [], netIncome: [], equity: [], totalDebt: [], freeCashFlow: [], operatingCashFlow: [], dividendsPaid: [], shares: [] },
+  annual: {
+    revenue: [],
+    netIncome: [],
+    equity: [],
+    totalDebt: [],
+    freeCashFlow: [],
+    operatingCashFlow: [],
+    dividendsPaid: [],
+    shares: [],
+    totalAssets: [],
+    currentAssets: [],
+    currentLiabilities: [],
+    grossProfit: [],
+    longTermDebt: [],
+    ebit: [],
+  },
   quarterly: { revenue: [], netIncome: [], operatingIncome: [], equity: [], shares: [], pe: [], pb: [], ps: [] },
   ttmNetIncome: null,
 }
@@ -67,6 +91,15 @@ export function normaliseFundamentals(raw: unknown): Fundamentals {
     quarterly: fill(EMPTY_FUNDAMENTALS.quarterly, r.quarterly),
     ttmNetIncome: ttm && typeof ttm.asOf === 'string' && typeof ttm.value === 'number' ? ttm : null,
   }
+}
+
+/** True when a stored row carries every series of today's shape — false for rows written before a series was added. */
+export function hasCurrentShape(raw: unknown): boolean {
+  const r = (raw ?? {}) as { annual?: Record<string, unknown>; quarterly?: Record<string, unknown> }
+  return (
+    Object.keys(EMPTY_FUNDAMENTALS.annual).every((k) => Array.isArray(r.annual?.[k])) &&
+    Object.keys(EMPTY_FUNDAMENTALS.quarterly).every((k) => Array.isArray(r.quarterly?.[k]))
+  )
 }
 
 /** A year-ago comparison point may sit this far from exactly 365 days back (52/53-week years). */
@@ -174,6 +207,135 @@ export function fcfYieldPct(f: Fundamentals, ps: number | null): number | null {
   const rev = valueAt(f.annual.revenue, fcf)
   if (!fcf || !finite(rev) || rev <= 0 || !finite(ps) || ps <= 0) return null
   return r2((fcf.value / rev / ps) * 100)
+}
+
+/* ───────────────────────────── quality & financial strength ───────────────────────────── */
+
+const at = (series: readonly FiscalPoint[], asOf: ISODate | null): number | null => (asOf ? (series.find((p) => p.asOf === asOf)?.value ?? null) : null)
+/** Period end one fiscal year before `asOf`, as `series` has it. */
+const endBefore = (series: readonly FiscalPoint[], asOf: ISODate | null): ISODate | null => (asOf ? (yearBefore(series, { asOf, value: 0 })?.asOf ?? null) : null)
+const ratio = (a: number | null, b: number | null): number | null => (finite(a) && finite(b) && b > 0 ? a / b : null)
+const diff = (a: number | null, b: number | null, scale = 1): number | null => (finite(a) && finite(b) ? r2((a - b) * scale) : null)
+
+/** Gross profit ÷ total assets of the latest fiscal year, % — Novy-Marx's "gross profitability". */
+export function grossProfitabilityPct(f: Fundamentals): number | null {
+  const gp = latest(f.annual.grossProfit)
+  const v = ratio(gp?.value ?? null, at(f.annual.totalAssets, gp?.asOf ?? null))
+  return v === null ? null : r2(v * 100)
+}
+
+/** EBIT ÷ capital employed (total assets − current liabilities) of the latest fiscal year, %. */
+export function rocePct(f: Fundamentals): number | null {
+  const ebit = latest(f.annual.ebit)
+  const assets = at(f.annual.totalAssets, ebit?.asOf ?? null)
+  const current = at(f.annual.currentLiabilities, ebit?.asOf ?? null)
+  if (!ebit || !finite(assets) || !finite(current) || assets - current <= 0) return null
+  return r2((ebit.value / (assets - current)) * 100)
+}
+
+/** Operating cash flow ÷ net income of the latest fiscal year (×) — below 1 means profit that did not arrive as cash. */
+export function cashConversion(f: Fundamentals): number | null {
+  const ni = latest(f.annual.netIncome)
+  const cfo = at(f.annual.operatingCashFlow, ni?.asOf ?? null)
+  if (!ni || ni.value <= 0 || !finite(cfo)) return null
+  return r2(cfo / ni.value)
+}
+
+/** Change in the year-end share count against the year before, % — above 0 the owners were diluted. */
+export function shareChangePct(f: Fundamentals): number | null {
+  const now = latest(f.annual.shares)
+  return growthPct(now?.value, yearBefore(f.annual.shares, now)?.value)
+}
+
+/** How many of the reported fiscal years ended with a profit. */
+export function profitableYears(f: Fundamentals): { years: number; profitable: number } | null {
+  const n = f.annual.netIncome.length
+  return n ? { years: n, profitable: f.annual.netIncome.filter((p) => p.value > 0).length } : null
+}
+
+/**
+ * The worst year-on-year change of `series` across the reported fiscal years, % — a plain reading
+ * of earnings stability. Years that start from a loss are skipped (a % from a loss means nothing).
+ */
+export function worstYearlyChangePct(series: readonly FiscalPoint[]): number | null {
+  let worst: number | null = null
+  for (const p of series) {
+    const change = growthPct(p.value, yearBefore(series, p)?.value)
+    if (change !== null && (worst === null || change < worst)) worst = change
+  }
+  return worst
+}
+
+/**
+ * Lynch's dividend-adjusted PEG: P/E ÷ (yearly earnings growth % + dividend yield %). About 1 is a
+ * fair price, lower is cheaper. Null without a P/E or when growth plus yield is not positive.
+ */
+export function pegRatio(pe: number | null, growthPctPerYear: number | null, yieldPct = 0): number | null {
+  if (!finite(pe) || pe <= 0 || !finite(growthPctPerYear)) return null
+  const base = growthPctPerYear + (finite(yieldPct) && yieldPct > 0 ? yieldPct : 0)
+  return base > 0 ? r2(pe / base) : null
+}
+
+/**
+ * The nine signals of Piotroski's F-Score (2000) as measured figures — the lens turns each into
+ * pass / fail. Ratios follow the paper: return on assets and cash flow are scaled by total assets
+ * at the START of the year, leverage by average assets. Share issuance is read off the share
+ * count. Anything a missing line would distort is null.
+ */
+export type FScoreFacts = {
+  asOf: ISODate
+  /** net income ÷ opening assets, % */
+  roa: number | null
+  /** operating cash flow ÷ opening assets, % */
+  cfo: number | null
+  /** change in ROA, percentage points */
+  dRoa: number | null
+  /** cash-flow return minus ROA, percentage points (above 0 = earnings backed by cash) */
+  accrual: number | null
+  /** change in long-term debt ÷ average assets, percentage points (below 0 = less leverage) */
+  dLeverage: number | null
+  /** change in the current ratio (×) */
+  dLiquidity: number | null
+  /** change in the share count, % */
+  dShares: number | null
+  /** change in gross margin, percentage points */
+  dMargin: number | null
+  /** change in revenue ÷ opening assets (×) */
+  dTurnover: number | null
+}
+
+export function fScoreFacts(f: Fundamentals): FScoreFacts | null {
+  const a = f.annual
+  const e0 = latest(a.netIncome)?.asOf ?? null
+  if (!e0) return null
+  const e1 = endBefore(a.totalAssets, e0) ?? endBefore(a.netIncome, e0)
+  const e2 = endBefore(a.totalAssets, e1)
+  const pct = (v: number | null) => (v === null ? null : r2(v * 100))
+  const avg = (x: number | null, y: number | null) => (finite(x) && finite(y) ? (x + y) / 2 : null)
+
+  const roa0 = ratio(at(a.netIncome, e0), at(a.totalAssets, e1))
+  const roa1 = ratio(at(a.netIncome, e1), at(a.totalAssets, e2))
+  const cfo0 = ratio(at(a.operatingCashFlow, e0), at(a.totalAssets, e1))
+  const lev0 = ratio(at(a.longTermDebt, e0), avg(at(a.totalAssets, e0), at(a.totalAssets, e1)))
+  const lev1 = ratio(at(a.longTermDebt, e1), avg(at(a.totalAssets, e1), at(a.totalAssets, e2)))
+  const cur0 = ratio(at(a.currentAssets, e0), at(a.currentLiabilities, e0))
+  const cur1 = ratio(at(a.currentAssets, e1), at(a.currentLiabilities, e1))
+  const gm0 = ratio(at(a.grossProfit, e0), at(a.revenue, e0))
+  const gm1 = ratio(at(a.grossProfit, e1), at(a.revenue, e1))
+  const turn0 = ratio(at(a.revenue, e0), at(a.totalAssets, e1))
+  const turn1 = ratio(at(a.revenue, e1), at(a.totalAssets, e2))
+  return {
+    asOf: e0,
+    roa: pct(roa0),
+    cfo: pct(cfo0),
+    dRoa: diff(roa0, roa1, 100),
+    accrual: diff(cfo0, roa0, 100),
+    dLeverage: diff(lev0, lev1, 100),
+    dLiquidity: diff(cur0, cur1),
+    dShares: growthPct(at(a.shares, e0), at(a.shares, e1)),
+    dMargin: diff(gm0, gm1, 100),
+    dTurnover: diff(turn0, turn1),
+  }
 }
 
 /** Four quarters make a year only when they are consecutive: first to last quarter end spans about nine months. */

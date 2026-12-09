@@ -38,7 +38,7 @@ describe('IDEA-06 ideas in a STOCK_IDEAS report', () => {
       symbol: 'COST',
       market: 'US',
       name: 'Costco',
-      lenses: ['GROWTH', 'MOMENTUM'],
+      lenses: ['QUALITY', 'MOMENTUM'],
       headline: 'โตสม่ำเสมอ',
       why: 'สมาชิกต่ออายุสูง',
       risks: 'P/E สูง',

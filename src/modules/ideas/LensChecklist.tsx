@@ -13,7 +13,17 @@ import { GAIN, LOSS, pastel, type PastelName } from '@/theme/tokens'
 import { PastelChip } from '@/ui/Chips'
 import { ideasMessages, type IdeasMessages } from './messages'
 
-export const LENS_TONE: Record<Lens, PastelName> = { MOMENTUM: 'sky', GROWTH: 'lavender', VALUE: 'mint', DIVIDEND: 'peach', CANSLIM: 'lilac' }
+export const LENS_TONE: Record<Lens, PastelName> = {
+  MOMENTUM: 'sky',
+  GROWTH: 'lavender',
+  GARP: 'pink',
+  VALUE: 'mint',
+  QUALITY: 'butter',
+  FSCORE: 'coral',
+  DIVIDEND: 'peach',
+  LOW_VOL: 'grey',
+  CANSLIM: 'lilac',
+}
 export const FIT_TONE: Record<LensFit, PastelName> = { STRONG: 'mint', PARTIAL: 'butter', WEAK: 'grey', NO_DATA: 'grey' }
 
 const MARK: Record<CheckState, { Icon: typeof CheckOutlinedIcon; color: string }> = {

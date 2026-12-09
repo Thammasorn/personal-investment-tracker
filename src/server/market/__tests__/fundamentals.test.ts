@@ -5,7 +5,23 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { EMPTY_FUNDAMENTALS, debtToEquity, hasFundamentals, multiplesAt, payoutPct, perShare, roePct, ttmSum, yoyPct } from '@/domain/fundamentals'
+import {
+  EMPTY_FUNDAMENTALS,
+  cashConversion,
+  debtToEquity,
+  fScoreFacts,
+  grossProfitabilityPct,
+  hasCurrentShape,
+  hasFundamentals,
+  multiplesAt,
+  payoutPct,
+  perShare,
+  rocePct,
+  roePct,
+  shareChangePct,
+  ttmSum,
+  yoyPct,
+} from '@/domain/fundamentals'
 import { fundamentalsProviderFor } from '../providers'
 import { mockFundamentals, mockFundamentalsProvider, mockVolume } from '../providers/mock'
 import { ProviderError } from '../providers/types'
@@ -58,6 +74,44 @@ describe('IDEA-02: Yahoo fundamentals parser', () => {
     expect(payoutPct(f)).toBe(92.37)
   })
 
+  it('IDEA-01: balance-sheet lines feed the quality and F-Score figures (Apple, PTT)', () => {
+    const aapl = parseYahooFundamentals(fixture('yahoo-timeseries-aapl.json'))
+    expect(aapl.annual.totalAssets.at(-1)).toEqual({ asOf: '2026-09-30', value: 404_548_000_000 })
+    expect(aapl.annual.grossProfit.at(-1)?.value).toBe(233_602_000_000)
+    expect(grossProfitabilityPct(aapl)).toBe(57.74)
+    expect(rocePct(aapl)).toBe(67.37) // EBIT 158.1bn ÷ (assets 404.5bn − current liabilities 169.9bn)
+    expect(cashConversion(aapl)).toBe(1.1)
+    expect(shareChangePct(aapl)).toBe(-1.63) // buybacks
+    expect(fScoreFacts(aapl)).toEqual({
+      asOf: '2026-09-30',
+      roa: 36.79, // 132.2bn ÷ opening assets 359.2bn
+      cfo: 40.39,
+      dRoa: 6.1,
+      accrual: 3.6,
+      dLeverage: -3.77,
+      dLiquidity: 0.13,
+      dShares: -1.63,
+      dMargin: 1.88,
+      dTurnover: 0.19,
+    })
+    const ptt = parseYahooFundamentals(fixture('yahoo-timeseries-ptt-bk.json'))
+    expect(grossProfitabilityPct(ptt)).toBe(8.35)
+    expect(fScoreFacts(ptt)).toMatchObject({ asOf: '2025-12-31', roa: 2.62, dLeverage: -3.75, dLiquidity: -0.21, dMargin: -0.58 })
+    expect(hasCurrentShape(aapl)).toBe(true)
+  })
+
+  it('IDEA-01: a bank has no current / non-current split, gross profit or EBIT — those figures stay unknown', () => {
+    const kbank = parseYahooFundamentals(fixture('yahoo-timeseries-kbank-bk.json'))
+    expect(kbank.currency).toBe('THB')
+    expect(kbank.annual.totalAssets).toHaveLength(4)
+    expect(kbank.annual.currentAssets).toEqual([])
+    expect(kbank.annual.grossProfit).toEqual([])
+    expect(kbank.annual.ebit).toEqual([])
+    expect(grossProfitabilityPct(kbank)).toBeNull()
+    expect(rocePct(kbank)).toBeNull()
+    expect(fScoreFacts(kbank)).toMatchObject({ dLiquidity: null, dMargin: null, dShares: 0 })
+  })
+
   it('a symbol without statements (an ETF) parses to empty fundamentals', () => {
     const f = parseYahooFundamentals(fixture('yahoo-timeseries-empty.json'))
     expect(f).toEqual(EMPTY_FUNDAMENTALS)
@@ -81,7 +135,7 @@ describe('IDEA-02: Yahoo fundamentals parser', () => {
   })
 
   it('asks only for the series that come back, and never reaches the network in tests', async () => {
-    expect(YAHOO_FUNDAMENTAL_TYPES).toHaveLength(17)
+    expect(YAHOO_FUNDAMENTAL_TYPES).toHaveLength(23)
     expect(YAHOO_FUNDAMENTAL_TYPES.some((t) => /EPS/i.test(t))).toBe(false)
     const inst = { symbol: 'AAPL', market: 'US' as const, currency: 'USD' as const, providerRef: {} }
     await expect(yahooFundamentalsProvider.fundamentals(inst)).rejects.toThrow(/network access is disabled/)

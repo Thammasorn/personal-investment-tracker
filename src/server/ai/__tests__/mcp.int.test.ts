@@ -153,7 +153,7 @@ describe('MCP stock ideas (AI-16, IDEA-06, IDEA-08)', () => {
     const ctx = await call(tok, 'get_stock_ideas_context', {})
     expect(ctx.isError).toBe(false)
     const data = ctx.data as { version: number; universe: { symbol: string; lenses: Record<string, unknown> }[]; exclude: string[] }
-    expect(data.version).toBe(1)
+    expect(data.version).toBe(2)
     expect(data.universe.map((u) => u.symbol)).toEqual([s.nvda.symbol])
     expect(Object.keys(data.universe[0]!.lenses)).toContain('MOMENTUM')
     expect(data.exclude).toEqual([`US:${s.nvda.symbol}`])

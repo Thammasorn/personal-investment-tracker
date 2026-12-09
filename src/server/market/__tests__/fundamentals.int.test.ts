@@ -9,7 +9,7 @@ import { makeInstrument } from '../../../../tests/helpers/factories'
 import { db } from '@/db'
 import { instrumentFundamentals, instruments, priceHistory, watchFollows } from '@/db/schema'
 import { addDays, todayBkk } from '@/domain/dates'
-import { hasFundamentals } from '@/domain/fundamentals'
+import { hasFundamentals, type Fundamentals } from '@/domain/fundamentals'
 import { getBars, upsertPrice } from '@/server/core/prices'
 import { FUNDAMENTALS_MAX_AGE_DAYS, getFundamentals, refreshFundamentals } from '../fundamentals'
 import { ensureInstrument, refreshPrices, trackedInstrumentIds } from '../index'
@@ -47,6 +47,18 @@ describe('refreshFundamentals', () => {
       .set({ checkedAt: daysAgo(FUNDAMENTALS_MAX_AGE_DAYS + 1) })
       .where(eq(instrumentFundamentals.instrumentId, stock.id))
     expect((await refreshFundamentals({ instrumentIds: [stock.id] })).updated).toBe(1)
+  })
+
+  it('IDEA-02: a row stored before a series was added is fetched again at once, then left alone', async () => {
+    const stock = await makeInstrument({ symbol: uniq('OLD'), market: 'US' })
+    await refreshFundamentals({ instrumentIds: [stock.id] })
+    const stored = (await getFundamentals([stock.id])).get(stock.id)!.data
+    const { totalAssets: _dropped, ...annual } = stored.annual
+    await db.update(instrumentFundamentals).set({ data: { ...stored, annual } as Fundamentals }).where(eq(instrumentFundamentals.instrumentId, stock.id))
+    expect((await getFundamentals([stock.id])).get(stock.id)!.data.annual.totalAssets).toEqual([])
+    expect((await refreshFundamentals({ instrumentIds: [stock.id] })).updated).toBe(1)
+    expect((await getFundamentals([stock.id])).get(stock.id)!.data.annual.totalAssets.length).toBeGreaterThan(0)
+    expect((await refreshFundamentals({ instrumentIds: [stock.id] })).updated).toBe(0)
   })
 
   it('MKT-07: a failing source is recorded, keeps the last good statements and is retried a day later', async () => {

@@ -7,11 +7,20 @@ import {
   ttmSum,
   annualAsOf,
   cagrPct,
+  cashConversion,
   debtToEquity,
+  fScoreFacts,
   fcfCover,
   fcfYieldPct,
+  grossProfitabilityPct,
   growthPct,
+  hasCurrentShape,
   hasFundamentals,
+  pegRatio,
+  profitableYears,
+  rocePct,
+  shareChangePct,
+  worstYearlyChangePct,
   isStale,
   latest,
   netMarginPct,
@@ -31,6 +40,7 @@ const pts = (...rows: [string, number][]): FiscalPoint[] => rows.map(([asOf, val
 const f: Fundamentals = {
   currency: 'USD',
   annual: {
+    ...EMPTY_FUNDAMENTALS.annual,
     revenue: pts(['2022-09-24', 300], ['2023-09-30', 330], ['2024-09-28', 363], ['2025-09-27', 400]),
     netIncome: pts(['2022-09-24', 60], ['2023-09-30', 66], ['2024-09-28', 70], ['2025-09-27', 88]),
     equity: pts(['2022-09-24', 200], ['2023-09-30', 220], ['2024-09-28', 240], ['2025-09-27', 200]),
@@ -167,6 +177,77 @@ describe('IDEA-02 fundamentals ratios', () => {
     expect(n).toMatchObject({ currency: 'THB', ttmNetIncome: { value: 3 } })
     expect(normaliseFundamentals(null)).toEqual(EMPTY_FUNDAMENTALS)
     expect(normaliseFundamentals({ ttmNetIncome: 'x', annual: { revenue: 'nope' } })).toEqual(EMPTY_FUNDAMENTALS)
+  })
+
+  /** `f` with the balance-sheet lines of the same September fiscal years. */
+  const g: Fundamentals = {
+    ...f,
+    annual: {
+      ...f.annual,
+      totalAssets: pts(['2023-09-30', 500], ['2024-09-28', 550], ['2025-09-27', 600]),
+      currentAssets: pts(['2024-09-28', 200], ['2025-09-27', 210]),
+      currentLiabilities: pts(['2024-09-28', 160], ['2025-09-27', 150]),
+      grossProfit: pts(['2024-09-28', 145.2], ['2025-09-27', 168]),
+      longTermDebt: pts(['2024-09-28', 110], ['2025-09-27', 92]),
+      ebit: pts(['2025-09-27', 108]),
+    },
+  }
+
+  it('IDEA-01: quality ratios — gross profitability, ROCE, cash conversion, dilution, steadiness', () => {
+    expect(grossProfitabilityPct(g)).toBe(28) // 168 / 600
+    expect(rocePct(g)).toBe(24) // 108 / (600 − 150)
+    expect(cashConversion(g)).toBe(1.08) // 95 / 88
+    expect(shareChangePct(g)).toBe(-9.09) // 11 → 10
+    expect(profitableYears(g)).toEqual({ years: 4, profitable: 4 })
+    expect(worstYearlyChangePct(g.annual.netIncome)).toBe(6.06) // +10 %, +6.06 %, +25.71 %
+    // a year that fell into a loss is the worst year; a year that starts from one has no %
+    expect(worstYearlyChangePct(pts(['2023-12-31', 50], ['2024-12-31', -10], ['2025-12-31', 40]))).toBe(-120)
+    expect(worstYearlyChangePct(pts(['2025-12-31', 40]))).toBeNull()
+    // missing lines are unknown, never zero
+    expect(grossProfitabilityPct(f)).toBeNull()
+    expect(rocePct(f)).toBeNull()
+    expect(rocePct({ ...g, annual: { ...g.annual, currentLiabilities: pts(['2025-09-27', 700]) } })).toBeNull()
+    expect(cashConversion({ ...g, annual: { ...g.annual, netIncome: pts(['2025-09-27', -5]) } })).toBeNull()
+    expect(shareChangePct(EMPTY_FUNDAMENTALS)).toBeNull()
+    expect(profitableYears(EMPTY_FUNDAMENTALS)).toBeNull()
+  })
+
+  it('IDEA-01: PEG is P/E over growth plus dividend yield, and needs both to be positive', () => {
+    expect(pegRatio(20, 10)).toBe(2)
+    expect(pegRatio(20, 10, 5)).toBe(1.33)
+    expect(pegRatio(20, -5, 10)).toBe(4)
+    expect(pegRatio(20, 0)).toBeNull()
+    expect(pegRatio(20, -5, 2)).toBeNull()
+    expect(pegRatio(null, 10)).toBeNull()
+    expect(pegRatio(-3, 10)).toBeNull()
+    expect(pegRatio(20, null, 4)).toBeNull()
+  })
+
+  it('IDEA-01: F-Score figures use opening assets, average assets for leverage, and period ends found by date', () => {
+    expect(fScoreFacts(g)).toEqual({
+      asOf: '2025-09-27',
+      roa: 16, // 88 / 550
+      cfo: 17.27, // 95 / 550
+      dRoa: 2, // 16 % − 70 / 500
+      accrual: 1.27,
+      dLeverage: -4.95, // 92 / 575 − 110 / 525
+      dLiquidity: 0.15, // 210 / 150 − 200 / 160
+      dShares: -9.09,
+      dMargin: 2, // 42 % − 40 %
+      dTurnover: 0, // 400 / 550 − 363 / 500 = 0.001
+    })
+    // without the balance sheet nothing is guessed
+    expect(fScoreFacts(f)).toMatchObject({ asOf: '2025-09-27', roa: null, cfo: null, dRoa: null, dLeverage: null, dLiquidity: null, dMargin: null, dTurnover: null, dShares: -9.09 })
+    expect(fScoreFacts(EMPTY_FUNDAMENTALS)).toBeNull()
+  })
+
+  it('IDEA-02: tells a row stored before a series was added from one in today\'s shape', () => {
+    expect(hasCurrentShape(g)).toBe(true)
+    expect(hasCurrentShape(EMPTY_FUNDAMENTALS)).toBe(true)
+    const { totalAssets: _dropped, ...before } = g.annual
+    expect(hasCurrentShape({ ...g, annual: before })).toBe(false)
+    expect(hasCurrentShape(null)).toBe(false)
+    expect(hasCurrentShape({ annual: {}, quarterly: {} })).toBe(false)
   })
 
   it('knows how old the statements are', () => {

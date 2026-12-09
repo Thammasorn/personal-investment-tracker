@@ -1,0 +1,1652 @@
+{
+ "timeseries": {
+  "result": [
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualTotalDebt"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualTotalDebt": [
+     {
+      "dataId": 23386,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 159335000000.0,
+       "fmt": "159.34B"
+      }
+     },
+     {
+      "dataId": 23386,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 260779177000.0,
+       "fmt": "260.78B"
+      }
+     },
+     {
+      "dataId": 23386,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 186165000000.0,
+       "fmt": "186.16B"
+      }
+     },
+     {
+      "dataId": 23386,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 222783000000.0,
+       "fmt": "222.78B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "quarterlyOperatingRevenue"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyOperatingRevenue": [
+     {
+      "dataId": 20112,
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 48979445000.0,
+       "fmt": "48.98B"
+      }
+     },
+     {
+      "dataId": 20112,
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 61139287000.0,
+       "fmt": "61.14B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 19668000000.0,
+        "segmentType": "Business",
+        "segmentName": "Corporate Business",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 5996000000.0,
+        "segmentType": "Business",
+        "segmentName": "Elimination",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 3776000000.0,
+        "segmentType": "Business",
+        "segmentName": "Muang Thai Group Holding Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": -11352000000.0,
+        "segmentType": "Business",
+        "segmentName": "Others",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": -53450807000.0,
+        "segmentType": "Business",
+        "segmentName": "Retail Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 9096000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Capital Markets Business",
+        "isPrimarySegment": 0
+       }
+      ]
+     },
+     {
+      "dataId": 20112,
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 47749763000.0,
+       "fmt": "47.75B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 19408000000.0,
+        "segmentType": "Business",
+        "segmentName": "Corporate Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": -3975000000.0,
+        "segmentType": "Business",
+        "segmentName": "Elimination",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 4569000000.0,
+        "segmentType": "Business",
+        "segmentName": "Muang Thai Group Holding Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 4058000000.0,
+        "segmentType": "Business",
+        "segmentName": "Others",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 19584000000.0,
+        "segmentType": "Business",
+        "segmentName": "Retail Business",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 5877000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Investment, Capital Markets Business and World Business Group",
+        "isPrimarySegment": 0
+       }
+      ]
+     },
+     {
+      "dataId": 20112,
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 52626021000.0,
+       "fmt": "52.63B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 20536000000.0,
+        "segmentType": "Business",
+        "segmentName": "Corporate Business",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": -12195000000.0,
+        "segmentType": "Business",
+        "segmentName": "Elimination",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 11122000000.0,
+        "segmentType": "Business",
+        "segmentName": "Muang Thai Group Holding Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 5628000000.0,
+        "segmentType": "Business",
+        "segmentName": "Others",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 19605000000.0,
+        "segmentType": "Business",
+        "segmentName": "Retail Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 5027000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Investment, Capital Markets Business and World Business Group",
+        "isPrimarySegment": 0
+       }
+      ]
+     },
+     {
+      "dataId": 20112,
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 47320981000.0,
+       "fmt": "47.32B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "quarterlyPeRatio"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyPeRatio": [
+     {
+      "dataId": 14008,
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 8.263444,
+       "fmt": "8.26"
+      }
+     },
+     {
+      "dataId": 14008,
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 9.391598,
+       "fmt": "9.39"
+      }
+     },
+     {
+      "dataId": 14008,
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 9.258362,
+       "fmt": "9.26"
+      }
+     },
+     {
+      "dataId": 14008,
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 10.285143,
+       "fmt": "10.29"
+      }
+     },
+     {
+      "dataId": 14008,
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 10.854646,
+       "fmt": "10.85"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualOperatingCashFlow"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualOperatingCashFlow": [
+     {
+      "dataId": 26014,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 503928000.0,
+       "fmt": "503.93M"
+      }
+     },
+     {
+      "dataId": 26014,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 9541310000.0,
+       "fmt": "9.54B"
+      }
+     },
+     {
+      "dataId": 26014,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 77836052000.0,
+       "fmt": "77.84B"
+      }
+     },
+     {
+      "dataId": 26014,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 217661152000.0,
+       "fmt": "217.66B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualTotalAssets"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualTotalAssets": [
+     {
+      "dataId": 23220,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 4246368882000.0,
+       "fmt": "4.25T"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 1660279000000.0,
+        "segmentType": "Business",
+        "segmentName": "Corporate Business",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": -144917000000.0,
+        "segmentType": "Business",
+        "segmentName": "Elimination",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 23589000000.0,
+        "segmentType": "Business",
+        "segmentName": "Muang Thai Group Holding Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 171312000000.0,
+        "segmentType": "Business",
+        "segmentName": "Others",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 702856000000.0,
+        "segmentType": "Business",
+        "segmentName": "Retail Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 81958000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Capital Markets Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 1751292000000.0,
+        "segmentType": "Business",
+        "segmentName": "Unallocated assets",
+        "isPrimarySegment": 0
+       }
+      ]
+     },
+     {
+      "dataId": 23220,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 4263841658000.0,
+       "fmt": "4.26T"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 1653392000000.0,
+        "segmentType": "Business",
+        "segmentName": "Corporate Business",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": -158771000000.0,
+        "segmentType": "Business",
+        "segmentName": "Elimination",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 24079000000.0,
+        "segmentType": "Business",
+        "segmentName": "Muang Thai Group Holding Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 183735000000.0,
+        "segmentType": "Business",
+        "segmentName": "Others",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 683960000000.0,
+        "segmentType": "Business",
+        "segmentName": "Retail Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 104003000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Capital Markets Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 104003000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Investment, Capital Markets Business and World Business Group",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 1793158000000.0,
+        "segmentType": "Business",
+        "segmentName": "Unallocated assets",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 1793158000000.0,
+        "segmentType": "Business",
+        "segmentName": "Unallocated assets - Mainly consisted of investments",
+        "isPrimarySegment": 0
+       }
+      ]
+     },
+     {
+      "dataId": 23220,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 4340954363000.0,
+       "fmt": "4.34T"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 1668973000000.0,
+        "segmentType": "Business",
+        "segmentName": "Corporate Business",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": -152931000000.0,
+        "segmentType": "Business",
+        "segmentName": "Elimination",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 3634000000.0,
+        "segmentType": "Business",
+        "segmentName": "Muang Thai Group Holding Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 174714000000.0,
+        "segmentType": "Business",
+        "segmentName": "Others",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 687520000000.0,
+        "segmentType": "Business",
+        "segmentName": "Retail Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 101785000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Capital Markets Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 101785000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Investment, Capital Markets Business and World Business Group",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 1820722000000.0,
+        "segmentType": "Business",
+        "segmentName": "Unallocated assets",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 1857259000000.0,
+        "segmentType": "Business",
+        "segmentName": "Unallocated assets - Mainly consisted of investments",
+        "isPrimarySegment": 0
+       }
+      ]
+     },
+     {
+      "dataId": 23220,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 4558618074000.0,
+       "fmt": "4.56T"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 1603308000000.0,
+        "segmentType": "Business",
+        "segmentName": "Corporate Business",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": -354232000000.0,
+        "segmentType": "Business",
+        "segmentName": "Elimination",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 710347000000.0,
+        "segmentType": "Business",
+        "segmentName": "Muang Thai Group Holding Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 410316000000.0,
+        "segmentType": "Business",
+        "segmentName": "Others",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 798886000000.0,
+        "segmentType": "Business",
+        "segmentName": "Retail Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 1389993000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Capital Markets Business",
+        "isPrimarySegment": 0
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualFreeCashFlow"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualFreeCashFlow": [
+     {
+      "dataId": 26185,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": -9466555000.0,
+       "fmt": "-9.47B"
+      }
+     },
+     {
+      "dataId": 26185,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 643250000.0,
+       "fmt": "643.25M"
+      }
+     },
+     {
+      "dataId": 26185,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 68766384000.0,
+       "fmt": "68.77B"
+      }
+     },
+     {
+      "dataId": 26185,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 210619919000.0,
+       "fmt": "210.62B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "quarterlyStockholdersEquity"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyStockholdersEquity": [
+     {
+      "dataId": 23215,
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 585982868000.0,
+       "fmt": "585.98B"
+      }
+     },
+     {
+      "dataId": 23215,
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 581146308000.0,
+       "fmt": "581.15B"
+      }
+     },
+     {
+      "dataId": 23215,
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 586924536000.0,
+       "fmt": "586.92B"
+      }
+     },
+     {
+      "dataId": 23215,
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 576283995000.0,
+       "fmt": "576.28B"
+      }
+     },
+     {
+      "dataId": 23215,
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 582494020000.0,
+       "fmt": "582.49B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualOrdinarySharesNumber"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualOrdinarySharesNumber": [
+     {
+      "dataId": 23393,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 2369327593.0,
+       "fmt": "2.37B"
+      }
+     },
+     {
+      "dataId": 23393,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 2369327593.0,
+       "fmt": "2.37B"
+      }
+     },
+     {
+      "dataId": 23393,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 2369327593.0,
+       "fmt": "2.37B"
+      }
+     },
+     {
+      "dataId": 23393,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 2369327593.0,
+       "fmt": "2.37B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "quarterlyPsRatio"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyPsRatio": [
+     {
+      "dataId": 14010,
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 1.86367,
+       "fmt": "1.86"
+      }
+     },
+     {
+      "dataId": 14010,
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 2.227253,
+       "fmt": "2.23"
+      }
+     },
+     {
+      "dataId": 14010,
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 2.181689,
+       "fmt": "2.18"
+      }
+     },
+     {
+      "dataId": 14010,
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 2.4582,
+       "fmt": "2.46"
+      }
+     },
+     {
+      "dataId": 14010,
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 2.584553,
+       "fmt": "2.58"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "quarterlyPbRatio"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyPbRatio": [
+     {
+      "dataId": 14012,
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.692205,
+       "fmt": "0.69"
+      }
+     },
+     {
+      "dataId": 14012,
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.78643,
+       "fmt": "0.79"
+      }
+     },
+     {
+      "dataId": 14012,
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.778705,
+       "fmt": "0.78"
+      }
+     },
+     {
+      "dataId": 14012,
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.880034,
+       "fmt": "0.88"
+      }
+     },
+     {
+      "dataId": 14012,
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.962065,
+       "fmt": "0.96"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "trailingNetIncome"
+     ]
+    },
+    "timestamp": [
+     1790726400
+    ],
+    "trailingNetIncome": [
+     {
+      "dataId": 20091,
+      "asOfDate": "2026-09-30",
+      "periodType": "TTM",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 50912815000.0,
+       "fmt": "50.91B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualCashDividendsPaid"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualCashDividendsPaid": [
+     {
+      "dataId": 26007,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": -7700315000.0,
+       "fmt": "-7.70B"
+      }
+     },
+     {
+      "dataId": 26007,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": -9477310000.0,
+       "fmt": "-9.48B"
+      }
+     },
+     {
+      "dataId": 26007,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": -17769957000.0,
+       "fmt": "-17.77B"
+      }
+     },
+     {
+      "dataId": 26007,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": -29616595000.0,
+       "fmt": "-29.62B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualOperatingRevenue"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualOperatingRevenue": [
+     {
+      "dataId": 20112,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 179984783000.0,
+       "fmt": "179.98B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 80782000000.0,
+        "segmentType": "Business",
+        "segmentName": "Corporate Business",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": -15167000000.0,
+        "segmentType": "Business",
+        "segmentName": "Elimination",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 10246000000.0,
+        "segmentType": "Business",
+        "segmentName": "Muang Thai Group Holding Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 16938000000.0,
+        "segmentType": "Business",
+        "segmentName": "Others",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 68438000000.0,
+        "segmentType": "Business",
+        "segmentName": "Retail Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 12020000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Capital Markets Business",
+        "isPrimarySegment": 0
+       }
+      ],
+      "geographicSegmentData": [
+       {
+        "dataValue": 169507000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Domestic",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 3751000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Overseas",
+        "isPrimarySegment": 0
+       }
+      ]
+     },
+     {
+      "dataId": 20112,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 204823952000.0,
+       "fmt": "204.82B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 86108000000.0,
+        "segmentType": "Business",
+        "segmentName": "Corporate Business",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": -15690000000.0,
+        "segmentType": "Business",
+        "segmentName": "Elimination",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 12698000000.0,
+        "segmentType": "Business",
+        "segmentName": "Muang Thai Group Holding Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 15340000000.0,
+        "segmentType": "Business",
+        "segmentName": "Others",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 66402000000.0,
+        "segmentType": "Business",
+        "segmentName": "Retail Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 27795000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Capital Markets Business",
+        "isPrimarySegment": 0
+       }
+      ],
+      "geographicSegmentData": [
+       {
+        "dataValue": 187682000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Domestic",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 4972000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Overseas",
+        "isPrimarySegment": 0
+       }
+      ]
+     },
+     {
+      "dataId": 20112,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 209465171000.0,
+       "fmt": "209.47B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 85941000000.0,
+        "segmentType": "Business",
+        "segmentName": "Corporate Business",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": -16446000000.0,
+        "segmentType": "Business",
+        "segmentName": "Elimination",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 12847000000.0,
+        "segmentType": "Business",
+        "segmentName": "Muang Thai Group Holding Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 13891000000.0,
+        "segmentType": "Business",
+        "segmentName": "Others",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 71380000000.0,
+        "segmentType": "Business",
+        "segmentName": "Retail Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 30631000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Capital Markets Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 30631000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Investment, Capital Markets Business and World Business Group",
+        "isPrimarySegment": 0
+       }
+      ],
+      "geographicSegmentData": [
+       {
+        "dataValue": 191029000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Domestic",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 6917000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Overseas",
+        "isPrimarySegment": 0
+       }
+      ]
+     },
+     {
+      "dataId": 20112,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 207427164000.0,
+       "fmt": "207.43B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 81193000000.0,
+        "segmentType": "Business",
+        "segmentName": "Corporate Business",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": -16833000000.0,
+        "segmentType": "Business",
+        "segmentName": "Elimination",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 17221000000.0,
+        "segmentType": "Business",
+        "segmentName": "Muang Thai Group Holding Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 10912000000.0,
+        "segmentType": "Business",
+        "segmentName": "Others",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 74193000.0,
+        "segmentType": "Business",
+        "segmentName": "Retail Business",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 28114000000.0,
+        "segmentType": "Business",
+        "segmentName": "Treasury and Capital Markets Business",
+        "isPrimarySegment": 0
+       }
+      ],
+      "geographicSegmentData": [
+       {
+        "dataValue": 190365000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Domestic",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 4435000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Overseas",
+        "isPrimarySegment": 0
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualLongTermDebt"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualLongTermDebt": [
+     {
+      "dataId": 23123,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 159335000000.0,
+       "fmt": "159.34B"
+      }
+     },
+     {
+      "dataId": 23123,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 260779177000.0,
+       "fmt": "260.78B"
+      }
+     },
+     {
+      "dataId": 23123,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 186165000000.0,
+       "fmt": "186.16B"
+      }
+     },
+     {
+      "dataId": 23123,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 222783000000.0,
+       "fmt": "222.78B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualNetIncome"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualNetIncome": [
+     {
+      "dataId": 20091,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 35769490000.0,
+       "fmt": "35.77B"
+      }
+     },
+     {
+      "dataId": 20091,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 42405035000.0,
+       "fmt": "42.41B"
+      }
+     },
+     {
+      "dataId": 20091,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 49603538000.0,
+       "fmt": "49.60B"
+      }
+     },
+     {
+      "dataId": 20091,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 49564772000.0,
+       "fmt": "49.56B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualStockholdersEquity"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualStockholdersEquity": [
+     {
+      "dataId": 23215,
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 503269881000.0,
+       "fmt": "503.27B"
+      }
+     },
+     {
+      "dataId": 23215,
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 532955675000.0,
+       "fmt": "532.96B"
+      }
+     },
+     {
+      "dataId": 23215,
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 568725546000.0,
+       "fmt": "568.73B"
+      }
+     },
+     {
+      "dataId": 23215,
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 581146308000.0,
+       "fmt": "581.15B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "quarterlyNetIncome"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyNetIncome": [
+     {
+      "dataId": 20091,
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 13007190000.0,
+       "fmt": "13.01B"
+      }
+     },
+     {
+      "dataId": 20091,
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 10277938000.0,
+       "fmt": "10.28B"
+      }
+     },
+     {
+      "dataId": 20091,
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 14667406000.0,
+       "fmt": "14.67B"
+      }
+     },
+     {
+      "dataId": 20091,
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 13247491000.0,
+       "fmt": "13.25B"
+      }
+     },
+     {
+      "dataId": 20091,
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 12719980000.0,
+       "fmt": "12.72B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "quarterlyOrdinarySharesNumber"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyOrdinarySharesNumber": [
+     {
+      "dataId": 23393,
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 2369327593.0,
+       "fmt": "2.37B"
+      }
+     },
+     {
+      "dataId": 23393,
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 2369327593.0,
+       "fmt": "2.37B"
+      }
+     },
+     {
+      "dataId": 23393,
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 2369327593.0,
+       "fmt": "2.37B"
+      }
+     },
+     {
+      "dataId": 23393,
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 2369327593.0,
+       "fmt": "2.37B"
+      }
+     },
+     {
+      "dataId": 23393,
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 2369327593.0,
+       "fmt": "2.37B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualCurrentAssets"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualGrossProfit"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "quarterlyOperatingIncome"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualCurrentLiabilities"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "KBANK.BK"
+     ],
+     "type": [
+      "annualEBIT"
+     ]
+    }
+   }
+  ],
+  "error": null
+ }
+}

@@ -10,7 +10,7 @@ import { asc, eq, inArray, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { instrumentFundamentals, instruments } from '@/db/schema'
 import { addDays, todayBkk, type ISODate } from '@/domain/dates'
-import { EMPTY_FUNDAMENTALS, annualAsOf, normaliseFundamentals, quarterAsOf, type Fundamentals } from '@/domain/fundamentals'
+import { EMPTY_FUNDAMENTALS, annualAsOf, hasCurrentShape, normaliseFundamentals, quarterAsOf, type Fundamentals } from '@/domain/fundamentals'
 import { trackedInstrumentIds, type RefreshStats } from './index'
 import { MAX_PARALLEL, errorMessage, fundamentalsProviderFor, mapLimit } from './providers'
 
@@ -34,8 +34,8 @@ export type StoredFundamentals = {
 const dateOf = (d: Date): ISODate => todayBkk(d)
 
 /**
- * Fetches statements for listed stocks that are due: never fetched, older than a week, or failed
- * more than a day ago. Without `instrumentIds` it covers every tracked instrument; `maxPerRun`
+ * Fetches statements for listed stocks that are due: never fetched, older than a week, failed
+ * more than a day ago, or stored before a series was added. Without `instrumentIds` it covers every tracked instrument; `maxPerRun`
  * keeps one job run polite, oldest first.
  */
 export async function refreshFundamentals(
@@ -45,7 +45,7 @@ export async function refreshFundamentals(
   if (ids.length === 0) return { updated: 0, failed: [] }
   const today = todayBkk()
   const rows = await db
-    .select({ inst: instruments, fetchedAt: instrumentFundamentals.fetchedAt, checkedAt: instrumentFundamentals.checkedAt, error: instrumentFundamentals.error })
+    .select({ inst: instruments, fetchedAt: instrumentFundamentals.fetchedAt, checkedAt: instrumentFundamentals.checkedAt, error: instrumentFundamentals.error, data: instrumentFundamentals.data })
     .from(instruments)
     .leftJoin(instrumentFundamentals, eq(instrumentFundamentals.instrumentId, instruments.id))
     .where(inArray(instruments.id, ids))
@@ -55,6 +55,8 @@ export async function refreshFundamentals(
     .filter((r) => fundamentalsProviderFor(r.inst))
     .filter((r) => {
       if (opts.force || !r.checkedAt) return true
+      // stored before a series was added: fetch again now, so new checks do not wait a week
+      if (!r.error && !hasCurrentShape(r.data)) return true
       const wait = r.error || !r.fetchedAt ? FUNDAMENTALS_RETRY_DAYS : FUNDAMENTALS_MAX_AGE_DAYS
       return dateOf(r.checkedAt) <= addDays(today, -wait)
     })

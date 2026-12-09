@@ -2,7 +2,8 @@
  * Strategy lenses (IDEA-01 proposed) and the market-regime gauge (IDEA-04 proposed). Pure — no IO.
  *
  * A lens looks at ONE instrument the way one school of stock selection would — momentum, growth,
- * value, dividend, CANSLIM — and answers with a checklist of facts: each check carries the
+ * GARP, value, quality, Piotroski's F-Score, dividend, low volatility, CANSLIM — and answers with a
+ * checklist of facts: each check carries the
  * measured value, the threshold it was held against and PASS / FAIL / UNKNOWN. Nothing here says
  * what to do with the instrument: the checklist is evidence for the owner (and for Claude's
  * research), and `fit` only counts how many of the known checks passed.
@@ -16,24 +17,32 @@ import type { AssetClass, Currency, Market } from './enums'
 import {
   FUNDAMENTALS_STALE_DAYS,
   cagrPct,
+  cashConversion,
   debtToEquity,
+  fScoreFacts,
   fcfCover,
   fcfYieldPct,
+  grossProfitabilityPct,
   hasFundamentals,
   isStale,
   latest,
   multiplesAt,
   netMarginPct,
   payoutPct,
+  pegRatio,
+  worstYearlyChangePct,
   perShare,
+  profitableYears,
+  rocePct,
   roePct,
+  shareChangePct,
   yoyPct,
   type Fundamentals,
 } from './fundamentals'
 import { closeOnOrBefore, START_TOLERANCE_DAYS } from './performance'
 import { sma, trailingYield } from './buy-conditions'
 
-export const LENSES = ['MOMENTUM', 'GROWTH', 'VALUE', 'DIVIDEND', 'CANSLIM'] as const
+export const LENSES = ['MOMENTUM', 'GROWTH', 'GARP', 'VALUE', 'QUALITY', 'FSCORE', 'DIVIDEND', 'LOW_VOL', 'CANSLIM'] as const
 export type Lens = (typeof LENSES)[number]
 
 export type LText = { th: string; en: string }
@@ -83,6 +92,8 @@ export type LensInput = {
   fundamentals: Fundamentals | null
   /** percentile (0–100) of the 12-1 month return inside the owner's own list; null when too few names */
   rsPercentile: number | null
+  /** percentile (0–100, higher = calmer) of the 1-year volatility inside the owner's own list */
+  calmPercentile?: number | null
   regime: RegimeState | null
 }
 
@@ -97,11 +108,13 @@ export function resolveLensThresholds(overrides: Partial<LensThresholds> | null 
 
 const LISTED: readonly Market[] = ['US', 'SET', 'MAI']
 
+const ETF_LENSES: readonly Lens[] = ['MOMENTUM', 'DIVIDEND', 'LOW_VOL']
+
 /** Which lenses make sense for an instrument: single stocks get all, ETFs the price / income ones. */
 export function applicableLenses(assetClass: AssetClass, market: Market): Lens[] {
   if (!LISTED.includes(market)) return []
   if (assetClass === 'EQUITY') return [...LENSES]
-  if (assetClass === 'ETF') return ['MOMENTUM', 'DIVIDEND']
+  if (assetClass === 'ETF') return LENSES.filter((l) => ETF_LENSES.includes(l))
   return []
 }
 
@@ -150,6 +163,10 @@ export type PriceFacts = {
   fromHighPct: number | null
   /** average volume of up days ÷ average volume of down days, last 50 full sessions */
   upDownVolume: number | null
+  /** yearly volatility of the last year of daily returns, % */
+  vol1y: number | null
+  /** deepest fall from a peak within the last year, % (≤ 0) */
+  maxDrawdown1y: number | null
 }
 
 export function priceFacts(bars: readonly LensBar[], today: ISODate): PriceFacts {
@@ -171,6 +188,8 @@ export function priceFacts(bars: readonly LensBar[], today: ISODate): PriceFacts
     high1y,
     fromHighPct: last && high1y ? r2((last.close / high1y - 1) * 100) : null,
     upDownVolume: upDownVolume(upTo, today),
+    vol1y: volatilityPct(upTo, today),
+    maxDrawdown1y: maxDrawdownPct(upTo, today),
   }
 }
 
@@ -200,6 +219,71 @@ export function upDownVolume(bars: readonly LensBar[], today: ISODate, sessions 
   }
   if (upN < MIN_VOLUME_DAYS || downN < MIN_VOLUME_DAYS) return null
   return r2(up / upN / (down / downN))
+}
+
+/* ───────────────────────────── risk facts (low-volatility lens) ───────────────────────────── */
+
+/** Trading days in a year — turns a daily standard deviation into a yearly one. */
+export const TRADING_DAYS = 252
+/** Fewer daily returns than this (about half a year) → volatility and beta are noise. */
+export const MIN_RISK_RETURNS = 120
+
+/** Daily simple returns of the last year of bars up to `today`, keyed by the day they end on. */
+function dailyReturns(bars: readonly LensBar[], today: ISODate): Map<ISODate, number> {
+  const from = addMonths(today, -12)
+  const out = new Map<ISODate, number>()
+  let prev: LensBar | null = null
+  for (const b of bars) {
+    if (b.date > today || b.close <= 0) continue
+    if (prev && b.date >= from) out.set(b.date, b.close / prev.close - 1)
+    prev = b
+  }
+  return out
+}
+
+/** Yearly volatility in %: standard deviation of one year of daily returns × √252. */
+export function volatilityPct(bars: readonly LensBar[], today: ISODate): number | null {
+  const r = [...dailyReturns(bars, today).values()]
+  if (r.length < MIN_RISK_RETURNS) return null
+  const mean = r.reduce((a, b) => a + b, 0) / r.length
+  const variance = r.reduce((a, b) => a + (b - mean) ** 2, 0) / (r.length - 1)
+  return r2(Math.sqrt(variance * TRADING_DAYS) * 100)
+}
+
+/** Beta against the index over one year of days both traded: above 1 it swings more than the market. */
+export function betaVs(bars: readonly LensBar[], indexBars: readonly LensBar[], today: ISODate): number | null {
+  const own = dailyReturns(bars, today)
+  const index = dailyReturns(indexBars, today)
+  const pairs: [number, number][] = []
+  for (const [date, r] of own) {
+    const m = index.get(date)
+    if (m !== undefined) pairs.push([r, m])
+  }
+  if (pairs.length < MIN_RISK_RETURNS) return null
+  const meanR = pairs.reduce((a, p) => a + p[0], 0) / pairs.length
+  const meanM = pairs.reduce((a, p) => a + p[1], 0) / pairs.length
+  let cov = 0
+  let varM = 0
+  for (const [r, m] of pairs) {
+    cov += (r - meanR) * (m - meanM)
+    varM += (m - meanM) ** 2
+  }
+  return varM > 0 ? r2(cov / varM) : null
+}
+
+/** Deepest fall from a running peak within the last year, % (≤ 0). Needs (nearly) a year of closes. */
+export function maxDrawdownPct(bars: readonly LensBar[], today: ISODate): number | null {
+  const yearAgo = addMonths(today, -12)
+  const upTo = bars.filter((b) => b.date <= today && b.close > 0)
+  if (!upTo[0] || upTo[0].date > addDays(yearAgo, START_TOLERANCE_DAYS)) return null
+  let peak = 0
+  let worst = 0
+  for (const b of upTo) {
+    if (b.date < yearAgo) continue
+    peak = Math.max(peak, b.close)
+    worst = Math.min(worst, b.close / peak - 1)
+  }
+  return peak > 0 ? r2(worst * 100) : null
 }
 
 /** Percentile rank (0–100, higher = stronger) of each id's value inside the list; null below `min` names. */
@@ -440,18 +524,39 @@ export function ratioAtPrice(point: { asOf: ISODate; value: number } | null, bar
 
 const AT_PRICE: LText = { th: 'งบ ณ สิ้นไตรมาส ปรับตามราคาล่าสุด', en: 'Quarter-end figure moved to the latest price' }
 const FROM_SHARES: LText = { th: 'คิดจากราคาล่าสุดและงบงวดล่าสุด', en: 'From the latest price and the latest statements' }
+const NO_PE: LText = { th: 'ไม่มี P/E (อาจขาดทุน)', en: 'No P/E (possibly loss-making)' }
 
-function value({ i, t, p, f, fWhy, financial }: Ctx): LensCheck[] {
+/**
+ * Valuation multiples at the latest price. Preferred: price × shares against the statements
+ * (current to the day); otherwise the provider's quarter-end ratio moved to today's price.
+ */
+function multiplesNow({ i, p, f }: Ctx) {
   const q = f?.quarterly
-  // preferred: price × shares against the statements (current to the day); otherwise the
-  // provider's quarter-end ratio moved to today's price
   const own = f ? multiplesAt(f, p.last, i.currency) : null
   const pePoint = q ? latest(q.pe) : null
-  const pe = own ? own.pe : ratioAtPrice(pePoint, i.bars, p.last)
-  const pb = own ? own.pb : ratioAtPrice(q ? latest(q.pb) : null, i.bars, p.last)
-  const ps = own ? own.ps : ratioAtPrice(q ? latest(q.ps) : null, i.bars, p.last)
-  const multipleAsOf = own?.asOf ?? pePoint?.asOf ?? null
-  const multipleNote = own ? FROM_SHARES : AT_PRICE
+  return {
+    own,
+    pe: own ? own.pe : ratioAtPrice(pePoint, i.bars, p.last),
+    pb: own ? own.pb : ratioAtPrice(q ? latest(q.pb) : null, i.bars, p.last),
+    ps: own ? own.ps : ratioAtPrice(q ? latest(q.ps) : null, i.bars, p.last),
+    asOf: own?.asOf ?? pePoint?.asOf ?? null,
+    note: own ? FROM_SHARES : AT_PRICE,
+  }
+}
+
+/** Yearly growth of earnings per share (net income ÷ shares); net income stands in without a share count. */
+function epsGrowth(f: Fundamentals | null): { pct: number; years: number; proxy: boolean } | null {
+  if (!f) return null
+  const eps = cagrPct(perShare(f.annual.netIncome, f.annual.shares))
+  if (eps) return { ...eps, proxy: false }
+  const ni = cagrPct(f.annual.netIncome)
+  return ni ? { ...ni, proxy: true } : null
+}
+
+function value(c: Ctx): LensCheck[] {
+  const { t, f, fWhy, financial } = c
+  const q = f?.quarterly
+  const { own, pe, pb, ps, asOf: multipleAsOf, note: multipleNote } = multiplesNow(c)
   const ownPes = (q?.pe ?? []).map((x) => x.value).filter((v) => v > 0)
   const ownAvg = ownPes.length >= 3 ? ownPes.reduce((a, b) => a + b, 0) / ownPes.length : null
   const ttm = f?.ttmNetIncome ?? (f ? latest(f.annual.netIncome) : null)
@@ -471,7 +576,7 @@ function value({ i, t, p, f, fWhy, financial }: Ctx): LensCheck[] {
       op: 'lte',
       unit: 'x',
       asOf: multipleAsOf,
-      unknown: f ? { th: 'ไม่มี P/E (อาจขาดทุน)', en: 'No P/E (possibly loss-making)' } : fWhy,
+      unknown: f ? NO_PE : fWhy,
       note: multipleNote,
     }),
     check({
@@ -533,6 +638,11 @@ function dividend({ i, t, p, f, fWhy, financial }: Ctx): LensCheck[] {
   for (let k = 0; k < covered; k++) if (dividendsIn(i.dividends, addDays(i.today, -365 * k)) > 0) paid++
   const yearsKnown = covered >= t.divYearsPaid || paid < covered
   const prevTtm = covered >= 2 ? dividendsIn(i.dividends, addDays(i.today, -365)) : null
+  // consecutive years, newest first, in which more was paid than the year before
+  let raised = 0
+  while (raised + 1 < covered && dividendsIn(i.dividends, addDays(i.today, -365 * raised)) > dividendsIn(i.dividends, addDays(i.today, -365 * (raised + 1)))) raised++
+  // a streak that stopped inside the covered years is known; one cut short by the history is not
+  const raisedKnown = covered > t.divGrowthYears || raised + 1 < covered
   const out: LensCheck[] = [
     check({
       code: 'DIV_YIELD',
@@ -563,6 +673,17 @@ function dividend({ i, t, p, f, fWhy, financial }: Ctx): LensCheck[] {
       unit: 'pct',
       asOf: p.asOf,
       unknown: { th: 'ปีก่อนไม่มีปันผลให้เทียบ', en: 'No dividend a year earlier to compare with' },
+    }),
+    check({
+      code: 'DIV_GROWTH_STREAK',
+      label: { th: `เพิ่มปันผลต่อเนื่องอย่างน้อย ${t.divGrowthYears} ปี`, en: `Raised the dividend ${t.divGrowthYears}+ years in a row` },
+      value: raisedKnown ? raised : null,
+      threshold: t.divGrowthYears,
+      op: 'gte',
+      unit: 'years',
+      asOf: p.asOf,
+      unknown: { th: `ประวัติยังไม่ถึง ${t.divGrowthYears + 1} ปี`, en: `History is shorter than ${t.divGrowthYears + 1} years` },
+      note: { th: 'นับจากเงินปันผลรวมรอบ 12 เดือน — ปันผลพิเศษทำให้ปีถัดไปดูเหมือนลดลงได้', en: 'Counted on 12-month totals — a special dividend can make the next year look like a cut' },
     }),
   ]
   if (!equity) return out
@@ -679,7 +800,318 @@ function canslim({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
   ]
 }
 
-const BUILDERS: Record<Lens, (c: Ctx) => LensCheck[]> = { MOMENTUM: momentum, GROWTH: growth, VALUE: value, DIVIDEND: dividend, CANSLIM: canslim }
+/* ───────────────────────────── lenses added from the second research round ───────────────────────────── */
+
+const NO_SHARES: LText = { th: 'ไม่มีข้อมูลจำนวนหุ้นสองปีติดกัน', en: 'No share count for two consecutive years' }
+const NEEDS_TWO_YEARS: LText = { th: 'ต้องใช้งบอย่างน้อยสองถึงสามปีติดกัน', en: 'Needs two to three consecutive years of statements' }
+const NOT_FOR_FINANCIALS: LText = {
+  th: 'เกณฑ์นี้ออกแบบสำหรับบริษัททั่วไป ใช้กับธนาคารและสถาบันการเงินไม่ได้',
+  en: 'Built for ordinary companies — it does not apply to banks and financials',
+}
+
+/** GARP — growth at a reasonable price, after Peter Lynch: pay a P/E no higher than the growth you get. */
+function garp(c: Ctx): LensCheck[] {
+  const { i, t, p, f, fWhy, financial } = c
+  const growth = epsGrowth(f)
+  const { pe, asOf: peAsOf } = multiplesNow(c)
+  const y = num(p.last) && p.last > 0 ? trailingYield(i.dividends, i.today, p.last).yieldPct : 0
+  const annualAsOf = f ? (latest(f.annual.netIncome)?.asOf ?? null) : null
+  const quarter = f ? (yoyPct(perShare(f.quarterly.netIncome, f.quarterly.shares)) ?? yoyPct(f.quarterly.netIncome)) : null
+  const proxyNote = growth?.proxy ? NET_INCOME_PROXY : undefined
+  return [
+    check({
+      code: 'GARP_GROWTH',
+      label: {
+        th: `กำไรต่อหุ้นโตเฉลี่ยอย่างน้อย ${t.garpGrowthMinPct}% ต่อปี${growth ? ` (${growth.years} ปี)` : ''}`,
+        en: `Earnings per share compounding at ${t.garpGrowthMinPct}%+ a year${growth ? ` (${growth.years} yrs)` : ''}`,
+      },
+      value: growth?.pct ?? null,
+      threshold: t.garpGrowthMinPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: annualAsOf,
+      unknown: f && f.annual.netIncome.length >= 3 ? BAD_BASE : fWhy,
+      note: proxyNote,
+      proxy: growth?.proxy ?? false,
+    }),
+    check({
+      code: 'GARP_GROWTH_LASTING',
+      label: {
+        th: `ไม่โตเร็วเกิน ${t.garpGrowthMaxPct}% ต่อปี (เร็วกว่านี้มักรักษาไว้ไม่ได้)`,
+        en: `Not growing faster than ${t.garpGrowthMaxPct}% a year (faster rarely lasts)`,
+      },
+      value: growth?.pct ?? null,
+      threshold: t.garpGrowthMaxPct,
+      op: 'lte',
+      unit: 'pct',
+      asOf: annualAsOf,
+      unknown: f && f.annual.netIncome.length >= 3 ? BAD_BASE : fWhy,
+      note: proxyNote,
+      proxy: growth?.proxy ?? false,
+    }),
+    check({
+      code: 'GARP_PEG',
+      label: {
+        th: `PEG ไม่เกิน ${t.garpPegMax} — P/E หารด้วย (อัตราโตของกำไร + อัตราปันผล)`,
+        en: `PEG of ${t.garpPegMax} or less — P/E divided by (earnings growth + dividend yield)`,
+      },
+      value: pegRatio(pe, growth?.pct ?? null, y),
+      threshold: t.garpPegMax,
+      op: 'lte',
+      unit: 'x',
+      asOf: peAsOf,
+      unknown: !f ? fWhy : num(pe) ? { th: 'กำไรไม่โต จึงคิด PEG ไม่ได้', en: 'Earnings are not growing, so there is no PEG' } : NO_PE,
+      note: { th: 'ใช้อัตราโตในอดีต ไม่ใช่ประมาณการของนักวิเคราะห์', en: 'Uses past growth, not analysts\' forecasts' },
+      proxy: true,
+    }),
+    check({
+      code: 'GARP_QUARTER',
+      label: { th: 'กำไรต่อหุ้นไตรมาสล่าสุดยังโตเทียบปีก่อน', en: 'Latest quarter\'s earnings per share still up year on year' },
+      value: quarter,
+      threshold: 0,
+      op: 'gt',
+      unit: 'pct',
+      asOf: f ? (latest(f.quarterly.netIncome)?.asOf ?? null) : null,
+      unknown: f && f.quarterly.netIncome.length >= 5 ? BAD_BASE : fWhy,
+    }),
+    check({
+      code: 'GARP_DEBT_EQUITY',
+      label: { th: `หนี้สินต่อทุนไม่เกิน ${t.garpDebtToEquityMax} เท่า`, en: `Debt to equity of ${t.garpDebtToEquityMax}× or less` },
+      value: f && !financial ? debtToEquity(f) : null,
+      threshold: t.garpDebtToEquityMax,
+      op: 'lte',
+      unit: 'x',
+      asOf: f ? (latest(f.annual.totalDebt)?.asOf ?? null) : null,
+      unknown: financial ? FINANCIAL : f ? NEG_EQUITY : fWhy,
+    }),
+  ]
+}
+
+/** Quality — profitable, steady, lightly indebted businesses whose profit arrives as cash. */
+function quality({ t, f, fWhy, financial }: Ctx): LensCheck[] {
+  const a = f?.annual
+  const annualAsOf = a ? (latest(a.netIncome)?.asOf ?? null) : null
+  const years = f ? profitableYears(f) : null
+  const worst = a ? worstYearlyChangePct(a.netIncome) : null
+  const noLine = (th: string, en: string): LText => (financial ? FINANCIAL : f ? { th, en } : fWhy)
+  return [
+    check({
+      code: 'QUA_GROSS_PROFITABILITY',
+      label: {
+        th: `กำไรขั้นต้นเทียบสินทรัพย์รวม อย่างน้อย ${t.qualityGrossProfitabilityPct}%`,
+        en: `Gross profit of ${t.qualityGrossProfitabilityPct}%+ of total assets`,
+      },
+      value: f && !financial ? grossProfitabilityPct(f) : null,
+      threshold: t.qualityGrossProfitabilityPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: a ? (latest(a.grossProfit)?.asOf ?? null) : null,
+      unknown: noLine('ไม่มีข้อมูลกำไรขั้นต้นหรือสินทรัพย์รวม', 'No gross-profit or total-assets line'),
+    }),
+    check({
+      code: 'QUA_ROE',
+      label: { th: `ROE อย่างน้อย ${t.qualityRoePct}%`, en: `ROE of at least ${t.qualityRoePct}%` },
+      value: f ? roePct(f) : null,
+      threshold: t.qualityRoePct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: annualAsOf,
+      unknown: f ? NEG_EQUITY : fWhy,
+    }),
+    check({
+      code: 'QUA_ROCE',
+      label: {
+        th: `ผลตอบแทนต่อเงินทุนที่ใช้ (ROCE) อย่างน้อย ${t.qualityRocePct}%`,
+        en: `Return on capital employed (ROCE) of ${t.qualityRocePct}%+`,
+      },
+      value: f && !financial ? rocePct(f) : null,
+      threshold: t.qualityRocePct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: a ? (latest(a.ebit)?.asOf ?? null) : null,
+      unknown: noLine('ไม่มีข้อมูลกำไรจากการดำเนินงาน (EBIT)', 'No operating-profit (EBIT) line'),
+    }),
+    flag(
+      'QUA_PROFIT_EVERY_YEAR',
+      {
+        th: `มีกำไรทุกปี${years ? `ใน ${years.years} ปีที่มีงบ` : ''}`,
+        en: `Profitable in every reported year${years ? ` (${years.years})` : ''}`,
+      },
+      years && years.years >= 3 ? years.profitable === years.years : null,
+      annualAsOf,
+      f ? { th: 'มีงบไม่ถึง 3 ปี', en: 'Fewer than 3 years of statements' } : fWhy,
+    ),
+    check({
+      code: 'QUA_EARNINGS_STABLE',
+      label: {
+        th: `กำไรไม่แกว่งแรง: ปีที่แย่ที่สุดลดลงไม่เกิน ${t.qualityWorstYearPct}%`,
+        en: `Steady earnings: the worst year fell no more than ${t.qualityWorstYearPct}%`,
+      },
+      value: worst,
+      threshold: -t.qualityWorstYearPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: annualAsOf,
+      unknown: !f ? fWhy : f.annual.netIncome.length >= 2 ? BAD_BASE : NEEDS_TWO_YEARS,
+    }),
+    check({
+      code: 'QUA_CASH_CONVERSION',
+      label: {
+        th: `กำไรมาเป็นเงินสดจริง: กระแสเงินสดจากการดำเนินงานอย่างน้อย ${t.qualityCashConversion} เท่าของกำไรสุทธิ`,
+        en: `Profit arrives as cash: operating cash flow at least ${t.qualityCashConversion}× net income`,
+      },
+      value: f && !financial ? cashConversion(f) : null,
+      threshold: t.qualityCashConversion,
+      op: 'gte',
+      unit: 'x',
+      asOf: annualAsOf,
+      unknown: noLine('ปีล่าสุดขาดทุนหรือไม่มีข้อมูลกระแสเงินสด', 'Latest year was a loss, or no cash-flow line'),
+    }),
+    check({
+      code: 'QUA_DEBT_EQUITY',
+      label: { th: `หนี้สินต่อทุนไม่เกิน ${t.qualityDebtToEquityMax} เท่า`, en: `Debt to equity of ${t.qualityDebtToEquityMax}× or less` },
+      value: f && !financial ? debtToEquity(f) : null,
+      threshold: t.qualityDebtToEquityMax,
+      op: 'lte',
+      unit: 'x',
+      asOf: a ? (latest(a.totalDebt)?.asOf ?? null) : null,
+      unknown: financial ? FINANCIAL : f ? NEG_EQUITY : fWhy,
+    }),
+    check({
+      code: 'QUA_NO_DILUTION',
+      label: {
+        th: `ไม่ออกหุ้นเพิ่ม: จำนวนหุ้นเพิ่มไม่เกิน ${t.qualityShareGrowthMaxPct}% ในปีล่าสุด`,
+        en: `No dilution: share count up no more than ${t.qualityShareGrowthMaxPct}% last year`,
+      },
+      value: f ? shareChangePct(f) : null,
+      threshold: t.qualityShareGrowthMaxPct,
+      op: 'lte',
+      unit: 'pct',
+      asOf: a ? (latest(a.shares)?.asOf ?? null) : null,
+      unknown: f ? NO_SHARES : fWhy,
+    }),
+  ]
+}
+
+/** Piotroski's F-Score (2000): nine yes / no signals of a company whose finances are improving. */
+function fscore({ t, f, fWhy, financial }: Ctx): LensCheck[] {
+  const s = f && !financial ? fScoreFacts(f) : null
+  const why = financial ? NOT_FOR_FINANCIALS : f ? NEEDS_TWO_YEARS : fWhy
+  const asOf = s?.asOf ?? null
+  const signal = (code: string, label: LText, value: number | null | undefined, op: 'gt' | 'lt', unit: CheckUnit, unknown: LText = why): LensCheck =>
+    check({ code, label, value: value ?? null, threshold: 0, op, unit, asOf, unknown })
+  return [
+    signal('FS_ROA', { th: '1 · มีกำไรเทียบสินทรัพย์ (ROA เป็นบวก)', en: '1 · Profitable on its assets (ROA above zero)' }, s?.roa, 'gt', 'pct'),
+    signal('FS_CFO', { th: '2 · กระแสเงินสดจากการดำเนินงานเป็นบวก', en: '2 · Operating cash flow is positive' }, s?.cfo, 'gt', 'pct'),
+    signal('FS_ROA_UP', { th: '3 · ROA สูงขึ้นจากปีก่อน', en: '3 · ROA higher than the year before' }, s?.dRoa, 'gt', 'pct'),
+    signal(
+      'FS_ACCRUAL',
+      { th: '4 · กระแสเงินสดจากการดำเนินงานมากกว่ากำไรสุทธิ', en: '4 · Operating cash flow exceeds net income' },
+      s?.accrual,
+      'gt',
+      'pct',
+    ),
+    signal(
+      'FS_LEVERAGE_DOWN',
+      { th: '5 · หนี้ระยะยาวเทียบสินทรัพย์ลดลง', en: '5 · Long-term debt fell relative to assets' },
+      s?.dLeverage,
+      'lt',
+      'pct',
+      financial ? NOT_FOR_FINANCIALS : f ? { th: 'ไม่มีข้อมูลหนี้ระยะยาวสองปีติดกัน', en: 'No long-term-debt line for two consecutive years' } : fWhy,
+    ),
+    signal(
+      'FS_LIQUIDITY_UP',
+      { th: '6 · สภาพคล่อง (สินทรัพย์หมุนเวียน ÷ หนี้สินหมุนเวียน) ดีขึ้น', en: '6 · Current ratio improved' },
+      s?.dLiquidity,
+      'gt',
+      'x',
+    ),
+    // the paper asks "was equity issued"; a share count that creeps up by staff awards is not an offering
+    check({
+      code: 'FS_NO_NEW_SHARES',
+      label: {
+        th: `7 · ไม่ออกหุ้นเพิ่มในปีล่าสุด (จำนวนหุ้นเพิ่มไม่เกิน ${t.qualityShareGrowthMaxPct}%)`,
+        en: `7 · No new shares issued in the year (share count up no more than ${t.qualityShareGrowthMaxPct}%)`,
+      },
+      value: s?.dShares ?? null,
+      threshold: t.qualityShareGrowthMaxPct,
+      op: 'lte',
+      unit: 'pct',
+      asOf,
+      unknown: financial ? NOT_FOR_FINANCIALS : f ? NO_SHARES : fWhy,
+    }),
+    signal('FS_MARGIN_UP', { th: '8 · อัตรากำไรขั้นต้นสูงขึ้น', en: '8 · Gross margin improved' }, s?.dMargin, 'gt', 'pct'),
+    signal('FS_TURNOVER_UP', { th: '9 · ใช้สินทรัพย์สร้างรายได้ได้มากขึ้น', en: '9 · Asset turnover improved' }, s?.dTurnover, 'gt', 'x'),
+  ]
+}
+
+/** Low volatility — calmer than the market; the research is mostly a warning about the wildest stocks. */
+function lowVol({ i, t, p }: Ctx): LensCheck[] {
+  const indexVol = volatilityPct(i.indexBars, i.today)
+  const ratio = num(p.vol1y) && num(indexVol) && indexVol > 0 ? r2(p.vol1y / indexVol) : null
+  const shortRisk: LText = { th: 'ประวัติราคายังไม่ถึงครึ่งปี', en: 'Less than half a year of price history' }
+  return [
+    check({
+      code: 'LV_VOL_VS_INDEX',
+      label: {
+        th: `ความผันผวน 1 ปีไม่เกิน ${t.lowVolVsIndexMax} เท่าของดัชนีตลาด`,
+        en: `1-year volatility no more than ${t.lowVolVsIndexMax}× the market index's`,
+      },
+      value: ratio,
+      threshold: t.lowVolVsIndexMax,
+      op: 'lte',
+      unit: 'x',
+      asOf: p.asOf,
+      unknown: num(p.vol1y) ? { th: 'ยังไม่มีราคาดัชนี', en: 'No index prices yet' } : shortRisk,
+      note: num(p.vol1y) && num(indexVol) ? { th: `ตัวนี้ ${p.vol1y}% ต่อปี · ดัชนี ${indexVol}%`, en: `This one ${p.vol1y}% a year · index ${indexVol}%` } : undefined,
+    }),
+    check({
+      code: 'LV_BETA',
+      label: { th: `Beta ไม่เกิน ${t.lowVolBetaMax} (แกว่งไม่แรงกว่าตลาด)`, en: `Beta of ${t.lowVolBetaMax} or less (swings no more than the market)` },
+      value: betaVs(i.bars, i.indexBars, i.today),
+      threshold: t.lowVolBetaMax,
+      op: 'lte',
+      unit: 'x',
+      asOf: p.asOf,
+      unknown: num(p.vol1y) ? { th: 'ยังไม่มีราคาดัชนี', en: 'No index prices yet' } : shortRisk,
+    }),
+    check({
+      code: 'LV_DRAWDOWN',
+      label: {
+        th: `ช่วงที่ลงลึกที่สุดในรอบ 1 ปี ไม่เกิน ${t.lowVolMaxDrawdownPct}%`,
+        en: `Deepest fall within the last year no more than ${t.lowVolMaxDrawdownPct}%`,
+      },
+      value: p.maxDrawdown1y,
+      threshold: -t.lowVolMaxDrawdownPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: p.asOf,
+      unknown: SHORT_HISTORY,
+    }),
+    check({
+      code: 'LV_CALM_RANK',
+      label: { th: 'นิ่งกว่าหุ้นส่วนใหญ่ในรายการของคุณ', en: 'Calmer than most names on your list' },
+      value: i.calmPercentile ?? null,
+      threshold: t.lowVolRankPercentile,
+      op: 'gte',
+      unit: 'pctile',
+      asOf: p.asOf,
+      unknown: num(p.vol1y) ? SMALL_LIST : shortRisk,
+    }),
+  ]
+}
+
+const BUILDERS: Record<Lens, (c: Ctx) => LensCheck[]> = {
+  MOMENTUM: momentum,
+  GROWTH: growth,
+  GARP: garp,
+  VALUE: value,
+  QUALITY: quality,
+  FSCORE: fscore,
+  DIVIDEND: dividend,
+  LOW_VOL: lowVol,
+  CANSLIM: canslim,
+}
 
 /** Share of known checks that must pass for each fit level. */
 export const FIT_STRONG = 0.75

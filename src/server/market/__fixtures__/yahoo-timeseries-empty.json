@@ -17,6 +17,16 @@
       "VOO"
      ],
      "type": [
+      "annualCurrentAssets"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
       "annualTotalDebt"
      ]
     }
@@ -28,6 +38,16 @@
      ],
      "type": [
       "quarterlyPsRatio"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "annualTotalAssets"
      ]
     }
    },
@@ -67,7 +87,27 @@
       "VOO"
      ],
      "type": [
+      "annualGrossProfit"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
       "quarterlyOperatingIncome"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "annualCurrentLiabilities"
      ]
     }
    },
@@ -97,7 +137,27 @@
       "VOO"
      ],
      "type": [
+      "annualLongTermDebt"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
       "annualNetIncome"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "annualEBIT"
      ]
     }
    },
@@ -157,7 +217,7 @@
       "VOO"
      ],
      "type": [
-      "quarterlyNetIncome"
+      "annualOrdinarySharesNumber"
      ]
     }
    },
@@ -167,7 +227,7 @@
       "VOO"
      ],
      "type": [
-      "annualOrdinarySharesNumber"
+      "quarterlyNetIncome"
      ]
     }
    }

@@ -492,20 +492,26 @@ The app runs no AI itself, so two small contracts keep the user informed:
 Background and sources: `docs/research/stock-selection.md`. The principle is the same as for hygiene
 flags: **the app states facts, Claude proposes, the owner decides.**
 
-- **Lenses (IDEA-01).** `@/domain/lenses` looks at one stock or ETF as five schools of stock
-  selection would — `MOMENTUM`, `GROWTH`, `VALUE`, `DIVIDEND`, `CANSLIM` — and returns a checklist
+- **Lenses (IDEA-01).** `@/domain/lenses` looks at one stock or ETF as nine schools of stock
+  selection would — `MOMENTUM`, `GROWTH`, `GARP` (Lynch's dividend-adjusted PEG), `VALUE`, `QUALITY`
+  (profitability, steadiness, cash conversion, debt, dilution), `FSCORE` (Piotroski's nine signals),
+  `DIVIDEND`, `LOW_VOL` (volatility and beta against the market index, deepest fall) and `CANSLIM` —
+  ETFs get `MOMENTUM`, `DIVIDEND` and `LOW_VOL` only. It returns a checklist
   per lens: each check has the measured value, the threshold and `PASS` / `FAIL` / `UNKNOWN`. Nothing
   is stored; `/ideas` and the lens card on the instrument page derive it on read from prices,
   dividends and stored fundamentals. Thresholds: `DEFAULT_LENS_THRESHOLDS`, overridable per user
   (`user_settings.idea_settings.thresholds`).
 - **Fundamentals (IDEA-02).** `instrument_fundamentals` holds the latest statements per listed stock
   from Yahoo's fundamentals time series (unofficial, D-05; no crumb needed): revenue, net income,
-  equity, debt, cash flows, dividends paid, ordinary shares outstanding and — where the source has
-  them — quarter-end P/E · P/B · P/S. EPS and market-cap series are empty at the source, so P/E, P/B,
+  equity, debt, cash flows, dividends paid, ordinary shares outstanding, total / current assets,
+  current liabilities, gross profit, EBIT, long-term debt and — where the source has
+  them — quarter-end P/E · P/B · P/S (banks have no current / non-current split, gross profit or EBIT;
+  `FSCORE` and the cash-flow / debt checks are `UNKNOWN` for financial sectors). EPS and market-cap series are empty at the source, so P/E, P/B,
   P/S and earnings per share are worked out from the share count and the latest price (only when the
   company reports in the currency it trades in; otherwise the source's quarter-end ratio is moved to
   today's price, and net income stands in for EPS with `proxy: true`). Refreshed a few symbols per
-  price run, weekly per symbol; `POST /api/cron/fundamentals` does all that are due.
+  price run, weekly per symbol; `POST /api/cron/fundamentals` does all that are due. A row stored
+  before a series was added is due at once, so new checks do not wait a week.
 - **Market regime (IDEA-04).** `^GSPC` and `^VIX` (as `INDEX` instruments) and `TDEX.BK` — the SET50 ETF,
   because the source has no history for the SET index itself — are tracked;
   `marketRegime()` reports `UPTREND` / `CAUTION` / `DOWNTREND` from the 200-day and 10-month averages,
@@ -522,12 +528,16 @@ e-mails or amounts.
 |---|---|
 | `styles[]`, `style_note` | lenses the owner picked on `/ideas` ("สไตล์ของฉัน") and a free note — empty = no preference |
 | `thresholds`, `lens_guide` | the numbers each check is held against; one line on what each lens looks at |
+| `check_guide` | `{ <CODE>: { text, threshold, unit } }` — what each lens check of `universe[]` measures (said once, not per instrument) |
 | `market_regime[]` | `{ market: US\|TH, index, state, as_of, checks[] }` |
 | `universe[]` | every stock / ETF held, followed or on a buy plan: `{ symbol, market, held, followed, weight_of_total_pct, lenses: { <LENS>: { fit, passed, known, total, checks[] } } }` |
 | `exclude[]` | `"MARKET:SYMBOL"` — held, followed, planned, or dismissed in the last 90 days: do not propose |
 | `recent_ideas[]`, `max_ideas` | earlier ideas with their status; how many to send |
 
-A check is `{ code, text, state, value, threshold, unit, as_of, proxy?, note? }`. `UNKNOWN` means the
+`version` is 2. A market-regime check is `{ code, text, state, value, threshold, unit, as_of, proxy?, note? }`;
+a lens check of `universe[]` is the short form `{ code, state, value, as_of?, proxy?, note? }` — look the
+code up in `check_guide` (nine lenses for every name would otherwise repeat the same sentences
+thousands of times). `UNKNOWN` means the
 app has no data (short history, no statements, "I" of CANSLIM) — Claude may fill the gap in research.
 
 ### `ideas[]` in a `STOCK_IDEAS` report (IDEA-06)
@@ -535,7 +545,7 @@ app has no data (short history, no statements, "I" of CANSLIM) — Claude may fi
 | Field | Notes |
 |---|---|
 | `symbol`, `market` | required symbol; `market` `US` · `SET` · `MAI` (default `US`; a `.BK` suffix means `SET`) |
-| `name`, `lenses[]` | lenses the idea fits (aliases such as `INCOME`, `QUALITY`, `TREND` are accepted) |
+| `name`, `lenses[]` | lenses the idea fits (aliases such as `INCOME`, `PEG`, `MOAT`, `PIOTROSKI`, `LOW_BETA`, `TREND` are accepted) |
 | `headline` | required, one sentence |
 | `why`, `risks`, `what_to_check`, `entry_note` | plain text, "- " points like every long field |
 | `conviction`, `price`, `sources[]` | 1–5 (0–1 and 0–100 are rescaled); latest price in the trading currency; http(s) links |

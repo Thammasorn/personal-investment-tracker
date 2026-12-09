@@ -107,8 +107,11 @@ export const TAX_SEED_NOTE =
 
 /**
  * Strategy-lens thresholds (IDEA-01 proposed) — starting points, see docs/research/stock-selection.md:
- * Graham's P/E 15 and P/B 1.5, O'Neil's CANSLIM figures and the payout bound come from the sources
- * cited there; the rest are common practitioner conventions. The owner can override any of them
+ * Graham's P/E 15 and P/B 1.5, O'Neil's CANSLIM figures, the payout bound, Lynch's PEG of 1 and the
+ * 50 % growth ceiling come from the sources cited there; the rest are common practitioner
+ * conventions (the factor research ranks stocks against each other and gives no absolute cut-off).
+ * Piotroski's nine F-Score signals have no threshold to tune (only the share-count tolerance below).
+ * The owner can override any of them
  * (`user_settings.idea_settings.thresholds`).
  */
 export const DEFAULT_LENS_THRESHOLDS = {
@@ -132,6 +135,31 @@ export const DEFAULT_LENS_THRESHOLDS = {
   canslimNearHighPct: 15,
   canslimUpDownVolume: 1.1,
   canslimRsPercentile: 80,
+  /** quality: gross profit ÷ total assets (%) — Novy-Marx ranks stocks on it, the cut-off is a convention */
+  qualityGrossProfitabilityPct: 25,
+  qualityRoePct: 15,
+  /** EBIT ÷ (total assets − current liabilities), % */
+  qualityRocePct: 15,
+  /** the worst yearly fall in net income that still reads as "stable" (%) */
+  qualityWorstYearPct: 20,
+  /** operating cash flow ÷ net income (×) */
+  qualityCashConversion: 1,
+  qualityDebtToEquityMax: 0.5,
+  /** the share count may grow this much in a year and still count as "not diluting" (%) — also F-Score signal 7 */
+  qualityShareGrowthMaxPct: 1,
+  /** GARP: yearly earnings growth wanted (%) and the pace above which it rarely lasts (AAII's Lynch screen) */
+  garpGrowthMinPct: 10,
+  garpGrowthMaxPct: 50,
+  /** P/E ÷ (growth + dividend yield) — Lynch: about 1 is a fair price */
+  garpPegMax: 1,
+  garpDebtToEquityMax: 1,
+  /** dividend: consecutive yearly increases wanted */
+  divGrowthYears: 3,
+  /** low volatility: 1-year volatility as a multiple of the market index's */
+  lowVolVsIndexMax: 1.25,
+  lowVolBetaMax: 1,
+  lowVolMaxDrawdownPct: 20,
+  lowVolRankPercentile: 70,
   regimeDrawdownPct: 10,
   regimeVixCalm: 20,
   regimeBreadthPct: 50,

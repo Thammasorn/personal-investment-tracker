@@ -7,6 +7,64 @@
       "AAPL"
      ],
      "type": [
+      "annualTotalAssets"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualTotalAssets": [
+     {
+      "dataId": 23220,
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 352583000000.0,
+       "fmt": "352.58B"
+      }
+     },
+     {
+      "dataId": 23220,
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 364980000000.0,
+       "fmt": "364.98B"
+      }
+     },
+     {
+      "dataId": 23220,
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 359241000000.0,
+       "fmt": "359.24B"
+      }
+     },
+     {
+      "dataId": 23220,
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 404548000000.0,
+       "fmt": "404.55B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
       "annualOrdinarySharesNumber"
      ]
     },
@@ -18,35 +76,43 @@
     ],
     "annualOrdinarySharesNumber": [
      {
+      "dataId": 23393,
       "asOfDate": "2023-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 15550061000
+       "raw": 15550061000.0,
+       "fmt": "15.55B"
       }
      },
      {
+      "dataId": 23393,
       "asOfDate": "2024-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 15116786000
+       "raw": 15116786000.0,
+       "fmt": "15.12B"
       }
      },
      {
+      "dataId": 23393,
       "asOfDate": "2025-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 14773260000
+       "raw": 14773260000.0,
+       "fmt": "14.77B"
       }
      },
      {
+      "dataId": 23393,
       "asOfDate": "2026-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 14532259000
+       "raw": 14532259000.0,
+       "fmt": "14.53B"
       }
      }
     ]
@@ -68,35 +134,43 @@
     ],
     "annualFreeCashFlow": [
      {
+      "dataId": 26185,
       "asOfDate": "2023-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 99584000000
+       "raw": 99584000000.0,
+       "fmt": "99.58B"
       }
      },
      {
+      "dataId": 26185,
       "asOfDate": "2024-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 108807000000
+       "raw": 108807000000.0,
+       "fmt": "108.81B"
       }
      },
      {
+      "dataId": 26185,
       "asOfDate": "2025-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 98767000000
+       "raw": 98767000000.0,
+       "fmt": "98.77B"
       }
      },
      {
+      "dataId": 26185,
       "asOfDate": "2026-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 136056000000
+       "raw": 136056000000.0,
+       "fmt": "136.06B"
       }
      }
     ]
@@ -118,35 +192,43 @@
     ],
     "annualOperatingCashFlow": [
      {
+      "dataId": 26014,
       "asOfDate": "2023-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 110543000000
+       "raw": 110543000000.0,
+       "fmt": "110.54B"
       }
      },
      {
+      "dataId": 26014,
       "asOfDate": "2024-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 118254000000
+       "raw": 118254000000.0,
+       "fmt": "118.25B"
       }
      },
      {
+      "dataId": 26014,
       "asOfDate": "2025-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 111482000000
+       "raw": 111482000000.0,
+       "fmt": "111.48B"
       }
      },
      {
+      "dataId": 26014,
       "asOfDate": "2026-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 145097000000
+       "raw": 145097000000.0,
+       "fmt": "145.10B"
       }
      }
     ]
@@ -166,19 +248,23 @@
     ],
     "trailingNetIncome": [
      {
+      "dataId": 20091,
       "asOfDate": "2025-06-30",
       "periodType": "TTM",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 99280000000
+       "raw": 99280000000.0,
+       "fmt": "99.28B"
       }
      },
      {
+      "dataId": 20091,
       "asOfDate": "2026-09-30",
       "periodType": "TTM",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 132175000000
+       "raw": 132175000000.0,
+       "fmt": "132.18B"
       }
      }
     ]
@@ -201,38 +287,48 @@
     ],
     "quarterlyPeRatio": [
      {
+      "dataId": 14008,
       "asOfDate": "2025-09-30",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 38.638847
+       "raw": 38.638847,
+       "fmt": "38.64"
       }
      },
      {
+      "dataId": 14008,
       "asOfDate": "2025-12-31",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 36.442359
+       "raw": 36.442359,
+       "fmt": "36.44"
       }
      },
      {
+      "dataId": 14008,
       "asOfDate": "2026-03-31",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 32.125316
+       "raw": 32.125316,
+       "fmt": "32.13"
       }
      },
      {
+      "dataId": 14008,
       "asOfDate": "2026-06-30",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 35.031477
+       "raw": 35.031477,
+       "fmt": "35.03"
       }
      },
      {
+      "dataId": 14008,
       "asOfDate": "2026-09-30",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 38.190367
+       "raw": 38.190367,
+       "fmt": "38.19"
       }
      }
     ]
@@ -254,35 +350,217 @@
     ],
     "annualNetIncome": [
      {
+      "dataId": 20091,
       "asOfDate": "2023-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 96995000000
+       "raw": 96995000000.0,
+       "fmt": "97.00B"
       }
      },
      {
+      "dataId": 20091,
       "asOfDate": "2024-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 93736000000
+       "raw": 93736000000.0,
+       "fmt": "93.74B"
       }
      },
      {
+      "dataId": 20091,
       "asOfDate": "2025-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 112010000000
+       "raw": 112010000000.0,
+       "fmt": "112.01B"
       }
      },
      {
+      "dataId": 20091,
       "asOfDate": "2026-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 132175000000
+       "raw": 132175000000.0,
+       "fmt": "132.18B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualEBIT"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualEBIT": [
+     {
+      "dataId": 20189,
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 114301000000.0,
+       "fmt": "114.30B"
+      }
+     },
+     {
+      "dataId": 20189,
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 123216000000.0,
+       "fmt": "123.22B"
+      }
+     },
+     {
+      "dataId": 20189,
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 133050000000.0,
+       "fmt": "133.05B"
+      }
+     },
+     {
+      "dataId": 20189,
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 158063000000.0,
+       "fmt": "158.06B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualGrossProfit"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualGrossProfit": [
+     {
+      "dataId": 20046,
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 169148000000.0,
+       "fmt": "169.15B"
+      }
+     },
+     {
+      "dataId": 20046,
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 180683000000.0,
+       "fmt": "180.68B"
+      }
+     },
+     {
+      "dataId": 20046,
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 195201000000.0,
+       "fmt": "195.20B"
+      }
+     },
+     {
+      "dataId": 20046,
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 233602000000.0,
+       "fmt": "233.60B"
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualLongTermDebt"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualLongTermDebt": [
+     {
+      "dataId": 23123,
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 95281000000.0,
+       "fmt": "95.28B"
+      }
+     },
+     {
+      "dataId": 23123,
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 85750000000.0,
+       "fmt": "85.75B"
+      }
+     },
+     {
+      "dataId": 23123,
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 78328000000.0,
+       "fmt": "78.33B"
+      }
+     },
+     {
+      "dataId": 23123,
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 68208000000.0,
+       "fmt": "68.21B"
       }
      }
     ]
@@ -305,43 +583,53 @@
     ],
     "quarterlyOrdinarySharesNumber": [
      {
+      "dataId": 23393,
       "asOfDate": "2025-09-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 14773260000
+       "raw": 14773260000.0,
+       "fmt": "14.77B"
       }
      },
      {
+      "dataId": 23393,
       "asOfDate": "2025-12-31",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 14697926000
+       "raw": 14697926000.0,
+       "fmt": "14.70B"
       }
      },
      {
+      "dataId": 23393,
       "asOfDate": "2026-03-31",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 14667688000
+       "raw": 14667688000.0,
+       "fmt": "14.67B"
       }
      },
      {
+      "dataId": 23393,
       "asOfDate": "2026-06-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 14687356000
+       "raw": 14687356000.0,
+       "fmt": "14.69B"
       }
      },
      {
+      "dataId": 23393,
       "asOfDate": "2026-09-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 14532259000
+       "raw": 14532259000.0,
+       "fmt": "14.53B"
       }
      }
     ]
@@ -363,35 +651,43 @@
     ],
     "annualStockholdersEquity": [
      {
+      "dataId": 23215,
       "asOfDate": "2023-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 62146000000
+       "raw": 62146000000.0,
+       "fmt": "62.15B"
       }
      },
      {
+      "dataId": 23215,
       "asOfDate": "2024-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 56950000000
+       "raw": 56950000000.0,
+       "fmt": "56.95B"
       }
      },
      {
+      "dataId": 23215,
       "asOfDate": "2025-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 73733000000
+       "raw": 73733000000.0,
+       "fmt": "73.73B"
       }
      },
      {
+      "dataId": 23215,
       "asOfDate": "2026-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 112093000000
+       "raw": 112093000000.0,
+       "fmt": "112.09B"
       }
      }
     ]
@@ -413,35 +709,43 @@
     ],
     "annualCashDividendsPaid": [
      {
+      "dataId": 26007,
       "asOfDate": "2023-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": -15025000000
+       "raw": -15025000000.0,
+       "fmt": "-15.03B"
       }
      },
      {
+      "dataId": 26007,
       "asOfDate": "2024-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": -15234000000
+       "raw": -15234000000.0,
+       "fmt": "-15.23B"
       }
      },
      {
+      "dataId": 26007,
       "asOfDate": "2025-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": -15421000000
+       "raw": -15421000000.0,
+       "fmt": "-15.42B"
       }
      },
      {
+      "dataId": 26007,
       "asOfDate": "2026-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": -15721000000
+       "raw": -15721000000.0,
+       "fmt": "-15.72B"
       }
      }
     ]
@@ -464,43 +768,53 @@
     ],
     "quarterlyNetIncome": [
      {
+      "dataId": 20091,
       "asOfDate": "2025-09-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 27466000000
+       "raw": 27466000000.0,
+       "fmt": "27.47B"
       }
      },
      {
+      "dataId": 20091,
       "asOfDate": "2025-12-31",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 42097000000
+       "raw": 42097000000.0,
+       "fmt": "42.10B"
       }
      },
      {
+      "dataId": 20091,
       "asOfDate": "2026-03-31",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 29578000000
+       "raw": 29578000000.0,
+       "fmt": "29.58B"
       }
      },
      {
+      "dataId": 20091,
       "asOfDate": "2026-06-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 29789000000
+       "raw": 29789000000.0,
+       "fmt": "29.79B"
       }
      },
      {
+      "dataId": 20091,
       "asOfDate": "2026-09-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 30711000000
+       "raw": 30711000000.0,
+       "fmt": "30.71B"
       }
      }
     ]
@@ -523,38 +837,48 @@
     ],
     "quarterlyPbRatio": [
      {
+      "dataId": 14012,
       "asOfDate": "2025-09-30",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 57.4657
+       "raw": 57.4657,
+       "fmt": "57.47"
       }
      },
      {
+      "dataId": 14012,
       "asOfDate": "2025-12-31",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 54.470297
+       "raw": 54.470297,
+       "fmt": "54.47"
       }
      },
      {
+      "dataId": 14012,
       "asOfDate": "2026-03-31",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 42.310907
+       "raw": 42.310907,
+       "fmt": "42.31"
       }
      },
      {
+      "dataId": 14012,
       "asOfDate": "2026-06-30",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 39.85541
+       "raw": 39.85541,
+       "fmt": "39.86"
       }
      },
      {
+      "dataId": 14012,
       "asOfDate": "2026-09-30",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 45.248113
+       "raw": 45.248113,
+       "fmt": "45.25"
       }
      }
     ]
@@ -577,43 +901,53 @@
     ],
     "quarterlyStockholdersEquity": [
      {
+      "dataId": 23215,
       "asOfDate": "2025-09-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 73733000000
+       "raw": 73733000000.0,
+       "fmt": "73.73B"
       }
      },
      {
+      "dataId": 23215,
       "asOfDate": "2025-12-31",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 88190000000
+       "raw": 88190000000.0,
+       "fmt": "88.19B"
       }
      },
      {
+      "dataId": 23215,
       "asOfDate": "2026-03-31",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 106491000000
+       "raw": 106491000000.0,
+       "fmt": "106.49B"
       }
      },
      {
+      "dataId": 23215,
       "asOfDate": "2026-06-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 107520000000
+       "raw": 107520000000.0,
+       "fmt": "107.52B"
       }
      },
      {
+      "dataId": 23215,
       "asOfDate": "2026-09-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 112093000000
+       "raw": 112093000000.0,
+       "fmt": "112.09B"
       }
      }
     ]
@@ -636,38 +970,48 @@
     ],
     "quarterlyPsRatio": [
      {
+      "dataId": 14010,
       "asOfDate": "2025-09-30",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 9.409086
+       "raw": 9.409086,
+       "fmt": "9.41"
       }
      },
      {
+      "dataId": 14010,
       "asOfDate": "2025-12-31",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 9.80192
+       "raw": 9.80192,
+       "fmt": "9.80"
       }
      },
      {
+      "dataId": 14010,
       "asOfDate": "2026-03-31",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 8.692125
+       "raw": 8.692125,
+       "fmt": "8.69"
       }
      },
      {
+      "dataId": 14010,
       "asOfDate": "2026-06-30",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 9.510049
+       "raw": 9.510049,
+       "fmt": "9.51"
       }
      },
      {
+      "dataId": 14010,
       "asOfDate": "2026-09-30",
       "periodType": "3M",
       "reportedValue": {
-       "raw": 10.542709
+       "raw": 10.542709,
+       "fmt": "10.54"
       }
      }
     ]
@@ -690,43 +1034,239 @@
     ],
     "quarterlyOperatingRevenue": [
      {
+      "dataId": 20112,
       "asOfDate": "2025-09-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 102466000000
-      }
+       "raw": 102466000000.0,
+       "fmt": "102.47B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 6952000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPad",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 49025000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPhone",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 8726000000.0,
+        "segmentType": "Business",
+        "segmentName": "Mac",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 28750000000.0,
+        "segmentType": "Business",
+        "segmentName": "Services",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 9013000000.0,
+        "segmentType": "Business",
+        "segmentName": "Wearables, Home and Accessories",
+        "isPrimarySegment": 0
+       }
+      ]
      },
      {
+      "dataId": 20112,
       "asOfDate": "2025-12-31",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 143756000000
-      }
+       "raw": 143756000000.0,
+       "fmt": "143.76B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 8595000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPad",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 85269000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPhone",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 8386000000.0,
+        "segmentType": "Business",
+        "segmentName": "Mac",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 30013000000.0,
+        "segmentType": "Business",
+        "segmentName": "Services",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 11493000000.0,
+        "segmentType": "Business",
+        "segmentName": "Wearables, Home and Accessories",
+        "isPrimarySegment": 0
+       }
+      ]
      },
      {
+      "dataId": 20112,
       "asOfDate": "2026-03-31",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 111184000000
-      }
+       "raw": 111184000000.0,
+       "fmt": "111.18B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 6914000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPad \u00ae",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 56994000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPhone \u00ae",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 8399000000.0,
+        "segmentType": "Business",
+        "segmentName": "Mac \u00ae",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 30976000000.0,
+        "segmentType": "Business",
+        "segmentName": "Services",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 7901000000.0,
+        "segmentType": "Business",
+        "segmentName": "Wearables, Home and Accessories",
+        "isPrimarySegment": 0
+       }
+      ]
      },
      {
+      "dataId": 20112,
       "asOfDate": "2026-06-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 109417000000
+       "raw": 109417000000.0,
+       "fmt": "109.42B"
       }
      },
      {
+      "dataId": 20112,
       "asOfDate": "2026-09-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 114477000000
+       "raw": 114477000000.0,
+       "fmt": "114.48B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 6229000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPad",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 57583000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPhone",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 10792000000.0,
+        "segmentType": "Business",
+        "segmentName": "Mac",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 31573000000.0,
+        "segmentType": "Business",
+        "segmentName": "Services",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 8300000000.0,
+        "segmentType": "Business",
+        "segmentName": "Wearables, Home and Accessories",
+        "isPrimarySegment": 0
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualCurrentLiabilities"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualCurrentLiabilities": [
+     {
+      "dataId": 23047,
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 145308000000.0,
+       "fmt": "145.31B"
+      }
+     },
+     {
+      "dataId": 23047,
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 176392000000.0,
+       "fmt": "176.39B"
+      }
+     },
+     {
+      "dataId": 23047,
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 165631000000.0,
+       "fmt": "165.63B"
+      }
+     },
+     {
+      "dataId": 23047,
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 169915000000.0,
+       "fmt": "169.91B"
       }
      }
     ]
@@ -748,35 +1288,43 @@
     ],
     "annualTotalDebt": [
      {
+      "dataId": 23386,
       "asOfDate": "2023-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 111088000000
+       "raw": 111088000000.0,
+       "fmt": "111.09B"
       }
      },
      {
+      "dataId": 23386,
       "asOfDate": "2024-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 106629000000
+       "raw": 106629000000.0,
+       "fmt": "106.63B"
       }
      },
      {
+      "dataId": 23386,
       "asOfDate": "2025-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 98657000000
+       "raw": 98657000000.0,
+       "fmt": "98.66B"
       }
      },
      {
+      "dataId": 23386,
       "asOfDate": "2026-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 80111000000
+       "raw": 80111000000.0,
+       "fmt": "80.11B"
       }
      }
     ]
@@ -798,35 +1346,393 @@
     ],
     "annualOperatingRevenue": [
      {
+      "dataId": 20112,
       "asOfDate": "2023-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 383285000000
-      }
+       "raw": 383285000000.0,
+       "fmt": "383.29B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 28300000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPad",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 200583000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPhone",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 29357000000.0,
+        "segmentType": "Business",
+        "segmentName": "Mac",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 85200000000.0,
+        "segmentType": "Business",
+        "segmentName": "Services",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 39845000000.0,
+        "segmentType": "Business",
+        "segmentName": "Wearables, Home and Accessories",
+        "isPrimarySegment": 0
+       }
+      ],
+      "geographicSegmentData": [
+       {
+        "dataValue": 23987000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Americas",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 94294000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Europe",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 72559000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Greater China",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 24257000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Japan",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 29615000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Rest of Asia Pacific",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 138573000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "United States",
+        "isPrimarySegment": 1
+       }
+      ]
      },
      {
+      "dataId": 20112,
       "asOfDate": "2024-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 391035000000
-      }
+       "raw": 391035000000.0,
+       "fmt": "391.04B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 26694000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPad",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 201183000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPhone",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 29984000000.0,
+        "segmentType": "Business",
+        "segmentName": "Mac",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 96169000000.0,
+        "segmentType": "Business",
+        "segmentName": "Services",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 37005000000.0,
+        "segmentType": "Business",
+        "segmentName": "Wearables, Home and Accessories",
+        "isPrimarySegment": 0
+       }
+      ],
+      "geographicSegmentData": [
+       {
+        "dataValue": 24849000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Americas",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 101328000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Europe",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 66952000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Greater China",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 25052000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Japan",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 30658000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Rest of Asia Pacific",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 142196000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "United States",
+        "isPrimarySegment": 1
+       }
+      ]
      },
      {
+      "dataId": 20112,
       "asOfDate": "2025-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 416161000000
-      }
+       "raw": 416161000000.0,
+       "fmt": "416.16B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 28023000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPad",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 209586000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPhone",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 33708000000.0,
+        "segmentType": "Business",
+        "segmentName": "Mac",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 109158000000.0,
+        "segmentType": "Business",
+        "segmentName": "Services",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 35686000000.0,
+        "segmentType": "Business",
+        "segmentName": "Wearables, Home and Accessories",
+        "isPrimarySegment": 0
+       }
+      ],
+      "geographicSegmentData": [
+       {
+        "dataValue": 26563000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Americas",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 0.0,
+        "segmentType": "Geographic",
+        "segmentName": "Corporate",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 111032000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Europe",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 64377000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Greater China",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 28703000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Japan",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 33696000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Rest of Asia Pacific",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 151790000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "United States",
+        "isPrimarySegment": 1
+       }
+      ]
      },
      {
+      "dataId": 20112,
       "asOfDate": "2026-09-30",
       "periodType": "12M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 478834000000
+       "raw": 478834000000.0,
+       "fmt": "478.83B"
+      },
+      "businessSegmentData": [
+       {
+        "dataValue": 27929000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPad",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 254098000000.0,
+        "segmentType": "Business",
+        "segmentName": "iPhone",
+        "isPrimarySegment": 1
+       },
+       {
+        "dataValue": 37929000000.0,
+        "segmentType": "Business",
+        "segmentName": "Mac",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 123301000000.0,
+        "segmentType": "Business",
+        "segmentName": "Services",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 35577000000.0,
+        "segmentType": "Business",
+        "segmentName": "Wearables, Home and Accessories",
+        "isPrimarySegment": 0
+       }
+      ],
+      "geographicSegmentData": [
+       {
+        "dataValue": 30337000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Americas",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 0.0,
+        "segmentType": "Geographic",
+        "segmentName": "Corporate",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 127604000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Europe",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 82378000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Greater China (China)",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 30908000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Japan",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 39861000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "Rest of Asia Pacific",
+        "isPrimarySegment": 0
+       },
+       {
+        "dataValue": 167746000000.0,
+        "segmentType": "Geographic",
+        "segmentName": "United States (U.S.)",
+        "isPrimarySegment": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualCurrentAssets"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualCurrentAssets": [
+     {
+      "dataId": 23044,
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 143566000000.0,
+       "fmt": "143.57B"
+      }
+     },
+     {
+      "dataId": 23044,
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 152987000000.0,
+       "fmt": "152.99B"
+      }
+     },
+     {
+      "dataId": 23044,
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 147957000000.0,
+       "fmt": "147.96B"
+      }
+     },
+     {
+      "dataId": 23044,
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 173857000000.0,
+       "fmt": "173.86B"
       }
      }
     ]
@@ -849,43 +1755,53 @@
     ],
     "quarterlyOperatingIncome": [
      {
+      "dataId": 20109,
       "asOfDate": "2025-09-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 32427000000
+       "raw": 32427000000.0,
+       "fmt": "32.43B"
       }
      },
      {
+      "dataId": 20109,
       "asOfDate": "2025-12-31",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 50852000000
+       "raw": 50852000000.0,
+       "fmt": "50.85B"
       }
      },
      {
+      "dataId": 20109,
       "asOfDate": "2026-03-31",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 35885000000
+       "raw": 35885000000.0,
+       "fmt": "35.88B"
       }
      },
      {
+      "dataId": 20109,
       "asOfDate": "2026-06-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 35695000000
+       "raw": 35695000000.0,
+       "fmt": "35.70B"
       }
      },
      {
+      "dataId": 20109,
       "asOfDate": "2026-09-30",
       "periodType": "3M",
       "currencyCode": "USD",
       "reportedValue": {
-       "raw": 35631000000
+       "raw": 35631000000.0,
+       "fmt": "35.63B"
       }
      }
     ]

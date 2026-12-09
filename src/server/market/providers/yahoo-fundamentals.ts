@@ -3,9 +3,10 @@
  * Unlike `quoteSummary` it needs no crumb. One request returns a handful of statement lines and
  * valuation ratios per fiscal period for a US or `.BK` ticker. Verified 2026-12-09: revenue (as
  * OperatingRevenue), net income, equity, debt, cash flows, dividends paid, ordinary shares
- * outstanding and — for most but not all companies — quarter-end P/E · P/B · P/S come back; every
- * EPS and market-cap series is empty, so per-share figures and multiples are worked out from the
- * share count (IDEA-02 proposed).
+ * outstanding, total / current assets, current liabilities, gross profit, EBIT, long-term debt
+ * and — for most but not all companies — quarter-end P/E · P/B · P/S come back (banks have no
+ * current / non-current split, gross profit or EBIT); every EPS and market-cap series is empty, so
+ * per-share figures and multiples are worked out from the share count (IDEA-02 proposed).
  */
 import { addYears, isValidISODate, todayBkk, toDate, type ISODate } from '@/domain/dates'
 import { EMPTY_FUNDAMENTALS, type FiscalPoint, type Fundamentals } from '@/domain/fundamentals'
@@ -25,6 +26,12 @@ const ANNUAL = {
   annualOperatingCashFlow: 'operatingCashFlow',
   annualCashDividendsPaid: 'dividendsPaid',
   annualOrdinarySharesNumber: 'shares',
+  annualTotalAssets: 'totalAssets',
+  annualCurrentAssets: 'currentAssets',
+  annualCurrentLiabilities: 'currentLiabilities',
+  annualGrossProfit: 'grossProfit',
+  annualLongTermDebt: 'longTermDebt',
+  annualEBIT: 'ebit',
 } as const satisfies Record<string, keyof Fundamentals['annual']>
 
 const QUARTERLY = {

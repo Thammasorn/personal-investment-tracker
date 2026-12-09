@@ -96,12 +96,19 @@ describe('lens board', () => {
     const h = board.rows.find((r) => r.instrumentId === held.id)!
     expect(h).toMatchObject({ held: true, followed: false, regimeMarket: 'US', currency: 'USD', sector: 'Technology' })
     expect(h.weightOfTotalPct).toBeGreaterThan(0)
-    expect(h.lenses.map((l) => l.lens)).toEqual(['MOMENTUM', 'GROWTH', 'VALUE', 'DIVIDEND', 'CANSLIM'])
+    expect(h.lenses.map((l) => l.lens)).toEqual(['MOMENTUM', 'GROWTH', 'GARP', 'VALUE', 'QUALITY', 'FSCORE', 'DIVIDEND', 'LOW_VOL', 'CANSLIM'])
     expect(h.priceDate).not.toBeNull()
     expect(h.fundamentals).toMatchObject({ available: true, error: null })
     expect(h.fundamentals.asOf).not.toBeNull()
     // statements and five years of mock history → the growth and momentum checks are known facts
     expect(h.lenses.find((l) => l.lens === 'GROWTH')!.known).toBeGreaterThanOrEqual(5)
+    // balance-sheet lines → quality and all nine F-Score signals; a year of prices → volatility and the deepest fall
+    expect(h.lenses.find((l) => l.lens === 'QUALITY')!.known).toBe(8)
+    expect(h.lenses.find((l) => l.lens === 'FSCORE')!.known).toBe(9)
+    const calm = h.lenses.find((l) => l.lens === 'LOW_VOL')!.checks
+    expect(calm.find((c) => c.code === 'LV_DRAWDOWN')!.state).not.toBe('UNKNOWN')
+    // two names are too few to rank how calm one is
+    expect(calm.find((c) => c.code === 'LV_CALM_RANK')!.state).toBe('UNKNOWN')
     expect(h.lenses.find((l) => l.lens === 'MOMENTUM')!.checks.find((c) => c.code === 'MOM_12_1')!.state).not.toBe('UNKNOWN')
     // two names are too few to rank against each other
     expect(h.rsPercentile).toBeNull()
@@ -136,7 +143,7 @@ describe('lens board', () => {
     await refreshPrices({ instrumentIds: [stranger.id] })
     const row = (await getInstrumentLenses(userId, stranger.id))!
     expect(row).toMatchObject({ held: false, followed: false, rsPercentile: null })
-    expect(row.lenses.map((l) => l.lens)).toEqual(['MOMENTUM', 'DIVIDEND'])
+    expect(row.lenses.map((l) => l.lens)).toEqual(['MOMENTUM', 'DIVIDEND', 'LOW_VOL'])
     expect(row.fundamentals.available).toBe(false)
     expect(await getInstrumentLenses(userId, fund.id)).toBeNull()
     expect(await getInstrumentLenses(userId, '00000000-0000-4000-8000-000000000000')).toBeNull()
@@ -281,15 +288,21 @@ describe('ideas from Claude', () => {
     const res = await contextGet(req('/api/ai/ideas-context', tok))
     expect(res.status).toBe(200)
     const ctx = (await res.json()) as IdeasContext
-    expect(ctx).toMatchObject({ version: 1, as_of: today, styles: ['GROWTH'], max_ideas: 5 })
+    expect(ctx).toMatchObject({ version: 2, as_of: today, styles: ['GROWTH'], max_ideas: 5 })
     expect(ctx.style_note).toBe('ติดต่อ [email] ได้')
     expect(ctx.thresholds.growthRoePct).toBe(15)
-    expect(Object.keys(ctx.lens_guide)).toEqual(['MOMENTUM', 'GROWTH', 'VALUE', 'DIVIDEND', 'CANSLIM'])
+    expect(Object.keys(ctx.lens_guide)).toEqual(['MOMENTUM', 'GROWTH', 'GARP', 'VALUE', 'QUALITY', 'FSCORE', 'DIVIDEND', 'LOW_VOL', 'CANSLIM'])
     expect(ctx.market_regime.map((r) => r.market)).toEqual(['US', 'TH'])
     expect(ctx.universe.map((u) => u.symbol).sort()).toEqual([held.symbol, followed.symbol].sort())
     const h = ctx.universe.find((u) => u.symbol === held.symbol)!
     expect(h).toMatchObject({ held: true, market: 'US', asset_class: 'EQUITY' })
-    expect(h.lenses.GROWTH!.checks[0]).toMatchObject({ code: 'GRO_REVENUE_YOY', unit: 'pct' })
+    expect(h.lenses.GROWTH!.checks[0]).toMatchObject({ code: 'GRO_REVENUE_YOY' })
+    // the meaning, threshold and unit of a check are said once, not on every instrument
+    expect(h.lenses.GROWTH!.checks[0]).not.toHaveProperty('text')
+    expect(ctx.check_guide.GRO_REVENUE_YOY).toMatchObject({ threshold: 10, unit: 'pct' })
+    expect(ctx.check_guide.GRO_REVENUE_YOY!.text).toContain('รายได้')
+    expect(Object.keys(ctx.check_guide)).toEqual(expect.arrayContaining(['QUA_ROE', 'FS_ROA', 'GARP_PEG', 'LV_BETA', 'DIV_GROWTH_STREAK']))
+    expect(ctx.market_regime[0]!.checks[0]).toHaveProperty('text')
     expect(h.lenses.CANSLIM!.checks.find((c) => c.code === 'CANSLIM_I')).toMatchObject({ state: 'UNKNOWN', value: null })
     expect(h.lenses.VALUE!.checks.find((c) => c.code === 'VAL_PE')!.note).toContain('ราคาล่าสุด')
     expect(ctx.exclude).toEqual([`SET:${followed.symbol}`, `TH_FUND:${fund.symbol.toUpperCase()}`, `US:${held.symbol}`, 'US:QQQ'].sort())

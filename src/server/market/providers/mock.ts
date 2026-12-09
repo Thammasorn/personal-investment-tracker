@@ -248,6 +248,12 @@ export function mockFundamentals(symbol: string, today: ISODate = todayBkk(), cu
       operatingCashFlow: line((y) => y.revenue * margin * 1.2),
       dividendsPaid: line((y) => (paysDividends(symbol) ? Math.abs(y.revenue * margin) * 0.45 : 0)).filter((p) => p.value > 0),
       shares: line(() => shares),
+      totalAssets: line((y) => y.revenue * 1.2),
+      currentAssets: line((y) => y.revenue * 0.4),
+      currentLiabilities: line((y) => y.revenue * 0.25),
+      grossProfit: line((y) => y.revenue * (Math.max(margin, 0) + 0.25)),
+      longTermDebt: line((y) => y.revenue * 0.25),
+      ebit: line((y) => y.revenue * margin * 1.3),
     },
     quarterly: {
       revenue: quarters.map((q) => ({ asOf: q.asOf, value: Math.round((revenueNow / 4) * growth ** (q.k / 4)) })),
