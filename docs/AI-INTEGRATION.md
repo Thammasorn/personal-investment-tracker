@@ -4,7 +4,8 @@ Portracker receives research from Claude (scheduled tasks / routines in the clou
 headless from cron on the same machine) and turns it into Action Inbox items and notebook pages.
 Requirements: AI-01…05, 07, 08, 10…14, SET-01, NOTE-08/09, BR-08, BR-N3/N4, NFR-03/04 — plus the
 proposed **AI-15** (daily asset research, AI follow-ups, level-by-level allocation review) and
-**AI-16** (MCP server for ad-hoc questions from Claude Code) — neither is in `requirements.md` yet.
+**AI-16** (MCP server for ad-hoc questions from Claude Code) and **IDEA-01…09** (strategy lenses and
+the weekly stock-ideas scout, see the last section) — none of them is in `requirements.md` yet.
 
 ```
 Claude ──GET /api/ai/snapshot──▶ anonymised JSON
@@ -19,6 +20,8 @@ Claude ──GET /api/ai/snapshot──▶ anonymised JSON
                                     └─ POST DAILY_ASSET_RESEARCH ─▶ ai_asset_analyses (instrument card, /ai/assets)
                                                                  ├─ action changed ─▶ recommendation ─▶ Action Inbox
                                                                  └─ follow_ups ─▶ ai_follow_ups (checked on their due date)
+       ──GET /api/ai/ideas-context──▶ styles, market regime, lens facts, exclude list (IDEA-08)
+                                    └─ POST STOCK_IDEAS ─▶ stock_ideas (cards on /ideas) + ONE inbox card (IDEA-06)
 Claude Code ──MCP POST /api/mcp──▶ the same services as tools (AI-16): ask about the portfolio, save notes on instrument pages
 User accepts an AI item ─▶ PENDING_CONFIRM draft transactions ─▶ user confirms after trading (AI-05, BR-08)
 ```
@@ -146,7 +149,7 @@ string split on new lines). Enum values are case-insensitive; numbers may be num
 | Field | Type | Notes |
 |---|---|---|
 | `report_id` | string ≤ 200 | idempotency key per user, e.g. `2026-W49-weekly` |
-| `type` | `WEEKLY_PORTFOLIO_REVIEW` · `MONTHLY_STRATEGY_REVIEW` · `TAX_FUND_SWITCH_REVIEW` · `SINKING_FUND_PLAN` · `EARNINGS_DIGEST` · `AD_HOC` | AI-03 |
+| `type` | `WEEKLY_PORTFOLIO_REVIEW` · `MONTHLY_STRATEGY_REVIEW` · `TAX_FUND_SWITCH_REVIEW` · `SINKING_FUND_PLAN` · `EARNINGS_DIGEST` · `AD_HOC` · `DAILY_ASSET_RESEARCH` (AI-15) · `STOCK_IDEAS` (IDEA-06) | AI-03 |
 | `period` | `{ start?, end? }` `YYYY-MM-DD` | |
 | `generated_at` | ISO timestamp | |
 | `summary` | string[] (1–20) | first 3 lines are shown in lists |
@@ -446,6 +449,7 @@ export PORTRACKER_TOKEN=ptk_…            # ai:read + ai:write
 export PORTRACKER_URL=http://localhost:3210
 scripts/claude-research.sh WEEKLY_PORTFOLIO_REVIEW
 scripts/claude-research.sh DAILY_ASSET_RESEARCH      # AI-15, every morning (30 6 * * *)
+scripts/claude-research.sh STOCK_IDEAS               # IDEA-06, weekly scout (0 8 * * 6)
 ```
 
 See the header of the script for crontab lines.
@@ -474,3 +478,64 @@ The app runs no AI itself, so two small contracts keep the user informed:
   - The request closes when a report answers it in `follow_up_results` (status `DONE`); the user gets a
     notification that links to the instrument page.
 
+## IDEA-01…09 (proposed) — strategy lenses and the weekly stock-ideas scout
+
+Background and sources: `docs/research/stock-selection.md`. The principle is the same as for hygiene
+flags: **the app states facts, Claude proposes, the owner decides.**
+
+- **Lenses (IDEA-01).** `@/domain/lenses` looks at one stock or ETF as five schools of stock
+  selection would — `MOMENTUM`, `GROWTH`, `VALUE`, `DIVIDEND`, `CANSLIM` — and returns a checklist
+  per lens: each check has the measured value, the threshold and `PASS` / `FAIL` / `UNKNOWN`. Nothing
+  is stored; `/ideas` and the lens card on the instrument page derive it on read from prices,
+  dividends and stored fundamentals. Thresholds: `DEFAULT_LENS_THRESHOLDS`, overridable per user
+  (`user_settings.idea_settings.thresholds`).
+- **Fundamentals (IDEA-02).** `instrument_fundamentals` holds the latest statements per listed stock
+  from Yahoo's fundamentals time series (unofficial, D-05; no crumb needed): revenue, net income,
+  equity, debt, cash flows, dividends paid, quarter-end P/E · P/B · P/S. EPS series are empty at the
+  source, so growth checks use net income and say so (`proxy: true`). Refreshed a few symbols per
+  price run, weekly per symbol; `POST /api/cron/fundamentals` does all that are due.
+- **Market regime (IDEA-04).** `^GSPC`, `^SET.BK` and `^VIX` are tracked as `INDEX` instruments;
+  `marketRegime()` reports `UPTREND` / `CAUTION` / `DOWNTREND` from the 200-day and 10-month averages,
+  the fall from the 1-year high, VIX (US) and the breadth of the owner's own list.
+- **Volume.** `price_history.volume` (nullable) is filled for listed instruments; run
+  `POST /api/cron/backfill-volume` once after deploying to fill ~14 months of old rows.
+
+### `GET /api/ai/ideas-context` (`ai:read`, IDEA-08)
+
+What Claude reads before proposing ideas (also the MCP tool `get_stock_ideas_context`). No names,
+e-mails or amounts.
+
+| Field | Notes |
+|---|---|
+| `styles[]`, `style_note` | lenses the owner picked on `/ideas` ("สไตล์ของฉัน") and a free note — empty = no preference |
+| `thresholds`, `lens_guide` | the numbers each check is held against; one line on what each lens looks at |
+| `market_regime[]` | `{ market: US\|TH, index, state, as_of, checks[] }` |
+| `universe[]` | every stock / ETF held, followed or on a buy plan: `{ symbol, market, held, followed, weight_of_total_pct, lenses: { <LENS>: { fit, passed, known, total, checks[] } } }` |
+| `exclude[]` | `"MARKET:SYMBOL"` — held, followed, planned, or dismissed in the last 90 days: do not propose |
+| `recent_ideas[]`, `max_ideas` | earlier ideas with their status; how many to send |
+
+A check is `{ code, text, state, value, threshold, unit, as_of, proxy?, note? }`. `UNKNOWN` means the
+app has no data (short history, no statements, "I" of CANSLIM) — Claude may fill the gap in research.
+
+### `ideas[]` in a `STOCK_IDEAS` report (IDEA-06)
+
+| Field | Notes |
+|---|---|
+| `symbol`, `market` | required symbol; `market` `US` · `SET` · `MAI` (default `US`; a `.BK` suffix means `SET`) |
+| `name`, `lenses[]` | lenses the idea fits (aliases such as `INCOME`, `QUALITY`, `TREND` are accepted) |
+| `headline` | required, one sentence |
+| `why`, `risks`, `what_to_check`, `entry_note` | plain text, "- " points like every long field |
+| `conviction`, `price`, `sources[]` | 1–5 (0–1 and 0–100 are rescaled); latest price in the trading currency; http(s) links |
+
+Ingest (`@/server/ideas/ingest`, used by the REST route and MCP `submit_report`): the report is stored
+like any other (note page, `holding_findings`, follow-ups), then each idea becomes a `stock_ideas` row.
+Invalid rows, repeats, more than 8, and names in `exclude` are skipped and listed in the response:
+`ideas: { stored, ignored: [{ symbol, reason: INVALID | DUPLICATE | TOO_MANY | ALREADY_KNOWN }] }`.
+The report raises **one** inbox card (`kind STOCK_IDEAS`, `ideas:report:<id>`, links to `/ideas`) and
+one notification — never one per idea. `ideas` in any other report type is ignored.
+
+On `/ideas` the owner picks per idea: **ติดตาม** (the instrument is created if new, joins
+"หุ้นที่ติดตาม" and the daily research queue), **เก็บเป็นโน้ตไอเดีย** (an `IDEA` note, NOTE-06) or
+**ไม่สนใจ**. None of them trades (BR-08). The card expires when every idea of the newest report is
+decided. The expected-schedule entry for `STOCK_IDEAS` is off by default, so `AI_STALE` stays quiet
+until the owner turns it on in `/ai/prompts`.

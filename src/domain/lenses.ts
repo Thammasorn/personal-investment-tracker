@@ -265,6 +265,7 @@ const SMALL_LIST: LText = {
   th: 'รายการของคุณยังมีหุ้นน้อยเกินไปที่จะจัดอันดับ',
   en: 'Your list has too few names to rank',
 }
+const NO_DIVIDEND: LText = { th: 'ไม่มีปันผลใน 12 เดือนล่าสุด', en: 'No dividend in the last 12 months' }
 const NET_INCOME_PROXY: LText = { th: 'ใช้กำไรสุทธิแทน EPS', en: 'Net income stands in for EPS' }
 
 /* ───────────────────────────── lenses ───────────────────────────── */
@@ -522,6 +523,7 @@ function dividend({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
       op: 'gte',
       unit: 'pct',
       asOf: p.asOf,
+      note: y && y.ttm === 0 ? NO_DIVIDEND : undefined,
     }),
     check({
       code: 'DIV_YEARS_PAID',
@@ -664,8 +666,10 @@ export function summarise(lens: Lens, checks: LensCheck[]): LensResult {
   const known = checks.filter((c) => c.state !== 'UNKNOWN').length
   const passed = checks.filter((c) => c.state === 'PASS').length
   const total = checks.length
-  const fit: LensFit =
+  let fit: LensFit =
     known < Math.ceil(total / 2) ? 'NO_DATA' : passed / known >= FIT_STRONG ? 'STRONG' : passed / known >= FIT_PARTIAL ? 'PARTIAL' : 'WEAK'
+  // a company that pays nothing is not "missing data" for the dividend lens — it simply does not fit
+  if (lens === 'DIVIDEND' && fit === 'NO_DATA' && checks.some((c) => c.code === 'DIV_YIELD' && c.value === 0)) fit = 'WEAK'
   return { lens, checks, passed, known, total, fit }
 }
 

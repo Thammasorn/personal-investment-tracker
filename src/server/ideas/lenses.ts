@@ -234,11 +234,12 @@ export async function getMarketRegimes(userId: string): Promise<MarketRegime[]> 
  * alone, without a rank inside the owner's list. Null when no lens applies (funds, indices, cash).
  */
 export async function getInstrumentLenses(userId: string, instrumentId: string): Promise<LensRow | null> {
+  // funds, indices and cash have no lens — answer before computing the whole board
+  const [inst] = await db.select().from(instruments).where(eq(instruments.id, instrumentId))
+  if (!inst || applicableLenses(inst.assetClass, inst.market).length === 0) return null
   const board = await getIdeasBoard(userId)
   const onBoard = board.rows.find((r) => r.instrumentId === instrumentId)
   if (onBoard) return onBoard
-  const [inst] = await db.select().from(instruments).where(eq(instruments.id, instrumentId))
-  if (!inst || applicableLenses(inst.assetClass, inst.market).length === 0) return null
   const [facts, indexBars] = await Promise.all([loadFacts([inst.id], board.today), loadRegimeBars(board.today)])
   const market = regimeMarketOf(inst.market)
   return rowOf(inst, {

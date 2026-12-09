@@ -53,8 +53,8 @@ const strong: Fundamentals = {
   quarterly: {
     netIncome: pts(['2025-03-31', 15], ['2025-06-30', 16], ['2025-09-30', 18], ['2025-12-31', 21], ['2026-03-31', 20]),
     operatingIncome: [],
-    pe: pts(['2025-06-30', 22], ['2025-09-30', 20], ['2025-12-31', 19], ['2026-03-31', 18]),
-    pb: pts(['2026-03-31', 2.5]),
+    pe: pts(['2025-06-30', 18], ['2025-09-30', 16], ['2025-12-31', 15], ['2026-03-31', 12]),
+    pb: pts(['2026-03-31', 1.2]),
     ps: pts(['2026-03-31', 2]),
   },
   ttmNetIncome: { asOf: '2026-03-31', value: 75 },
@@ -199,12 +199,12 @@ describe('IDEA-01 strategy lenses', () => {
   })
 
   it('value: quarter-end ratios are moved to today\'s price', () => {
-    // price rose from 169.6 on 2026-03-31 to 183.8 → P/E 18 becomes 19.51
+    // price rose from 169.6 on 2026-03-31 to 183.8 → P/E 12 becomes 13
     const r = evaluateLens('VALUE', base)
-    expect(by(r.checks, 'VAL_PE')).toMatchObject({ value: 19.51, state: 'PASS', asOf: '2026-03-31' })
+    expect(by(r.checks, 'VAL_PE')).toMatchObject({ value: 13, state: 'PASS', asOf: '2026-03-31' })
     expect(by(r.checks, 'VAL_PE').detail?.th).toContain('ปรับตามราคาล่าสุด')
     expect(by(r.checks, 'VAL_PE_VS_OWN').state).toBe('PASS')
-    expect(by(r.checks, 'VAL_PB').value).toBe(2.71)
+    expect(by(r.checks, 'VAL_PB').value).toBe(1.3)
     expect(by(r.checks, 'VAL_FCF_YIELD').value).toBe(5.32)
     expect(by(r.checks, 'VAL_DEBT_EQUITY')).toMatchObject({ value: 0.5, state: 'PASS' })
     expect(by(r.checks, 'VAL_PROFITABLE').state).toBe('PASS')
@@ -257,6 +257,12 @@ describe('IDEA-01 strategy lenses', () => {
     expect(by(evaluateLens('DIVIDEND', { ...young, dividends: yearly(6, 1) }).checks, 'DIV_YEARS_PAID')).toMatchObject({ state: 'FAIL', value: 1 })
     const fresh = evaluateLens('DIVIDEND', { ...base, historyStart: null, dividends: [], bars: [] })
     expect(states(fresh.checks)).toMatchObject({ DIV_YIELD: 'UNKNOWN', DIV_YEARS_PAID: 'UNKNOWN', DIV_NOT_CUT: 'UNKNOWN' })
+    // a non-payer is a weak fit, not "not enough data"
+    const none = evaluateLens('DIVIDEND', { ...base, dividends: [], fundamentals: { ...strong, annual: { ...strong.annual, dividendsPaid: [] } } })
+    expect(none).toMatchObject({ fit: 'WEAK', passed: 0, known: 2 })
+    expect(by(none.checks, 'DIV_YIELD')).toMatchObject({ value: 0, state: 'FAIL' })
+    expect(by(none.checks, 'DIV_YIELD').detail?.th).toContain('ไม่มีปันผล')
+    expect(fresh.fit).toBe('NO_DATA')
     const etf = evaluateLens('DIVIDEND', { ...base, assetClass: 'ETF', fundamentals: null })
     expect(etf.checks.map((c) => c.code)).toEqual(['DIV_YIELD', 'DIV_YEARS_PAID', 'DIV_NOT_CUT'])
     const payer = evaluateLens('DIVIDEND', { ...base, fundamentals: { ...strong, annual: { ...strong.annual, freeCashFlow: [], netIncome: pts(['2025-12-31', -1]) } } })

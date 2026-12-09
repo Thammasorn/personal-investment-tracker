@@ -4,6 +4,7 @@ import ChecklistOutlinedIcon from '@mui/icons-material/ChecklistOutlined'
 import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined'
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined'
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined'
+import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbOutlined'
 import PieChartOutlinedIcon from '@mui/icons-material/PieChartOutlined'
 import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined'
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined'
@@ -21,6 +22,7 @@ export type NavKey =
   | 'portfolios'
   | 'transactions'
   | 'watch'
+  | 'ideas'
   | 'goals'
   | 'tax'
   | 'buckets'
@@ -47,6 +49,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: 'portfolios', href: routes.portfolios(), icon: <PieChartOutlinedIcon />, tone: 'sky', match: ['/portfolios', '/instruments'] },
       { key: 'transactions', href: routes.transactions(), icon: <ReceiptLongOutlinedIcon />, tone: 'grey', match: ['/transactions'] },
       { key: 'watch', href: routes.watch(), icon: <QueryStatsOutlinedIcon />, tone: 'pink', match: ['/watch'] },
+      { key: 'ideas', href: routes.ideas(), icon: <LightbulbOutlinedIcon />, tone: 'butter', match: ['/ideas'] },
     ],
   },
   {

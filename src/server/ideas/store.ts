@@ -241,7 +241,7 @@ async function resolveIdeaInstrument(idea: StockIdeaRow): Promise<string> {
 export async function followIdea(userId: string, id: string): Promise<{ instrumentId: string }> {
   const idea = await ownIdea(userId, id)
   const instrumentId = await resolveIdeaInstrument(idea)
-  await followInstrument(userId, { instrumentId, note: `💡 ${idea.headline}`.slice(0, 300) })
+  await followInstrument(userId, { instrumentId, note: `ไอเดียจาก Claude: ${idea.headline}`.slice(0, 300) })
   const now = new Date()
   await db
     .update(stockIdeas)

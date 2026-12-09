@@ -5,6 +5,7 @@
 # Usage:   scripts/claude-research.sh [REPORT_TYPE]        (default WEEKLY_PORTFOLIO_REVIEW)
 # Types:   WEEKLY_PORTFOLIO_REVIEW | MONTHLY_STRATEGY_REVIEW | TAX_FUND_SWITCH_REVIEW |
 #          SINKING_FUND_PLAN | EARNINGS_DIGEST | AD_HOC | DAILY_ASSET_RESEARCH (AI-15: every holding, every morning)
+#          STOCK_IDEAS (IDEA-06: weekly scout — new names that fit the owner's styles, shown on /ideas)
 #          ON_DEMAND (AI-17: only what the user asked for with "ขอให้ AI วิเคราะห์" — run it every few
 #          minutes; it exits at once, without starting Claude, when nothing is waiting)
 #
@@ -22,6 +23,7 @@
 #   0 8 2 1-9 *   /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW   >> ~/claude-research.log 2>&1
 #   0 8 * 10-12 6 /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW   >> ~/claude-research.log 2>&1
 #   30 6 * * *    /path/to/portracker/scripts/claude-research.sh DAILY_ASSET_RESEARCH     >> ~/claude-research.log 2>&1
+#   0 8 * * 6     /path/to/portracker/scripts/claude-research.sh STOCK_IDEAS              >> ~/claude-research.log 2>&1
 #   */10 * * * *  /path/to/portracker/scripts/claude-research.sh ON_DEMAND                >> ~/claude-research.log 2>&1
 #
 # The prompt comes from the app's Prompt Library (GET /api/ai/prompt) so it stays in sync with the

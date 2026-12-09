@@ -103,8 +103,10 @@ export const TAX_SEED_NOTE =
   'ค่าเริ่มต้นที่ระบบใส่ให้ — โปรดตรวจสอบกับประกาศกรมสรรพากรของปีภาษีนี้ก่อนใช้ตัดสินใจ'
 
 /**
- * Strategy-lens thresholds (IDEA-01 proposed) — starting points from the common practitioner
- * rules; the owner can override any of them (`user_settings.idea_settings.thresholds`).
+ * Strategy-lens thresholds (IDEA-01 proposed) — starting points, see docs/research/stock-selection.md:
+ * Graham's P/E 15 and P/B 1.5, O'Neil's CANSLIM figures and the payout bound come from the sources
+ * cited there; the rest are common practitioner conventions. The owner can override any of them
+ * (`user_settings.idea_settings.thresholds`).
  */
 export const DEFAULT_LENS_THRESHOLDS = {
   /** momentum: how far below the 52-week high still counts as "near" (%) */
@@ -114,15 +116,15 @@ export const DEFAULT_LENS_THRESHOLDS = {
   growthRevenueCagrPct: 10,
   growthEarningsPct: 15,
   growthRoePct: 15,
-  valuePeMax: 20,
-  valuePbMax: 3,
-  valueFcfYieldPct: 4,
+  valuePeMax: 15,
+  valuePbMax: 1.5,
+  valueFcfYieldPct: 5,
   valueDebtToEquityMax: 1,
   divYieldPct: 3,
   divYearsPaid: 5,
-  divPayoutMaxPct: 70,
-  divFcfCover: 1,
-  canslimCurrentPct: 25,
+  divPayoutMaxPct: 60,
+  divFcfCover: 1.2,
+  canslimCurrentPct: 20,
   canslimAnnualPct: 25,
   canslimNearHighPct: 15,
   canslimUpDownVolume: 1.1,

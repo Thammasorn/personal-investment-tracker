@@ -26,6 +26,7 @@ const get = (path) => fetch(base + path, { headers: { cookie }, redirect: 'manua
 const STATIC = [
   '/', '/inbox', '/portfolios', '/transactions', '/transactions/import',
   '/watch', '/watch?tab=watchlist', '/watch?tab=hygiene', '/watch?tab=thesis', '/watch?tab=concentration',
+  '/ideas', '/ideas?lens=dividend',
   '/goals', '/tax', '/tax/config', '/buckets', '/ai', '/ai/prompts',
   '/notes', '/notes/ideas', '/notes/search?q=NVDA', '/notes/trash',
   '/review', '/review/weekly', '/review/monthly', '/review/journal',

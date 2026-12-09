@@ -12,6 +12,7 @@ import { InstrumentActions, InstrumentBody } from '@/modules/portfolio/Instrumen
 import { portfolioMessages } from '@/modules/portfolio/messages'
 import BuyPlanCard from '@/modules/watch/BuyPlanCard'
 import { FollowButton } from '@/modules/watch/FollowButton'
+import LensCard from '@/modules/ideas/LensCard'
 import ThesisCard from '@/modules/watch/ThesisCard'
 import { getInstrumentAnalysis } from '@/server/ai/research'
 import { getInstrumentPageData } from '@/server/portfolio/instrument'
@@ -95,6 +96,7 @@ export default async function InstrumentPage({ params }: { params: Promise<{ id:
           <Stack spacing={2}>
             <ThesisCard instrumentId={ins.id} />
             <BuyPlanCard instrumentId={ins.id} />
+            <LensCard instrumentId={ins.id} />
           </Stack>
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
