@@ -21,6 +21,7 @@ export const TYPE_TONE: Record<AiReportType, PastelName> = {
   EARNINGS_DIGEST: 'butter',
   AD_HOC: 'lilac',
   DAILY_ASSET_RESEARCH: 'pink',
+  STOCK_IDEAS: 'coral',
 }
 
 export const TYPE_ICON: Record<AiReportType, string> = {
@@ -31,6 +32,7 @@ export const TYPE_ICON: Record<AiReportType, string> = {
   EARNINGS_DIGEST: '📊',
   AD_HOC: '🔎',
   DAILY_ASSET_RESEARCH: '☀️',
+  STOCK_IDEAS: '💡',
 }
 
 export const KIND_TONE: Record<AiRecommendationKind, PastelName> = {

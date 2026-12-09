@@ -9,11 +9,12 @@
 import type { AssetClass, Market } from '@/domain/enums'
 import { finnomenaProvider } from './finnomena'
 import { isTaxEligibleType } from './fund-classify'
-import { mockProvider } from './mock'
+import { mockFundamentalsProvider, mockProvider } from './mock'
 import { secApiKey, secProvider } from './sec'
 import { errorMessage } from './http'
-import { ProviderError, type FxProvider, type InstrumentDetails, type MarketDataProvider } from './types'
+import { ProviderError, type FundamentalsProvider, type FxProvider, type InstrumentDetails, type MarketDataProvider } from './types'
 import { yahooProvider } from './yahoo'
+import { yahooFundamentalsProvider } from './yahoo-fundamentals'
 
 export type MarketDataMode = 'live' | 'mock'
 
@@ -150,6 +151,13 @@ export function providerFor(inst: Priced): MarketDataProvider | null {
 
 export function fxProvider(): FxProvider {
   return marketDataMode() === 'mock' ? mockProvider : yahooProvider
+}
+
+/** Who publishes statements for `inst` — listed single stocks only (IDEA-02); null for everything else. */
+export function fundamentalsProviderFor(inst: Priced): FundamentalsProvider | null {
+  if (!isMarketPriced(inst) || inst.assetClass !== 'EQUITY') return null
+  if (inst.market !== 'US' && inst.market !== 'SET' && inst.market !== 'MAI') return null
+  return marketDataMode() === 'mock' ? mockFundamentalsProvider : yahooFundamentalsProvider
 }
 
 /** Providers to ask for a type-ahead search, optionally narrowed to one market. */

@@ -9,6 +9,7 @@
  *  - enum-like columns are TEXT typed with unions from `@/domain/enums`.
  */
 import {
+  bigint,
   boolean,
   date,
   index,
@@ -34,6 +35,7 @@ import type {
   TransactionStatus,
   TransactionType,
 } from '@/domain/enums'
+import type { IdeaSettings } from '@/domain/stock-ideas'
 import { user } from './auth'
 
 export const pk = () => uuid('id').primaryKey().defaultRandom()
@@ -119,6 +121,8 @@ export const userSettings = pgTable('user_settings', {
     .default({ channels: {} }),
   aiSchedule: jsonb('ai_schedule').$type<AiSchedule>().notNull().default({}),
   aiResearch: jsonb('ai_research').$type<AiResearchSettings>().notNull().default({}),
+  /** IDEA-05: "สไตล์ของฉัน" + lens threshold overrides — resolved by `resolveIdeaSettings` */
+  ideaSettings: jsonb('idea_settings').$type<IdeaSettings>().notNull().default({}),
   privacyMode: boolean('privacy_mode').notNull().default(false),
   onboardingDone: boolean('onboarding_done').notNull().default(false),
   createdAt: createdAt(),
@@ -267,6 +271,8 @@ export const priceHistory = pgTable(
       .references(() => instruments.id, { onDelete: 'cascade' }),
     date: date('date', { mode: 'string' }).notNull(),
     close: numeric('close', { precision: 20, scale: 6 }).notNull(), // close price or NAV, instrument currency
+    /** units traded that day — only where the provider reports it (listed stocks / ETFs) */
+    volume: bigint('volume', { mode: 'number' }),
     source: text('source').notNull().default('manual'),
   },
   (t) => [primaryKey({ columns: [t.instrumentId, t.date] })],

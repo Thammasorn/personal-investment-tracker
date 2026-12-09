@@ -11,12 +11,14 @@
  */
 import { addDays, eachDay, toDate, todayBkk, type ISODate } from '@/domain/dates'
 import type { Market } from '@/domain/enums'
+import { EMPTY_FUNDAMENTALS, type Fundamentals } from '@/domain/fundamentals'
 import type { InstrumentCandidate } from '../index'
 import { assetClassFromAimc, deriveFundType, isTaxEligibleType } from './fund-classify'
 import {
   ProviderError,
   type ClosePoint,
   type DividendPoint,
+  type FundamentalsProvider,
   type FxProvider,
   type InstrumentDetails,
   type MarketDataProvider,
@@ -142,12 +144,14 @@ function walk(symbol: string, through: ISODate): Map<ISODate, number> {
   const fund = /RMF|ESG|SSF|CASH|SFF|-A\b/i.test(symbol)
   const vol = /CASH|SFF/i.test(symbol) ? 0.0003 : fund ? 0.008 : 0.014
   const dp = fund ? 4 : 2
-  let p = symbol === 'USDTHB' ? 34 : 10 + (seed % 290)
+  let p = symbol === 'USDTHB' ? 34 : symbol === '^VIX' ? 18 : 10 + (seed % 290)
   const closes = new Map<ISODate, number>()
   for (const d of eachDay(MOCK_EPOCH, through)) {
     if (!isWeekday(d)) continue
     p = Math.max(0.05, p * (1 + 0.0003 + vol * (rnd() + rnd() + rnd() - 1.5)))
     if (symbol === 'USDTHB') p = Math.min(38, Math.max(31, p - (p - 34) * 0.01))
+    // a fear gauge hovers around the high teens instead of drifting like a price
+    if (symbol === '^VIX') p = Math.min(45, Math.max(11, p - (p - 18) * 0.05))
     closes.set(d, Number(p.toFixed(dp)))
   }
   if (seriesCache.size > 500) seriesCache.clear()
@@ -168,9 +172,19 @@ function closesBetween(symbol: string, from: ISODate, to: ISODate): ClosePoint[]
   const out: ClosePoint[] = []
   for (const d of eachDay(start, to)) {
     const close = all.get(d)
-    if (close !== undefined) out.push({ date: d, close })
+    if (close === undefined) continue
+    const volume = mockVolume(symbol, d)
+    out.push(volume === null ? { date: d, close } : { date: d, close, volume })
   }
   return out
+}
+
+const tradesVolume = (symbol: string) => symbol !== 'USDTHB' && !symbol.startsWith('^') && !/RMF|ESG|SSF|CASH|SFF|-A\b/i.test(symbol)
+
+/** Units traded on a day — listed stocks / ETFs only (funds, indices and FX report none). */
+export function mockVolume(symbol: string, date: ISODate): number | null {
+  if (!tradesVolume(symbol)) return null
+  return 500_000 + (hash(`${symbol}:${date}`) % 4_500_000)
 }
 
 function paysDividends(symbol: string): boolean {
@@ -194,6 +208,62 @@ export function mockDividends(symbol: string, from: ISODate, to: ISODate): Divid
 }
 
 const keyOf = (inst: ProviderInstrument) => inst.symbol
+
+/* ───────────────────────────── fundamentals ───────────────────────────── */
+
+/**
+ * Deterministic statements for a symbol: four fiscal years to last December and five quarters,
+ * growing at a per-symbol rate. `FAIL…` throws, `EMPTY…` has no lines, `LOSS…` loses money.
+ */
+export function mockFundamentals(symbol: string, today: ISODate = todayBkk()): Fundamentals {
+  if (/^FAIL/i.test(symbol)) throw new ProviderError(`mock provider: ${symbol} is unavailable`, { provider: 'mock', retryable: true })
+  if (/^EMPTY/i.test(symbol)) return structuredClone(EMPTY_FUNDAMENTALS)
+  const seed = hash(symbol)
+  const growth = 1 + (4 + (seed % 22)) / 100
+  const margin = /^LOSS/i.test(symbol) ? -0.05 : (8 + (seed % 18)) / 100
+  const lastYear = Number(today.slice(0, 4)) - 1
+  const revenueNow = 1_000_000_000 * (1 + (seed % 40))
+  const years = [3, 2, 1, 0].map((back) => ({ asOf: `${lastYear - back}-12-31`, revenue: revenueNow / growth ** back }))
+  const line = (f: (y: (typeof years)[number]) => number) => years.map((y) => ({ asOf: y.asOf, value: Math.round(f(y)) }))
+  // quarter ends on or before today, newest last
+  const quarterEnds: ISODate[] = []
+  for (let y = lastYear + 1; y >= lastYear - 1 && quarterEnds.length < 5; y--) {
+    for (const md of ['12-31', '09-30', '06-30', '03-31']) {
+      const d = `${y}-${md}`
+      if (d <= today && quarterEnds.length < 5) quarterEnds.push(d)
+    }
+  }
+  quarterEnds.reverse()
+  const quarters = quarterEnds.map((asOf, i) => ({ asOf, k: i - (quarterEnds.length - 1) }))
+  const pe = 10 + (seed % 25)
+  return {
+    currency: 'USD',
+    annual: {
+      revenue: line((y) => y.revenue),
+      netIncome: line((y) => y.revenue * margin),
+      equity: line((y) => y.revenue * 0.6),
+      totalDebt: line((y) => y.revenue * 0.3),
+      freeCashFlow: line((y) => y.revenue * margin * 0.9),
+      operatingCashFlow: line((y) => y.revenue * margin * 1.2),
+      dividendsPaid: line((y) => (paysDividends(symbol) ? Math.abs(y.revenue * margin) * 0.45 : 0)).filter((p) => p.value > 0),
+    },
+    quarterly: {
+      netIncome: quarters.map((q) => ({ asOf: q.asOf, value: Math.round(((revenueNow * margin) / 4) * growth ** (q.k / 4)) })),
+      operatingIncome: quarters.map((q) => ({ asOf: q.asOf, value: Math.round(((revenueNow * margin * 1.3) / 4) * growth ** (q.k / 4)) })),
+      pe: margin > 0 ? quarters.map((q) => ({ asOf: q.asOf, value: pe + q.k })) : [],
+      pb: quarters.map((q) => ({ asOf: q.asOf, value: Number((1 + (seed % 50) / 10).toFixed(2)) })),
+      ps: quarters.map((q) => ({ asOf: q.asOf, value: Number((0.5 + (seed % 60) / 10).toFixed(2)) })),
+    },
+    ttmNetIncome: { asOf: quarterEnds.at(-1) ?? `${lastYear}-12-31`, value: Math.round(revenueNow * margin) },
+  }
+}
+
+export const mockFundamentalsProvider: FundamentalsProvider = {
+  id: 'mock',
+  async fundamentals(inst) {
+    return mockFundamentals(keyOf(inst))
+  },
+}
 
 export const mockProvider: MarketDataProvider & FxProvider = {
   id: 'mock',

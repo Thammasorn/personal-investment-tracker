@@ -1,0 +1,137 @@
+{
+ "timeseries": {
+  "result": [
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "trailingNetIncome"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "annualTotalDebt"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "quarterlyPsRatio"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "annualOperatingRevenue"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "quarterlyPbRatio"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "quarterlyOperatingIncome"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "annualFreeCashFlow"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "annualOperatingCashFlow"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "annualNetIncome"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "annualStockholdersEquity"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "annualCashDividendsPaid"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "quarterlyPeRatio"
+     ]
+    }
+   },
+   {
+    "meta": {
+     "symbol": [
+      "VOO"
+     ],
+     "type": [
+      "quarterlyNetIncome"
+     ]
+    }
+   }
+  ],
+  "error": null
+ }
+}

@@ -33,8 +33,8 @@ describe('MKT-01: Yahoo chart parser', () => {
       '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-27', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04',
     ])
     // float32 noise is gone: 349.0799865722656 → 349.08
-    expect(r.closes[0]).toEqual({ date: '2026-11-23', close: 349.08 })
-    expect(r.closes.at(-1)).toEqual({ date: '2026-12-04', close: 345.87 })
+    expect(r.closes[0]).toEqual({ date: '2026-11-23', close: 349.08, volume: 58_588_700 })
+    expect(r.closes.at(-1)).toEqual({ date: '2026-12-04', close: 345.87, volume: 34_364_000 })
     expect(r.info).toEqual({ name: 'Apple Inc.', currency: 'USD' })
     expect(r.dividends).toEqual([])
   })
@@ -44,8 +44,8 @@ describe('MKT-01: Yahoo chart parser', () => {
     expect(r.symbol).toBe('PTT.BK')
     expect(r.info?.currency).toBe('THB')
     expect(r.closes).toHaveLength(10)
-    expect(r.closes[0]).toEqual({ date: '2026-11-23', close: 37.4 })
-    expect(r.closes.at(-1)).toEqual({ date: '2026-12-04', close: 38.2 })
+    expect(r.closes[0]).toEqual({ date: '2026-11-23', close: 37.4, volume: 50_071_200 })
+    expect(r.closes.at(-1)).toEqual({ date: '2026-12-04', close: 38.2, volume: 27_940_300 })
   })
 
   it('trims to the requested range', () => {

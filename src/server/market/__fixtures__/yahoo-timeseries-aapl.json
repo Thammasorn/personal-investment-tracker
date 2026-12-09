@@ -1,0 +1,669 @@
+{
+ "timeseries": {
+  "result": [
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualFreeCashFlow"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualFreeCashFlow": [
+     {
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 99584000000
+      }
+     },
+     {
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 108807000000
+      }
+     },
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 98767000000
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 136056000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualOperatingCashFlow"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualOperatingCashFlow": [
+     {
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 110543000000
+      }
+     },
+     {
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 118254000000
+      }
+     },
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 111482000000
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 145097000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "trailingNetIncome"
+     ]
+    },
+    "timestamp": [
+     1751241600,
+     1790726400
+    ],
+    "trailingNetIncome": [
+     {
+      "asOfDate": "2025-06-30",
+      "periodType": "TTM",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 99280000000
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "TTM",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 132175000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "quarterlyPeRatio"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyPeRatio": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 38.638847
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 36.442359
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 32.125316
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 35.031477
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 38.190367
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualNetIncome"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualNetIncome": [
+     {
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 96995000000
+      }
+     },
+     {
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 93736000000
+      }
+     },
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 112010000000
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 132175000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualStockholdersEquity"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualStockholdersEquity": [
+     {
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 62146000000
+      }
+     },
+     {
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 56950000000
+      }
+     },
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 73733000000
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 112093000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualCashDividendsPaid"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualCashDividendsPaid": [
+     {
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": -15025000000
+      }
+     },
+     {
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": -15234000000
+      }
+     },
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": -15421000000
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": -15721000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "quarterlyNetIncome"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyNetIncome": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 27466000000
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 42097000000
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 29578000000
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 29789000000
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 30711000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "quarterlyPbRatio"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyPbRatio": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 57.4657
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 54.470297
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 42.310907
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 39.85541
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 45.248113
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "quarterlyPsRatio"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyPsRatio": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 9.409086
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 9.80192
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 8.692125
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 9.510049
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 10.542709
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualTotalDebt"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualTotalDebt": [
+     {
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 111088000000
+      }
+     },
+     {
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 106629000000
+      }
+     },
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 98657000000
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 80111000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "annualOperatingRevenue"
+     ]
+    },
+    "timestamp": [
+     1696032000,
+     1727654400,
+     1759190400,
+     1790726400
+    ],
+    "annualOperatingRevenue": [
+     {
+      "asOfDate": "2023-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 383285000000
+      }
+     },
+     {
+      "asOfDate": "2024-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 391035000000
+      }
+     },
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 416161000000
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "12M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 478834000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "AAPL"
+     ],
+     "type": [
+      "quarterlyOperatingIncome"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyOperatingIncome": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 32427000000
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 50852000000
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 35885000000
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 35695000000
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "USD",
+      "reportedValue": {
+       "raw": 35631000000
+      }
+     }
+    ]
+   }
+  ],
+  "error": null
+ }
+}

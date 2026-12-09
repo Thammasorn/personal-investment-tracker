@@ -90,6 +90,34 @@ export async function getPriceSeries(
   return out
 }
 
+export type PriceBar = { date: ISODate; close: number; volume: number | null }
+
+/**
+ * Ascending daily bars (close + volume) per instrument within [from, to], as plain numbers — for
+ * indicators (moving averages, momentum, volume ratios), never for money maths.
+ */
+export async function getBars(instrumentIds: string[], from?: ISODate, to?: ISODate): Promise<Map<string, PriceBar[]>> {
+  const out = new Map<string, PriceBar[]>()
+  if (instrumentIds.length === 0) return out
+  const rows = await db
+    .select({ instrumentId: priceHistory.instrumentId, date: priceHistory.date, close: priceHistory.close, volume: priceHistory.volume })
+    .from(priceHistory)
+    .where(
+      and(
+        inArray(priceHistory.instrumentId, instrumentIds),
+        from ? gte(priceHistory.date, from) : undefined,
+        to ? lte(priceHistory.date, to) : undefined,
+      ),
+    )
+    .orderBy(priceHistory.instrumentId, asc(priceHistory.date))
+  for (const r of rows) {
+    let list = out.get(r.instrumentId)
+    if (!list) out.set(r.instrumentId, (list = []))
+    list.push({ date: r.date, close: Number(r.close), volume: r.volume })
+  }
+  return out
+}
+
 export async function getFxSeries(pair = USDTHB, from?: ISODate, to?: ISODate): Promise<PricePoint[]> {
   const rows = await db
     .select({ date: fxRates.date, rate: fxRates.rate })

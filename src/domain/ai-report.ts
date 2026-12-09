@@ -221,6 +221,7 @@ export const REPORT_TYPE_LABEL: Record<AiReportType, { th: string; en: string }>
   EARNINGS_DIGEST: { th: 'สรุปงบการเงิน', en: 'Earnings digest' },
   AD_HOC: { th: 'งานวิจัยเฉพาะเรื่อง', en: 'Ad-hoc research' },
   DAILY_ASSET_RESEARCH: { th: 'AI ไล่ดูรายตัวประจำวัน', en: 'Daily asset research' },
+  STOCK_IDEAS: { th: 'ไอเดียหุ้นประจำสัปดาห์', en: 'Weekly stock ideas' },
 }
 
 export const REC_KIND_LABEL: Record<AiRecommendationKind, { th: string; en: string }> = {
@@ -538,6 +539,7 @@ export const DEFAULT_AI_SCHEDULE: AiScheduleMap = {
   EARNINGS_DIGEST: { enabled: false, everyDays: 7 },
   AD_HOC: { enabled: false, everyDays: 0 },
   DAILY_ASSET_RESEARCH: { enabled: false, everyDays: 1 },
+  STOCK_IDEAS: { enabled: false, everyDays: 7 },
 }
 
 /** AI-10: a report may be this many days late before the user is warned. */

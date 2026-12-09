@@ -24,6 +24,7 @@ export const RECOMMENDED_SCHEDULE: Record<AiReportType, ScheduleHint> = {
   EARNINGS_DIGEST: { cron: '0 8 * * 0', th: 'ทุกวันอาทิตย์ช่วงประกาศงบ', en: 'Sundays during earnings season' },
   AD_HOC: { cron: null, th: 'เมื่อต้องการ', en: 'On demand' },
   DAILY_ASSET_RESEARCH: { cron: '30 6 * * *', th: 'ทุกวัน 06:30 (หลังตลาด US ปิด)', en: 'Every day 06:30 (after the US close)' },
+  STOCK_IDEAS: { cron: '0 8 * * 6', th: 'ทุกวันเสาร์ 08:00', en: 'Every Saturday 08:00' },
 }
 
 /** DASH-05: the dashboard's "next 14 days" shows these next to the user's own dates. */
@@ -73,6 +74,7 @@ const FOCUS: Record<AiReportType, string[]> = {
     'บอกว่าผลประกอบการสนับสนุนหรือขัดกับ thesis.reason / exit_condition ของผู้ใช้ ถ้าขัด ใช้ kind = "REVIEW_THESIS"',
   ],
   DAILY_ASSET_RESEARCH: [],
+  STOCK_IDEAS: [],
   AD_HOC: [
     'วิจัยหัวข้อที่ผู้ใช้ระบุ (เช่น เจาะลึกหุ้นหนึ่งตัว) โดยใช้ snapshot เป็นบริบทของพอร์ต',
     'ถ้าเป็นงานวิจัยอิสระที่ไม่ต้องมีคำแนะนำ ให้บันทึกลงสมุดโน้ตด้วย POST {APP_URL}/api/ai/notes แทนการส่งรายงาน',
@@ -87,6 +89,7 @@ const REPORT_ID_HINT: Record<AiReportType, string> = {
   EARNINGS_DIGEST: '<ปี>-W<สัปดาห์>-earnings',
   AD_HOC: 'adhoc-<วันที่>-<หัวข้อสั้น ๆ>',
   DAILY_ASSET_RESEARCH: '<ปี>-<เดือน>-<วัน>-daily-assets เช่น 2026-12-08-daily-assets',
+  STOCK_IDEAS: '<ปี>-W<สัปดาห์>-ideas เช่น 2026-W50-ideas',
 }
 
 const FOLLOW_UP_EXAMPLE = [
@@ -199,6 +202,7 @@ function dailyPrompt(url: string, token: string, onDemand = false): string {
     '   ได้ items = หลักทรัพย์ที่ต้องดูวันนี้ แต่ละตัวมี kind (STOCK / ETF / FUND), depth (NEWS / FULL), last_action, last_headline,',
     '   instructions (คำสั่งเฉพาะตัวจากผู้ใช้ — ต้องทำตาม), follow_ups_due (งานที่นัดไว้ซึ่งครบกำหนด) และ frameworks = กรอบวิเคราะห์ที่ผู้ใช้ตั้งไว้',
     `2. เรียก GET ${url}/api/ai/snapshot (header เดียวกัน) เพื่อดูบริบท: น้ำหนักในพอร์ต ต้นทุน เหตุผลที่ถือ (thesis) ระดับความเสี่ยง`,
+    `   และ GET ${url}/api/ai/ideas-context — universe[].lenses คือผลตรวจรายแนว (momentum / growth / value / ปันผล / CANSLIM) ของแต่ละตัวจากราคาและงบที่แอปมี, market_regime คือสภาวะตลาด — ใช้เป็นข้อเท็จจริงอ้างอิงใน rationale ได้ (ข้อที่เป็น UNKNOWN คือแอปไม่มีข้อมูล ให้คุณหาเอง)`,
     '3. ทุกตัว: ค้นข่าว 1–3 วันล่าสุด สรุปข่าวที่มีผลจริง (news: date, title, summary, impact POS/NEG/NEUTRAL, url) แล้วให้ action + headline 1 บรรทัด',
     '   depth = FULL: วิเคราะห์ครบตาม frameworks.STOCK / frameworks.ETF / frameworks.FUND ตาม kind แล้วใส่ top_down (หุ้น/ETF) หรือ fund (กองทุน) และ composition (ETF/กองทุน)',
     '   depth = NEWS แต่มีข่าวใหญ่ (งบ, M&A, guidance เปลี่ยน, ผู้บริหารลาออก, คดี) ให้ยกระดับเป็น FULL เองและใส่ depth = "FULL"',
@@ -301,11 +305,86 @@ export function dailySchemaExample(): string {
   )
 }
 
+/** IDEA-06: the weekly scout — new names to study, matched to the owner's styles. Lens facts come from the app. */
+function ideasPrompt(url: string, token: string): string {
+  return [
+    'คุณคือผู้ช่วยวิจัยการลงทุนส่วนตัว รอบนี้คืองาน "หาไอเดียหุ้น" ประจำสัปดาห์: เสนอหุ้นที่ผู้ใช้ยังไม่ได้ถือและยังไม่ได้ติดตาม ให้เอาไปศึกษาต่อ ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',
+    '',
+    `1. เรียก GET ${url}/api/ai/ideas-context พร้อม header "Authorization: Bearer ${token}"`,
+    '   ได้ styles = แนวที่ผู้ใช้สนใจ (MOMENTUM / GROWTH / VALUE / DIVIDEND / CANSLIM — ถ้าว่าง ให้ดูทุกแนวอย่างสมดุล), style_note = สิ่งที่ผู้ใช้อยากได้หรือไม่เอา (ต้องทำตาม),',
+    '   thresholds = เกณฑ์ตัวเลขของแต่ละแนวที่แอปใช้, lens_guide = แต่ละแนวตรวจอะไร, market_regime = สภาวะตลาด US / ไทยจากตัวเลขจริง,',
+    '   universe = หุ้นที่ผู้ใช้ถือหรือติดตามอยู่ พร้อมผลตรวจรายแนว (PASS / FAIL / UNKNOWN + ค่าที่วัดได้), exclude = ตัวที่ห้ามเสนอ (ถืออยู่ ติดตามอยู่ หรือเพิ่งปัดทิ้ง), recent_ideas = ไอเดียรอบก่อน ๆ',
+    `2. เรียก GET ${url}/api/ai/snapshot (header เดียวกัน) เพื่อดูว่าพอร์ตกระจุกตรงไหน (exposures) ระดับความเสี่ยง และเหตุผลที่ถือแต่ละตัว (thesis)`,
+    '3. หาไอเดียใหม่ไม่เกิน 5 ตัว — หุ้น US หรือหุ้นไทย (SET / mai) และ ETF ได้ถ้าเหมาะกว่าหุ้นรายตัว',
+    '   a) ต้องเข้าอย่างน้อยหนึ่งแนวใน styles และตรวจตามเกณฑ์ของแนวนั้น (thresholds) ด้วยตัวเลขจริงที่ค้นได้ — บอกตัวเลขพร้อมช่วงเวลาและแหล่งที่มา ไม่ใช่แค่บอกว่า "ผ่าน"',
+    '   b) ห้ามอยู่ใน exclude และไม่ควรซ้ำเติมจุดที่พอร์ตกระจุกอยู่แล้ว (ดู snapshot.exposures) — ถ้าจำเป็นต้องเสนอ ให้บอกเหตุผลใน risks',
+    '   c) ดู market_regime ของตลาดนั้น: ถ้าเป็น CAUTION / DOWNTREND ให้บอกใน entry_note ว่าควรทยอยหรือรอสัญญาณอะไร — สภาวะตลาดใช้ปรับจังหวะ ไม่ใช่เหตุผลให้เข้าหรือออกทั้งหมด',
+    '   d) แต่ละตัวใส่: symbol, market (US / SET / MAI), name, lenses (แนวที่เข้าข่าย), headline 1 ประโยค, why, risks, what_to_check (สิ่งที่ผู้ใช้ควรตรวจเองก่อนตัดสินใจ),',
+    '      entry_note (ระดับราคาหรือเงื่อนไขที่น่าสนใจ — แอปไม่ซื้อให้), conviction 1–5, price (ราคาล่าสุดในสกุลของหุ้นนั้น) และ sources',
+    '   e) ถ้ารอบนี้ไม่มีตัวที่ผ่านเกณฑ์จริง ให้ส่ง ideas = [] และบอกเหตุผลใน summary — ดีกว่าฝืนเสนอ',
+    '4. หุ้นใน universe: ถ้ามีข้อ UNKNOWN ที่คุณหาคำตอบได้ (เช่น CANSLIM ข้อ I — สถาบันถือเพิ่มขึ้นไหม) หรือผลตรวจที่ขัดกับ thesis ของผู้ใช้ ให้ใส่ใน holding_findings (symbol, market, finding, sources) ไม่เกิน 8 ตัว',
+    '5. ค้นจากแหล่งที่เชื่อถือได้ (เว็บไซต์บริษัท ตลาดหลักทรัพย์ งบการเงิน สำนักข่าวการเงิน) แนบลิงก์ใน sources ของทุกไอเดีย',
+    `6. POST JSON ไปที่ ${url}/api/ai/reports พร้อม header "Authorization: Bearer ${token}" และ "Content-Type: application/json"`,
+    `   report_id: ${REPORT_ID_HINT.STOCK_IDEAS} (ส่งซ้ำด้วย report_id เดิมจะไม่ถูกบันทึกซ้ำ) — ถ้าได้ 422 ให้แก้ตามข้อความ error แล้วส่งใหม่; ได้ 200/201 = บันทึกแล้ว (ดู ideas.ignored ว่ามีตัวที่แอปไม่รับเพราะอะไร)`,
+    '',
+    'กติกาที่ต้องทำตาม',
+    '- ไอเดีย = รายชื่อให้ศึกษาต่อ ไม่ใช่คำสั่งซื้อ: ผู้ใช้จะเลือกเองว่า ติดตาม เก็บเป็นโน้ต หรือปัดทิ้ง — ไม่ต้องส่ง recommendations (ส่ง [] ได้)',
+    '- ห้ามเสนอหุ้นที่หาข้อมูลยืนยันไม่ได้ หุ้นที่มีการซื้อขายเบาบางมาก หรือหุ้นที่เพิ่งเป็นข่าวปั่นราคา',
+    '- symbol: หุ้น US ใช้ ticker (เช่น COST), หุ้นไทยใช้ชื่อย่อในตลาด ไม่ต้องมี ".BK" และใส่ market = "SET" หรือ "MAI"',
+    '- แต่ละแนวมีจุดอ่อน ให้บอกใน risks ตรง ๆ: momentum กลับตัวแรงได้, หุ้น value อาจถูกเพราะธุรกิจถดถอย, ปันผลสูงอาจจ่ายไม่ยั่งยืน, หุ้นโตเร็วมักแพง',
+    '- summary 3 บรรทัด: สภาวะตลาดตอนนี้, ไอเดียรอบนี้โดยรวม, สิ่งที่ผู้ใช้ควรดูก่อน; ระบุชัดว่าเป็นข้อมูลประกอบการตัดสินใจ ผู้ใช้เป็นผู้ตัดสินใจเอง',
+    '',
+    ...WRITING_RULES,
+    '',
+    ...FOLLOW_UP_RULES,
+    '',
+    'JSON schema (ตัวอย่าง):',
+    ideasSchemaExample(),
+  ].join('\n')
+}
+
+export function ideasSchemaExample(): string {
+  return JSON.stringify(
+    {
+      report_id: 'YYYY-Www-ideas',
+      type: 'STOCK_IDEAS',
+      period: { start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' },
+      generated_at: 'YYYY-MM-DDTHH:mm:ss+07:00',
+      summary: ['สภาวะตลาดตอนนี้', 'ไอเดียรอบนี้โดยรวม', 'สิ่งที่ควรดูก่อน'],
+      market_context: '- สหรัฐ: ภาพรวมสั้น ๆ 1 ประโยค\n- ไทย: ภาพรวมสั้น ๆ 1 ประโยค',
+      ideas: [
+        {
+          symbol: 'XXXX',
+          market: 'US | SET | MAI',
+          name: 'ชื่อบริษัท',
+          lenses: ['GROWTH', 'MOMENTUM'],
+          headline: 'รายได้โต 20%+ สามปีติด ราคาเพิ่งกลับมายืนเหนือเส้น 200 วัน',
+          why: '- ธุรกิจ: ทำอะไร ได้เปรียบตรงไหน\n- ตัวเลข: รายได้ปีล่าสุด +22%, ROE 24%, หนี้สินต่อทุน 0.3 เท่า\n- ทำไมตอนนี้: ...',
+          risks: '- ราคา: P/E 35 เท่า แพงกว่ากลุ่ม\n- ธุรกิจ: พึ่งลูกค้ารายใหญ่ 2 ราย',
+          what_to_check: '- งบไตรมาสหน้า: อัตรากำไรยังไม่ลดไหม\n- เทียบกับคู่แข่ง: YYYY',
+          entry_note: '- ตลาด US อยู่ในช่วงระวัง: ทยอยเป็นไม้ หรือรอราคาย่อใกล้เส้น 50 วัน',
+          conviction: 3,
+          price: 123.45,
+          sources: ['https://...'],
+        },
+      ],
+      holding_findings: [{ symbol: 'YYYY', market: 'US', finding: '- CANSLIM ข้อ I: สถาบันถือเพิ่ม 2 ไตรมาสติด\n- ...', sources: ['https://...'] }],
+      recommendations: [],
+      follow_ups: FOLLOW_UP_EXAMPLE,
+      follow_up_results: FOLLOW_UP_RESULT_EXAMPLE,
+      disclaimer: 'ข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน',
+    },
+    null,
+    2,
+  )
+}
+
 /** The full prompt for one report type, with the app URL and token filled in. */
 export function buildPrompt(type: AiReportType, vars: PromptVars): string {
   const url = vars.appUrl.replace(/\/+$/, '')
   const token = vars.token.trim() || TOKEN_PLACEHOLDER
   if (type === 'DAILY_ASSET_RESEARCH') return dailyPrompt(url, token, vars.onDemand)
+  if (type === 'STOCK_IDEAS') return ideasPrompt(url, token)
   const focus = FOCUS[type].map((f, i) => `   ${String.fromCharCode(97 + i)}) ${f.replace('{APP_URL}', url)}`)
   return [
     'คุณคือผู้ช่วยวิจัยพอร์ตการลงทุนส่วนตัว ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',
@@ -368,6 +447,7 @@ export function cronExample(appUrl: string, token = ''): string {
     `0 8 2 1-9 * /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW >> ~/claude-research.log 2>&1`,
     `0 8 * 10-12 6 /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW >> ~/claude-research.log 2>&1`,
     `30 6 * * *  /path/to/portracker/scripts/claude-research.sh DAILY_ASSET_RESEARCH >> ~/claude-research.log 2>&1`,
+    `0 8 * * 6   /path/to/portracker/scripts/claude-research.sh STOCK_IDEAS >> ~/claude-research.log 2>&1`,
     '# ปุ่ม "ขอให้ AI วิเคราะห์" ในแอป: เช็คทุก 10 นาที ถ้าไม่มีคำขอจะจบทันทีโดยไม่เรียก Claude',
     `*/10 * * * * /path/to/portracker/scripts/claude-research.sh ON_DEMAND >> ~/claude-research.log 2>&1`,
   ].join('\n')

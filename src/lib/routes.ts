@@ -39,6 +39,8 @@ export const routes = {
   watchTab: (tab: 'health' | 'following' | 'hygiene' | 'thesis' | 'watchlist' | 'concentration', portfolioId?: string) =>
     `/watch?tab=${tab}${portfolioId ? `&pf=${portfolioId}` : ''}`,
   thesis: () => '/watch?tab=thesis',
+  /** IDEA-01…08: strategy lenses, market regime and Claude's stock ideas */
+  ideas: (lens?: string) => (lens ? `/ideas?lens=${lens.toLowerCase()}` : '/ideas'),
 
   tax: (year?: number) => (year ? `/tax?year=${year}` : '/tax'),
   taxConfig: (year?: number) => (year ? `/tax/config?year=${year}` : '/tax/config'),

@@ -1,0 +1,660 @@
+{
+ "timeseries": {
+  "result": [
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "annualStockholdersEquity"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualStockholdersEquity": [
+     {
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1052590877785
+      }
+     },
+     {
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1121197884810
+      }
+     },
+     {
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1149652171251
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1127422095736
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "annualCashDividendsPaid"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualCashDividendsPaid": [
+     {
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": -85922867075
+      }
+     },
+     {
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": -62368307948
+      }
+     },
+     {
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": -82233838485
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": -83285013184
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "quarterlyOperatingIncome"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyOperatingIncome": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 37249190781
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 24076779298
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 128735833845
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 94780775550
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 125853423765
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "quarterlyNetIncome"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyNetIncome": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 19783357552
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 25534644789
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 25738298847
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 52524591887
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 40552822642
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "quarterlyPbRatio"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyPbRatio": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.832514
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.807872
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.879308
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.856261
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.966523
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "trailingNetIncome"
+     ]
+    },
+    "timestamp": [
+     1790726400
+    ],
+    "trailingNetIncome": [
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "TTM",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 144350358165
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "annualTotalDebt"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualTotalDebt": [
+     {
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1193592674343
+      }
+     },
+     {
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1161441776508
+      }
+     },
+     {
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 1106196067827
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 985805809722
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "annualOperatingRevenue"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualOperatingRevenue": [
+     {
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 3335318000000
+      }
+     },
+     {
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 3141242000000
+      }
+     },
+     {
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 3086312000000
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 2654762000000
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "annualFreeCashFlow"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualFreeCashFlow": [
+     {
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 18454283626
+      }
+     },
+     {
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 204486768442
+      }
+     },
+     {
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 202909538872
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 127599798526
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "quarterlyPsRatio"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyPsRatio": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.332031
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.332926
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.375459
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.37742
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 0.408912
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "annualNetIncome"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualNetIncome": [
+     {
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 91174857528
+      }
+     },
+     {
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 112023880947
+      }
+     },
+     {
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 90072026202
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 90166372857
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "annualOperatingCashFlow"
+     ]
+    },
+    "timestamp": [
+     1672444800,
+     1703980800,
+     1735603200,
+     1767139200
+    ],
+    "annualOperatingCashFlow": [
+     {
+      "asOfDate": "2022-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 191699697886
+      }
+     },
+     {
+      "asOfDate": "2023-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 382045163072
+      }
+     },
+     {
+      "asOfDate": "2024-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 373239907059
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "12M",
+      "currencyCode": "THB",
+      "reportedValue": {
+       "raw": 299366379962
+      }
+     }
+    ]
+   },
+   {
+    "meta": {
+     "symbol": [
+      "PTT.BK"
+     ],
+     "type": [
+      "quarterlyPeRatio"
+     ]
+    },
+    "timestamp": [
+     1759190400,
+     1767139200,
+     1774915200,
+     1782777600,
+     1790726400
+    ],
+    "quarterlyPeRatio": [
+     {
+      "asOfDate": "2025-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 13.51626
+      }
+     },
+     {
+      "asOfDate": "2025-12-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 12.441501
+      }
+     },
+     {
+      "asOfDate": "2026-03-31",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 11.18594
+      }
+     },
+     {
+      "asOfDate": "2026-06-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 10.995257
+      }
+     },
+     {
+      "asOfDate": "2026-09-30",
+      "periodType": "3M",
+      "reportedValue": {
+       "raw": 9.419881
+      }
+     }
+    ]
+   }
+  ],
+  "error": null
+ }
+}

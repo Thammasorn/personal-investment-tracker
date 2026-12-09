@@ -1,0 +1,807 @@
+/**
+ * Strategy lenses (IDEA-01 proposed) and the market-regime gauge (IDEA-04 proposed). Pure — no IO.
+ *
+ * A lens looks at ONE instrument the way one school of stock selection would — momentum, growth,
+ * value, dividend, CANSLIM — and answers with a checklist of facts: each check carries the
+ * measured value, the threshold it was held against and PASS / FAIL / UNKNOWN. Nothing here says
+ * what to do with the instrument: the checklist is evidence for the owner (and for Claude's
+ * research), and `fit` only counts how many of the known checks passed.
+ *
+ * UNKNOWN is a first-class answer (short history, missing statements, negative base): it never
+ * counts for or against, and a lens with too few known checks reports NO_DATA.
+ */
+import { addDays, addMonths, diffDays, monthKey, type ISODate } from './dates'
+import { DEFAULT_LENS_THRESHOLDS, type LensThresholds } from './defaults'
+import type { AssetClass, Market } from './enums'
+import {
+  FUNDAMENTALS_STALE_DAYS,
+  cagrPct,
+  debtToEquity,
+  fcfCover,
+  fcfYieldPct,
+  hasFundamentals,
+  isStale,
+  latest,
+  netMarginPct,
+  payoutPct,
+  roePct,
+  yoyPct,
+  type Fundamentals,
+} from './fundamentals'
+import { closeOnOrBefore, START_TOLERANCE_DAYS } from './performance'
+import { sma, trailingYield } from './buy-conditions'
+
+export const LENSES = ['MOMENTUM', 'GROWTH', 'VALUE', 'DIVIDEND', 'CANSLIM'] as const
+export type Lens = (typeof LENSES)[number]
+
+export type LText = { th: string; en: string }
+export type CheckState = 'PASS' | 'FAIL' | 'UNKNOWN'
+export type CheckUnit = 'pct' | 'x' | 'years' | 'pctile' | 'pts' | 'flag'
+
+export type LensCheck = {
+  code: string
+  state: CheckState
+  /** the measured fact, 2 dp */
+  value: number | null
+  threshold: number | null
+  unit: CheckUnit
+  op: 'gte' | 'lte' | 'gt' | 'lt' | null
+  /** price date or fiscal period end the value belongs to */
+  asOf: ISODate | null
+  label: LText
+  /** why it is unknown, or the caveat to read the value with */
+  detail: LText | null
+  /** true when a stand-in was measured (net income for EPS, …) */
+  proxy: boolean
+}
+
+export type LensFit = 'STRONG' | 'PARTIAL' | 'WEAK' | 'NO_DATA'
+export type LensResult = { lens: Lens; checks: LensCheck[]; passed: number; known: number; total: number; fit: LensFit }
+
+export type LensBar = { date: ISODate; close: number; volume?: number | null }
+export type RegimeState = 'UPTREND' | 'CAUTION' | 'DOWNTREND' | 'NO_DATA'
+export type RegimeMarket = 'US' | 'TH'
+
+export type LensInput = {
+  today: ISODate
+  assetClass: AssetClass
+  market: Market
+  /** ascending daily bars, ≈ 420 days */
+  bars: LensBar[]
+  /** first date of the stored price history (may be older than `bars`) */
+  historyStart: ISODate | null
+  /** ascending closes of the index that stands for this instrument's market */
+  indexBars: LensBar[]
+  /** dividends per unit, up to 5 years */
+  dividends: { xdDate: ISODate; amount: number }[]
+  fundamentals: Fundamentals | null
+  /** percentile (0–100) of the 12-1 month return inside the owner's own list; null when too few names */
+  rsPercentile: number | null
+  regime: RegimeState | null
+}
+
+export function resolveLensThresholds(overrides: Partial<LensThresholds> | null | undefined): LensThresholds {
+  const out: LensThresholds = { ...DEFAULT_LENS_THRESHOLDS }
+  for (const k of Object.keys(DEFAULT_LENS_THRESHOLDS) as (keyof LensThresholds)[]) {
+    const v = overrides?.[k]
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out[k] = v
+  }
+  return out
+}
+
+const LISTED: readonly Market[] = ['US', 'SET', 'MAI']
+
+/** Which lenses make sense for an instrument: single stocks get all, ETFs the price / income ones. */
+export function applicableLenses(assetClass: AssetClass, market: Market): Lens[] {
+  if (!LISTED.includes(market)) return []
+  if (assetClass === 'EQUITY') return [...LENSES]
+  if (assetClass === 'ETF') return ['MOMENTUM', 'DIVIDEND']
+  return []
+}
+
+export function regimeMarketOf(market: Market): RegimeMarket | null {
+  return market === 'US' ? 'US' : market === 'SET' || market === 'MAI' ? 'TH' : null
+}
+
+/* ───────────────────────────── price facts ───────────────────────────── */
+
+const r2 = (v: number): number => Math.round(v * 100) / 100
+const num = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v)
+
+/** Close to measure from: last close on or before `date`, or the first one when it is only days late. */
+function baseAt(bars: readonly LensBar[], date: ISODate): LensBar | null {
+  const before = closeOnOrBefore(bars, date)
+  if (before) return before
+  const first = bars[0]
+  return first && first.date <= addDays(date, START_TOLERANCE_DAYS) ? first : null
+}
+
+/** Simple price return in % between two dates; null when history does not reach back to `from`. */
+export function returnBetween(bars: readonly LensBar[], from: ISODate, to: ISODate): number | null {
+  const start = baseAt(bars, from)
+  const end = closeOnOrBefore(bars, to)
+  if (!start || !end || start.date >= end.date || start.close <= 0) return null
+  return r2((end.close / start.close - 1) * 100)
+}
+
+/**
+ * The classic "12-1" momentum: return from 12 months ago to 1 month ago — the last month is left
+ * out because very recent winners tend to give some of it back.
+ */
+export function momentum12_1(bars: readonly LensBar[], today: ISODate): number | null {
+  return returnBetween(bars, addMonths(today, -12), addMonths(today, -1))
+}
+
+export type PriceFacts = {
+  asOf: ISODate | null
+  last: number | null
+  mom12_1: number | null
+  ret6m: number | null
+  sma50: number | null
+  sma200: number | null
+  high1y: number | null
+  /** % below the highest close of the last year (≤ 0) */
+  fromHighPct: number | null
+  /** average volume of up days ÷ average volume of down days, last 50 full sessions */
+  upDownVolume: number | null
+}
+
+export function priceFacts(bars: readonly LensBar[], today: ISODate): PriceFacts {
+  const upTo = bars.filter((b) => b.date <= today && b.close > 0)
+  const last = upTo.at(-1) ?? null
+  const closes = upTo.map((b) => b.close)
+  const yearAgo = addMonths(today, -12)
+  const window = upTo.filter((b) => b.date >= yearAgo)
+  // a 52-week high needs (nearly) a year of closes behind it
+  const covers = upTo[0] ? upTo[0].date <= addDays(yearAgo, START_TOLERANCE_DAYS) : false
+  const high1y = covers && window.length ? Math.max(...window.map((b) => b.close)) : null
+  return {
+    asOf: last?.date ?? null,
+    last: last?.close ?? null,
+    mom12_1: momentum12_1(upTo, today),
+    ret6m: last ? returnBetween(upTo, addMonths(today, -6), last.date) : null,
+    sma50: sma(closes, 50),
+    sma200: sma(closes, 200),
+    high1y,
+    fromHighPct: last && high1y ? r2((last.close / high1y - 1) * 100) : null,
+    upDownVolume: upDownVolume(upTo, today),
+  }
+}
+
+export const VOLUME_SESSIONS = 50
+/** Fewer up or down days with a volume than this → the ratio is noise. */
+export const MIN_VOLUME_DAYS = 10
+
+/** Demand vs supply: mean volume on rising days ÷ mean volume on falling days. Today's bar is partial → skipped. */
+export function upDownVolume(bars: readonly LensBar[], today: ISODate, sessions = VOLUME_SESSIONS): number | null {
+  const full = bars.filter((b) => b.date < today)
+  const slice = full.slice(-(sessions + 1))
+  let up = 0
+  let upN = 0
+  let down = 0
+  let downN = 0
+  for (let i = 1; i < slice.length; i++) {
+    const b = slice[i]!
+    const prev = slice[i - 1]!
+    if (!num(b.volume) || b.volume <= 0) continue
+    if (b.close > prev.close) {
+      up += b.volume
+      upN++
+    } else if (b.close < prev.close) {
+      down += b.volume
+      downN++
+    }
+  }
+  if (upN < MIN_VOLUME_DAYS || downN < MIN_VOLUME_DAYS) return null
+  return r2(up / upN / (down / downN))
+}
+
+/** Percentile rank (0–100, higher = stronger) of each id's value inside the list; null below `min` names. */
+export function rsPercentiles(items: readonly { id: string; value: number | null }[], min: number): Map<string, number | null> {
+  const known = items.filter((i): i is { id: string; value: number } => num(i.value))
+  const out = new Map<string, number | null>()
+  for (const i of items) out.set(i.id, null)
+  if (known.length < Math.max(2, min)) return out
+  for (const i of known) {
+    const below = known.filter((o) => o.value < i.value).length
+    out.set(i.id, Math.round((below / (known.length - 1)) * 100))
+  }
+  return out
+}
+
+/* ───────────────────────────── check builders ───────────────────────────── */
+
+type Op = NonNullable<LensCheck['op']>
+const OPS: Record<Op, (v: number, t: number) => boolean> = {
+  gte: (v, t) => v >= t,
+  lte: (v, t) => v <= t,
+  gt: (v, t) => v > t,
+  lt: (v, t) => v < t,
+}
+
+type Spec = {
+  code: string
+  label: LText
+  value: number | null
+  threshold: number
+  op: Op
+  unit: CheckUnit
+  asOf?: ISODate | null
+  /** shown when the value is unknown */
+  unknown?: LText
+  /** caveat shown with a known value */
+  note?: LText
+  proxy?: boolean
+}
+
+function check(s: Spec): LensCheck {
+  const known = num(s.value)
+  return {
+    code: s.code,
+    state: known ? (OPS[s.op](s.value as number, s.threshold) ? 'PASS' : 'FAIL') : 'UNKNOWN',
+    value: known ? r2(s.value as number) : null,
+    threshold: s.threshold,
+    unit: s.unit,
+    op: s.op,
+    asOf: s.asOf ?? null,
+    label: s.label,
+    detail: known ? (s.note ?? null) : (s.unknown ?? NO_DATA),
+    proxy: s.proxy ?? false,
+  }
+}
+
+/** A yes / no fact: value 1 = yes. */
+function flag(code: string, label: LText, yes: boolean | null, asOf: ISODate | null, unknown?: LText, note?: LText): LensCheck {
+  return check({ code, label, value: yes === null ? null : yes ? 1 : 0, threshold: 1, op: 'gte', unit: 'flag', asOf, unknown, note })
+}
+
+const NO_DATA: LText = { th: 'ยังไม่มีข้อมูล', en: 'No data yet' }
+const SHORT_HISTORY: LText = { th: 'ประวัติราคายังไม่ถึง 1 ปี', en: 'Less than a year of price history' }
+const NO_STATEMENTS: LText = { th: 'ยังไม่มีข้อมูลงบการเงิน', en: 'No financial statements yet' }
+const OLD_STATEMENTS: LText = { th: 'งบการเงินเก่าเกินไป', en: 'Statements are too old' }
+const BAD_BASE: LText = { th: 'ฐานปีก่อนเป็นศูนย์หรือขาดทุน จึงคิด % ไม่ได้', en: 'Prior period was zero or a loss, so a % is meaningless' }
+const NEG_EQUITY: LText = { th: 'ส่วนของผู้ถือหุ้นติดลบหรือไม่มีข้อมูล', en: 'Equity is negative or missing' }
+const SMALL_LIST: LText = {
+  th: 'รายการของคุณยังมีหุ้นน้อยเกินไปที่จะจัดอันดับ',
+  en: 'Your list has too few names to rank',
+}
+const NET_INCOME_PROXY: LText = { th: 'ใช้กำไรสุทธิแทน EPS', en: 'Net income stands in for EPS' }
+
+/* ───────────────────────────── lenses ───────────────────────────── */
+
+type Ctx = { i: LensInput; t: LensThresholds; p: PriceFacts; f: Fundamentals | null; fWhy: LText }
+
+function momentum({ i, t, p }: Ctx): LensCheck[] {
+  const index12_1 = momentum12_1(i.indexBars, i.today)
+  const excess = num(p.mom12_1) && num(index12_1) ? r2(p.mom12_1 - index12_1) : null
+  return [
+    check({
+      code: 'MOM_12_1',
+      label: { th: 'ผลตอบแทน 12 เดือน (ไม่นับเดือนล่าสุด) เป็นบวก', en: '12-month return (skipping the last month) is positive' },
+      value: p.mom12_1,
+      threshold: 0,
+      op: 'gt',
+      unit: 'pct',
+      asOf: p.asOf,
+      unknown: SHORT_HISTORY,
+    }),
+    check({
+      code: 'MOM_BEATS_INDEX',
+      label: { th: 'ชนะดัชนีตลาดในช่วงเดียวกัน', en: 'Ahead of the market index over the same period' },
+      value: excess,
+      threshold: 0,
+      op: 'gt',
+      unit: 'pct',
+      asOf: p.asOf,
+      unknown: num(p.mom12_1) ? { th: 'ยังไม่มีราคาดัชนี', en: 'No index prices yet' } : SHORT_HISTORY,
+    }),
+    check({
+      code: 'MOM_6M',
+      label: { th: 'ผลตอบแทน 6 เดือนเป็นบวก', en: '6-month return is positive' },
+      value: p.ret6m,
+      threshold: 0,
+      op: 'gt',
+      unit: 'pct',
+      asOf: p.asOf,
+    }),
+    flag(
+      'MOM_ABOVE_SMA200',
+      { th: 'ราคาอยู่เหนือเส้นค่าเฉลี่ย 200 วัน', en: 'Price is above its 200-day average' },
+      num(p.last) && num(p.sma200) ? p.last > p.sma200 : null,
+      p.asOf,
+      { th: 'ประวัติราคายังไม่ถึง 200 วันทำการ', en: 'Fewer than 200 trading days of history' },
+    ),
+    flag(
+      'MOM_SMA50_ABOVE_200',
+      { th: 'เส้น 50 วันอยู่เหนือเส้น 200 วัน', en: '50-day average is above the 200-day average' },
+      num(p.sma50) && num(p.sma200) ? p.sma50 > p.sma200 : null,
+      p.asOf,
+      { th: 'ประวัติราคายังไม่ถึง 200 วันทำการ', en: 'Fewer than 200 trading days of history' },
+    ),
+    check({
+      code: 'MOM_NEAR_HIGH',
+      label: { th: `ห่างจุดสูงสุด 1 ปีไม่เกิน ${t.momNearHighPct}%`, en: `Within ${t.momNearHighPct}% of the 1-year high` },
+      value: p.fromHighPct,
+      threshold: -t.momNearHighPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: p.asOf,
+      unknown: SHORT_HISTORY,
+    }),
+    check({
+      code: 'MOM_RS_RANK',
+      label: { th: 'แรงกว่าหุ้นส่วนใหญ่ในรายการของคุณ', en: 'Stronger than most names on your list' },
+      value: i.rsPercentile,
+      threshold: t.momRsPercentile,
+      op: 'gte',
+      unit: 'pctile',
+      asOf: p.asOf,
+      unknown: num(p.mom12_1) ? SMALL_LIST : SHORT_HISTORY,
+    }),
+  ]
+}
+
+function growth({ t, f, fWhy }: Ctx): LensCheck[] {
+  const a = f?.annual
+  const revenueCagr = a ? cagrPct(a.revenue) : null
+  const marginNow = f ? netMarginPct(f, 0) : null
+  const marginPrev = f ? netMarginPct(f, 1) : null
+  return [
+    check({
+      code: 'GRO_REVENUE_YOY',
+      label: { th: `รายได้ปีล่าสุดโตอย่างน้อย ${t.growthRevenuePct}%`, en: `Revenue grew at least ${t.growthRevenuePct}% last year` },
+      value: a ? yoyPct(a.revenue) : null,
+      threshold: t.growthRevenuePct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: a ? (latest(a.revenue)?.asOf ?? null) : null,
+      unknown: f && a && a.revenue.length >= 2 ? BAD_BASE : fWhy,
+    }),
+    check({
+      code: 'GRO_REVENUE_CAGR',
+      label: {
+        th: `รายได้โตเฉลี่ยต่อปีอย่างน้อย ${t.growthRevenueCagrPct}%${revenueCagr ? ` (${revenueCagr.years} ปี)` : ''}`,
+        en: `Revenue compounding at ${t.growthRevenueCagrPct}%+ a year${revenueCagr ? ` (${revenueCagr.years} yrs)` : ''}`,
+      },
+      value: revenueCagr?.pct ?? null,
+      threshold: t.growthRevenueCagrPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: a ? (latest(a.revenue)?.asOf ?? null) : null,
+      unknown: fWhy,
+    }),
+    check({
+      code: 'GRO_EARNINGS_YOY',
+      label: { th: `กำไรสุทธิปีล่าสุดโตอย่างน้อย ${t.growthEarningsPct}%`, en: `Net income grew at least ${t.growthEarningsPct}% last year` },
+      value: a ? yoyPct(a.netIncome) : null,
+      threshold: t.growthEarningsPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: a ? (latest(a.netIncome)?.asOf ?? null) : null,
+      unknown: f && a && a.netIncome.length >= 2 ? BAD_BASE : fWhy,
+    }),
+    check({
+      code: 'GRO_QUARTER_YOY',
+      label: {
+        th: `กำไรไตรมาสล่าสุดโตอย่างน้อย ${t.growthEarningsPct}% เทียบไตรมาสเดียวกันปีก่อน`,
+        en: `Latest quarter's net income up ${t.growthEarningsPct}%+ on the same quarter last year`,
+      },
+      value: f ? yoyPct(f.quarterly.netIncome) : null,
+      threshold: t.growthEarningsPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: f ? (latest(f.quarterly.netIncome)?.asOf ?? null) : null,
+      unknown: f && f.quarterly.netIncome.length >= 5 ? BAD_BASE : fWhy,
+    }),
+    check({
+      code: 'GRO_ROE',
+      label: { th: `ROE อย่างน้อย ${t.growthRoePct}%`, en: `ROE of at least ${t.growthRoePct}%` },
+      value: f ? roePct(f) : null,
+      threshold: t.growthRoePct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: a ? (latest(a.netIncome)?.asOf ?? null) : null,
+      unknown: f ? NEG_EQUITY : fWhy,
+    }),
+    check({
+      code: 'GRO_MARGIN_UP',
+      label: { th: 'อัตรากำไรสุทธิไม่ลดลงจากปีก่อน', en: 'Net margin did not shrink from the year before' },
+      value: num(marginNow) && num(marginPrev) ? r2(marginNow - marginPrev) : null,
+      threshold: 0,
+      op: 'gte',
+      unit: 'pct',
+      asOf: a ? (latest(a.netIncome)?.asOf ?? null) : null,
+      unknown: fWhy,
+    }),
+  ]
+}
+
+/** A quarter-end ratio moved to today's price: earnings / book / sales are unchanged, only the price moved. */
+export function ratioAtPrice(point: { asOf: ISODate; value: number } | null, bars: readonly LensBar[], last: number | null): number | null {
+  if (!point || !num(point.value) || point.value <= 0) return null
+  const then = closeOnOrBefore(bars, point.asOf)
+  if (!then || !num(last) || then.close <= 0) return r2(point.value)
+  return r2((point.value * last) / then.close)
+}
+
+const AT_PRICE: LText = { th: 'งบ ณ สิ้นไตรมาส ปรับตามราคาล่าสุด', en: 'Quarter-end figure moved to the latest price' }
+
+function value({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
+  const q = f?.quarterly
+  const pePoint = q ? latest(q.pe) : null
+  const pe = ratioAtPrice(pePoint, i.bars, p.last)
+  const pb = ratioAtPrice(q ? latest(q.pb) : null, i.bars, p.last)
+  const ps = ratioAtPrice(q ? latest(q.ps) : null, i.bars, p.last)
+  const ownPes = (q?.pe ?? []).map((x) => x.value).filter((v) => v > 0)
+  const ownAvg = ownPes.length >= 3 ? ownPes.reduce((a, b) => a + b, 0) / ownPes.length : null
+  const ttm = f?.ttmNetIncome ?? (f ? latest(f.annual.netIncome) : null)
+  return [
+    flag(
+      'VAL_PROFITABLE',
+      { th: 'มีกำไรในรอบ 12 เดือนล่าสุด', en: 'Profitable over the last 12 months' },
+      ttm ? ttm.value > 0 : null,
+      ttm?.asOf ?? null,
+      fWhy,
+    ),
+    check({
+      code: 'VAL_PE',
+      label: { th: `P/E ไม่เกิน ${t.valuePeMax} เท่า`, en: `P/E of ${t.valuePeMax}× or less` },
+      value: pe,
+      threshold: t.valuePeMax,
+      op: 'lte',
+      unit: 'x',
+      asOf: pePoint?.asOf ?? null,
+      unknown: f ? { th: 'ไม่มี P/E (อาจขาดทุน)', en: 'No P/E (possibly loss-making)' } : fWhy,
+      note: AT_PRICE,
+    }),
+    check({
+      code: 'VAL_PE_VS_OWN',
+      label: { th: 'P/E ต่ำกว่าค่าเฉลี่ยของตัวเอง 5 ไตรมาส', en: 'P/E below its own 5-quarter average' },
+      value: num(pe) && num(ownAvg) ? r2((pe / ownAvg - 1) * 100) : null,
+      threshold: 0,
+      op: 'lt',
+      unit: 'pct',
+      asOf: pePoint?.asOf ?? null,
+      unknown: fWhy,
+    }),
+    check({
+      code: 'VAL_PB',
+      label: { th: `P/B ไม่เกิน ${t.valuePbMax} เท่า`, en: `P/B of ${t.valuePbMax}× or less` },
+      value: pb,
+      threshold: t.valuePbMax,
+      op: 'lte',
+      unit: 'x',
+      asOf: q ? (latest(q.pb)?.asOf ?? null) : null,
+      unknown: f ? NEG_EQUITY : fWhy,
+      note: AT_PRICE,
+    }),
+    check({
+      code: 'VAL_FCF_YIELD',
+      label: { th: `กระแสเงินสดอิสระเทียบมูลค่ากิจการ อย่างน้อย ${t.valueFcfYieldPct}%`, en: `Free-cash-flow yield of ${t.valueFcfYieldPct}%+` },
+      value: f ? fcfYieldPct(f, ps) : null,
+      threshold: t.valueFcfYieldPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: f ? (latest(f.annual.freeCashFlow)?.asOf ?? null) : null,
+      unknown: f ? { th: 'ไม่มีข้อมูลกระแสเงินสดอิสระ (พบบ่อยในธนาคาร)', en: 'No free-cash-flow line (common for banks)' } : fWhy,
+    }),
+    check({
+      code: 'VAL_DEBT_EQUITY',
+      label: { th: `หนี้สินต่อทุนไม่เกิน ${t.valueDebtToEquityMax} เท่า`, en: `Debt to equity of ${t.valueDebtToEquityMax}× or less` },
+      value: f ? debtToEquity(f) : null,
+      threshold: t.valueDebtToEquityMax,
+      op: 'lte',
+      unit: 'x',
+      asOf: f ? (latest(f.annual.totalDebt)?.asOf ?? null) : null,
+      unknown: f ? NEG_EQUITY : fWhy,
+    }),
+  ]
+}
+
+/** Sum of dividends per unit with XD in (to − 365, to]. */
+function dividendsIn(divs: LensInput['dividends'], to: ISODate): number {
+  const from = addDays(to, -365)
+  return divs.filter((d) => d.xdDate > from && d.xdDate <= to).reduce((a, d) => a + d.amount, 0)
+}
+
+function dividend({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
+  const equity = i.assetClass === 'EQUITY'
+  const y = num(p.last) && p.last > 0 ? trailingYield(i.dividends, i.today, p.last) : null
+  // years (365-day windows back from today) the stored history really covers
+  const covered = i.historyStart ? Math.min(t.divYearsPaid, Math.max(0, Math.floor(diffDays(i.historyStart, i.today) / 365))) : 0
+  let paid = 0
+  for (let k = 0; k < covered; k++) if (dividendsIn(i.dividends, addDays(i.today, -365 * k)) > 0) paid++
+  const yearsKnown = covered >= t.divYearsPaid || paid < covered
+  const prevTtm = covered >= 2 ? dividendsIn(i.dividends, addDays(i.today, -365)) : null
+  const out: LensCheck[] = [
+    check({
+      code: 'DIV_YIELD',
+      label: { th: `ปันผล 12 เดือนล่าสุดอย่างน้อย ${t.divYieldPct}% ของราคา`, en: `Trailing 12-month yield of ${t.divYieldPct}%+` },
+      value: y ? r2(y.yieldPct) : null,
+      threshold: t.divYieldPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: p.asOf,
+    }),
+    check({
+      code: 'DIV_YEARS_PAID',
+      label: { th: `จ่ายปันผลครบทุกปีใน ${t.divYearsPaid} ปีล่าสุด`, en: `Paid a dividend in each of the last ${t.divYearsPaid} years` },
+      value: yearsKnown ? paid : null,
+      threshold: t.divYearsPaid,
+      op: 'gte',
+      unit: 'years',
+      asOf: p.asOf,
+      unknown: { th: `ประวัติยังไม่ถึง ${t.divYearsPaid} ปี`, en: `History is shorter than ${t.divYearsPaid} years` },
+    }),
+    check({
+      code: 'DIV_NOT_CUT',
+      label: { th: 'ปันผล 12 เดือนล่าสุดไม่ลดลงจากปีก่อน', en: 'Trailing dividend not lower than the year before' },
+      value: y && num(prevTtm) && prevTtm > 0 ? r2((y.ttm / prevTtm - 1) * 100) : null,
+      threshold: 0,
+      op: 'gte',
+      unit: 'pct',
+      asOf: p.asOf,
+      unknown: { th: 'ปีก่อนไม่มีปันผลให้เทียบ', en: 'No dividend a year earlier to compare with' },
+    }),
+  ]
+  if (!equity) return out
+  out.push(
+    check({
+      code: 'DIV_PAYOUT',
+      label: { th: `จ่ายปันผลไม่เกิน ${t.divPayoutMaxPct}% ของกำไร`, en: `Pays out ${t.divPayoutMaxPct}% of profit or less` },
+      value: f ? payoutPct(f) : null,
+      threshold: t.divPayoutMaxPct,
+      op: 'lte',
+      unit: 'pct',
+      asOf: f ? (latest(f.annual.dividendsPaid)?.asOf ?? null) : null,
+      unknown: f ? { th: 'ปีล่าสุดขาดทุนหรือไม่มีข้อมูลเงินปันผลจ่าย', en: 'Latest year was a loss, or no dividends-paid line' } : fWhy,
+    }),
+    check({
+      code: 'DIV_FCF_COVER',
+      label: { th: `กระแสเงินสดอิสระพอจ่ายปันผล (อย่างน้อย ${t.divFcfCover} เท่า)`, en: `Free cash flow covers the dividend (${t.divFcfCover}×+)` },
+      value: f ? fcfCover(f) : null,
+      threshold: t.divFcfCover,
+      op: 'gte',
+      unit: 'x',
+      asOf: f ? (latest(f.annual.dividendsPaid)?.asOf ?? null) : null,
+      unknown: f ? { th: 'ไม่มีข้อมูลกระแสเงินสดอิสระ (พบบ่อยในธนาคาร)', en: 'No free-cash-flow line (common for banks)' } : fWhy,
+    }),
+  )
+  return out
+}
+
+function canslim({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
+  const annual = f ? cagrPct(f.annual.netIncome) : null
+  return [
+    check({
+      code: 'CANSLIM_C',
+      label: {
+        th: `C — กำไรไตรมาสล่าสุดโตอย่างน้อย ${t.canslimCurrentPct}% เทียบปีก่อน`,
+        en: `C — latest quarter's earnings up ${t.canslimCurrentPct}%+ year on year`,
+      },
+      value: f ? yoyPct(f.quarterly.netIncome) : null,
+      threshold: t.canslimCurrentPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: f ? (latest(f.quarterly.netIncome)?.asOf ?? null) : null,
+      unknown: f && f.quarterly.netIncome.length >= 5 ? BAD_BASE : fWhy,
+      note: NET_INCOME_PROXY,
+      proxy: true,
+    }),
+    check({
+      code: 'CANSLIM_A',
+      label: {
+        th: `A — กำไรรายปีโตเฉลี่ยอย่างน้อย ${t.canslimAnnualPct}%${annual ? ` (${annual.years} ปี)` : ''}`,
+        en: `A — annual earnings compounding at ${t.canslimAnnualPct}%+${annual ? ` (${annual.years} yrs)` : ''}`,
+      },
+      value: annual?.pct ?? null,
+      threshold: t.canslimAnnualPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: f ? (latest(f.annual.netIncome)?.asOf ?? null) : null,
+      unknown: f && f.annual.netIncome.length >= 3 ? BAD_BASE : fWhy,
+      note: NET_INCOME_PROXY,
+      proxy: true,
+    }),
+    check({
+      code: 'CANSLIM_N',
+      label: { th: `N — ราคาใกล้จุดสูงสุดใหม่ (ห่างไม่เกิน ${t.canslimNearHighPct}%)`, en: `N — price near a new high (within ${t.canslimNearHighPct}%)` },
+      value: p.fromHighPct,
+      threshold: -t.canslimNearHighPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: p.asOf,
+      unknown: SHORT_HISTORY,
+      note: { th: 'วัดเฉพาะราคา — สินค้า/ผู้บริหารใหม่ต้องอ่านข่าวเอง', en: 'Price only — new products or management need reading the news' },
+      proxy: true,
+    }),
+    check({
+      code: 'CANSLIM_S',
+      label: { th: 'S — วอลุ่มวันที่ราคาขึ้นมากกว่าวันที่ราคาลง', en: 'S — more volume on rising days than on falling days' },
+      value: p.upDownVolume,
+      threshold: t.canslimUpDownVolume,
+      op: 'gte',
+      unit: 'x',
+      asOf: p.asOf,
+      unknown: { th: 'ยังไม่มีข้อมูลวอลุ่มเพียงพอ', en: 'Not enough volume data yet' },
+    }),
+    check({
+      code: 'CANSLIM_L',
+      label: { th: 'L — เป็นตัวนำ: แรงกว่าหุ้นเกือบทั้งหมดในรายการของคุณ', en: 'L — a leader: stronger than nearly every name on your list' },
+      value: i.rsPercentile,
+      threshold: t.canslimRsPercentile,
+      op: 'gte',
+      unit: 'pctile',
+      asOf: p.asOf,
+      unknown: num(p.mom12_1) ? SMALL_LIST : SHORT_HISTORY,
+    }),
+    check({
+      code: 'CANSLIM_I',
+      label: { th: 'I — สถาบันถือเพิ่มขึ้น', en: 'I — institutions are adding' },
+      value: null,
+      threshold: 1,
+      op: 'gte',
+      unit: 'flag',
+      unknown: { th: 'ระบบไม่มีข้อมูลนี้ — ให้ Claude ตรวจในงานวิจัย', en: 'Not in the system — Claude checks this in research' },
+    }),
+    flag(
+      'CANSLIM_M',
+      { th: 'M — ตลาดโดยรวมเป็นขาขึ้น', en: 'M — the overall market is in an uptrend' },
+      i.regime === null || i.regime === 'NO_DATA' ? null : i.regime === 'UPTREND',
+      p.asOf,
+      { th: 'ยังไม่มีราคาดัชนี', en: 'No index prices yet' },
+    ),
+  ]
+}
+
+const BUILDERS: Record<Lens, (c: Ctx) => LensCheck[]> = { MOMENTUM: momentum, GROWTH: growth, VALUE: value, DIVIDEND: dividend, CANSLIM: canslim }
+
+/** Share of known checks that must pass for each fit level. */
+export const FIT_STRONG = 0.75
+export const FIT_PARTIAL = 0.4
+
+export function summarise(lens: Lens, checks: LensCheck[]): LensResult {
+  const known = checks.filter((c) => c.state !== 'UNKNOWN').length
+  const passed = checks.filter((c) => c.state === 'PASS').length
+  const total = checks.length
+  const fit: LensFit =
+    known < Math.ceil(total / 2) ? 'NO_DATA' : passed / known >= FIT_STRONG ? 'STRONG' : passed / known >= FIT_PARTIAL ? 'PARTIAL' : 'WEAK'
+  return { lens, checks, passed, known, total, fit }
+}
+
+function context(i: LensInput, thresholds?: Partial<LensThresholds> | null): Ctx {
+  const usable = hasFundamentals(i.fundamentals) && !isStale(i.fundamentals, i.today, FUNDAMENTALS_STALE_DAYS)
+  return {
+    i,
+    t: resolveLensThresholds(thresholds),
+    p: priceFacts(i.bars, i.today),
+    f: usable ? i.fundamentals : null,
+    fWhy: hasFundamentals(i.fundamentals) ? OLD_STATEMENTS : NO_STATEMENTS,
+  }
+}
+
+export function evaluateLens(lens: Lens, input: LensInput, thresholds?: Partial<LensThresholds> | null): LensResult {
+  return summarise(lens, BUILDERS[lens](context(input, thresholds)))
+}
+
+/** Every lens that applies to the instrument, in `LENSES` order. */
+export function evaluateLenses(input: LensInput, thresholds?: Partial<LensThresholds> | null): LensResult[] {
+  const ctx = context(input, thresholds)
+  return applicableLenses(input.assetClass, input.market).map((lens) => summarise(lens, BUILDERS[lens](ctx)))
+}
+
+/* ───────────────────────────── market regime ───────────────────────────── */
+
+export type MarketRegime = {
+  market: RegimeMarket
+  indexSymbol: string
+  asOf: ISODate | null
+  state: RegimeState
+  checks: LensCheck[]
+  passed: number
+  known: number
+}
+
+export type RegimeInput = {
+  market: RegimeMarket
+  indexSymbol: string
+  today: ISODate
+  /** ascending closes of the index, ≈ 420 days */
+  indexBars: LensBar[]
+  /** latest VIX close — US only */
+  vix?: { date: ISODate; close: number } | null
+  /** how many of the owner's names in this market sit above their 200-day average */
+  breadth?: { above: number; total: number } | null
+}
+
+export const TEN_MONTHS = 10
+
+/** Mean of the last close of each of the last `months` calendar months (the current month included). */
+export function monthEndAverage(bars: readonly LensBar[], months = TEN_MONTHS): number | null {
+  const byMonth = new Map<string, number>()
+  for (const b of bars) byMonth.set(monthKey(b.date), b.close)
+  const closes = [...byMonth.values()]
+  if (closes.length < months) return null
+  const slice = closes.slice(-months)
+  return slice.reduce((a, b) => a + b, 0) / months
+}
+
+/**
+ * The state of a market as plain facts. It is a pace-setter, not a switch: the long-run evidence
+ * for trend rules is that they soften the big falls, at the price of false alarms in sideways years.
+ */
+export function marketRegime(input: RegimeInput, thresholds?: Partial<LensThresholds> | null): MarketRegime {
+  const t = resolveLensThresholds(thresholds)
+  const p = priceFacts(input.indexBars, input.today)
+  const tenMonth = monthEndAverage(input.indexBars.filter((b) => b.date <= input.today))
+  const above200 = num(p.last) && num(p.sma200) ? p.last > p.sma200 : null
+  const above10m = num(p.last) && num(tenMonth) ? p.last > tenMonth : null
+  const breadthPct = input.breadth && input.breadth.total >= t.minUniverseForBreadth ? r2((input.breadth.above / input.breadth.total) * 100) : null
+
+  const checks: LensCheck[] = [
+    flag('REG_ABOVE_SMA200', { th: 'ดัชนีอยู่เหนือเส้นค่าเฉลี่ย 200 วัน', en: 'Index is above its 200-day average' }, above200, p.asOf, {
+      th: 'ประวัติดัชนียังไม่ถึง 200 วันทำการ',
+      en: 'Fewer than 200 trading days of index history',
+    }),
+    flag('REG_ABOVE_10M', { th: 'ดัชนีอยู่เหนือค่าเฉลี่ย 10 เดือน', en: 'Index is above its 10-month average' }, above10m, p.asOf, {
+      th: 'ประวัติดัชนียังไม่ถึง 10 เดือน',
+      en: 'Fewer than 10 months of index history',
+    }),
+    check({
+      code: 'REG_DRAWDOWN',
+      label: { th: `ดัชนีลงจากจุดสูงสุด 1 ปีไม่ถึง ${t.regimeDrawdownPct}%`, en: `Index is less than ${t.regimeDrawdownPct}% below its 1-year high` },
+      value: p.fromHighPct,
+      threshold: -t.regimeDrawdownPct,
+      op: 'gt',
+      unit: 'pct',
+      asOf: p.asOf,
+      unknown: SHORT_HISTORY,
+    }),
+  ]
+  if (input.market === 'US')
+    checks.push(
+      check({
+        code: 'REG_VIX',
+        label: { th: `VIX (ดัชนีความกลัว) ต่ำกว่า ${t.regimeVixCalm}`, en: `VIX (the fear gauge) is below ${t.regimeVixCalm}` },
+        value: input.vix?.close ?? null,
+        threshold: t.regimeVixCalm,
+        op: 'lt',
+        unit: 'pts',
+        asOf: input.vix?.date ?? null,
+      }),
+    )
+  checks.push(
+    check({
+      code: 'REG_BREADTH',
+      label: {
+        th: `หุ้นในรายการของคุณอย่างน้อย ${t.regimeBreadthPct}% อยู่เหนือเส้น 200 วัน`,
+        en: `${t.regimeBreadthPct}%+ of your names are above their 200-day average`,
+      },
+      value: breadthPct,
+      threshold: t.regimeBreadthPct,
+      op: 'gte',
+      unit: 'pct',
+      asOf: p.asOf,
+      unknown: SMALL_LIST,
+    }),
+  )
+
+  const drawdownOk = checks.find((c) => c.code === 'REG_DRAWDOWN')!.state !== 'FAIL'
+  const state: RegimeState =
+    above200 === null
+      ? 'NO_DATA'
+      : above200 && above10m !== false && drawdownOk
+        ? 'UPTREND'
+        : !above200 && above10m === false
+          ? 'DOWNTREND'
+          : 'CAUTION'
+  return {
+    market: input.market,
+    indexSymbol: input.indexSymbol,
+    asOf: p.asOf,
+    state,
+    checks,
+    passed: checks.filter((c) => c.state === 'PASS').length,
+    known: checks.filter((c) => c.state !== 'UNKNOWN').length,
+  }
+}

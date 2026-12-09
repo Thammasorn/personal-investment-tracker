@@ -184,14 +184,19 @@ export async function searchInstruments(
 /* ───────────────────────────── writing prices / dividends ───────────────────────────── */
 
 async function writeCloses(instrumentId: string, closes: readonly ClosePoint[], source: string): Promise<number> {
-  const rows = closes.map((c) => ({ instrumentId, date: c.date, close: D(c.close).toFixed(6), source }))
+  const rows = closes.map((c) => ({ instrumentId, date: c.date, close: D(c.close).toFixed(6), volume: c.volume ?? null, source }))
   for (let i = 0; i < rows.length; i += 1000) {
     await db
       .insert(priceHistory)
       .values(rows.slice(i, i + 1000))
       .onConflictDoUpdate({
         target: [priceHistory.instrumentId, priceHistory.date],
-        set: { close: sql`excluded.close`, source: sql`excluded.source` },
+        set: {
+          close: sql`excluded.close`,
+          // today's provisional bar has no volume — it must not erase one stored earlier
+          volume: sql`coalesce(excluded.volume, ${priceHistory.volume})`,
+          source: sql`excluded.source`,
+        },
       })
   }
   return rows.length
@@ -298,7 +303,7 @@ function continueSeeded(closes: ClosePoint[], stored: Stored): ClosePoint[] {
   const factor = D(stored.lastClose).div(anchor.close)
   return closes
     .filter((c) => c.date > stored.last!)
-    .map((c) => ({ date: c.date, close: factor.times(c.close).toDecimalPlaces(4).toNumber() }))
+    .map((c) => ({ ...c, close: factor.times(c.close).toDecimalPlaces(4).toNumber() }))
 }
 
 /** Fetches and stores one instrument's closes. Throws on provider failure / no data. */

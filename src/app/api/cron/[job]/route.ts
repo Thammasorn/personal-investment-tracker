@@ -1,6 +1,14 @@
-/** External-cron entry: POST /api/cron/{daily|prices|snapshots|rules|dividends|digest} with `Authorization: Bearer $CRON_SECRET`. */
+/** External-cron entry: POST /api/cron/{daily|prices|snapshots|rules|dividends|fundamentals|backfill-volume|digest} with `Authorization: Bearer $CRON_SECRET`. */
 import { NextResponse } from 'next/server'
-import { runDaily, runDividendRefresh, runPriceRefresh, runRulesForAll, runSnapshots } from '@/jobs/daily'
+import {
+  runDaily,
+  runDividendRefresh,
+  runFundamentalsRefresh,
+  runPriceRefresh,
+  runRulesForAll,
+  runSnapshots,
+  runVolumeBackfill,
+} from '@/jobs/daily'
 import { runDigestIfDue } from '@/server/alerts/digest'
 
 export const dynamic = 'force-dynamic'
@@ -12,6 +20,8 @@ const JOBS: Record<string, () => Promise<unknown>> = {
   snapshots: runSnapshots,
   rules: runRulesForAll,
   dividends: runDividendRefresh,
+  fundamentals: runFundamentalsRefresh,
+  'backfill-volume': runVolumeBackfill,
   digest: () => runDigestIfDue(),
 }
 

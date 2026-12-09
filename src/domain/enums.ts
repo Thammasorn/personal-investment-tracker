@@ -111,6 +111,7 @@ export const ACTION_KINDS = [
   'DIVIDEND',
   'AI_RECOMMENDATION',
   'AI_STALE',
+  'STOCK_IDEAS',
   'CONCENTRATION',
   'REVIEW_DUE',
   'PENDING_TRANSACTION',
@@ -129,6 +130,7 @@ export const AI_REPORT_TYPES = [
   'EARNINGS_DIGEST',
   'AD_HOC',
   'DAILY_ASSET_RESEARCH',
+  'STOCK_IDEAS',
 ] as const
 export type AiReportType = (typeof AI_REPORT_TYPES)[number]
 

@@ -3,19 +3,50 @@
  *   prices + FX + dividends → snapshots → rules (action inbox)
  * Safe to run any number of times a day — every step is idempotent.
  */
+import { and, inArray } from 'drizzle-orm'
 import { db } from '@/db'
-import { user } from '@/db/schema'
+import { instruments, user } from '@/db/schema'
 import { addDays, todayBkk } from '@/domain/dates'
 import { runRules } from '@/server/core/rules'
 import { rebuildSnapshots } from '@/server/core/snapshots'
-import { refreshDividends, refreshFx, refreshPrices } from '@/server/market'
+import { refreshDividends, refreshFx, refreshPrices, trackedInstrumentIds } from '@/server/market'
+import { refreshFundamentals } from '@/server/market/fundamentals'
+import { refreshRegimeIndices } from '@/server/market/regime'
 import { recordJob } from './run'
 
 export async function runPriceRefresh() {
   return recordJob('prices', async () => {
     const fx = await refreshFx()
     const prices = await refreshPrices()
-    return { fxWritten: fx.written, fxError: fx.error, ...prices, failed: prices.failed.slice(0, 20) }
+    // extras for the ideas page (IDEA-02 / IDEA-04): never at the cost of the price run
+    const regime = await refreshRegimeIndices().catch((err) => ({ error: String(err) }))
+    const fundamentals = await refreshFundamentals({ maxPerRun: FUNDAMENTALS_PER_RUN }).catch((err) => ({ error: String(err) }))
+    return { fxWritten: fx.written, fxError: fx.error, ...prices, failed: prices.failed.slice(0, 20), regime, fundamentals }
+  })
+}
+
+/** Statements are topped up a few symbols per price run (oldest first), so no run is slow. */
+const FUNDAMENTALS_PER_RUN = 12
+
+/** Company statements for every tracked stock that is due (IDEA-02). */
+export async function runFundamentalsRefresh() {
+  return recordJob('fundamentals', async () => refreshFundamentals())
+}
+
+/** Days of bars the lenses read — re-fetched once to fill `price_history.volume` on old rows. */
+const VOLUME_BACKFILL_DAYS = 420
+
+/** One-off after the volume column was added: re-reads ~14 months of bars for listed instruments. */
+export async function runVolumeBackfill() {
+  return recordJob('backfill-volume', async () => {
+    const ids = await trackedInstrumentIds()
+    if (ids.length === 0) return { instruments: 0, pricesWritten: 0, failed: [] }
+    const listed = await db
+      .select({ id: instruments.id })
+      .from(instruments)
+      .where(and(inArray(instruments.id, ids), inArray(instruments.market, ['US', 'SET', 'MAI'])))
+    const stats = await refreshPrices({ instrumentIds: listed.map((r) => r.id), backfillDays: VOLUME_BACKFILL_DAYS })
+    return { ...stats, failed: stats.failed.slice(0, 20) }
   })
 }
 

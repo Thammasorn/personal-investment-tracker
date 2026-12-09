@@ -14,6 +14,7 @@
 import type { InstrumentMeta, ProviderRef } from '@/db/schema'
 import type { ISODate } from '@/domain/dates'
 import type { AssetClass, Currency, Market } from '@/domain/enums'
+import type { Fundamentals } from '@/domain/fundamentals'
 import type { InstrumentCandidate } from '../index'
 
 export type ProviderId = 'yahoo' | 'finnomena' | 'sec' | 'mock'
@@ -26,8 +27,11 @@ export type ProviderInstrument = {
   providerRef: ProviderRef
 }
 
-/** One daily close / NAV. `date` is the exchange-local calendar date. */
-export type ClosePoint = { date: ISODate; close: number }
+/**
+ * One daily close / NAV. `date` is the exchange-local calendar date. `volume` (units traded) comes
+ * only from sources that report it; today's provisional bar never has one.
+ */
+export type ClosePoint = { date: ISODate; close: number; volume?: number | null }
 
 export type DividendPoint = {
   xdDate: ISODate
@@ -80,6 +84,13 @@ export interface MarketDataProvider {
 export interface FxProvider {
   readonly id: ProviderId
   usdThb(from: ISODate, to: ISODate): Promise<ClosePoint[]>
+}
+
+/** Sources of company statements and valuation ratios (IDEA-02 proposed). */
+export interface FundamentalsProvider {
+  readonly id: ProviderId
+  /** Latest statements; an empty `Fundamentals` when the source knows the company but has no lines. */
+  fundamentals(inst: ProviderInstrument): Promise<Fundamentals>
 }
 
 /** A provider-side failure. `retryable` = worth trying again (timeout, 429, 5xx). */

@@ -93,12 +93,12 @@ describe('MCP protocol (AI-16)', () => {
     const readOnly = await token(userId, ['ai:read'])
     const list = await (await post(readOnly, rpc('tools/list'))).json()
     const names = list.result.tools.map((x: { name: string }) => x.name)
-    expect(names).toEqual(['get_portfolio_snapshot', 'get_instrument', 'list_ai_reports'])
+    expect(names).toEqual(['get_portfolio_snapshot', 'get_instrument', 'list_ai_reports', 'get_stock_ideas_context'])
     expect(list.result.tools[1].inputSchema).toMatchObject({ type: 'object', required: ['symbol'] })
     expect(list.result.tools[0].annotations.readOnlyHint).toBe(true)
 
     const all = await (await post(await token(userId), rpc('tools/list'))).json()
-    expect(all.result.tools).toHaveLength(8)
+    expect(all.result.tools).toHaveLength(9)
 
     const denied = await call(readOnly, 'create_note', { title: 'x', markdown: 'y' })
     expect(denied.isError).toBe(true)
@@ -143,6 +143,26 @@ describe('MCP read tools (AI-16, AI-01)', () => {
 
     const noNotes = (await call(await token(s.userId, ['ai:read']), 'get_instrument', { symbol: s.nvda.symbol })).data as { notes: unknown }
     expect(noNotes.notes).toBe('needs notes:read')
+  })
+})
+
+describe('MCP stock ideas (AI-16, IDEA-06, IDEA-08)', () => {
+  it('IDEA-08 / IDEA-06: get_stock_ideas_context returns lens facts; submit_report with type STOCK_IDEAS stores the ideas', async () => {
+    const s = await setup()
+    const tok = await token(s.userId)
+    const ctx = await call(tok, 'get_stock_ideas_context', {})
+    expect(ctx.isError).toBe(false)
+    const data = ctx.data as { version: number; universe: { symbol: string; lenses: Record<string, unknown> }[]; exclude: string[] }
+    expect(data.version).toBe(1)
+    expect(data.universe.map((u) => u.symbol)).toEqual([s.nvda.symbol])
+    expect(Object.keys(data.universe[0]!.lenses)).toContain('MOMENTUM')
+    expect(data.exclude).toEqual([`US:${s.nvda.symbol}`])
+
+    const sent = await call(tok, 'submit_report', {
+      report: { report_id: 'mcp-ideas-1', type: 'STOCK_IDEAS', summary: ['a', 'b', 'c'], ideas: [{ symbol: 'COST', market: 'US', headline: 'โตสม่ำเสมอ' }, { symbol: s.nvda.symbol, headline: 'ถืออยู่แล้ว' }] },
+    })
+    expect(sent.isError).toBe(false)
+    expect(sent.data).toMatchObject({ status: 'created', ideas: { stored: 1, ignored: [{ symbol: s.nvda.symbol, reason: 'ALREADY_KNOWN' }] } })
   })
 })
 

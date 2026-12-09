@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { parseAiReport } from '@/domain/ai-report'
 import { readableBlocks } from '@/domain/ai-text'
 import { AI_REPORT_TYPES } from '@/domain/enums'
-import { WRITING_RULES, buildPrompt, cronExample, dailySchemaExample, schemaExample } from '../prompts'
+import { parseStockIdeas } from '@/domain/stock-ideas'
+import { WRITING_RULES, buildPrompt, cronExample, dailySchemaExample, ideasSchemaExample, schemaExample } from '../prompts'
 
 const vars = { appUrl: 'http://localhost:3210/', token: '$PORTRACKER_TOKEN' }
 
@@ -25,6 +26,31 @@ describe('Prompt Library (AI-07 / AI-15)', () => {
     const r = parseAiReport({ ...example, report_id: 'x' })
     expect(r.ok).toBe(true)
     if (r.ok) expect(r.data.asset_analyses?.map((a) => a.depth)).toEqual(['FULL', 'FULL', 'NEWS'])
+  })
+
+  it('IDEA-06: the stock-ideas prompt reads the ideas context, asks for ideas (not orders) and its example is a valid report', () => {
+    const p = buildPrompt('STOCK_IDEAS', vars)
+    expect(p).toContain('GET http://localhost:3210/api/ai/ideas-context')
+    expect(p).toContain('GET http://localhost:3210/api/ai/snapshot')
+    expect(p).toContain('exclude')
+    expect(p).toContain('ไม่ใช่คำสั่งซื้อ')
+    expect(p).toContain('"type": "STOCK_IDEAS"')
+    expect(p).toContain('2026-W50-ideas')
+    expect(cronExample('http://x')).toContain('claude-research.sh STOCK_IDEAS')
+    // the daily run can cite the same lens facts
+    expect(buildPrompt('DAILY_ASSET_RESEARCH', vars)).toContain('/api/ai/ideas-context')
+
+    const filled = ideasSchemaExample()
+      .replace(/"([A-Z_]+)( \| [A-Z_]+)+"/g, '"$1"')
+      .replace(/YYYY-MM-DD/g, '2026-12-12')
+    const example = JSON.parse(filled) as Record<string, unknown>
+    const r = parseAiReport({ ...example, report_id: '2026-W50-ideas' })
+    expect(r.ok).toBe(true)
+    const { ideas, ignored } = parseStockIdeas(example)
+    expect(ignored).toEqual([])
+    expect(ideas).toHaveLength(1)
+    expect(ideas[0]).toMatchObject({ symbol: 'XXXX', market: 'US', lenses: ['GROWTH', 'MOMENTUM'], conviction: 3, price: 123.45 })
+    expect(ideas[0]!.why).toContain('\n- ')
   })
 
   it('AI-15: weekly / monthly prompts ask for the level-by-level allocation review; every prompt explains follow-ups', () => {

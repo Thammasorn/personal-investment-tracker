@@ -12,11 +12,12 @@ import { parseAiReport, type AiSnapshot } from '@/domain/ai-report'
 import { AI_REPORT_TYPES, MARKETS, NOTE_LINK_ENTITIES, NOTE_TYPES, type ApiScope } from '@/domain/enums'
 import { routes } from '@/lib/routes'
 import { AppError, invalid, notFound } from '../errors'
-import { ingestReport } from './ingest'
 import { appendAiNote, createAiNote, readAiNote, searchAiNotes } from './notes-api'
 import { listReports } from './reports'
 import { getInstrumentAnalysis } from './research'
 import { buildSnapshot } from './snapshot'
+import { buildIdeasContext } from '../ideas/ai-contract'
+import { ingestReportWithIdeas } from '../ideas/ingest'
 
 export type McpToolCtx = { userId: string; scopes: ApiScope[] }
 
@@ -180,6 +181,19 @@ export const MCP_TOOLS: McpTool[] = [
       })),
   }),
   tool({
+    name: 'get_stock_ideas_context',
+    title: 'Stock-ideas context',
+    description:
+      'Facts for proposing stock ideas or researching a name (IDEA-08): the owner\'s preferred styles (MOMENTUM / GROWTH / VALUE / DIVIDEND / ' +
+      'CANSLIM) and note, the lens thresholds, the market regime for the US and Thailand, every lens check (PASS / FAIL / UNKNOWN with the measured ' +
+      'value) of the names already held or followed, and `exclude` — names not to propose. Send new ideas as `ideas[]` in a report of type ' +
+      'STOCK_IDEAS via submit_report. Lens checks are facts from prices and statements, not recommendations.',
+    scope: 'ai:read',
+    readOnly: true,
+    input: z.object({}),
+    run: (ctx) => buildIdeasContext(ctx.userId),
+  }),
+  tool({
     name: 'search_notes',
     title: 'Search notes',
     description:
@@ -255,7 +269,8 @@ export const MCP_TOOLS: McpTool[] = [
       'Required: report_id (unique, e.g. "2026-12-08-adhoc-nvda"), type, summary (string[]). Each item in `recommendations` ' +
       '({kind: SWITCH_FUND|REBALANCE|TRIM|ADD|HOLD|REVIEW_THESIS|MOVE_BUCKET_TO_SAFE, target, rationale, risks, confidence, sources}) becomes an ' +
       'Action Inbox item; `asset_analyses` ({symbol, action, headline, …}) update the "AI analysis" card on the instrument page; `follow_ups` ' +
-      'schedule a later check. The report also becomes a note page. Re-sending the same report_id creates nothing. The app never trades: ' +
+      'schedule a later check; in a STOCK_IDEAS report, `ideas` ({symbol, market, headline, why, risks, what_to_check, entry_note, conviction, lenses, sources}) ' +
+      'become cards on the ideas page the owner can follow, keep as a note or dismiss. The report also becomes a note page. Re-sending the same report_id creates nothing. The app never trades: ' +
       'accepted items become draft transactions the owner confirms. Write `rationale`, `risks`, `thesis_check` and `finding` as plain text, one ' +
       'short point per line starting with "- " and a short lead (e.g. "- สรุป: …\\n- เหตุผล: …"), at most 5 points — never one long paragraph.',
     scope: 'ai:write',
@@ -272,7 +287,7 @@ export const MCP_TOOLS: McpTool[] = [
         const issues = parsed.issues.map((i) => `${i.path} — ${i.message}`).slice(0, 5)
         throw invalid(parsed.missing.length ? `ขาดข้อมูลที่จำเป็น: ${parsed.missing.join(', ')}` : `ข้อมูลไม่ตรง schema: ${issues.join('; ')}`)
       }
-      const r = await ingestReport(ctx.userId, parsed.data, a.report as Record<string, unknown>)
+      const r = await ingestReportWithIdeas(ctx.userId, parsed.data, a.report as Record<string, unknown>)
       return {
         ok: true,
         status: r.status,
@@ -285,6 +300,7 @@ export const MCP_TOOLS: McpTool[] = [
         watchlist_signals: r.watchlist,
         assets: r.assets,
         follow_ups: r.followUps,
+        ideas: r.ideas,
       }
     },
   }),

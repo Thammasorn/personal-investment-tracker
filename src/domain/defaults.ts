@@ -101,3 +101,41 @@ export const DEFAULT_TAX_GROUP_CAPS = { RETIREMENT: 500_000 }
 
 export const TAX_SEED_NOTE =
   'ค่าเริ่มต้นที่ระบบใส่ให้ — โปรดตรวจสอบกับประกาศกรมสรรพากรของปีภาษีนี้ก่อนใช้ตัดสินใจ'
+
+/**
+ * Strategy-lens thresholds (IDEA-01 proposed) — starting points from the common practitioner
+ * rules; the owner can override any of them (`user_settings.idea_settings.thresholds`).
+ */
+export const DEFAULT_LENS_THRESHOLDS = {
+  /** momentum: how far below the 52-week high still counts as "near" (%) */
+  momNearHighPct: 15,
+  momRsPercentile: 70,
+  growthRevenuePct: 10,
+  growthRevenueCagrPct: 10,
+  growthEarningsPct: 15,
+  growthRoePct: 15,
+  valuePeMax: 20,
+  valuePbMax: 3,
+  valueFcfYieldPct: 4,
+  valueDebtToEquityMax: 1,
+  divYieldPct: 3,
+  divYearsPaid: 5,
+  divPayoutMaxPct: 70,
+  divFcfCover: 1,
+  canslimCurrentPct: 25,
+  canslimAnnualPct: 25,
+  canslimNearHighPct: 15,
+  canslimUpDownVolume: 1.1,
+  canslimRsPercentile: 80,
+  regimeDrawdownPct: 10,
+  regimeVixCalm: 20,
+  regimeBreadthPct: 50,
+  /** fewer names than this → a rank inside the owner's own list says nothing */
+  minUniverseForRank: 8,
+  minUniverseForBreadth: 5,
+} as const
+
+export type LensThresholds = { -readonly [K in keyof typeof DEFAULT_LENS_THRESHOLDS]: number }
+
+/** Index that stands for "the market" of each region, and the US fear gauge. */
+export const DEFAULT_REGIME_INDICES = { US: '^GSPC', TH: '^SET.BK', VIX: '^VIX' } as const

@@ -52,6 +52,7 @@ const KIND_GROUP: Record<string, NotificationGroup> = {
   SWITCH_FUND: 'TAX',
   AI_RECOMMENDATION: 'AI',
   AI_STALE: 'AI',
+  STOCK_IDEAS: 'AI',
   AI_REPORT_NEW: 'AI',
   THESIS_REVIEW: 'REVIEW',
   THESIS_REVIEW_DUE: 'REVIEW',

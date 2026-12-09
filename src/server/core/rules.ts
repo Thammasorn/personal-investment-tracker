@@ -27,6 +27,7 @@ const MODULES: { name: string; load: () => Promise<{ evaluate: RuleEvaluator }> 
   { name: 'alerts', load: () => import('@/server/alerts/rules') },
   { name: 'ai', load: () => import('@/server/ai/rules') },
   { name: 'review', load: () => import('@/server/review/rules') },
+  { name: 'ideas', load: () => import('@/server/ideas/rules') },
 ]
 
 export type RuleRunResult = { module: string; ok: boolean; error?: string }[]

@@ -29,6 +29,13 @@
       "when": 1796745206968,
       "tag": "0003_watch_follows",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796799633947,
+      "tag": "0004_stock_ideas",
+      "breakpoints": true
     }
   ]
 }

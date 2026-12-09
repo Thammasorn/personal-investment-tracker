@@ -41,7 +41,7 @@ export type YahooChartResponse = {
           }
           timestamp?: number[]
           events?: { dividends?: Record<string, { amount?: number; date?: number }> }
-          indicators?: { quote?: { close?: (number | null)[] }[] }
+          indicators?: { quote?: { close?: (number | null)[]; volume?: (number | null)[] }[] }
         }[]
       | null
     error?: { code?: string; description?: string } | null
@@ -127,6 +127,8 @@ export function parseYahooChart(json: YahooChartResponse, range: { from?: ISODat
   const byDate = new Map<ISODate, number>()
   const stamps = result.timestamp ?? []
   const closes = result.indicators?.quote?.[0]?.close ?? []
+  const volumes = result.indicators?.quote?.[0]?.volume ?? []
+  const volumeByDate = new Map<ISODate, number>()
   let lastBarDate: ISODate | null = null
   for (let i = 0; i < stamps.length; i++) {
     const ts = stamps[i]
@@ -135,6 +137,10 @@ export function parseYahooChart(json: YahooChartResponse, range: { from?: ISODat
     const date = dateOf(ts)
     if (typeof close === 'number' && Number.isFinite(close) && close > 0) {
       byDate.set(date, cleanFloat(close))
+      // indices and FX pairs report 0 — that is "not reported", not "nothing traded"
+      const volume = volumes[i]
+      if (typeof volume === 'number' && Number.isFinite(volume) && volume > 0) volumeByDate.set(date, Math.round(volume))
+      else volumeByDate.delete(date)
       if (!lastBarDate || date > lastBarDate) lastBarDate = date
     }
   }
@@ -155,7 +161,10 @@ export function parseYahooChart(json: YahooChartResponse, range: { from?: ISODat
 
   const points: ClosePoint[] = [...byDate]
     .filter(([date]) => inRange(date))
-    .map(([date, close]) => ({ date, close }))
+    .map(([date, close]) => {
+      const volume = volumeByDate.get(date)
+      return volume === undefined ? { date, close } : { date, close, volume }
+    })
     .sort((a, b) => (a.date < b.date ? -1 : 1))
 
   return {
