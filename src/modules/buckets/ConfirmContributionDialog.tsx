@@ -3,7 +3,6 @@ import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -15,7 +14,7 @@ import { routes } from '@/lib/routes'
 import { confirmContributionAction } from '@/server/buckets/actions'
 import type { BucketSummary, PlanView } from '@/server/buckets/types'
 import { pastel } from '@/theme/tokens'
-import { FormDialog, Money, NumberField } from '@/ui'
+import { DateField, FormDialog, Money, NumberField } from '@/ui'
 import { bucketMessages } from './messages'
 import { PlanBody } from './PlanCard'
 
@@ -87,14 +86,13 @@ export function ConfirmContributionDialog({ open, onClose, bucket }: { open: boo
         {t.confirmIntro(bucket.name)}
       </Typography>
       <NumberField label={t.confirmAmount} value={amount} onValueChange={setAmount} unit="฿" error={!!errors.amount} helperText={errors.amount} autoFocus required fullWidth />
-      <TextField
+      <DateField
         label={t.confirmDate}
-        type="date"
         value={date}
-        onChange={(e) => setDate(e.target.value)}
+        onChange={(v) => setDate(v)}
         error={!!errors.date}
         helperText={errors.date}
-        slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
+        max={today}
         required
         fullWidth
       />

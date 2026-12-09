@@ -46,8 +46,8 @@ function roomAction(view: TaxPlannerView, month: string): ActionDraft | null {
     severity: 'NORMAL',
     dedupeKey: `tax:room:${year}:${month}`,
     title: planned
-      ? `ลดหย่อนปี ${year + 543}: ตามแผนยังต้องซื้ออีก ${baht(amount)} — ประหยัดภาษีได้ราว ${baht(saving)}`
-      : `ลดหย่อนปี ${year + 543}: ยังซื้อได้อีก ${baht(amount)} — ประหยัดภาษีได้ราว ${baht(saving)}`,
+      ? `ลดหย่อนปี ${year}: ตามแผนยังต้องซื้ออีก ${baht(amount)} — ประหยัดภาษีได้ราว ${baht(saving)}`
+      : `ลดหย่อนปี ${year}: ยังซื้อได้อีก ${baht(amount)} — ประหยัดภาษีได้ราว ${baht(saving)}`,
     body: [
       'ใกล้สิ้นปีภาษีแล้ว สิทธิ์ลดหย่อนที่ไม่ได้ใช้ภายในปีนี้ยกไปปีหน้าไม่ได้',
       ...lines,
@@ -106,9 +106,9 @@ function certificateAction(view: TaxPlannerView, month: string): ActionDraft | n
     kind: 'TAX_CHECKLIST',
     severity: 'NORMAL',
     dedupeKey: `tax:checklist:cert:${year}:${month}`,
-    title: `เก็บหนังสือรับรองการซื้อกองลดหย่อนปี ${year + 543} ให้ครบก่อนยื่นภาษี`,
+    title: `เก็บหนังสือรับรองการซื้อกองลดหย่อนปี ${year} ให้ครบก่อนยื่นภาษี`,
     body: [
-      `ปี ${year + 543} คุณซื้อกองลดหย่อนไว้ ${view.purchases.length} รายการ รวม ${baht(total)}${amcs.length ? ` (${amcs.join(', ')})` : ''}`,
+      `ปี ${year} คุณซื้อกองลดหย่อนไว้ ${view.purchases.length} รายการ รวม ${baht(total)}${amcs.length ? ` (${amcs.join(', ')})` : ''}`,
       'ดาวน์โหลดหนังสือรับรองการซื้อจากแต่ละ บลจ. เก็บไว้เป็นหลักฐานประกอบการยื่นแบบ แล้วกด "เก็บหนังสือรับรองแล้ว" ในหน้าลดหย่อนภาษี',
     ].join('\n'),
     ref: { href: `${routes.tax(year)}#checklist` },
@@ -221,7 +221,7 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
       kind: 'TAX_ROOM',
       severity: 'NORMAL',
       dedupeKey: `tax:config:${year}`,
-      title: `ยังไม่มีกฎภาษีของปี ${year + 543} — ระบบยังคำนวณสิทธิ์ลดหย่อนไม่ได้`,
+      title: `ยังไม่มีกฎภาษีของปี ${year} — ระบบยังคำนวณสิทธิ์ลดหย่อนไม่ได้`,
       body: 'สร้างกฎของปีนี้จากปีก่อน (หรือค่าเริ่มต้น) แล้วตรวจกับประกาศกรมสรรพากร ระบบจึงจะคำนวณว่าซื้อกองลดหย่อนได้อีกเท่าไร',
       ref: { href: routes.tax(year) },
       payload: { taxYear: year },

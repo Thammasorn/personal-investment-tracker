@@ -1,6 +1,6 @@
 /** Small presentation helpers shared by the bucket components. Pure. */
 import type { Locale, PortfolioStatus } from '@/domain/enums'
-import { formatMoney } from '@/lib/format'
+import { formatMoney, intlLocale } from '@/lib/format'
 import type { BucketSummary } from '@/server/buckets/types'
 import type { PastelName } from '@/theme/tokens'
 import type { BucketT } from './messages'
@@ -36,4 +36,4 @@ export const purposeTone = (purpose: BucketSummary['purpose']): PastelName => (p
 export const defaultIcon = (purpose: BucketSummary['purpose']): string => (purpose === 'TAX_FUND' ? '🌿' : purpose === 'INSURANCE' ? '🛡️' : '🪣')
 
 export const monthLabel = (month: string, locale: Locale): string =>
-  new Intl.DateTimeFormat(locale === 'th' ? 'th-TH' : 'en-US', { month: 'short', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`))
+  new Intl.DateTimeFormat(intlLocale(locale), { month: 'short', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`))

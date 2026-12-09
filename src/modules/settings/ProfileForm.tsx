@@ -77,7 +77,7 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
   const yearError = year !== null && (!Number.isInteger(year) || year < MIN_BIRTH_YEAR || year > currentYear)
   const accountDirty = name.trim() !== initial.name || year !== initial.birthYear
 
-  /** Thai users often think in พ.ศ. — a Buddhist-era year is converted instead of rejected. */
+  /** Years are ค.ศ.; a Buddhist-era year typed by habit is converted instead of rejected. */
   function normaliseYear() {
     if (year !== null && Number.isInteger(year) && year > currentYear && year - BE_OFFSET >= MIN_BIRTH_YEAR && year - BE_OFFSET <= currentYear) {
       setBirthYear(String(year - BE_OFFSET))
@@ -180,7 +180,7 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
             />
             {year !== null && !yearError && (
               <Typography variant="caption" component="div" className="tnum" sx={{ mt: 0.75, fontWeight: 500 }} data-testid="profile-birth-year-info">
-                {p.yearBE(year + BE_OFFSET)} · {p.age(currentYear - year)}
+                {p.age(currentYear - year)}
               </Typography>
             )}
             <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>

@@ -84,7 +84,7 @@ export function monthlyMarkdown(data: MonthlyReviewData, state: ReviewState): st
   for (const h of decisions) lines.push(`- ${h.symbol}: ${HYGIENE_DECISION_TH[h.decision]}${h.note ? ` — ${h.note}` : ''}`)
 
   if (data.tax) {
-    lines.push('', `## กองทุนลดหย่อน ปี ${data.tax.taxYear + 543}`)
+    lines.push('', `## กองทุนลดหย่อน ปี ${data.tax.taxYear}`)
     if (!data.tax.hasConfig) lines.push('- ยังไม่มีกฎภาษีของปีนี้')
     else {
       lines.push(`- ซื้อแล้ว ${thb(data.tax.boughtTotal)} · ซื้อได้อีก ${thb(data.tax.totalRoom)} (ประหยัดภาษีเพิ่มได้ราว ${thb(data.tax.totalSaving)})`)

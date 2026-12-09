@@ -247,7 +247,7 @@ export function AddYearButton({ suggested }: { suggested: number }) {
           label={t.cfgAddYearField}
           value={year}
           onValueChange={setYear}
-          helperText={valid ? t.cfgAddYearBe(y) : ' '}
+          helperText=" "
           error={!valid && year !== ''}
         />
       </FormDialog>

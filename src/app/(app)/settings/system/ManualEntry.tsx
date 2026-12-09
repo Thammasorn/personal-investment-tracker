@@ -13,7 +13,7 @@ import type { Currency, Market } from '@/domain/enums'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatNumber } from '@/lib/format'
 import { saveManualFxAction, saveManualPriceAction } from '@/server/market/actions'
-import { NumberField, PastelChip } from '@/ui'
+import { DateField, NumberField, PastelChip } from '@/ui'
 import { systemMessages } from './messages'
 
 export type ManualInstrumentOption = {
@@ -178,15 +178,13 @@ export function ManualEntry({
             )}
           />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
-            <TextField
+            <DateField
               size="small"
-              type="date"
               label={t.manualDate}
               value={priceDate}
-              onChange={(e) => setPriceDate(e.target.value)}
+              onChange={(v) => setPriceDate(v)}
               error={!!priceErrors.date}
               helperText={priceErrors.date}
-              slotProps={dateFieldProps}
               sx={{ flex: 1 }}
             />
             <NumberField
@@ -230,15 +228,13 @@ export function ManualEntry({
         </Typography>
         <Stack spacing={3}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
-            <TextField
+            <DateField
               size="small"
-              type="date"
               label={t.fxDate}
               value={fxDate}
-              onChange={(e) => setFxDate(e.target.value)}
+              onChange={(v) => setFxDate(v)}
               error={!!fxErrors.date}
               helperText={fxErrors.date}
-              slotProps={dateFieldProps}
               sx={{ flex: 1 }}
             />
             <NumberField

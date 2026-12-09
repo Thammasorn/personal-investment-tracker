@@ -1,7 +1,9 @@
 /** Display formatting. Pure; safe on client and server. */
 import type { Currency, Locale } from '@/domain/enums'
 
-const intl = (locale: Locale) => (locale === 'th' ? 'th-TH' : 'en-US')
+/** Intl locale tag: Thai month names with Gregorian (ค.ศ.) years — the app never shows Buddhist-era years. */
+export const intlLocale = (locale: Locale) => (locale === 'th' ? 'th-TH-u-ca-gregory' : 'en-US')
+const intl = intlLocale
 
 export type MoneyOpts = {
   currency?: Currency
@@ -51,7 +53,7 @@ export function formatPct(value: number | null | undefined, opts: { dp?: number;
   return `${prefix}${body}%`
 }
 
-/** 'YYYY-MM-DD' or Date → short human date. Thai locale uses the Buddhist year (พ.ศ.). */
+/** 'YYYY-MM-DD' or Date → short human date. Years are always ค.ศ. (2026), also in Thai. */
 export function formatDate(
   value: string | Date | null | undefined,
   locale: Locale = 'th',

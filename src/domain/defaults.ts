@@ -101,7 +101,7 @@ export const DEFAULT_TAX_FUND_RULES = [
     groupCapKey: null,
     holdingRule: { type: 'YEARS_FROM_PURCHASE' as const, years: 5 },
     continuityNote: null,
-    notes: 'เพดานและระยะถือครองเป็นค่าตามมาตรการปี 2567–2569 — โปรดตรวจสอบ',
+    notes: 'เพดานและระยะถือครองเป็นค่าตามมาตรการปี 2024–2026 — โปรดตรวจสอบ',
   },
 ]
 

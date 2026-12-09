@@ -19,7 +19,7 @@ import { formatPct } from '@/lib/format'
 import type { TaxPlannerView } from '@/server/tax'
 import { saveTaxProfileAction } from '@/server/tax/actions'
 import { EmptyState, FormDialog, KeyValue, Money, NumberField, PastelChip, SectionCard } from '@/ui'
-import { DEDUCTION_PRESETS, fromDisplayYear, groupLabel, presetLabel, toDisplayYear } from './labels'
+import { DEDUCTION_PRESETS, fromDisplayYear, groupLabel, presetLabel } from './labels'
 import { taxMessages } from './messages'
 
 type Row = { id: number; key: string; label: string; amount: string; groupCapKey: string }
@@ -64,7 +64,7 @@ export function ProfileCard({ taxYear, profile, position, groupCapKeys }: Props)
           <KeyValue label={t.income} value={<Money value={profile.estIncome} dp={0} />} />
           <KeyValue
             label={t.birthYear}
-            value={profile.birthYear ? toDisplayYear(profile.birthYear, locale) : <PastelChip tone="butter">{t.birthYearMissing}</PastelChip>}
+            value={profile.birthYear ? profile.birthYear : <PastelChip tone="butter">{t.birthYearMissing}</PastelChip>}
           />
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5, mb: 0.5 }}>
             {t.otherDeductions}
@@ -151,7 +151,7 @@ function ProfileDialog({
   const router = useRouter()
   const seed = profile.exists ? profile : (profile.suggestedFrom ?? profile)
   const [income, setIncome] = useState(seed.estIncome > 0 ? String(seed.estIncome) : '')
-  const [birthYear, setBirthYear] = useState(profile.birthYear ? String(toDisplayYear(profile.birthYear, locale)) : '')
+  const [birthYear, setBirthYear] = useState(profile.birthYear ? String(profile.birthYear) : '')
   const [rows, setRows] = useState<Row[]>(() =>
     seed.otherDeductions.map((d) => ({ id: nextId(), key: d.key, label: d.label, amount: String(d.amount), groupCapKey: d.groupCapKey ?? '' })),
   )

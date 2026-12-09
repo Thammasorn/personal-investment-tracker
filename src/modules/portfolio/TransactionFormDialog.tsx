@@ -19,7 +19,7 @@ import { formatDate, formatMoney, formatNumber, formatQty } from '@/lib/format'
 import { getPrefillAction, saveSwitchAction, saveTransactionAction } from '@/server/portfolio/actions'
 import type { QuickHolding, TxView } from '@/server/portfolio/transactions'
 import type { SellWarning } from '@/server/tax'
-import { FormDialog, InstrumentPicker, NumberField, PastelChip, type InstrumentOption } from '@/ui'
+import { DateField, FormDialog, InstrumentPicker, NumberField, PastelChip, type InstrumentOption } from '@/ui'
 import { portfolioMessages } from './messages'
 import { trimNum, unitOf } from './meta'
 import { Glyph, iconize } from '@/ui/Glyph'
@@ -329,15 +329,14 @@ export function TransactionFormDialog({
   }
 
   const dateField = (
-    <TextField
-      type="date"
+    <DateField
       label={t.txDate}
       required
       value={date}
-      onChange={(e) => setDate(e.target.value)}
+      onChange={(v) => setDate(v)}
       error={!!errors.tradeDate}
       helperText={errors.tradeDate}
-      slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: edit?.status === 'PENDING_CONFIRM' ? undefined : today } }}
+      max={edit?.status === 'PENDING_CONFIRM' ? undefined : today}
     />
   )
 

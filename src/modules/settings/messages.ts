@@ -69,7 +69,6 @@ type SettingsDict = {
     birthYearError: (min: number, max: number) => string
     age: (age: number) => string
     yearCE: string
-    yearBE: (be: number) => string
   }
   thresholds: {
     intro: string
@@ -277,12 +276,11 @@ const th: SettingsDict = {
       'ระบบจะคำนวณต้นทุนและกำไร/ขาดทุนย้อนหลังของทุกพอร์ตใหม่ ตัวเลขที่เคยเห็นอาจเปลี่ยน แต่รายการซื้อขายของคุณยังอยู่ครบ และเปลี่ยนกลับได้ทุกเมื่อ',
     costMethodConfirm: 'เปลี่ยนและคำนวณใหม่',
     costMethodChanged: 'เปลี่ยนวิธีคิดต้นทุนและคำนวณย้อนหลังใหม่แล้ว',
-    birthYear: 'ปีเกิด (พ.ศ. หรือ ค.ศ.)',
+    birthYear: 'ปีเกิด (ค.ศ.)',
     birthYearHelper: 'ใช้คำนวณเงื่อนไขอายุ เช่น RMF ต้องถือถึงอายุ 55 ปี — เว้นว่างได้',
-    birthYearError: (min, max) => `ใส่ปีเกิดระหว่าง พ.ศ. ${min + 543}–${max + 543} (ค.ศ. ${min}–${max})`,
+    birthYearError: (min, max) => `ใส่ปีเกิดเป็น ค.ศ. ระหว่าง ${min}–${max}`,
     age: (age) => `อายุประมาณ ${age} ปี`,
     yearCE: 'ค.ศ.',
-    yearBE: (be) => `ตรงกับ พ.ศ. ${be}`,
   },
   thresholds: {
     intro:
@@ -629,7 +627,6 @@ const en: SettingsDict = {
     birthYearError: (min, max) => `Enter a year between ${min} and ${max}`,
     age: (age) => `About ${age} years old`,
     yearCE: 'CE',
-    yearBE: (be) => `Buddhist year ${be}`,
   },
   thresholds: {
     intro:

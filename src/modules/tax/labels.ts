@@ -42,8 +42,7 @@ export const DEDUCTION_PRESETS: { key: string; th: string; en: string; group?: s
 
 export const presetLabel = (p: { th: string; en: string }, locale: Locale) => (locale === 'en' ? p.en : p.th)
 
-/** Birth years are stored in CE; Thai users think in BE. */
-export const toDisplayYear = (year: number, locale: Locale) => (locale === 'th' ? year + 543 : year)
+/** Birth years are stored and shown in CE; a Buddhist-era year typed by habit is converted. */
 export const fromDisplayYear = (value: number) => (value > 2400 ? value - 543 : value)
 
 /** `?year=` → a Gregorian tax year, or the fallback when missing / out of range. */

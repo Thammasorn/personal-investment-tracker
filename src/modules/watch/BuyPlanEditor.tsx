@@ -34,6 +34,7 @@ import { formatDate } from '@/lib/format'
 import { loadBuyPlanEditorAction, saveBuyPlanAction } from '@/server/watch/buy-plan-actions'
 import type { BuyPlanEditorData } from '@/server/watch/buy-plans'
 import { pastel } from '@/theme/tokens'
+import { DateField } from '@/ui/DateField'
 import { FormDialog } from '@/ui/FormDialog'
 import { InstrumentPicker, type InstrumentOption } from '@/ui/InstrumentPicker'
 import { NumberField } from '@/ui/NumberField'
@@ -109,13 +110,11 @@ function ParamsForm({ c, set, currency, t }: { c: CondDraft; set: (k: string, v:
       return num('days', t.plan.pDays)
     case 'DATE_ON_OR_AFTER':
       return (
-        <TextField
+        <DateField
           size="small"
-          type="date"
           label={t.plan.pDate}
           value={c.params.date ?? ''}
-          onChange={(e) => set('date', e.target.value)}
-          slotProps={{ inputLabel: { shrink: true } }}
+          onChange={(v) => set('date', v)}
           fullWidth
         />
       )
@@ -487,12 +486,11 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
 
           <Divider />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
-            <TextField
-              type="date"
+            <DateField
               label={t.plan.fExpiry}
               value={expiresAt}
-              onChange={(e) => setExpiresAt(e.target.value)}
-              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: today } }}
+              onChange={(v) => setExpiresAt(v)}
+              min={today}
               fullWidth
             />
             <NumberField label={t.plan.fCooldown} value={cooldown} onValueChange={setCooldown} unit={t.plan.fCooldownUnit} helperText={t.plan.fCooldownHelp} fullWidth />

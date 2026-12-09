@@ -1,7 +1,7 @@
 'use client'
 /**
  * The read view of one cell for every column type (NOTE-17): option chips with names, NUMBER through formatNumberCell
- * (display only), dates "5 ธ.ค. 2569", ☑/☐ with a text name, links (new tab, http/https/mailto only), INSTRUMENT as a
+ * (display only), dates "5 ธ.ค. 2026", ☑/☐ with a text name, links (new tab, http/https/mailto only), INSTRUMENT as a
  * chip linking to the instrument page, LIVE values (price in the instrument's currency, % coloured by sign, THB amounts
  * masked in privacy mode) and the row title with 📄 when the row has a body. Shared by the table, cards and the panel.
  */

@@ -22,7 +22,7 @@ import { formatDate } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { addFollowUpAction, cancelFollowUpAction } from '@/server/ai/actions'
 import type { FollowUpView } from '@/server/ai/followups'
-import { EmptyState, FormDialog, PastelChip, useConfirm } from '@/ui'
+import { DateField, EmptyState, FormDialog, PastelChip, useConfirm } from '@/ui'
 import type { PastelName } from '@/theme/tokens'
 import { researchMessages } from './research-messages'
 
@@ -70,12 +70,11 @@ export function AddFollowUpButton({ instrumentId, variant = 'text' }: { instrume
           fullWidth
           autoFocus
         />
-        <TextField
+        <DateField
           label={t.followUpDate}
-          type="date"
           value={date}
-          onChange={(e) => setDate(e.target.value)}
-          slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: todayBkk() } }}
+          onChange={(v) => setDate(v)}
+          min={todayBkk()}
           fullWidth
         />
         <Box>

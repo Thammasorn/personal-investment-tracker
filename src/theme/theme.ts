@@ -211,5 +211,44 @@ export const theme = createTheme({
       },
     },
     MuiBottomNavigationAction: { styleOverrides: { label: { fontSize: '0.68rem', '&.Mui-selected': { fontSize: '0.7rem' } } } },
+    // Date pickers (<DateField>): the field matches a TextField (14px corners, 44px small); the calendar is a
+    // rounded sheet of circular days — selected = the action colour, today = an accent ring.
+    MuiPickersOutlinedInput: {
+      styleOverrides: { root: { borderRadius: 14 }, notchedOutline: { borderColor: 'var(--pt-border)' } },
+    },
+    MuiPickersInputBase: {
+      styleOverrides: { inputSizeSmall: { paddingTop: 11, paddingBottom: 11 }, sectionsContainer: { fontVariantNumeric: 'tabular-nums' } },
+    },
+    MuiPickerPopper: {
+      styleOverrides: { paper: { borderRadius: 24, border: '1px solid var(--pt-border)', boxShadow: 'var(--pt-shadow)', marginTop: 6 } },
+    },
+    MuiPickersCalendarHeader: {
+      styleOverrides: { root: { paddingLeft: 20, marginTop: 14 }, label: { fontWeight: 600, fontSize: '0.95rem' } },
+    },
+    MuiDayCalendar: { styleOverrides: { weekDayLabel: { color: 'var(--pt-text-2)', fontWeight: 600, fontSize: '0.72rem' } } },
+    MuiPickerDay: {
+      styleOverrides: {
+        root: {
+          fontSize: '0.85rem',
+          fontVariantNumeric: 'tabular-nums',
+          '&:hover': { backgroundColor: 'var(--pt-hover)' },
+          '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected:focus': { backgroundColor: 'var(--pt-solid)', color: 'var(--pt-solid-fg)', fontWeight: 600 },
+        },
+        today: { '&:not(.Mui-selected)': { border: 0, boxShadow: 'inset 0 0 0 2px var(--pt-accent)', fontWeight: 600 } },
+      },
+    },
+    MuiYearCalendar: {
+      styleOverrides: {
+        button: { borderRadius: 999, '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected:focus': { backgroundColor: 'var(--pt-solid)', color: 'var(--pt-solid-fg)' } },
+      },
+    },
+    MuiMonthCalendar: {
+      styleOverrides: {
+        button: { borderRadius: 999, '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected:focus': { backgroundColor: 'var(--pt-solid)', color: 'var(--pt-solid-fg)' } },
+      },
+    },
+    MuiPickersLayout: {
+      styleOverrides: { actionBar: { padding: '4px 12px 12px', '& .MuiButton-root': { borderRadius: 999, paddingInline: 14 } } },
+    },
   },
 })

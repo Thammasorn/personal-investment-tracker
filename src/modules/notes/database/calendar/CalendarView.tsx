@@ -54,7 +54,7 @@ import { type CalendarDay, calendarMonth, dateSpanOf, isDateRangeValue, liveConf
 import type { CellValue, DateRangeValue, ISODate } from '@/domain/note-db/types'
 import type { Locale } from '@/domain/enums'
 import { useLocale, useT } from '@/i18n/client'
-import { formatDate } from '@/lib/format'
+import { formatDate, intlLocale } from '@/lib/format'
 import { pastel } from '@/theme/tokens'
 import type { DbRowDTO, DbViewDTO } from '../contract'
 import { useDbApi } from '../data/api'
@@ -88,9 +88,7 @@ const LANE_PX = 24
 /** Pixels the pointer must travel before a press on a bar becomes a drag (a shorter press is a click). */
 const DRAG_SLOP = 4
 
-const intlLocale = (l: Locale) => (l === 'th' ? 'th-TH' : 'en-US')
-
-/** "ธันวาคม 2569" / "December 2026". */
+/** "ธันวาคม 2026" / "December 2026". */
 function monthTitle(m: YearMonth, locale: Locale): string {
   return new Intl.DateTimeFormat(intlLocale(locale), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${firstOfMonth(m)}T00:00:00Z`),

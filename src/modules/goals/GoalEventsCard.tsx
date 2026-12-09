@@ -24,6 +24,7 @@ import type { PastelName } from '@/theme/tokens'
 import { EmptyState, PastelIcon, SectionCard } from '@/ui/Cards'
 import { PastelChip } from '@/ui/Chips'
 import { useConfirm } from '@/ui/ConfirmDialog'
+import { DateField } from '@/ui/DateField'
 import { FormDialog } from '@/ui/FormDialog'
 import { Glyph } from '@/ui/Glyph'
 import { Money } from '@/ui/Money'
@@ -144,14 +145,12 @@ function EventDialog({ goalId, event, today, open, onClose }: { goalId: string; 
         required
         fullWidth
       />
-      <TextField
+      <DateField
         label={f.date[d.kind]}
-        type="date"
         value={d.date}
-        onChange={(e) => set('date', e.target.value)}
+        onChange={(v) => set('date', v)}
         error={!!errors.date}
         helperText={errors.date}
-        slotProps={{ inputLabel: { shrink: true } }}
         required
         fullWidth
       />

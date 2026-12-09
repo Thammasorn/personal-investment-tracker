@@ -12,7 +12,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { toDate } from '@/domain/dates'
 import { useLocale, useT } from '@/i18n/client'
-import { formatDate, formatPct } from '@/lib/format'
+import { formatDate, formatPct, intlLocale } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { DashboardData, PortfolioCardView } from '@/server/dashboard'
 import type { Mover } from '@/server/dashboard/allocation'
@@ -322,7 +322,7 @@ export function UpcomingCard({ events, days }: { events: UpcomingEvent[]; days: 
           {shown.map((e) => {
             const tone = pastel[UPCOMING_TONE[e.kind]]
             const day = Number(e.date.slice(8, 10))
-            const month = new Intl.DateTimeFormat(locale === 'th' ? 'th-TH' : 'en-US', { month: 'short', timeZone: 'UTC' }).format(toDate(e.date))
+            const month = new Intl.DateTimeFormat(intlLocale(locale), { month: 'short', timeZone: 'UTC' }).format(toDate(e.date))
             const when = e.daysLeft === 0 ? t.upcoming.today : e.daysLeft === 1 ? t.upcoming.tomorrow : t.upcoming.inDays(e.daysLeft)
             return (
               <RowLink key={e.id} href={eventHref(e)} testId="upcoming-row">

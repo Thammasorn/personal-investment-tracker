@@ -22,7 +22,7 @@ import { TRANSACTION_STATUSES, TRANSACTION_TYPES } from '@/domain/enums'
 import { useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
 import type { QuickHolding, TxFilters, TxPage, TxSort, TxView } from '@/server/portfolio/transactions'
-import { EmptyState, PageHeader, PastelChip, SectionCard } from '@/ui'
+import { DateField, EmptyState, PageHeader, PastelChip, SectionCard } from '@/ui'
 import { portfolioMessages } from './messages'
 import { PendingSection } from './PendingSection'
 import { TransactionFormDialog, type TxFormPortfolio } from './TransactionFormDialog'
@@ -179,21 +179,17 @@ export function TransactionsView({
                 </TextField>
               </Grid>
               <Grid size={{ xs: 6, md: 2.25 }}>
-                <TextField
-                  type="date"
+                <DateField
                   label={t.filterFrom}
                   value={filters.from ?? ''}
-                  onChange={(e) => go({ from: e.target.value || undefined, page: undefined })}
-                  slotProps={{ inputLabel: { shrink: true } }}
+                  onChange={(v) => go({ from: v || undefined, page: undefined })}
                 />
               </Grid>
               <Grid size={{ xs: 6, md: 2.25 }}>
-                <TextField
-                  type="date"
+                <DateField
                   label={t.filterTo}
                   value={filters.to ?? ''}
-                  onChange={(e) => go({ to: e.target.value || undefined, page: undefined })}
-                  slotProps={{ inputLabel: { shrink: true } }}
+                  onChange={(v) => go({ to: v || undefined, page: undefined })}
                 />
               </Grid>
             </Grid>

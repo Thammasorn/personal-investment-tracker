@@ -20,7 +20,7 @@ import { routes } from '@/lib/routes'
 import { createBucketAction, updateBucketAction } from '@/server/buckets/actions'
 import type { BucketSummary } from '@/server/buckets/types'
 import { pastel } from '@/theme/tokens'
-import { FormDialog, NumberField } from '@/ui'
+import { DateField, FormDialog, NumberField } from '@/ui'
 import { baht0, defaultIcon } from './helpers'
 import { bucketMessages } from './messages'
 import { Glyph } from '@/ui/Glyph'
@@ -218,14 +218,12 @@ export function BucketFormDialog({
           required
           fullWidth
         />
-        <TextField
+        <DateField
           label={t.fDue}
-          type="date"
           value={v.dueDate}
-          onChange={(e) => set('dueDate', e.target.value)}
+          onChange={(v) => set('dueDate', v)}
           error={!!errors.dueDate}
           helperText={errors.dueDate}
-          slotProps={{ inputLabel: { shrink: true } }}
           required
           fullWidth
         />
@@ -273,14 +271,13 @@ export function BucketFormDialog({
         <Collapse in={more} unmountOnExit>
           <Stack spacing={3} sx={{ pt: 2.5 }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
-              <TextField
+              <DateField
                 label={t.fStart}
-                type="date"
                 value={v.startDate}
-                onChange={(e) => set('startDate', e.target.value)}
+                onChange={(v) => set('startDate', v)}
                 error={!!errors.startDate}
                 helperText={errors.startDate}
-                slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
+                max={today}
                 fullWidth
               />
               <NumberField

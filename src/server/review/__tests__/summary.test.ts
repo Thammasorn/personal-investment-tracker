@@ -74,7 +74,7 @@ describe('NOTE-14: review summary markdown', () => {
     expect(md).toContain('US: หลุดกรอบ')
     expect(md).toContain('TH: อยู่ในกรอบ')
     expect(md).toContain('DIS: ลด / ขายรวม — เล็กเกินไป')
-    expect(md).toContain('ปี 2569')
+    expect(md).toContain('ปี 2026')
     expect(md).toContain('ยังขาดจากแผน')
     expect(md).toContain('อาจขาด')
     expect(md).toContain('ต้องปรับ IPS')

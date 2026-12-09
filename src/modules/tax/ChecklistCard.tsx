@@ -7,7 +7,6 @@ import Box from '@mui/material/Box'
 import Checkbox from '@mui/material/Checkbox'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition, type ReactNode } from 'react'
@@ -17,7 +16,7 @@ import { useLocale, useT } from '@/i18n/client'
 import { formatDate } from '@/lib/format'
 import type { ChecklistItemView } from '@/server/tax'
 import { saveTaxChecklistAction } from '@/server/tax/actions'
-import { Money, PastelChip, SectionCard } from '@/ui'
+import { DateField, Money, PastelChip, SectionCard } from '@/ui'
 import { taxMessages } from './messages'
 
 const STATUS_TONE = { DONE: 'mint', TODO: 'lavender', URGENT: 'coral', MISSED: 'grey', INFO: 'sky' } as const
@@ -134,17 +133,17 @@ export function ChecklistCard({
                 <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1.75 }}>
                   {t.ckCutoffHelp}
                 </Typography>
-                <TextField
-                  type="date"
+                <DateField
                   size="small"
                   label={t.ckCutoffSet}
                   value={date}
                   disabled={pending}
-                  onChange={(e) => {
-                    setDate(e.target.value)
-                    if (e.target.value === '' || /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) save({ cutoffDate: e.target.value || null })
+                  onChange={(v) => {
+                    setDate(v)
+                    if (v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v)) save({ cutoffDate: v || null })
                   }}
-                  slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: `${taxYear}-01-01`, max: `${taxYear}-12-31` } }}
+                  min={`${taxYear}-01-01`}
+                  max={`${taxYear}-12-31`}
                   sx={{ maxWidth: 220 }}
                 />
               </Row>

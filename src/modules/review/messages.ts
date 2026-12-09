@@ -90,7 +90,7 @@ export const reviewMessages = defineMessages({
     reasonNote: 'เหตุผล (ไม่บังคับ)',
     tooMany: (name: string, n: number, max: string) => `${name} ถือ ${n} ตัว (IPS กำหนดไม่เกิน ${max})`,
     openHygiene: 'เปิดหน้า Hygiene',
-    taxTitle: (y: number) => `กองทุนลดหย่อน ปี ${y + 543}`,
+    taxTitle: (y: number) => `กองทุนลดหย่อน ปี ${y}`,
     taxBought: 'ซื้อแล้ว',
     taxRoom: 'ซื้อได้อีก',
     taxSaving: (v: string) => `ถ้าซื้อเต็มสิทธิ์ ประหยัดภาษีเพิ่มได้ราว ${v}`,

@@ -15,7 +15,7 @@ import { routes } from '@/lib/routes'
 import { payBucketAction } from '@/server/buckets/actions'
 import type { BucketSummary } from '@/server/buckets/types'
 import { pastel } from '@/theme/tokens'
-import { FormDialog, NumberField } from '@/ui'
+import { DateField, FormDialog, NumberField } from '@/ui'
 import { baht0 } from './helpers'
 import { bucketMessages } from './messages'
 
@@ -64,14 +64,13 @@ export function PayDialog({ open, onClose, bucket }: { open: boolean; onClose: (
         )}
       </Box>
       <NumberField label={t.payAmount} value={amount} onValueChange={setAmount} unit="฿" error={!!errors.amount} helperText={errors.amount} autoFocus required fullWidth />
-      <TextField
+      <DateField
         label={t.payDate}
-        type="date"
         value={date}
-        onChange={(e) => setDate(e.target.value)}
+        onChange={(v) => setDate(v)}
         error={!!errors.date}
         helperText={errors.date}
-        slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
+        max={today}
         required
         fullWidth
       />

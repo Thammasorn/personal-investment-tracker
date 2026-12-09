@@ -1,7 +1,6 @@
 'use client'
 import Box from '@mui/material/Box'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
@@ -12,7 +11,7 @@ import { useT } from '@/i18n/client'
 import { formatMoney, formatQty } from '@/lib/format'
 import type { PortfolioView } from '@/server/core/valuation'
 import { snapshotUpdateAction } from '@/server/portfolio/actions'
-import { FormDialog, InstrumentPicker, NumberField, type InstrumentOption } from '@/ui'
+import { DateField, FormDialog, type InstrumentOption, InstrumentPicker, NumberField } from '@/ui'
 import { portfolioMessages } from './messages'
 import { unitOf } from './meta'
 import { Glyph } from '@/ui/Glyph'
@@ -67,12 +66,11 @@ export function SnapshotUpdateDialog({ open, onClose, portfolio, today }: { open
         {t.snapIntro}
       </Typography>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }} sx={{ alignItems: { sm: 'center' } }}>
-        <TextField
-          type="date"
+        <DateField
           label={t.snapDate}
           value={date}
-          onChange={(e) => setDate(e.target.value)}
-          slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
+          onChange={(v) => setDate(v)}
+          max={today}
           sx={{ maxWidth: { sm: 190 } }}
         />
         <ToggleButtonGroup

@@ -78,7 +78,7 @@ const EN_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 export function fmtDate(d: string, locale: Locale): string {
   const [y, m, day] = d.split('-').map(Number)
   if (!y || !m || !day) return d
-  return locale === 'th' ? `${day} ${TH_MONTHS[m - 1]} ${y + 543}` : `${day} ${EN_MONTHS[m - 1]} ${y}`
+  return locale === 'th' ? `${day} ${TH_MONTHS[m - 1]} ${y}` : `${day} ${EN_MONTHS[m - 1]} ${y}`
 }
 
 const n = (p: ConditionParams, k: string, fallback = NaN): number => {

@@ -1,8 +1,6 @@
 /** i18n dictionary of the reports (RPT-01…03). Thai is the primary voice. */
 import { defineMessages } from '@/i18n'
 
-const be = (year: number) => year + 543
-
 export const reportsMessages = defineMessages({
   th: {
     hubTitle: 'รายงาน',
@@ -43,10 +41,10 @@ export const reportsMessages = defineMessages({
 
     // dividends
     divTitle: 'ปันผล',
-    divSubtitle: (year: number) => `ปันผลที่ได้รับในปี ${be(year)} รายเดือน รายตัว และภาษีหัก ณ ที่จ่าย`,
+    divSubtitle: (year: number) => `ปันผลที่ได้รับในปี ${year} รายเดือน รายตัว และภาษีหัก ณ ที่จ่าย`,
     divHubLine: (v: string) => `ปีนี้รับสุทธิ ${v}`,
     year: 'ปี',
-    yearOption: (year: number) => `${be(year)} (${year})`,
+    yearOption: (year: number) => `${year}`,
     netReceived: 'ปันผลรับสุทธิ',
     grossLine: (v: string) => `ก่อนหักภาษี ${v}`,
     withholding: 'ภาษีหัก ณ ที่จ่าย',
@@ -68,17 +66,17 @@ export const reportsMessages = defineMessages({
     colCount: 'ครั้ง',
     sold: 'ขายแล้ว',
     byYearTitle: 'รายปี',
-    divEmpty: (year: number) => `ยังไม่มีปันผลที่บันทึกไว้ในปี ${be(year)}`,
+    divEmpty: (year: number) => `ยังไม่มีปันผลที่บันทึกไว้ในปี ${year}`,
     divEmptyCta: 'บันทึกปันผล',
 
     // tax
     taxTitle: 'สรุปลดหย่อนภาษี',
-    taxSubtitle: (year: number) => `ปีภาษี ${be(year)} · ยอดซื้อกองทุนลดหย่อนแต่ละประเภทและภาษีที่ประหยัดได้`,
+    taxSubtitle: (year: number) => `ปีภาษี ${year} · ยอดซื้อกองทุนลดหย่อนแต่ละประเภทและภาษีที่ประหยัดได้`,
     taxHubLine: (v: string) => `ประหยัดภาษีแล้วราว ${v}`,
     print: 'พิมพ์ / บันทึก PDF',
     printedOn: (d: string) => `จัดทำเมื่อ ${d} · Portracker`,
     taxUnavailable: 'ยังเปิดสรุปลดหย่อนไม่ได้ในตอนนี้ ลองใหม่อีกครั้งภายหลัง',
-    taxNoConfig: (year: number) => `ยังไม่มีกฎภาษีของปี ${be(year)} — ระบบจึงไม่คำนวณภาษีที่ประหยัดได้ (ยอดซื้อยังแสดงตามจริง)`,
+    taxNoConfig: (year: number) => `ยังไม่มีกฎภาษีของปี ${year} — ระบบจึงไม่คำนวณภาษีที่ประหยัดได้ (ยอดซื้อยังแสดงตามจริง)`,
     taxUnverified: 'กฎภาษีของปีนี้ยังเป็นค่าเริ่มต้นที่ไม่ได้ตรวจสอบ — ตัวเลขเป็นการประมาณ',
     taxNoProfile: 'ยังไม่ได้กรอกรายได้ทั้งปี จึงประมาณภาษีไม่ได้',
     openPlanner: 'ไปหน้าวางแผนภาษี',
@@ -98,7 +96,7 @@ export const reportsMessages = defineMessages({
     capLine: (cap: string, room: string) => `เพดาน ${cap} · ซื้อได้อีก ${room}`,
     noCap: 'ไม่มีเพดานเฉพาะ',
     savingLine: (v: string) => `ถ้าซื้อจนเต็มสิทธิ์ ประหยัดเพิ่มได้อีก ~${v}`,
-    noPurchases: (year: number) => `ยังไม่มีรายการซื้อกองทุนลดหย่อนในปี ${be(year)}`,
+    noPurchases: (year: number) => `ยังไม่มีรายการซื้อกองทุนลดหย่อนในปี ${year}`,
     lotsTitle: 'หน่วยลงทุนที่ถืออยู่ (lots)',
     colOrigin: 'ซื้อเมื่อ',
     colCost: 'ต้นทุน',

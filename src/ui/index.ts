@@ -1,6 +1,7 @@
 export * from './Cards'
 export * from './Chips'
 export * from './ConfirmDialog'
+export * from './DateField'
 export * from './FormDialog'
 export * from './Glyph'
 export * from './LinkButton'

@@ -218,7 +218,7 @@ export function PortfolioTabs({
                     {income.byYear.map((y) => (
                       <Stack key={y.year} direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                         <Typography variant="body2" className="tnum" sx={{ width: 44 }}>
-                          {locale === 'th' ? y.year + 543 : y.year}
+                          {y.year}
                         </Typography>
                         <Box sx={{ flex: 1, height: 10, borderRadius: 999, bgcolor: 'var(--pt-grey-bg)', overflow: 'hidden' }}>
                           <Box sx={{ width: `${(Math.abs(net(y)) / maxYear) * 100}%`, height: '100%', borderRadius: 999, bgcolor: 'var(--pt-butter)' }} />

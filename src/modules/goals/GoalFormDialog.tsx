@@ -14,6 +14,7 @@ import { routes } from '@/lib/routes'
 import { createGoalAction, updateGoalAction } from '@/server/goals/actions'
 import type { GoalSummary } from '@/server/goals/goals'
 import { pastel } from '@/theme/tokens'
+import { DateField } from '@/ui/DateField'
 import { FormDialog } from '@/ui/FormDialog'
 import { NumberField } from '@/ui/NumberField'
 import { CATEGORY_ICON } from './GoalBits'
@@ -145,14 +146,12 @@ export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose
           required
           fullWidth
         />
-        <TextField
+        <DateField
           label={t.form.targetDate}
-          type="date"
           value={d.targetDate}
-          onChange={(e) => set('targetDate', e.target.value)}
+          onChange={(v) => set('targetDate', v)}
           error={!!errors.targetDate}
           helperText={errors.targetDate}
-          slotProps={{ inputLabel: { shrink: true } }}
           required
           fullWidth
         />

@@ -1,15 +1,13 @@
 /** i18n dictionary of the tax-saving planner (TAX, ACC-04). Thai is the primary voice. */
 import { defineMessages } from '@/i18n'
 
-const be = (year: number) => year + 543
-
 export const taxMessages = defineMessages({
   th: {
     // page
     title: 'วางแผนลดหย่อนภาษี',
-    subtitle: (year: number) => `ปีภาษี ${be(year)} (${year}) · ซื้อกองทุนลดหย่อนได้อีกเท่าไร ประหยัดภาษีได้เท่าไร และหน่วยไหนขายได้แล้ว`,
+    subtitle: (year: number) => `ปีภาษี ${year} · ซื้อกองทุนลดหย่อนได้อีกเท่าไร ประหยัดภาษีได้เท่าไร และหน่วยไหนขายได้แล้ว`,
     yearLabel: 'ปีภาษี',
-    yearOption: (year: number) => `${be(year)} (${year})`,
+    yearOption: (year: number) => `${year}`,
     yearNoConfig: 'ยังไม่มีกฎ',
     yearUnverified: 'ยังไม่ตรวจสอบ',
     openConfig: 'กฎภาษี',
@@ -17,13 +15,13 @@ export const taxMessages = defineMessages({
     estimateNote: 'ตัวเลขทั้งหมดเป็นการประมาณจากข้อมูลที่คุณกรอกและกฎที่ตั้งไว้ ใช้ประกอบการวางแผนเท่านั้น ไม่ใช่การคำนวณภาษีอย่างเป็นทางการ',
 
     // D-11 / BR-07
-    unverifiedTitle: (year: number) => `กฎภาษีปี ${be(year)} ยังเป็นค่าเริ่มต้นที่ไม่ได้ตรวจสอบ`,
+    unverifiedTitle: (year: number) => `กฎภาษีปี ${year} ยังเป็นค่าเริ่มต้นที่ไม่ได้ตรวจสอบ`,
     unverifiedBody: 'ขั้นบันไดภาษี เพดาน และระยะถือครองด้านล่างคำนวณจากค่าที่ระบบใส่ให้ — โปรดตรวจสอบกับประกาศกรมสรรพากรก่อนใช้ตัดสินใจ',
     unverifiedCta: 'ตรวจสอบ / แก้ไขกฎ',
-    noConfigTitle: (year: number) => `ยังไม่มีกฎภาษีของปี ${be(year)}`,
+    noConfigTitle: (year: number) => `ยังไม่มีกฎภาษีของปี ${year}`,
     noConfigBody: 'ระบบไม่เดาตัวเลขเอง — ถ้ายังไม่มีกฎของปีนี้ จะไม่คำนวณสิทธิ์ลดหย่อนหรือภาษีให้ สร้างกฎจากปีก่อน (หรือค่าเริ่มต้นถ้ายังไม่มีปีก่อน) แล้วตรวจกับประกาศกรมสรรพากรได้เลย',
     noConfigCta: 'สร้างจากปีก่อน / ค่าเริ่มต้น',
-    createdFromPrevious: (from: number) => `สร้างกฎโดยคัดลอกจากปี ${be(from)} แล้ว — อย่าลืมตรวจสอบ`,
+    createdFromPrevious: (from: number) => `สร้างกฎโดยคัดลอกจากปี ${from} แล้ว — อย่าลืมตรวจสอบ`,
     createdFromDefault: 'สร้างกฎจากค่าเริ่มต้นแล้ว — อย่าลืมตรวจสอบ',
 
     // summary
@@ -78,7 +76,7 @@ export const taxMessages = defineMessages({
     edit: 'แก้ไข',
     income: 'รายได้ทั้งปี',
     incomeHelp: 'เงินเดือน โบนัส และรายได้อื่นก่อนหักภาษีทั้งปี โดยประมาณ',
-    birthYear: 'ปีเกิด (พ.ศ.)',
+    birthYear: 'ปีเกิด (ค.ศ.)',
     birthYearHelp: 'ใช้กับกองที่มีเงื่อนไขอายุ เช่น RMF',
     birthYearMissing: 'ยังไม่ได้ระบุ',
     otherDeductions: 'ค่าลดหย่อนอื่นที่ใช้อยู่',
@@ -91,8 +89,8 @@ export const taxMessages = defineMessages({
     deductionGroup: 'นับในเพดานรวม',
     deductionGroupNone: 'ไม่ผูกกลุ่ม',
     remove: 'ลบ',
-    profileDialogTitle: (year: number) => `ข้อมูลภาษี ปี ${be(year)}`,
-    prefilledFrom: (year: number) => `ดึงค่าจากปี ${be(year)} มาให้ก่อน — ตรวจแล้วกดบันทึก`,
+    profileDialogTitle: (year: number) => `ข้อมูลภาษี ปี ${year}`,
+    prefilledFrom: (year: number) => `ดึงค่าจากปี ${year} มาให้ก่อน — ตรวจแล้วกดบันทึก`,
     save: 'บันทึก',
     cancel: 'ยกเลิก',
     saved: 'บันทึกแล้ว',
@@ -195,7 +193,7 @@ export const taxMessages = defineMessages({
     lotLOCKED: 'ล็อก',
     lotSELLABLE: 'ขายได้',
     lotNEEDS_BIRTH_YEAR: 'ต้องระบุปีเกิด',
-    lotNO_CONFIG: (year: number) => `ยังไม่มีกฎปี ${be(year)}`,
+    lotNO_CONFIG: (year: number) => `ยังไม่มีกฎปี ${year}`,
     lotDaysLeft: (days: number) => (days >= 365 ? `อีก ${(days / 365).toFixed(1)} ปี` : `อีก ${days} วัน`),
     lotBlockedAge: 'รออายุครบ',
     lotBlockedHolding: 'รอครบระยะถือ',
@@ -264,13 +262,12 @@ export const taxMessages = defineMessages({
     dashUnverified: 'กฎยังไม่ตรวจสอบ',
 
     // config page (TAX-01)
-    cfgTitle: (year: number) => `กฎภาษี ปี ${be(year)} (${year})`,
+    cfgTitle: (year: number) => `กฎภาษี ปี ${year}`,
     cfgSubtitle: 'ทุกตัวเลขในหน้าลดหย่อนคำนวณจากค่าในหน้านี้ — แก้แล้วมีผลทันที',
     cfgAddYear: 'เพิ่มปีภาษี',
     cfgAddYearTitle: 'เพิ่มปีภาษี',
     cfgAddYearBody: 'ระบบจะคัดลอกกฎจากปีก่อนหน้าที่ใกล้ที่สุดมาให้ (ถ้าไม่มีจะใช้ค่าเริ่มต้น) แล้วให้คุณตรวจสอบและแก้ไข',
     cfgAddYearField: 'ปีภาษี (ค.ศ.)',
-    cfgAddYearBe: (year: number) => `= พ.ศ. ${be(year)}`,
     cfgAddYearCreate: 'สร้าง',
     cfgVerifyTitle: 'การตรวจสอบ',
     cfgVerifyToggle: 'ฉันตรวจสอบกับประกาศกรมสรรพากรแล้ว',
@@ -581,7 +578,6 @@ export const taxMessages = defineMessages({
     cfgAddYearTitle: 'Add a tax year',
     cfgAddYearBody: 'The rules of the closest earlier year are copied (or starting values if there is none) for you to review and edit.',
     cfgAddYearField: 'Tax year (CE)',
-    cfgAddYearBe: (year: number) => `= BE ${be(year)}`,
     cfgAddYearCreate: 'Create',
     cfgVerifyTitle: 'Verification',
     cfgVerifyToggle: 'I have checked these against the Revenue Department',

@@ -12,7 +12,6 @@ import TableCell from '@mui/material/TableCell'
 import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { LineChart } from '@mui/x-charts/LineChart'
 import Link from 'next/link'
@@ -28,7 +27,7 @@ import { saveManualPriceAction } from '@/server/portfolio/actions'
 import type { InstrumentPageData } from '@/server/portfolio/instrument'
 import type { QuickHolding } from '@/server/portfolio/transactions'
 import { CHART_COLORS, GAIN, LOSS } from '@/theme/tokens'
-import { DeltaChip, EmptyState, FormDialog, Money, NumberField, Pct, SectionCard, SortCell, StatCard, useTableView, type InstrumentOption } from '@/ui'
+import { DateField, DeltaChip, EmptyState, FormDialog, type InstrumentOption, Money, NumberField, Pct, SectionCard, SortCell, StatCard, useTableView } from '@/ui'
 import { portfolioMessages } from './messages'
 import { rangeStart, thin, type RangeKey } from './meta'
 import { RangeToggle } from './RangeToggle'
@@ -119,14 +118,13 @@ export function InstrumentActions({
         <Typography variant="body2" color="text.secondary">
           {t.insManualHelp}
         </Typography>
-        <TextField
-          type="date"
+        <DateField
           label={t.date}
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(v) => setDate(v)}
           error={!!errors.date}
           helperText={errors.date}
-          slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: data.today } }}
+          max={data.today}
         />
         <NumberField
           label={t.txPrice}

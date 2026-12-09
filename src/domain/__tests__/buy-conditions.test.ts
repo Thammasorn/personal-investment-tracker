@@ -282,7 +282,7 @@ describe('WATCH-08 / WATCH-16 sentences and templates', () => {
     expect(p('RSI_BELOW', { value: 30 }).th).toBe('RSI(14) ต่ำกว่า 30')
     expect(p('DIVIDEND_YIELD_AT_LEAST', { pct: 5 }).th).toBe('อัตราปันผลย้อนหลัง 12 เดือน ≥ 5%')
     expect(p('XD_WITHIN_DAYS', { days: 14 }).en).toBe('goes ex-dividend within 14 days')
-    expect(p('DATE_ON_OR_AFTER', { date: '2026-12-06' })).toEqual({ th: 'ตั้งแต่วันที่ 6 ธ.ค. 2569', en: 'on or after 6 Dec 2026' })
+    expect(p('DATE_ON_OR_AFTER', { date: '2026-12-06' })).toEqual({ th: 'ตั้งแต่วันที่ 6 ธ.ค. 2026', en: 'on or after 6 Dec 2026' })
     expect(p('AI_CHECK', { text: 'P/E ต่ำกว่า 25' }).th).toBe('P/E ต่ำกว่า 25')
     expect(p('MANUAL', { text: '' }).en).toBe('(no text yet)')
     expect(describeCondition({ type: 'PRICE_AT_OR_BELOW', params: { price: 34.5 } }, 'THB', 'th')).toBe('ราคา ≤ ฿34.50')

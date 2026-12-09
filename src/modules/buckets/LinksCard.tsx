@@ -23,7 +23,7 @@ import { routes } from '@/lib/routes'
 import { savePoliciesAction } from '@/server/buckets/actions'
 import type { BucketDetail } from '@/server/buckets/types'
 import { pastel } from '@/theme/tokens'
-import { FormDialog, KeyValue, Money, NumberField, PastelChip, SectionCard } from '@/ui'
+import { DateField, FormDialog, KeyValue, Money, NumberField, PastelChip, SectionCard } from '@/ui'
 import { baht0 } from './helpers'
 import { bucketMessages } from './messages'
 import { Glyph } from '@/ui/Glyph'
@@ -70,7 +70,7 @@ function PoliciesDialog({ open, onClose, bucketId, policies, dueDate, target }: 
               ))}
             </TextField>
             <NumberField label={t.policyPremium} value={r.premium} onValueChange={(x) => patch(i, { premium: x })} unit="฿" size="small" sx={{ flex: 1 }} />
-            <TextField label={t.policyDue} type="date" value={r.dueDate} onChange={(e) => patch(i, { dueDate: e.target.value })} size="small" slotProps={{ inputLabel: { shrink: true } }} sx={{ flex: 1 }} />
+            <DateField label={t.policyDue} value={r.dueDate} onChange={(v) => patch(i, { dueDate: v })} size="small" sx={{ flex: 1 }} />
             <IconButton aria-label={t.remove} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))} sx={{ alignSelf: { xs: 'flex-end', md: 'center' } }}>
               <DeleteOutlineOutlinedIcon fontSize="small" />
             </IconButton>

@@ -10,6 +10,7 @@ import { THESIS_ROLES, type Currency, type ThesisRole } from '@/domain/enums'
 import { useT } from '@/i18n/client'
 import { saveThesisAction } from '@/server/watch/actions'
 import type { ThesisDetail } from '@/server/watch/thesis'
+import { DateField } from '@/ui/DateField'
 import { FormDialog } from '@/ui/FormDialog'
 import { InstrumentPicker, type InstrumentOption } from '@/ui/InstrumentPicker'
 import { NumberField } from '@/ui/NumberField'
@@ -104,14 +105,12 @@ export function ThesisDialog({ open, onClose, target, thesis }: { open: boolean;
           helperText={errors.targetPrice}
           fullWidth
         />
-        <TextField
+        <DateField
           label={t.thesis.nextReview}
-          type="date"
           value={d.nextReviewDate}
-          onChange={(e) => set('nextReviewDate', e.target.value)}
+          onChange={(v) => set('nextReviewDate', v)}
           error={!!errors.nextReviewDate}
           helperText={errors.nextReviewDate}
-          slotProps={{ inputLabel: { shrink: true } }}
           fullWidth
         />
       </Stack>

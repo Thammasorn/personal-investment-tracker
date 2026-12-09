@@ -3,7 +3,6 @@ import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
-import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -12,7 +11,7 @@ import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatMoney, formatQty } from '@/lib/format'
 import { cancelTransactionAction, confirmTransactionAction } from '@/server/portfolio/actions'
 import type { TxView } from '@/server/portfolio/transactions'
-import { FormDialog, NumberField, PastelChip, SectionCard, useConfirm } from '@/ui'
+import { DateField, FormDialog, NumberField, PastelChip, SectionCard, useConfirm } from '@/ui'
 import { portfolioMessages } from './messages'
 import { TX_TONE, trimNum, unitOf } from './meta'
 import { Glyph } from '@/ui/Glyph'
@@ -111,14 +110,13 @@ function ConfirmDraftDialog({
           {t.confirmSwitchNote}
         </Typography>
       )}
-      <TextField
-        type="date"
+      <DateField
         label={t.actualDate}
         value={date}
-        onChange={(e) => setDate(e.target.value)}
+        onChange={(v) => setDate(v)}
         error={!!errors.tradeDate}
         helperText={errors.tradeDate}
-        slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }}
+        max={today}
       />
       {(hasQty || draft.price !== null) && (
         <Stack direction="row" spacing={2}>
