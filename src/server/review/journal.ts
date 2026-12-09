@@ -11,7 +11,7 @@ import { formatDate } from '@/lib/format'
 import { notFound } from '@/server/errors'
 
 /** Kinds written by the app (ledger-write, inbox decisions, reviews) plus a free note. */
-export const JOURNAL_KINDS = ['BUY', 'SELL', 'SWITCH', 'ACCEPT', 'REJECT', 'SNOOZE', 'IPS_CHANGE', 'REVIEW', 'NOTE'] as const
+export const JOURNAL_KINDS = ['BUY', 'SELL', 'SWITCH', 'ACCEPT', 'REJECT', 'SNOOZE', 'IPS_CHANGE', 'GOAL_SPLIT', 'REVIEW', 'NOTE'] as const
 export type JournalKind = (typeof JOURNAL_KINDS)[number]
 export const MOODS = ['CALM', 'CONFIDENT', 'ANXIOUS', 'FOMO', 'UNSURE'] as const
 export type Mood = (typeof MOODS)[number]
@@ -24,6 +24,7 @@ export const JOURNAL_KIND_TH: Record<string, string> = {
   REJECT: 'ปฏิเสธคำแนะนำ',
   SNOOZE: 'เลื่อน',
   IPS_CHANGE: 'ปรับ IPS',
+  GOAL_SPLIT: 'แบ่งเงินตามเป้าหมาย',
   REVIEW: 'ทบทวน',
   NOTE: 'บันทึก',
 }

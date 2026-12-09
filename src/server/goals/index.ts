@@ -9,6 +9,11 @@
  *       OVERDUE), required monthly contribution, links. The projection follows the goal's `plan`
  *       (GOAL-07: dated events, yearly step-up) month by month.
  *
+ *   getPortfolioSplits(userId, valuation?) → Map<portfolioId, PortfolioSplit>      (GOAL-08)
+ *       one portfolio can serve several goals: each goal owns a share (%), slices move with the
+ *       market and with every deposit / withdrawal; `setPortfolioSplit` replaces the split,
+ *       `getUnassignedMoney` is what no goal owns yet. A bucket's portfolio is never split.
+ *
  *   getDriftReports(userId, valuation?) → DriftReportView[]
  *       one per portfolio with a live IPS: actual vs target per item ("อื่น ๆ" = untargeted
  *       remainder), out-of-band flags (BR-03), the rebalance plan (THB + units, with and
@@ -28,13 +33,15 @@
  * payload.plan = PlanView), `drawdown:<portfolioId>:<YYYY-MM>` (DRAWDOWN, CRITICAL),
  * `dca:<portfolioId>:<YYYY-MM>` (DCA_DUE), `goal-event:<goalId>:<eventId>:<start|end>:<date>`
  * (GOAL_EVENT — a planned event of a goal is within 30 days; `evaluateGoalEvents` re-checks only
- * these, without a valuation).
+ * these, without a valuation), `goal-split:<portfolioId>:<date>` (GOAL_SPLIT_REVIEW, INFO — money
+ * left a portfolio shared by several goals; payload has the outflow and the current shares).
  */
 import { getSettings } from '@/server/core/settings'
 import { computeValuation } from '@/server/core/valuation'
 import { evaluate } from './rules'
 
 export * from './goals'
+export * from './allocations'
 export * from './policy'
 export * from './drift'
 export * from './rebalance-drafts'

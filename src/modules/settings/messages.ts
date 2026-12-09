@@ -326,6 +326,10 @@ const th: SettingsDict = {
         label: 'ระยะเบี่ยงจากสัดส่วนเป้าหมาย',
         helper: 'ถ้าสัดส่วนจริงห่างจากเป้าหมายเกินนี้ ระบบจะแนะนำให้ปรับสมดุล (rebalance)',
       },
+      sharedOutflowReviewPct: {
+        label: 'เงินออกจากพอร์ตที่ใช้ร่วมหลายเป้าหมาย',
+        helper: 'ถ้ามีเงินออกจากพอร์ตที่เก็บเงินให้หลายเป้าหมายเกินสัดส่วนนี้ของพอร์ต ระบบจะเตือนให้ดูว่าควรปรับการแบ่งเงินระหว่างเป้าหมายหรือไม่',
+      },
       fundUnderperformMonths: {
         label: 'กองแพ้กลุ่มเดียวกันติดต่อกัน',
         helper: 'กองทุนลดหย่อนที่ผลตอบแทนแย่กว่าค่าเฉลี่ยกลุ่มติดต่อกันนานเท่านี้ จะถูกเสนอให้พิจารณาสับเปลี่ยน',
@@ -659,6 +663,10 @@ const en: SettingsDict = {
       defaultRebalanceBandPct: {
         label: 'Allowed drift from target weights',
         helper: 'When actual weights drift further than this from target, a rebalance is suggested',
+      },
+      sharedOutflowReviewPct: {
+        label: 'Money leaving a portfolio shared by several goals',
+        helper: 'When more than this share of a portfolio that holds money for several goals leaves it, you are reminded to check how it is split between the goals',
       },
       fundUnderperformMonths: {
         label: 'Fund lags its peers for',

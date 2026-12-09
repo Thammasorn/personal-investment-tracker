@@ -5,14 +5,16 @@
 import { and, asc, count, desc, eq, isNotNull, max } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '@/db'
-import { goals, portfolios, transactions } from '@/db/schema'
+import { goalAllocations, goals, portfolios, transactions } from '@/db/schema'
 import { addDays, type ISODate } from '@/domain/dates'
 import { CURRENCIES, PORTFOLIO_TYPES, type Currency, type PortfolioStatus, type PortfolioType } from '@/domain/enums'
 import { toNum } from '@/domain/money'
+import { formatPct } from '@/lib/format'
 import { getNativeSeries, getSnapshotSeries, rebuildSnapshots } from '@/server/core/snapshots'
 import { getPortfolioStatuses, type PortfolioStatusInfo } from '@/server/core/status'
 import { getValuation, type PortfolioView, type Valuation } from '@/server/core/valuation'
 import { AppError, invalid, notFound } from '@/server/errors'
+import { getPortfolioSplits, type PortfolioGoalShare } from '@/server/goals'
 import { PASTEL_NAMES } from '@/theme/tokens'
 
 export type PortfolioRow = typeof portfolios.$inferSelect
@@ -42,6 +44,7 @@ export const portfolioInput = z.object({
     .nullish(),
   currency: z.enum(CURRENCIES).optional(),
   trackCash: z.boolean().optional(),
+  /** only when creating: the whole new portfolio goes to this goal (GOAL-08 — later changes go through the split) */
   goalId: z.string().uuid().nullish(),
   benchmarkSymbol: z.string().max(30).nullish(),
   color: z.enum(PASTEL_NAMES).nullish(),
@@ -63,35 +66,37 @@ export async function getPortfolioRow(userId: string, id: string): Promise<Portf
 export async function createPortfolio(userId: string, raw: PortfolioInput): Promise<PortfolioRow> {
   const input = portfolioInput.parse(raw)
   await assertGoal(userId, input.goalId)
-  const [pos] = await db.select({ m: max(portfolios.position) }).from(portfolios).where(eq(portfolios.userId, userId))
-  const [row] = await db
-    .insert(portfolios)
-    .values({
-      userId,
-      type: input.type,
-      name: input.name,
-      institution: blankToNull(input.institution),
-      accountLast4: blankToNull(input.accountLast4),
-      currency: input.currency ?? defaultCurrency(input.type),
-      trackCash: input.trackCash ?? defaultTrackCash(input.type),
-      goalId: input.goalId ?? null,
-      benchmarkSymbol: blankToNull(input.benchmarkSymbol),
-      color: input.color ?? null,
-      position: (pos?.m ?? -1) + 1,
-    })
-    .returning()
-  return row!
+  return db.transaction(async (tx) => {
+    const [pos] = await tx.select({ m: max(portfolios.position) }).from(portfolios).where(eq(portfolios.userId, userId))
+    const [row] = await tx
+      .insert(portfolios)
+      .values({
+        userId,
+        type: input.type,
+        name: input.name,
+        institution: blankToNull(input.institution),
+        accountLast4: blankToNull(input.accountLast4),
+        currency: input.currency ?? defaultCurrency(input.type),
+        trackCash: input.trackCash ?? defaultTrackCash(input.type),
+        benchmarkSymbol: blankToNull(input.benchmarkSymbol),
+        color: input.color ?? null,
+        position: (pos?.m ?? -1) + 1,
+      })
+      .returning()
+    if (input.goalId) await tx.insert(goalAllocations).values({ userId, portfolioId: row!.id, goalId: input.goalId, sharePct: '100' })
+    return row!
+  })
 }
 
 /**
  * Edits a portfolio. The currency is frozen once the portfolio has transactions (every
  * transaction is stored in the portfolio currency). Changing `trackCash` changes how flows
- * are counted (D-09), so the snapshot history is rebuilt.
+ * are counted (D-09), so the snapshot history is rebuilt. Goals are not touched here — which goal
+ * owns which share is changed through `setPortfolioSplit` (GOAL-08).
  */
 export async function updatePortfolio(userId: string, id: string, raw: PortfolioInput): Promise<PortfolioRow> {
   const input = portfolioInput.parse(raw)
   const existing = await getPortfolioRow(userId, id)
-  await assertGoal(userId, input.goalId)
   const currency = input.currency ?? existing.currency
   if (currency !== existing.currency) {
     const [n] = await db.select({ n: count() }).from(transactions).where(eq(transactions.portfolioId, id))
@@ -109,7 +114,6 @@ export async function updatePortfolio(userId: string, id: string, raw: Portfolio
       accountLast4: blankToNull(input.accountLast4),
       currency,
       trackCash,
-      goalId: input.goalId ?? null,
       benchmarkSymbol: blankToNull(input.benchmarkSymbol),
       color: input.color ?? null,
     })
@@ -173,11 +177,20 @@ export async function listGoalOptions(userId: string): Promise<GoalOption[]> {
   return rows.filter((g) => !g.archivedAt).map(({ id, name, icon }) => ({ id, name, icon }))
 }
 
+/** "🎯 เกษียณ" for a whole portfolio, "เกษียณ 70% · แต่งงาน 30%" for a shared one; null without a goal. */
+export function goalSharesLabel(shares: PortfolioGoalShare[]): string | null {
+  if (shares.length === 0) return null
+  const [only] = shares
+  if (shares.length === 1 && only!.sharePct >= 100) return `${only!.goalIcon ? `${only!.goalIcon} ` : ''}${only!.goalName}`
+  return shares.map((s) => `${s.goalName} ${formatPct(s.sharePct, { dp: Number.isInteger(s.sharePct) ? 0 : 1 })}`).join(' · ')
+}
+
 export type PortfolioCard = {
   view: PortfolioView
   status: PortfolioStatus
   statusInfo: PortfolioStatusInfo | null
   accountLast4: string | null
+  /** GOAL-08: the goals this portfolio holds money for, as one line */
   goalName: string | null
   /** last ~90 days of value (portfolio currency), oldest first — for the sparkline */
   spark: number[]
@@ -191,7 +204,7 @@ export type PortfolioListData = {
   archived: ArchivedPortfolio[]
   goals: GoalOption[]
   /** editable fields per portfolio (the valuation view does not carry all of them) */
-  rows: Record<string, { accountLast4: string | null; goalId: string | null; benchmarkSymbol: string | null; color: string | null; hasTransactions: boolean }>
+  rows: Record<string, { accountLast4: string | null; benchmarkSymbol: string | null; color: string | null; hasTransactions: boolean }>
 }
 
 const SPARK_DAYS = 90
@@ -209,11 +222,12 @@ export async function getPortfolioListData(userId: string): Promise<PortfolioLis
   const ids = valuation.portfolios.map((p) => p.id)
   const sparkFrom = addDays(valuation.today, -SPARK_DAYS)
   const yesterday = addDays(valuation.today, -1)
-  const [statuses, series, rows, goalRows, nativeSeries] = await Promise.all([
+  const [statuses, series, rows, goalRows, splits, nativeSeries] = await Promise.all([
     getPortfolioStatuses(userId, valuation),
     getSnapshotSeries(ids, sparkFrom),
     db.select().from(portfolios).where(eq(portfolios.userId, userId)).orderBy(desc(portfolios.archivedAt)),
     listGoalOptions(userId),
+    getPortfolioSplits(userId, valuation),
     Promise.all(
       valuation.portfolios
         .filter((p) => p.native)
@@ -221,7 +235,6 @@ export async function getPortfolioListData(userId: string): Promise<PortfolioLis
     ).then((pairs) => new Map(pairs)),
   ])
   const byId = new Map(rows.map((r) => [r.id, r]))
-  const goalName = new Map(goalRows.map((g) => [g.id, `${g.icon ? `${g.icon} ` : ''}${g.name}`]))
 
   const cards: PortfolioCard[] = valuation.portfolios.map((view) => {
     const info = statuses.get(view.id) ?? null
@@ -234,7 +247,7 @@ export async function getPortfolioListData(userId: string): Promise<PortfolioLis
       status: info?.status ?? 'GREEN',
       statusInfo: info,
       accountLast4: byId.get(view.id)?.accountLast4 ?? null,
-      goalName: view.goalId ? (goalName.get(view.goalId) ?? null) : null,
+      goalName: goalSharesLabel(splits.get(view.id)?.shares ?? []),
       spark,
     }
   })
@@ -251,7 +264,6 @@ export async function getPortfolioListData(userId: string): Promise<PortfolioLis
         p.id,
         {
           accountLast4: byId.get(p.id)?.accountLast4 ?? null,
-          goalId: p.goalId,
           benchmarkSymbol: p.benchmarkSymbol,
           color: p.color,
           hasTransactions: p.hasTransactions,
@@ -269,7 +281,10 @@ export type PortfolioDetailData = {
   status: PortfolioStatus
   statusInfo: PortfolioStatusInfo | null
   accountLast4: string | null
-  goal: GoalOption | null
+  /** GOAL-08: the goals this portfolio holds money for, as one line (null = none) */
+  goalLabel: string | null
+  /** money of a sinking-fund bucket: its goal is set on the bucket, the portfolio cannot be split */
+  bucketBacked: boolean
   goals: GoalOption[]
   /** full daily history with today's live value as the last point — in `seriesCurrency` */
   series: ValuePoint[]
@@ -283,11 +298,12 @@ export async function getPortfolioDetailData(userId: string, id: string): Promis
   const view = valuation.portfolios.find((p) => p.id === id)
   if (!view) return null
   const native = view.native
-  const [statuses, series, row, goalRows] = await Promise.all([
+  const [statuses, series, row, goalRows, splits] = await Promise.all([
     getPortfolioStatuses(userId, valuation),
     native ? getNativeSeries(userId, id, addDays(valuation.today, -1)) : getSnapshotSeries([id]).then((m) => m.get(id) ?? []),
     getPortfolioRow(userId, id),
     listGoalOptions(userId),
+    getPortfolioSplits(userId, valuation),
   ])
   const points: ValuePoint[] = series
     .filter((s) => s.date < valuation.today)
@@ -302,7 +318,8 @@ export async function getPortfolioDetailData(userId: string, id: string): Promis
     status: info?.status ?? 'GREEN',
     statusInfo: info,
     accountLast4: row.accountLast4,
-    goal: goalRows.find((g) => g.id === view.goalId) ?? null,
+    goalLabel: goalSharesLabel(splits.get(id)?.shares ?? []),
+    bucketBacked: splits.get(id)?.bucketBacked ?? false,
     goals: goalRows,
     series: points,
     seriesCurrency: native?.currency ?? 'THB',

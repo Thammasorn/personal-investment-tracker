@@ -21,6 +21,7 @@ import {
   buckets,
   dividendEvents,
   fxRates,
+  goalAllocations,
   goals,
   instruments,
   investmentPolicies,
@@ -364,14 +365,22 @@ async function main() {
   }
   const [retire] = await db.insert(goals).values({ userId, name: 'เกษียณอายุ 55', category: 'RETIREMENT', icon: '🏝️', targetAmount: '15000000', targetDate: '2050-12-31', priority: 1, expectedReturnPct: '7', monthlyContribution: '20000', plan: retirePlan }).returning()
   const [home] = await db.insert(goals).values({ userId, name: 'ดาวน์คอนโด', category: 'HOME', icon: '🏠', targetAmount: '800000', targetDate: '2029-06-30', priority: 2, expectedReturnPct: '5', monthlyContribution: '8000' }).returning()
+  const [wedding] = await db.insert(goals).values({ userId, name: 'แต่งงาน', category: 'OTHER', icon: '💍', targetAmount: '600000', targetDate: '2028-11-30', priority: 2, expectedReturnPct: '5', monthlyContribution: '10000' }).returning()
 
   /* ── portfolios ── */
   const mkPf = async (v: typeof portfolios.$inferInsert) => (await db.insert(portfolios).values(v).returning())[0]!
-  const us = await mkPf({ userId, goalId: retire!.id, type: 'US_STOCK', name: 'หุ้น US เติบโต', institution: 'Dime!', currency: 'USD', benchmarkSymbol: 'VOO', color: 'sky', position: 0 })
-  const th = await mkPf({ userId, goalId: home!.id, type: 'TH_STOCK', name: 'หุ้นไทยปันผล', institution: 'InnovestX', accountLast4: '4821', currency: 'THB', color: 'mint', position: 1 })
-  const tax = await mkPf({ userId, goalId: retire!.id, type: 'TAX_FUND', name: 'กองทุนลดหย่อนภาษี', institution: 'K-My Funds / SCB Easy', currency: 'THB', color: 'butter', position: 2 })
+  const us = await mkPf({ userId, type: 'US_STOCK', name: 'หุ้น US เติบโต', institution: 'Dime!', currency: 'USD', benchmarkSymbol: 'VOO', color: 'sky', position: 0 })
+  const th = await mkPf({ userId, type: 'TH_STOCK', name: 'หุ้นไทยปันผล', institution: 'InnovestX', accountLast4: '4821', currency: 'THB', color: 'mint', position: 1 })
+  const tax = await mkPf({ userId, type: 'TAX_FUND', name: 'กองทุนลดหย่อนภาษี', institution: 'K-My Funds / SCB Easy', currency: 'THB', color: 'butter', position: 2 })
   const bTax = await mkPf({ userId, type: 'SINKING_FUND', name: 'เงินพัก: ลดหย่อนปลายปี', institution: 'KKP Savvy', currency: 'THB', trackCash: true, color: 'peach', position: 3 })
   const bIns = await mkPf({ userId, type: 'SINKING_FUND', name: 'เงินพัก: ประกันชีวิต+สุขภาพ', institution: 'KKP Savvy', currency: 'THB', trackCash: true, color: 'pink', position: 4 })
+  // GOAL-08: a goal owns a share of a portfolio — the US portfolio holds money for two goals
+  await db.insert(goalAllocations).values([
+    { userId, portfolioId: us.id, goalId: retire!.id, sharePct: '70' },
+    { userId, portfolioId: us.id, goalId: wedding!.id, sharePct: '30' },
+    { userId, portfolioId: th.id, goalId: home!.id, sharePct: '100' },
+    { userId, portfolioId: tax.id, goalId: retire!.id, sharePct: '100' },
+  ])
 
   /* ── transactions ── */
   const txs: (typeof transactions.$inferInsert)[] = []

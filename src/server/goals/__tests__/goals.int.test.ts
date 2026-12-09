@@ -1,13 +1,16 @@
 import { and, eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { useTestDb } from '../../../../tests/helpers/db'
-import { addTx, makeInstrument, makePortfolio, setPrice } from '../../../../tests/helpers/factories'
+import { addTx, makeAllocation, makeInstrument, makePortfolio, setPrice } from '../../../../tests/helpers/factories'
 import { db } from '@/db'
-import { actionItems, alertRules, buckets, instruments, investmentPolicies, journalEntries, transactions } from '@/db/schema'
+import { actionItems, alertRules, buckets, goalAllocations, instruments, investmentPolicies, journalEntries, transactions } from '@/db/schema'
+import { sharesFromAmounts } from '@/domain/goal-split'
+import { archiveBucket, restoreBucket } from '@/server/buckets'
 import { decideAction, getAction, listActions } from '@/server/core/inbox'
 import { confirmTransaction } from '@/server/core/ledger-write'
 import type { RuleContext } from '@/server/core/rules'
 import { getSettings } from '@/server/core/settings'
+import { rebuildSnapshots } from '@/server/core/snapshots'
 import { getPortfolioStatuses } from '@/server/core/status'
 import { computeValuation } from '@/server/core/valuation'
 import { decideInboxItem } from '@/server/dashboard/inbox'
@@ -21,12 +24,16 @@ import {
   getDriftReports,
   getGoalSummaries,
   getPolicy,
+  getPortfolioSplit,
+  getUnassignedMoney,
   linkBucketToGoal,
   linkPortfolioToGoal,
   listLinkCandidates,
   listPolicyVersions,
   saveGoalEvent,
   savePolicy,
+  setPortfolioSplit,
+  unlinkPortfolioFromGoal,
   updateGoal,
   updateGoalAssumptions,
   type PlanView,
@@ -352,7 +359,7 @@ describe('GOAL-01 / GOAL-02 goals', () => {
     ;[g] = await getGoalSummaries(userId, v2)
     expect(g!.currentValueThb).toBe(120_000)
     expect(g!.progressPct).toBe(25)
-    expect(g!.links.map((l) => [l.kind, l.valueThb])).toEqual([['PORTFOLIO', 100_000], ['BUCKET', 20_000]])
+    expect(g!.links.map((l) => [l.kind, l.valueThb, l.sharePct])).toEqual([['PORTFOLIO', 100_000, 100], ['BUCKET', 20_000, null]])
     // 36 months × 5,000 at 0 % → 300,000 → short of 480,000
     expect(g).toMatchObject({ monthsLeft: 36, projectedValueThb: 300_000, verdict: 'BEHIND', requiredMonthly: 10_000, extraMonthlyNeeded: 5_000 })
 
@@ -362,7 +369,7 @@ describe('GOAL-01 / GOAL-02 goals', () => {
     expect(g!.verdict).toBe('ON_TRACK')
 
     const candidates = await listLinkCandidates(userId, v2)
-    expect(candidates.map((c) => [c.kind, c.goalName])).toEqual([['PORTFOLIO', 'ดาวน์คอนโด'], ['BUCKET', 'ดาวน์คอนโด']])
+    expect(candidates.map((c) => [c.kind, c.kind === 'BUCKET' ? c.goalName : c.shares.map((s) => s.goalName).join(), c.freePct])).toEqual([['PORTFOLIO', 'ดาวน์คอนโด', 0], ['BUCKET', 'ดาวน์คอนโด', 0]])
 
     await updateGoal(userId, goal.id, { name: 'ดาวน์บ้าน', targetAmount: 240_000, targetDate: '2029-06-10' })
     await linkBucketToGoal(userId, bucket!.id, null)
@@ -370,13 +377,180 @@ describe('GOAL-01 / GOAL-02 goals', () => {
     expect(g).toMatchObject({ name: 'ดาวน์บ้าน', currentValueThb: 100_000, targetAmount: 240_000 })
 
     const stranger = await t.user()
-    await expect(linkPortfolioToGoal(stranger, pf.id, null)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(linkPortfolioToGoal(stranger, pf.id, goal.id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(unlinkPortfolioFromGoal(stranger, pf.id, goal.id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
     await expect(deleteGoal(stranger, goal.id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
 
     await deleteGoal(userId, goal.id)
     expect(await getGoalSummaries(userId, v2)).toEqual([])
     const open = await db.select().from(actionItems).where(eq(actionItems.userId, userId))
     expect(open).toEqual([])
+  })
+})
+
+describe('GOAL-08 (proposed) one portfolio, several goals', () => {
+  const goalInput = (name: string) => ({ name, targetAmount: 1_000_000, targetDate: '2040-01-01' })
+  const valuationOf = async (userId: string) => (await ctxFor(userId)).valuation
+  const journal = (userId: string) => db.select().from(journalEntries).where(and(eq(journalEntries.userId, userId), eq(journalEntries.kind, 'GOAL_SPLIT')))
+
+  it('GOAL-08: two goals share a portfolio 70 / 30 — slices add up, follow the market, and the split is journalled once', async () => {
+    const userId = await t.user()
+    const { pf, a } = await driftedPortfolio(userId) // 100,000 THB
+    const retire = await createGoal(userId, goalInput('เกษียณ'))
+    const wedding = await createGoal(userId, goalInput('แต่งงาน'))
+
+    expect(await setPortfolioSplit(userId, pf.id, [{ goalId: retire.id, sharePct: 70 }, { goalId: wedding.id, sharePct: 30 }])).toEqual({ changed: true })
+    let goals = await getGoalSummaries(userId, await valuationOf(userId))
+    const by = (name: string) => goals.find((g) => g.name === name)!
+    expect(by('เกษียณ').currentValueThb).toBe(70_000)
+    expect(by('แต่งงาน').currentValueThb).toBe(30_000)
+    expect(by('แต่งงาน').links).toEqual([expect.objectContaining({ kind: 'PORTFOLIO', id: pf.id, valueThb: 30_000, sharePct: 30, portfolioValueThb: 100_000, sharedWith: ['เกษียณ'] })])
+
+    // the market moves the portfolio: shares stay, every slice moves with it
+    await setPrice(a.id, TODAY, 200) // 360 × 200 + 640 × 100 = 136,000
+    const v = await valuationOf(userId)
+    goals = await getGoalSummaries(userId, v)
+    expect(by('เกษียณ').currentValueThb).toBe(95_200)
+    expect(by('แต่งงาน').currentValueThb).toBe(40_800)
+    const split = await getPortfolioSplit(userId, pf.id, v)
+    expect(split).toMatchObject({ valueThb: 136_000, bucketBacked: false, unassignedPct: 0, unassignedThb: 0 })
+    expect(split!.shares.map((s) => [s.goalName, s.sharePct, s.valueThb])).toEqual([['เกษียณ', 70, 95_200], ['แต่งงาน', 30, 40_800]])
+    expect((await getUnassignedMoney(userId, v)).totalThb).toBe(0)
+
+    // one journal note for the change, none when nothing changed
+    expect(await setPortfolioSplit(userId, pf.id, [{ goalId: wedding.id, sharePct: '30.0' }, { goalId: retire.id, sharePct: 70 }])).toEqual({ changed: false })
+    const notes = await journal(userId)
+    expect(notes).toHaveLength(1)
+    expect(notes[0]!.note).toContain('เกษียณ 70%')
+    expect(notes[0]!.note).toContain('แต่งงาน 30%')
+    expect(notes[0]!.ref).toMatchObject({ portfolioId: pf.id })
+  })
+
+  it('GOAL-08: a baht amount typed for a goal reads back as that amount', async () => {
+    const userId = await t.user()
+    const { pf } = await driftedPortfolio(userId)
+    const wedding = await createGoal(userId, goalInput('แต่งงาน'))
+    const shares = sharesFromAmounts(100_000, [{ goalId: wedding.id, amount: '33333.33' }])!
+    await setPortfolioSplit(userId, pf.id, shares.map((s) => ({ goalId: s.goalId, sharePct: s.sharePct.toNumber() })))
+    const v = await valuationOf(userId)
+    const [g] = await getGoalSummaries(userId, v)
+    expect(g!.currentValueThb).toBe(33_333.33)
+    expect(await getUnassignedMoney(userId, v)).toMatchObject({ totalThb: 66_666.67, portfolios: [{ id: pf.id, freeThb: 66_666.67 }] })
+  })
+
+  it('GOAL-08: link gives what is still free, unlink takes one goal out, deleting a goal frees its share', async () => {
+    const userId = await t.user()
+    const { pf } = await driftedPortfolio(userId)
+    const g1 = await createGoal(userId, goalInput('เกษียณ'))
+    const g2 = await createGoal(userId, goalInput('แต่งงาน'))
+    const shares = async () => (await getPortfolioSplit(userId, pf.id, await valuationOf(userId)))!.shares.map((s) => [s.goalName, s.sharePct])
+
+    await linkPortfolioToGoal(userId, pf.id, g1.id)
+    expect(await shares()).toEqual([['เกษียณ', 100]])
+    // nothing is free: the other goal must not take the portfolio away silently
+    await expect(linkPortfolioToGoal(userId, pf.id, g2.id)).rejects.toMatchObject({ code: 'VALIDATION' })
+    expect(await shares()).toEqual([['เกษียณ', 100]])
+
+    await setPortfolioSplit(userId, pf.id, [{ goalId: g1.id, sharePct: 60 }])
+    await linkPortfolioToGoal(userId, pf.id, g2.id)
+    expect(await shares()).toEqual([['เกษียณ', 60], ['แต่งงาน', 40]])
+    const candidates = await listLinkCandidates(userId, await valuationOf(userId))
+    expect(candidates).toEqual([expect.objectContaining({ kind: 'PORTFOLIO', id: pf.id, freePct: 0, goalId: null })])
+
+    await unlinkPortfolioFromGoal(userId, pf.id, g1.id)
+    expect(await shares()).toEqual([['แต่งงาน', 40]])
+    expect((await getUnassignedMoney(userId, await valuationOf(userId))).totalThb).toBe(60_000)
+
+    await deleteGoal(userId, g2.id)
+    expect(await shares()).toEqual([])
+    expect(await db.select().from(goalAllocations).where(eq(goalAllocations.userId, userId))).toEqual([])
+    expect((await getUnassignedMoney(userId, await valuationOf(userId))).totalThb).toBe(100_000)
+  })
+
+  it('GOAL-08: a split above 100 %, a repeated goal, an empty share, someone else’s goal or portfolio are refused', async () => {
+    const userId = await t.user()
+    const stranger = await t.user()
+    const { pf } = await driftedPortfolio(userId)
+    const g1 = await createGoal(userId, goalInput('เกษียณ'))
+    const g2 = await createGoal(userId, goalInput('แต่งงาน'))
+    const theirs = await createGoal(stranger, goalInput('ของคนอื่น'))
+    await expect(setPortfolioSplit(userId, pf.id, [{ goalId: g1.id, sharePct: 70 }, { goalId: g2.id, sharePct: 30.5 }])).rejects.toMatchObject({ code: 'VALIDATION' })
+    await expect(setPortfolioSplit(userId, pf.id, [{ goalId: g1.id, sharePct: 40 }, { goalId: g1.id, sharePct: 40 }])).rejects.toMatchObject({ code: 'VALIDATION' })
+    await expect(setPortfolioSplit(userId, pf.id, [{ goalId: g1.id, sharePct: 0 }])).rejects.toMatchObject({ code: 'VALIDATION' })
+    await expect(setPortfolioSplit(userId, pf.id, [{ goalId: theirs.id, sharePct: 50 }])).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(setPortfolioSplit(stranger, pf.id, [{ goalId: theirs.id, sharePct: 50 }])).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(await db.select().from(goalAllocations).where(eq(goalAllocations.portfolioId, pf.id))).toEqual([])
+    expect(await journal(userId)).toEqual([])
+  })
+
+  it('GOAL-08: a bucket’s portfolio is never split and counts once for the bucket’s goal — also after a re-link and an archive', async () => {
+    const userId = await t.user()
+    const g0 = await createGoal(userId, goalInput('เกษียณ'))
+    const g1 = await createGoal(userId, goalInput('แต่งงาน'))
+    // the frozen pre-GOAL-08 column still points at g0 — it must not count any more
+    const bucketPf = await makePortfolio(userId, { type: 'SINKING_FUND', trackCash: true, name: 'เงินพัก', goalId: g0.id })
+    await addTx(userId, bucketPf.id, 'DEPOSIT', '2026-02-01', { amount: 20_000 })
+    const [bucket] = await db
+      .insert(buckets)
+      .values({ userId, portfolioId: bucketPf.id, name: 'ก้อนแต่งงาน', targetAmount: '50000', dueDate: '2027-01-01', linkedGoalId: g0.id })
+      .returning()
+    const totals = async () => Object.fromEntries((await getGoalSummaries(userId, await valuationOf(userId))).map((g) => [g.name, g.currentValueThb]))
+
+    await linkBucketToGoal(userId, bucket!.id, g1.id)
+    expect(await totals()).toEqual({ เกษียณ: 0, แต่งงาน: 20_000 })
+    await expect(setPortfolioSplit(userId, bucketPf.id, [{ goalId: g0.id, sharePct: 50 }])).rejects.toMatchObject({ code: 'VALIDATION' })
+    expect((await getPortfolioSplit(userId, bucketPf.id, await valuationOf(userId)))!.bucketBacked).toBe(true)
+    expect((await getUnassignedMoney(userId, await valuationOf(userId))).totalThb).toBe(0)
+
+    // archived with money left: the portfolio stays as an ordinary one and keeps serving the goal
+    expect(await archiveBucket(userId, bucket!.id)).toEqual({ portfolioKept: true })
+    const [g] = (await getGoalSummaries(userId, await valuationOf(userId))).filter((x) => x.name === 'แต่งงาน')
+    expect(g!.links).toEqual([expect.objectContaining({ kind: 'PORTFOLIO', id: bucketPf.id, sharePct: 100, valueThb: 20_000 })])
+
+    await restoreBucket(userId, bucket!.id)
+    expect(await db.select().from(goalAllocations).where(eq(goalAllocations.portfolioId, bucketPf.id))).toEqual([])
+    expect(await totals()).toEqual({ เกษียณ: 0, แต่งงาน: 20_000 })
+  })
+
+  it('GOAL-08: money leaving a portfolio shared by several goals raises one reminder, gone once the split is edited', async () => {
+    const userId = await t.user()
+    const { pf, a } = await driftedPortfolio(userId) // 100,000 THB, sales count as money out (cash not tracked)
+    const retire = await createGoal(userId, goalInput('เกษียณ'))
+    const wedding = await createGoal(userId, goalInput('แต่งงาน'))
+    await makeAllocation(userId, pf.id, retire.id, 100)
+    const sell = async (date: string, quantity: number) => {
+      await addTx(userId, pf.id, 'SELL', date, { instrumentId: a.id, quantity, price: 100 })
+      await rebuildSnapshots(userId, { today: TODAY })
+    }
+
+    // one goal only: nothing to split, so nothing to review
+    await sell('2026-06-08', 50)
+    await run(userId)
+    expect(await actionsOf(userId, 'GOAL_SPLIT_REVIEW')).toEqual([])
+
+    // shared, but 5 % out is below the 10 % threshold
+    await db.update(goalAllocations).set({ sharePct: '70', updatedAt: new Date('2026-06-01T00:00:00Z') }).where(eq(goalAllocations.portfolioId, pf.id))
+    await db.insert(goalAllocations).values({ userId, portfolioId: pf.id, goalId: wedding.id, sharePct: '30', updatedAt: new Date('2026-06-01T00:00:00Z') })
+    await run(userId)
+    expect(await actionsOf(userId, 'GOAL_SPLIT_REVIEW')).toEqual([])
+
+    await sell('2026-06-09', 150) // 20,000 out of 100,000 in the window
+    await run(userId)
+    await run(userId) // idempotent
+    const [item] = await actionsOf(userId, 'GOAL_SPLIT_REVIEW')
+    expect(await actionsOf(userId, 'GOAL_SPLIT_REVIEW')).toHaveLength(1)
+    expect(item).toMatchObject({ severity: 'INFO', dedupeKey: `goal-split:${pf.id}:2026-06-09`, payload: { outflowThb: 20_000, outflowPct: 20, largestOutflowDate: '2026-06-09' } })
+    expect(item!.title).toContain('พอร์ตทดสอบ')
+    expect(item!.body).toContain('เกษียณ 70% · แต่งงาน 30%')
+    expect(item!.ref).toMatchObject({ portfolioId: pf.id })
+    // an INFO reminder does not change the traffic light of the portfolio
+    expect((await getPortfolioStatuses(userId, await valuationOf(userId))).get(pf.id)?.status ?? 'GREEN').toBe('GREEN')
+
+    // the owner says whose money it was → the reminder is finished
+    await setPortfolioSplit(userId, pf.id, [{ goalId: retire.id, sharePct: 87.5 }, { goalId: wedding.id, sharePct: 12.5 }])
+    await run(userId)
+    expect(await actionsOf(userId, 'GOAL_SPLIT_REVIEW')).toEqual([])
+    expect(await actionsOf(userId, 'GOAL_SPLIT_REVIEW', ['EXPIRED'])).toHaveLength(1)
   })
 })
 

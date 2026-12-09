@@ -568,7 +568,7 @@ describe('export (RPT-04)', () => {
 
     const bundle = await buildExportBundle(userId)
     expect(bundle).toMatchObject({ app: 'portracker', version: 1, asOf: TODAY, user: { name: 'Owner' } })
-    for (const table of ['user_settings', 'goals', 'portfolios', 'investment_policies', 'transactions', 'import_mappings', 'import_batches', 'theses', 'watchlist_items', 'buckets', 'bucket_ladder_rules', 'alert_rules', 'action_items', 'journal_entries', 'ai_reports', 'ai_recommendations', 'note_pages', 'note_links', 'tax_profiles', 'api_tokens']) {
+    for (const table of ['user_settings', 'goals', 'portfolios', 'goal_allocations', 'investment_policies', 'transactions', 'import_mappings', 'import_batches', 'theses', 'watchlist_items', 'buckets', 'bucket_ladder_rules', 'alert_rules', 'action_items', 'journal_entries', 'ai_reports', 'ai_recommendations', 'note_pages', 'note_links', 'tax_profiles', 'api_tokens']) {
       expect(bundle.tables, `missing table ${table}`).toHaveProperty(table)
     }
     for (const secret of ['session', 'account', 'verification', 'user']) expect(bundle.tables).not.toHaveProperty(secret)

@@ -19,6 +19,8 @@ import {
   runGoalRules,
   saveGoalEvent,
   savePolicy,
+  setPortfolioSplit,
+  unlinkPortfolioFromGoal,
   updateGoal,
   updateGoalAssumptions,
 } from './index'
@@ -113,15 +115,39 @@ export const deleteGoalAction = action(z.object({ id: z.uuid() }), async ({ id }
   return { id }
 })
 
-/** GOAL-02: link (goalId) or unlink (null) a portfolio or a bucket. */
+/** A split changes goal totals, the portfolio page and the portfolio list. */
+function refreshSplitPages(portfolioId?: string) {
+  revalidatePath(routes.goals(), 'layout')
+  revalidatePath(routes.portfolios())
+  if (portfolioId) revalidatePath(routes.portfolio(portfolioId))
+  revalidatePath(routes.home())
+}
+
+/**
+ * GOAL-02/08: link or unlink a portfolio or a bucket. Linking a portfolio gives the goal whatever
+ * no other goal owns yet; unlinking takes only this goal's share out.
+ */
 export const linkToGoalAction = action(
-  z.object({ kind: z.enum(['PORTFOLIO', 'BUCKET']), id: z.uuid(), goalId: z.uuid().nullable() }),
-  async ({ kind, id, goalId }, { userId }) => {
-    if (kind === 'PORTFOLIO') await linkPortfolioToGoal(userId, id, goalId)
-    else await linkBucketToGoal(userId, id, goalId)
-    revalidatePath(routes.goals(), 'layout')
-    revalidatePath(routes.home())
+  z.object({ kind: z.enum(['PORTFOLIO', 'BUCKET']), id: z.uuid(), goalId: z.uuid(), linked: z.boolean() }),
+  async ({ kind, id, goalId, linked }, { userId }) => {
+    if (kind === 'BUCKET') await linkBucketToGoal(userId, id, linked ? goalId : null)
+    else if (linked) await linkPortfolioToGoal(userId, id, goalId)
+    else await unlinkPortfolioFromGoal(userId, id, goalId)
+    refreshSplitPages(kind === 'PORTFOLIO' ? id : undefined)
     return { id }
+  },
+)
+
+/** GOAL-08: replaces the split of a portfolio between goals (the complete list of shares). */
+export const setPortfolioSplitAction = action(
+  z.object({
+    portfolioId: z.uuid(),
+    shares: z.array(z.object({ goalId: z.uuid(), sharePct: z.number().positive('สัดส่วนต้องมากกว่า 0').max(100) })).max(30),
+  }),
+  async ({ portfolioId, shares }, { userId }) => {
+    const res = await setPortfolioSplit(userId, portfolioId, shares)
+    refreshSplitPages(portfolioId)
+    return res
   },
 )
 

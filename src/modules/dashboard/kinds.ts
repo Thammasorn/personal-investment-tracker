@@ -16,6 +16,7 @@ const KIND_META: Record<string, { icon: string; tone: PastelName }> = {
   BUCKET_PLACEMENT: { icon: '🪣', tone: 'peach' },
   DCA_DUE: { icon: '📅', tone: 'sky' },
   GOAL_EVENT: { icon: '⏳', tone: 'sky' },
+  GOAL_SPLIT_REVIEW: { icon: '🎯', tone: 'sky' },
   TAX_ROOM: { icon: '🧾', tone: 'butter' },
   TAX_CHECKLIST: { icon: '🧾', tone: 'butter' },
   PRICE_ALERT: { icon: '🔔', tone: 'pink' },
@@ -41,7 +42,7 @@ export function kindMeta(kind: string) {
  * the connection) rather than a yes / no decision: the detail leads with "ไปจัดการ" + "ทำแล้ว"
  * instead of รับ / ปฏิเสธ.
  */
-const TASK_KINDS = new Set(['REVIEW_DUE', 'TAX_CHECKLIST', 'DCA_DUE', 'GOAL_EVENT', 'DATA_STALE', 'AI_STALE', 'STOCK_IDEAS', 'THESIS_REVIEW', 'PENDING_TRANSACTION'])
+const TASK_KINDS = new Set(['REVIEW_DUE', 'TAX_CHECKLIST', 'DCA_DUE', 'GOAL_EVENT', 'GOAL_SPLIT_REVIEW', 'DATA_STALE', 'AI_STALE', 'STOCK_IDEAS', 'THESIS_REVIEW', 'PENDING_TRANSACTION'])
 
 export function isTaskKind(kind: string): boolean {
   return TASK_KINDS.has(kind)

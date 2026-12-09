@@ -23,26 +23,55 @@ import { useConfirm } from '@/ui/ConfirmDialog'
 import { FormDialog } from '@/ui/FormDialog'
 import { Money } from '@/ui/Money'
 import { goalsMessages } from './messages'
+import { PortfolioSplitDialog, SplitEditButton, type SplitGoal, type SplitPortfolio } from './PortfolioSplitDialog'
+import { sharePctText } from './split-bits'
 
-/** GOAL-02: portfolios / buckets linked to the goal — link more, unlink. */
-export function GoalLinks({ goalId, links, candidates }: { goalId: string; links: GoalLink[]; candidates: LinkCandidate[] }) {
+const editorOf = (c: LinkCandidate): SplitPortfolio => ({ id: c.id, name: c.name, valueThb: c.valueThb, shares: c.shares.map((s) => ({ goalId: s.goalId, sharePct: s.sharePct })) })
+
+/**
+ * GOAL-02/08: portfolios / buckets that hold this goal's money — link more, unlink, and change how
+ * a shared portfolio is split. A portfolio counts by the share this goal owns.
+ */
+export function GoalLinks({ goalId, links, candidates, goals }: { goalId: string; links: GoalLink[]; candidates: LinkCandidate[]; goals: SplitGoal[] }) {
   const t = useT(goalsMessages)
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
+  /** a portfolio other goals already use: linking it means choosing the split */
+  const [splitting, setSplitting] = useState<SplitPortfolio | null>(null)
   const confirm = useConfirm()
 
-  const change = async (kind: 'PORTFOLIO' | 'BUCKET', id: string, target: string | null) => {
+  const change = async (kind: 'PORTFOLIO' | 'BUCKET', id: string, linked: boolean) => {
     setBusy(id)
-    const res = await linkToGoalAction({ kind, id, goalId: target })
+    const res = await linkToGoalAction({ kind, id, goalId, linked })
     setBusy(null)
     if (!res.ok) return void toast.error(res.error)
-    toast.success(target ? t.links.linked : t.links.unlinked)
+    toast.success(linked ? t.links.linked : t.links.unlinked)
     router.refresh()
   }
 
   const unlink = async (l: GoalLink) => {
-    if (await confirm({ title: t.links.unlinkConfirm(l.name), confirmLabel: t.links.unlink })) await change(l.kind, l.id, null)
+    if (await confirm({ title: t.links.unlinkConfirm(l.name), confirmLabel: t.links.unlink })) await change(l.kind, l.id, false)
+  }
+
+  const pick = (c: LinkCandidate) => {
+    if (c.kind === 'PORTFOLIO' && c.shares.length > 0) {
+      setOpen(false)
+      setSplitting(editorOf(c))
+    } else void change(c.kind, c.id, true)
+  }
+
+  /** what a portfolio row says under its name */
+  const shareLine = (l: GoalLink) => {
+    if (l.kind === 'BUCKET' || l.sharePct === null) return t.links.bucket
+    const share = l.sharePct >= 100 ? t.split.wholePortfolio : t.split.ofPortfolio(sharePctText(l.sharePct))
+    return l.sharedWith.length ? `${share} · ${t.split.sharedWith(l.sharedWith.join(', '))}` : share
+  }
+  const candidateLine = (c: LinkCandidate, here: boolean) => {
+    if (here) return t.links.linkedHere
+    if (c.kind === 'BUCKET') return c.goalName ? t.links.linkedElsewhere(c.goalName) : t.links.bucket
+    if (c.shares.length === 0) return t.links.portfolio
+    return t.split.usedBy(c.shares.map((s) => `${s.goalName} ${sharePctText(s.sharePct)}`).join(' · '))
   }
 
   return (
@@ -83,11 +112,16 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
                 >
                   {l.name}
                 </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {l.kind === 'BUCKET' ? t.links.bucket : t.links.portfolio}
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                  {shareLine(l)}
                 </Typography>
               </Box>
               <Money value={l.valueThb} dp={0} sx={{ fontWeight: 600 }} />
+              {l.kind === 'PORTFOLIO' &&
+                (() => {
+                  const c = candidates.find((x) => x.kind === 'PORTFOLIO' && x.id === l.id)
+                  return c ? <SplitEditButton iconOnly portfolio={editorOf(c)} goals={goals} focusGoalId={goalId} label={t.split.edit} /> : null
+                })()}
               <Tooltip title={t.links.unlink}>
                 <IconButton size="small" aria-label={`${t.links.unlink} ${l.name}`} disabled={busy === l.id} onClick={() => void unlink(l)}>
                   <LinkOffOutlinedIcon fontSize="small" />
@@ -104,12 +138,12 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
         ) : (
           <List disablePadding>
             {candidates.map((c) => {
-              const here = c.goalId === goalId
+              const here = c.kind === 'BUCKET' ? c.goalId === goalId : c.shares.some((s) => s.goalId === goalId)
               return (
                 <ListItemButton
                   key={`${c.kind}:${c.id}`}
                   disabled={here || busy === c.id}
-                  onClick={() => void change(c.kind, c.id, goalId)}
+                  onClick={() => pick(c)}
                   sx={{ borderRadius: 2, gap: 1.5, alignItems: 'center' }}
                 >
                   <PastelIcon tone={c.kind === 'BUCKET' ? 'peach' : 'sky'} size={36}>
@@ -119,8 +153,8 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
                     <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
                       {c.name}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {here ? t.links.linkedHere : c.goalName ? t.links.linkedElsewhere(c.goalName) : c.kind === 'BUCKET' ? t.links.bucket : t.links.portfolio}
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      {candidateLine(c, here)}
                     </Typography>
                   </Box>
                   <Stack sx={{ alignItems: 'flex-end' }} spacing={0.25}>
@@ -133,6 +167,7 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
           </List>
         )}
       </FormDialog>
+      {splitting && <PortfolioSplitDialog open onClose={() => setSplitting(null)} portfolio={splitting} goals={goals} focusGoalId={goalId} />}
     </SectionCard>
   )
 }

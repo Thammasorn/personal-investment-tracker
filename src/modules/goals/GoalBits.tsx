@@ -14,6 +14,7 @@ import { PastelChip } from '@/ui/Chips'
 import { Money } from '@/ui/Money'
 import { LinkPaper } from './links'
 import type { GoalsMessages } from './messages'
+import { sharePctText } from './split-bits'
 import { Glyph } from '@/ui/Glyph'
 
 export const VERDICT_TONE: Record<GoalVerdict, PastelName> = {
@@ -133,6 +134,7 @@ export function GoalCard({ goal: g, t, locale }: { goal: GoalSummary; t: GoalsMe
             <PastelChip key={`${l.kind}:${l.id}`} tone={l.kind === 'BUCKET' ? 'peach' : 'sky'}>
               {l.kind === 'BUCKET' ? <Glyph icon={l.icon ?? '🐷'} /> : null}
               {l.name}
+              {l.sharePct !== null && l.sharePct < 100 ? ` ${sharePctText(l.sharePct)}` : ''}
             </PastelChip>
           ))
         )}

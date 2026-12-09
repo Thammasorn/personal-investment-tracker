@@ -9,6 +9,7 @@ import type { Locale } from '@/domain/enums'
 import { formatDate } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import RelatedNotes from '@/modules/notes/RelatedNotes'
+import type { GoalChoice } from '@/server/goals/allocations'
 import type { GoalSummary, LinkCandidate } from '@/server/goals/goals'
 import { KeyValue, PageHeader, PastelIcon, SectionCard } from '@/ui/Cards'
 import { Money } from '@/ui/Money'
@@ -23,6 +24,7 @@ import type { GoalsMessages } from './messages'
 export function GoalDetail({
   goal: g,
   candidates,
+  goals,
   today,
   birthYear,
   t,
@@ -30,6 +32,8 @@ export function GoalDetail({
 }: {
   goal: GoalSummary
   candidates: LinkCandidate[]
+  /** every goal, for the split editor of a shared portfolio (GOAL-08) */
+  goals: GoalChoice[]
   today: ISODate
   /** for the age column of the yearly table */
   birthYear: number | null
@@ -96,7 +100,7 @@ export function GoalDetail({
           birthYear={birthYear}
         />
         <Grid size={{ xs: 12, md: 6 }}>
-          <GoalLinks goalId={g.id} links={g.links} candidates={candidates} />
+          <GoalLinks goalId={g.id} links={g.links} candidates={candidates} goals={goals} />
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
           <RelatedNotes entityType="GOAL" entityId={g.id} />

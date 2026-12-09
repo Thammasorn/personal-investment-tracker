@@ -152,7 +152,7 @@ export function PortfolioList({ data }: { data: PortfolioListData }) {
       accountLast4: row?.accountLast4 ?? null,
       currency: p.currency,
       trackCash: p.trackCash,
-      goalId: p.goalId,
+      goalLabel: card.goalName,
       benchmarkSymbol: p.benchmarkSymbol,
       color: p.color,
       hasTransactions: p.hasTransactions,

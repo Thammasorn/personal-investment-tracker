@@ -28,6 +28,7 @@ export const THRESHOLD_FIELDS: readonly ThresholdField[] = [
   { key: 'maxCurrencyPct', group: 'watch', unit: 'pct', min: 10, max: 100, integer: false },
   { key: 'defaultDrawdownPct', group: 'portfolio', unit: 'pct', min: 1, max: 80, integer: false },
   { key: 'defaultRebalanceBandPct', group: 'portfolio', unit: 'pct', min: 1, max: 50, integer: false },
+  { key: 'sharedOutflowReviewPct', group: 'portfolio', unit: 'pct', min: 1, max: 100, integer: false },
   { key: 'fundUnderperformMonths', group: 'tax', unit: 'months', min: 1, max: 36, integer: true },
   { key: 'fundDrawdownPct', group: 'tax', unit: 'pct', min: 1, max: 80, integer: false },
   { key: 'aiStaleGraceDays', group: 'ai', unit: 'days', min: 0, max: 30, integer: true },

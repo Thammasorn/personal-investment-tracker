@@ -4,7 +4,7 @@ import path from 'node:path'
 import { count, eq, getTableColumns, getTableName } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { useTestDb } from '../../../../tests/helpers/db'
-import { addTx, makeInstrument, makePortfolio, setPrice } from '../../../../tests/helpers/factories'
+import { addTx, makeAllocation, makeInstrument, makePortfolio, setPrice } from '../../../../tests/helpers/factories'
 import { db } from '@/db'
 import {
   account,
@@ -239,7 +239,8 @@ describe('delete account (SET-03)', () => {
   async function populate(userId: string, tag: string) {
     await seedUserDefaults(userId) // tax year configs + fund rules
     const [goal] = await db.insert(goals).values({ userId, name: 'เกษียณ', targetAmount: '1000000', targetDate: '2050-01-01' }).returning()
-    const pf = await makePortfolio(userId, { goalId: goal!.id })
+    const pf = await makePortfolio(userId)
+    await makeAllocation(userId, pf.id, goal!.id)
     const inst = await makeInstrument()
     await setPrice(inst.id, '2026-01-05', 100)
     await addTx(userId, pf.id, 'BUY', '2026-01-05', { instrumentId: inst.id, quantity: 10, price: 100 })
@@ -274,7 +275,7 @@ describe('delete account (SET-03)', () => {
     const owned = userOwnedTables()
     expect(owned.length).toBeGreaterThanOrEqual(20)
     const before = Object.fromEntries(await Promise.all(owned.map(async (tbl) => [getTableName(tbl), await rowsOf(tbl, victim)] as const)))
-    for (const name of ['user_settings', 'risk_assessments', 'goals', 'portfolios', 'transactions', 'note_pages', 'files', 'action_items', 'notifications', 'push_subscriptions', 'api_tokens', 'ai_audit_logs', 'alert_rules', 'tax_year_configs', 'tax_fund_rules', 'session', 'account']) {
+    for (const name of ['user_settings', 'risk_assessments', 'goals', 'portfolios', 'goal_allocations', 'transactions', 'note_pages', 'files', 'action_items', 'notifications', 'push_subscriptions', 'api_tokens', 'ai_audit_logs', 'alert_rules', 'tax_year_configs', 'tax_fund_rules', 'session', 'account']) {
       expect(before[name], `fixture should have rows in ${name}`).toBeGreaterThan(0)
     }
     const bystanderBefore = Object.fromEntries(await Promise.all(owned.map(async (tbl) => [getTableName(tbl), await rowsOf(tbl, bystander)] as const)))

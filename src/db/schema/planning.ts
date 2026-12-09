@@ -432,7 +432,7 @@ export const journalEntries = pgTable(
   {
     id: pk(),
     userId: userRef(),
-    kind: text('kind').notNull().default('NOTE'), // BUY | SELL | SWITCH | ACCEPT | REJECT | SNOOZE | IPS_CHANGE | NOTE
+    kind: text('kind').notNull().default('NOTE'), // BUY | SELL | SWITCH | ACCEPT | REJECT | SNOOZE | IPS_CHANGE | GOAL_SPLIT | NOTE
     ref: jsonb('ref')
       .$type<{
         transactionId?: string

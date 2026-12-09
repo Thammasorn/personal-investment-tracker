@@ -5,6 +5,7 @@
  *   DRAWDOWN   portfolio drawdown beyond the limit  CRITICAL  drawdown:<portfolioId>:<YYYY-MM>
  *   DCA_DUE    DCA day reached, no BUY this month   INFO→NORMAL  dca:<portfolioId>:<YYYY-MM>
  *   GOAL_EVENT a planned event of a goal is near    NORMAL    goal-event:<goalId>:<eventId>:<start|end>:<date>
+ *   GOAL_SPLIT_REVIEW  money left a shared portfolio INFO     goal-split:<portfolioId>:<date>
  *
  * Keys carry the month so a decision (accept / reject) holds for that month and the situation
  * is raised again next month if it is still true. Everything that is no longer true is expired
@@ -13,13 +14,16 @@
  */
 import { and, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { goals, transactions } from '@/db/schema'
-import { addDays, diffDays, endOfMonth, monthKey, startOfMonth, type ISODate } from '@/domain/dates'
+import { goalAllocations, goals, portfolioSnapshots, transactions } from '@/db/schema'
+import { addDays, diffDays, endOfMonth, monthKey, startOfMonth, todayBkk, type ISODate } from '@/domain/dates'
 import { eventTiming, type GoalEvent } from '@/domain/goal-plan'
+import { D, ZERO, pctOf, toNum } from '@/domain/money'
 import { formatDate, formatMoney, formatNumber, formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { resolveActions, upsertAction } from '@/server/core/inbox'
 import type { RuleContext } from '@/server/core/rules'
+import type { Valuation } from '@/server/core/valuation'
+import { getPortfolioSplits } from './allocations'
 import { getDriftReports, type DriftReportView, type PlanView, type TradeView } from './drift'
 import { getCurrentPolicies } from './policy'
 
@@ -196,6 +200,71 @@ export async function evaluateGoalEvents(userId: string, today: ISODate): Promis
   await resolveActions(userId, 'goal-event:', keep, { includeAccepted: true })
 }
 
+/** money that left a shared portfolio is looked at over this many days */
+const SPLIT_REVIEW_DAYS = 14
+
+/**
+ * GOAL-08: money left a portfolio that several goals share. Every goal's slice shrank pro-rata —
+ * right when the money came from all of them, wrong when one goal spent it. The rule only states
+ * what happened; whose money it was is the owner's call (the split editor). Buying back within
+ * the window cancels a sale, and the reminder goes away once the split is edited.
+ */
+export async function evaluateSharedOutflows(userId: string, today: ISODate, valuation: Valuation, thresholdPct: number): Promise<void> {
+  const splits = await getPortfolioSplits(userId, valuation)
+  const shared = [...splits.values()].filter((s) => s.shares.length >= 2)
+  const keep: string[] = []
+  if (shared.length > 0) {
+    const ids = shared.map((s) => s.portfolioId)
+    const [flows, edits] = await Promise.all([
+      db
+        .select({ portfolioId: portfolioSnapshots.portfolioId, date: portfolioSnapshots.date, netFlowThb: portfolioSnapshots.netFlowThb })
+        .from(portfolioSnapshots)
+        .where(and(inArray(portfolioSnapshots.portfolioId, ids), gte(portfolioSnapshots.date, addDays(today, -SPLIT_REVIEW_DAYS)), lte(portfolioSnapshots.date, today))),
+      db
+        .select({ portfolioId: goalAllocations.portfolioId, at: sql<Date>`max(${goalAllocations.updatedAt})` })
+        .from(goalAllocations)
+        .where(and(eq(goalAllocations.userId, userId), inArray(goalAllocations.portfolioId, ids)))
+        .groupBy(goalAllocations.portfolioId),
+    ])
+    const editedOn = new Map(edits.map((e) => [e.portfolioId, todayBkk(new Date(e.at))]))
+    for (const s of shared) {
+      const mine = flows.filter((f) => f.portfolioId === s.portfolioId)
+      const net = mine.reduce((a, f) => a.plus(f.netFlowThb), ZERO)
+      const biggest = mine.reduce<(typeof mine)[number] | null>((a, f) => (D(f.netFlowThb).lt(a?.netFlowThb ?? 0) ? f : a), null)
+      if (!biggest || net.gte(0)) continue
+      const out = net.neg()
+      // share of what the portfolio was worth before the money left
+      const outPct = pctOf(out, out.plus(s.valueThb))
+      if (outPct.lt(thresholdPct) || (editedOn.get(s.portfolioId) ?? '') >= biggest.date) continue
+      const key = `goal-split:${s.portfolioId}:${biggest.date}`
+      keep.push(key)
+      const split = s.shares.map((x) => `${x.goalName} ${formatPct(x.sharePct, { dp: Number.isInteger(x.sharePct) ? 0 : 1 })}`).join(' · ')
+      await upsertAction(userId, {
+        source: 'RULE',
+        kind: 'GOAL_SPLIT_REVIEW',
+        severity: 'INFO',
+        dedupeKey: key,
+        title: `เงินออกจากพอร์ต "${s.portfolioName}" ${baht(toNum(out, 0))} — พอร์ตนี้เก็บเงินให้ ${s.shares.length} เป้าหมาย ดูสัดส่วนหน่อย`,
+        body: [
+          `ช่วง ${SPLIT_REVIEW_DAYS} วันที่ผ่านมามีเงินออกจากพอร์ตนี้สุทธิ ${baht(toNum(out, 0))} (ราว ${formatPct(toNum(outPct, 1), { dp: 0 })} ของพอร์ต) ก้อนใหญ่ที่สุดวันที่ ${formatDate(biggest.date, 'th')}`,
+          `ระบบนับว่าเงินก้อนนี้ออกจากทุกเป้าหมายตามสัดส่วนเดิม: ${split}`,
+          'ถ้าเงินที่ออกเป็นของเป้าหมายเดียว (เช่น ถอนไปใช้ตามเป้าหมายนั้น) ความคืบหน้าของอีกเป้าหมายจะดูน้อยกว่าความจริง',
+          'สิ่งที่ต้องทำ: เปิดหน้าพอร์ต กด "แบ่งเงิน" แล้วแก้ตัวเลขของแต่ละเป้าหมายให้ตรงกับความจริง — ถ้าตั้งใจให้ลดทุกเป้าหมายตามสัดส่วนอยู่แล้ว กด "ทำแล้ว" ได้เลย',
+        ].join('\n'),
+        ref: { portfolioId: s.portfolioId, href: `${routes.portfolio(s.portfolioId)}#goals` },
+        payload: {
+          portfolioId: s.portfolioId,
+          outflowThb: toNum(out, 2),
+          outflowPct: toNum(outPct, 2),
+          largestOutflowDate: biggest.date,
+          shares: s.shares.map((x) => ({ goalId: x.goalId, goalName: x.goalName, sharePct: x.sharePct, valueThb: x.valueThb })),
+        },
+      })
+    }
+  }
+  await resolveActions(userId, 'goal-split:', keep, { includeAccepted: true })
+}
+
 export async function evaluate(ctx: RuleContext): Promise<void> {
   const { userId, today, valuation } = ctx
   const month = monthKey(today)
@@ -284,4 +353,5 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
   await resolveActions(userId, 'dca:', keep.dca, { includeAccepted: true })
 
   await evaluateGoalEvents(userId, today)
+  await evaluateSharedOutflows(userId, today, valuation, ctx.settings.resolvedThresholds.sharedOutflowReviewPct)
 }

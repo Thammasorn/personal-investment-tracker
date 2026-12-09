@@ -122,7 +122,6 @@ export type PortfolioView = {
   currency: Currency
   trackCash: boolean
   institution: string | null
-  goalId: string | null
   color: string | null
   benchmarkSymbol: string | null
   /** portfolio currency; 0 when cash is not tracked */
@@ -412,7 +411,6 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
       currency: pf.currency,
       trackCash: pf.trackCash,
       institution: pf.institution,
-      goalId: pf.goalId,
       color: pf.color,
       benchmarkSymbol: pf.benchmarkSymbol,
       cash: toNum(cash),

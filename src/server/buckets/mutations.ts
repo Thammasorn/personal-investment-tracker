@@ -14,6 +14,7 @@ import { createTransaction } from '@/server/core/ledger-write'
 import { getSettings } from '@/server/core/settings'
 import { computeValuation } from '@/server/core/valuation'
 import { AppError, invalid, notFound } from '@/server/errors'
+import { clearPortfolioSplit, handOverBucketPortfolio } from '@/server/goals'
 import { bucketKeys, syncBucketActions } from './rules'
 import {
   confirmContributionInput,
@@ -116,7 +117,6 @@ export async function createBucket(userId: string, raw: CreateBucketInput, opts:
         institution: blank(input.accountName),
         currency: 'THB',
         trackCash: true,
-        goalId: input.linkedGoalId ?? null,
         position: (pos?.m ?? -1) + 1,
       })
       .returning()
@@ -196,7 +196,6 @@ export async function updateBucket(userId: string, raw: UpdateBucketInput): Prom
       const pfPatch: Partial<typeof portfolios.$inferInsert> = {}
       if (patch.name && pf.name === `${PORTFOLIO_PREFIX}${existing.name}`) pfPatch.name = `${PORTFOLIO_PREFIX}${patch.name}`
       if (patch.accountName !== undefined && (pf.institution ?? null) === (existing.accountName ?? null)) pfPatch.institution = patch.accountName
-      if (patch.linkedGoalId !== undefined && (pf.goalId ?? null) === (existing.linkedGoalId ?? null)) pfPatch.goalId = patch.linkedGoalId
       if (Object.keys(pfPatch).length) await db.update(portfolios).set(pfPatch).where(eq(portfolios.id, pf.id))
     }
   }
@@ -204,7 +203,10 @@ export async function updateBucket(userId: string, raw: UpdateBucketInput): Prom
   return row!
 }
 
-/** Hides the bucket. Its portfolio is archived too when it is empty; money left in it stays visible under portfolios. */
+/**
+ * Hides the bucket. Its portfolio is archived too when it is empty; money left in it stays visible
+ * under portfolios — as an ordinary portfolio that keeps serving the bucket's goal (GOAL-08).
+ */
 export async function archiveBucket(userId: string, id: string): Promise<{ portfolioKept: boolean }> {
   const existing = await getBucketRow(userId, id)
   const [state] = await loadBucketStates(userId, { ids: [id], includeArchived: true, today: todayBkk() })
@@ -216,6 +218,7 @@ export async function archiveBucket(userId: string, id: string): Promise<{ portf
       .set({ archivedAt: new Date() })
       .where(and(eq(portfolios.userId, userId), eq(portfolios.id, existing.portfolioId)))
   }
+  if (!existing.archivedAt && existing.portfolioId) await handOverBucketPortfolio(userId, existing.portfolioId, existing.linkedGoalId)
   await refreshActions(userId)
   return { portfolioKept: !empty && !!existing.portfolioId }
 }
@@ -228,6 +231,8 @@ export async function restoreBucket(userId: string, id: string): Promise<void> {
       .update(portfolios)
       .set({ archivedAt: null })
       .where(and(eq(portfolios.userId, userId), eq(portfolios.id, existing.portfolioId)))
+    // the bucket's own goal link is the only one again
+    await clearPortfolioSplit(userId, existing.portfolioId)
   }
   await refreshActions(userId)
 }
@@ -359,6 +364,7 @@ export async function payBucket(userId: string, raw: PayBucketInput, opts: { tod
       next = { dueDate: rolled.dueDate, startDate: rolled.startDate }
     } else {
       await db.update(buckets).set({ archivedAt: new Date() }).where(and(eq(buckets.id, bucket.id), isNull(buckets.archivedAt)))
+      if (!bucket.archivedAt) await handOverBucketPortfolio(userId, bucket.portfolioId, bucket.linkedGoalId)
       archived = true
     }
   }

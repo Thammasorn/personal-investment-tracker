@@ -8,9 +8,11 @@
  *  - calendar dates are `date` in string mode ('YYYY-MM-DD', Asia/Bangkok business date).
  *  - enum-like columns are TEXT typed with unions from `@/domain/enums`.
  */
+import { sql } from 'drizzle-orm'
 import {
   bigint,
   boolean,
+  check,
   date,
   index,
   integer,
@@ -65,6 +67,8 @@ export type Thresholds = {
   defaultDrawdownPct: number
   /** Default rebalance band when IPS has none (%). */
   defaultRebalanceBandPct: number
+  /** GOAL-08: money leaving a portfolio shared by several goals, as % of it, that asks for a look at the split. */
+  sharedOutflowReviewPct: number
   /** AI-10: days of grace after an expected report before warning. */
   aiStaleGraceDays: number
   /** TAX-06: fund underperformance streak (months) that triggers a switch suggestion. */
@@ -165,6 +169,7 @@ export const portfolios = pgTable(
   {
     id: pk(),
     userId: userRef(),
+    /** Legacy (before GOAL-08): frozen, no longer read or written — the link lives in `goalAllocations`. */
     goalId: uuid('goal_id').references(() => goals.id, { onDelete: 'set null' }),
     type: text('type').$type<PortfolioType>().notNull(),
     name: text('name').notNull(),
@@ -181,6 +186,35 @@ export const portfolios = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index('portfolios_user_idx').on(t.userId)],
+)
+
+/**
+ * GOAL-08: the share (%) of a portfolio that belongs to a goal. Shares of one portfolio add up to
+ * at most 100 — the rest has no goal yet. A sinking-fund bucket's portfolio has no rows here: it
+ * counts whole through `buckets.linkedGoalId`.
+ */
+export const goalAllocations = pgTable(
+  'goal_allocations',
+  {
+    id: pk(),
+    userId: userRef(),
+    goalId: uuid('goal_id')
+      .notNull()
+      .references(() => goals.id, { onDelete: 'cascade' }),
+    portfolioId: uuid('portfolio_id')
+      .notNull()
+      .references(() => portfolios.id, { onDelete: 'cascade' }),
+    /** 8 decimals so a baht amount typed in the split editor reads back to the satang */
+    sharePct: numeric('share_pct', { precision: 11, scale: 8 }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('goal_allocations_goal_portfolio_uq').on(t.goalId, t.portfolioId),
+    index('goal_allocations_portfolio_idx').on(t.portfolioId),
+    index('goal_allocations_user_idx').on(t.userId),
+    check('goal_allocations_share_range', sql`${t.sharePct} > 0 AND ${t.sharePct} <= 100`),
+  ],
 )
 
 export type TargetAllocationItem = {

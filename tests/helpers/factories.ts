@@ -1,6 +1,6 @@
 /** Small builders for integration tests. They write straight to the tables via the app `db`. */
 import { db } from '@/db'
-import { instruments, portfolios, priceHistory, fxRates, transactions } from '@/db/schema'
+import { goalAllocations, instruments, portfolios, priceHistory, fxRates, transactions } from '@/db/schema'
 import type { AssetClass, Currency, Market, PortfolioType, TransactionType } from '@/domain/enums'
 
 let n = 0
@@ -31,6 +31,15 @@ export async function makePortfolio(
   const [row] = await db
     .insert(portfolios)
     .values({ userId, type: 'TH_STOCK', name: `Portfolio ${next()}`, currency: 'THB', ...overrides })
+    .returning()
+  return row!
+}
+
+/** GOAL-08: gives a goal a share (%) of a portfolio — the whole portfolio by default. */
+export async function makeAllocation(userId: string, portfolioId: string, goalId: string, sharePct: number | string = 100) {
+  const [row] = await db
+    .insert(goalAllocations)
+    .values({ userId, portfolioId, goalId, sharePct: String(sharePct) })
     .returning()
   return row!
 }

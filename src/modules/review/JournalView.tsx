@@ -27,7 +27,7 @@ import { EmptyState, FormDialog, InstrumentPicker, LinkButton, PageHeader, Paste
 import { reviewMessages } from './messages'
 import { Glyph } from '@/ui/Glyph'
 
-const KINDS = ['BUY', 'SELL', 'SWITCH', 'ACCEPT', 'REJECT', 'SNOOZE', 'IPS_CHANGE', 'REVIEW', 'NOTE'] as const
+const KINDS = ['BUY', 'SELL', 'SWITCH', 'ACCEPT', 'REJECT', 'SNOOZE', 'IPS_CHANGE', 'GOAL_SPLIT', 'REVIEW', 'NOTE'] as const
 const MOODS = ['CALM', 'CONFIDENT', 'ANXIOUS', 'FOMO', 'UNSURE'] as const
 const KIND_TONE: Record<string, PastelName> = {
   BUY: 'mint',
@@ -37,6 +37,7 @@ const KIND_TONE: Record<string, PastelName> = {
   REJECT: 'grey',
   SNOOZE: 'lilac',
   IPS_CHANGE: 'lavender',
+  GOAL_SPLIT: 'sky',
   REVIEW: 'peach',
   NOTE: 'pink',
 }

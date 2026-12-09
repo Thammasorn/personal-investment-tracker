@@ -1,7 +1,7 @@
-/** Goals: CRUD, portfolio / bucket links, planned events and progress summaries (GOAL-01/02/07). */
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+/** Goals: CRUD, portfolio / bucket links, planned events and progress summaries (GOAL-01/02/07/08). */
+import { and, asc, eq, isNull } from 'drizzle-orm'
 import { db } from '@/db'
-import { buckets, goals, portfolios } from '@/db/schema'
+import { buckets, goals } from '@/db/schema'
 import { isValidISODate, todayBkk, type ISODate } from '@/domain/dates'
 import { DEFAULT_INFLATION_PCT } from '@/domain/defaults'
 import type { PortfolioType } from '@/domain/enums'
@@ -11,6 +11,7 @@ import { D, ZERO, toDb, toNum } from '@/domain/money'
 import { resolveActions } from '@/server/core/inbox'
 import { getValuation, type Valuation } from '@/server/core/valuation'
 import { invalid, notFound } from '@/server/errors'
+import { getPortfolioSplits, type PortfolioGoalShare, type PortfolioSplit } from './allocations'
 
 export type GoalRow = typeof goals.$inferSelect
 
@@ -21,8 +22,14 @@ export type GoalLink = {
   kind: 'PORTFOLIO' | 'BUCKET'
   id: string
   name: string
-  /** value counted toward the goal (0 for a bucket whose portfolio is already linked itself) */
+  /** value counted toward the goal: the goal's slice of a portfolio, or the whole money of a bucket */
   valueThb: number
+  /** GOAL-08: share of the portfolio that belongs to this goal (null for a bucket — it counts whole) */
+  sharePct: number | null
+  /** value of the whole portfolio behind the link */
+  portfolioValueThb: number
+  /** GOAL-08: names of the other goals that share the same portfolio */
+  sharedWith: string[]
   portfolioType: PortfolioType | null
   icon: string | null
 }
@@ -99,24 +106,38 @@ function summarize(
   g: GoalRow,
   valuation: Valuation,
   bucketRows: (typeof buckets.$inferSelect)[],
+  splits: Map<string, PortfolioSplit>,
   today: ISODate,
 ): GoalSummary {
   const links: GoalLink[] = []
-  const counted = new Set<string>()
   let current = ZERO
+  // GOAL-08: an ordinary portfolio counts by the share this goal owns
   for (const p of valuation.portfolios) {
-    if (p.goalId !== g.id) continue
-    counted.add(p.id)
-    current = current.plus(p.valueThb)
-    links.push({ kind: 'PORTFOLIO', id: p.id, name: p.name, valueThb: p.valueThb, portfolioType: p.type, icon: null })
+    const split = splits.get(p.id)
+    const mine = split?.shares.find((s) => s.goalId === g.id)
+    if (!split || !mine) continue
+    current = current.plus(mine.valueThb)
+    links.push({
+      kind: 'PORTFOLIO',
+      id: p.id,
+      name: p.name,
+      valueThb: mine.valueThb,
+      sharePct: mine.sharePct,
+      portfolioValueThb: p.valueThb,
+      sharedWith: split.shares.filter((s) => s.goalId !== g.id).map((s) => s.goalName),
+      portfolioType: p.type,
+      icon: null,
+    })
   }
+  // a bucket's portfolio counts whole (once, even when two buckets keep their money in it)
+  const counted = new Set<string>()
   for (const b of bucketRows) {
     if (b.linkedGoalId !== g.id) continue
     const pf = b.portfolioId ? valuation.portfolios.find((p) => p.id === b.portfolioId) : undefined
     const value = pf && !counted.has(pf.id) ? pf.valueThb : 0
     if (pf) counted.add(pf.id)
     current = current.plus(value)
-    links.push({ kind: 'BUCKET', id: b.id, name: b.name, valueThb: value, portfolioType: pf?.type ?? null, icon: b.icon })
+    links.push({ kind: 'BUCKET', id: b.id, name: b.name, valueThb: value, sharePct: null, portfolioValueThb: pf?.valueThb ?? 0, sharedWith: [], portfolioType: pf?.type ?? null, icon: b.icon })
   }
   const plan = planOf(g)
   const p = planProgress({
@@ -170,20 +191,15 @@ export async function getGoalSummaries(userId: string, valuation?: Valuation): P
     .orderBy(asc(goals.priority), asc(goals.targetDate), asc(goals.createdAt))
   if (rows.length === 0) return []
   const v = valuation ?? (await getValuation(userId))
-  const bucketRows = await db
-    .select()
-    .from(buckets)
-    .where(
-      and(
-        eq(buckets.userId, userId),
-        isNull(buckets.archivedAt),
-        inArray(
-          buckets.linkedGoalId,
-          rows.map((r) => r.id),
-        ),
-      ),
-    )
-  return rows.map((g) => summarize(g, v, bucketRows, v.today ?? todayBkk()))
+  const [bucketRows, splits] = await Promise.all([
+    db
+      .select()
+      .from(buckets)
+      .where(and(eq(buckets.userId, userId), isNull(buckets.archivedAt)))
+      .orderBy(asc(buckets.createdAt)),
+    getPortfolioSplits(userId, v),
+  ])
+  return rows.map((g) => summarize(g, v, bucketRows, splits, v.today ?? todayBkk()))
 }
 
 export async function getGoalSummary(userId: string, goalId: string, valuation?: Valuation): Promise<GoalSummary | null> {
@@ -295,23 +311,12 @@ export async function deleteGoalEvent(userId: string, goalId: string, eventId: s
     .where(and(eq(goals.userId, userId), eq(goals.id, goalId)))
 }
 
-/** Deletes the goal; linked portfolios / buckets are simply unlinked (FK set null). */
+/** Deletes the goal; its buckets are unlinked and its shares of portfolios go back to "no goal yet". */
 export async function deleteGoal(userId: string, id: string): Promise<void> {
   await ownGoal(userId, id)
   await db.delete(goals).where(and(eq(goals.userId, userId), eq(goals.id, id)))
   // its event reminders would point at a page that no longer exists
   await resolveActions(userId, `goal-event:${id}:`, [], { includeAccepted: true })
-}
-
-/** GOAL-02: link (goalId) or unlink (null) a portfolio. One portfolio serves one goal. */
-export async function linkPortfolioToGoal(userId: string, portfolioId: string, goalId: string | null): Promise<void> {
-  if (goalId) await ownGoal(userId, goalId)
-  const rows = await db
-    .update(portfolios)
-    .set({ goalId })
-    .where(and(eq(portfolios.userId, userId), eq(portfolios.id, portfolioId)))
-    .returning({ id: portfolios.id })
-  if (rows.length === 0) throw notFound('ไม่พบพอร์ตนี้')
 }
 
 /** GOAL-02: link (goalId) or unlink (null) a sinking-fund bucket. */
@@ -329,34 +334,39 @@ export type LinkCandidate = {
   kind: 'PORTFOLIO' | 'BUCKET'
   id: string
   name: string
+  /** whole value of the portfolio / bucket */
   valueThb: number
-  /** goal it is linked to right now (null = free) */
+  /** bucket only: the goal it is linked to right now (null = free) */
   goalId: string | null
   goalName: string | null
+  /** GOAL-08, portfolio only: the goals that already own a share, and what is still free */
+  shares: PortfolioGoalShare[]
+  freePct: number
 }
 
 /** Everything that could be linked to a goal, with where it is linked today. */
 export async function listLinkCandidates(userId: string, valuation?: Valuation): Promise<LinkCandidate[]> {
   const v = valuation ?? (await getValuation(userId))
-  const [goalRows, bucketRows] = await Promise.all([
+  const [goalRows, bucketRows, splits] = await Promise.all([
     db.select({ id: goals.id, name: goals.name }).from(goals).where(eq(goals.userId, userId)),
     db
       .select()
       .from(buckets)
       .where(and(eq(buckets.userId, userId), isNull(buckets.archivedAt)))
       .orderBy(asc(buckets.createdAt)),
+    getPortfolioSplits(userId, v),
   ])
   const goalName = new Map(goalRows.map((g) => [g.id, g.name]))
-  const bucketPortfolios = new Set(bucketRows.map((b) => b.portfolioId).filter((x): x is string => !!x))
   const out: LinkCandidate[] = []
   for (const p of v.portfolios) {
+    const split = splits.get(p.id)
     // a sinking-fund portfolio is linked through its bucket
-    if (bucketPortfolios.has(p.id)) continue
-    out.push({ kind: 'PORTFOLIO', id: p.id, name: p.name, valueThb: p.valueThb, goalId: p.goalId, goalName: p.goalId ? (goalName.get(p.goalId) ?? null) : null })
+    if (!split || split.bucketBacked) continue
+    out.push({ kind: 'PORTFOLIO', id: p.id, name: p.name, valueThb: p.valueThb, goalId: null, goalName: null, shares: split.shares, freePct: split.unassignedPct })
   }
   for (const b of bucketRows) {
     const pf = b.portfolioId ? v.portfolios.find((p) => p.id === b.portfolioId) : undefined
-    out.push({ kind: 'BUCKET', id: b.id, name: b.name, valueThb: pf?.valueThb ?? 0, goalId: b.linkedGoalId, goalName: b.linkedGoalId ? (goalName.get(b.linkedGoalId) ?? null) : null })
+    out.push({ kind: 'BUCKET', id: b.id, name: b.name, valueThb: pf?.valueThb ?? 0, goalId: b.linkedGoalId, goalName: b.linkedGoalId ? (goalName.get(b.linkedGoalId) ?? null) : null, shares: [], freePct: 0 })
   }
   return out
 }

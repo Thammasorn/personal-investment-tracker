@@ -22,6 +22,7 @@ import {
 } from '@/server/portfolio/actions'
 import { PASTEL_NAMES, pastel, type PickablePastel } from '@/theme/tokens'
 import { FormDialog, useConfirm } from '@/ui'
+import { iconize } from '@/ui/Glyph'
 import { portfolioMessages } from './messages'
 import { PORTFOLIO_EMOJI, PORTFOLIO_TONE } from './meta'
 
@@ -33,7 +34,8 @@ export type PortfolioFormValue = {
   accountLast4: string | null
   currency: Currency
   trackCash: boolean
-  goalId: string | null
+  /** GOAL-08: the goals this portfolio holds money for, as one line — changed through the split card, not here */
+  goalLabel: string | null
   benchmarkSymbol: string | null
   color: string | null
   hasTransactions: boolean
@@ -91,7 +93,7 @@ export function PortfolioFormDialog({
     setLast4(initial?.accountLast4 ?? '')
     setCurrency(initial?.currency ?? currencyDefault(DEFAULT_TYPE))
     setTrackCash(initial?.trackCash ?? false)
-    setGoalId(initial?.goalId ?? '')
+    setGoalId('')
     setBenchmark(initial?.benchmarkSymbol ?? '')
     setColor(initial?.color && (PASTEL_NAMES as readonly string[]).includes(initial.color) ? (initial.color as PickablePastel) : null)
   }, [open, initial])
@@ -114,11 +116,10 @@ export function PortfolioFormDialog({
       accountLast4: last4,
       currency,
       trackCash,
-      goalId: goalId || null,
       benchmarkSymbol: benchmark,
       color,
     }
-    const res = initial ? await updatePortfolioAction({ id: initial.id, ...payload }) : await createPortfolioAction(payload)
+    const res = initial ? await updatePortfolioAction({ id: initial.id, ...payload }) : await createPortfolioAction({ ...payload, goalId: goalId || null })
     setBusy(false)
     if (!res.ok) {
       setErrors(res.fieldErrors ?? {})
@@ -245,15 +246,28 @@ export function PortfolioFormDialog({
           {trackCash ? t.fTrackCashOn : t.fTrackCashOff}
         </Typography>
       </Box>
-      <TextField select label={t.fGoal} value={goalId} onChange={(e) => setGoalId(e.target.value)}>
-        <MenuItem value="">{t.fGoalNone}</MenuItem>
-        {goals.map((g) => (
-          <MenuItem key={g.id} value={g.id}>
-            {g.icon ? `${g.icon} ` : ''}
-            {g.name}
-          </MenuItem>
-        ))}
-      </TextField>
+      {initial ? (
+        // a rename must never change who owns the money: the split has its own editor (GOAL-08)
+        <Box sx={{ p: 1.5, borderRadius: 3, bgcolor: 'var(--pt-surface-2)', border: '1px solid var(--pt-border)' }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+            {t.fGoal}
+          </Typography>
+          <Typography sx={{ fontWeight: 500 }}>{iconize(initial.goalLabel ?? t.fGoalNone)}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+            {t.fGoalEditHelp}
+          </Typography>
+        </Box>
+      ) : (
+        <TextField select label={t.fGoal} value={goalId} onChange={(e) => setGoalId(e.target.value)} helperText={t.fGoalCreateHelp}>
+          <MenuItem value="">{t.fGoalNone}</MenuItem>
+          {goals.map((g) => (
+            <MenuItem key={g.id} value={g.id}>
+              {g.icon ? `${g.icon} ` : ''}
+              {g.name}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
       <TextField
         label={t.fBenchmark}
         placeholder={t.fBenchmarkPh}

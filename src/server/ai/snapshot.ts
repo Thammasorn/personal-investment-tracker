@@ -82,8 +82,21 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
   const driftBy = new Map((drift ?? []).map((d) => [d.portfolioId, d]))
   const hygieneBy = new Map((health?.hygiene ?? []).map((h) => [h.portfolioId, h.flags]))
 
+  // GOAL-08: goals and portfolios point at each other — a goal owns a share of a portfolio
+  const goalRefs = new Map((goals ?? []).map((g, i) => [g.id, `goal-${i + 1}`]))
+  const bucketPortfolio = new Map((buckets ?? []).map((b) => [b.id, b.portfolioId]))
+  const bucketBacked = new Set(bucketPortfolio.values())
+  const fundedPortfolio = (l: { kind: 'PORTFOLIO' | 'BUCKET'; id: string }) => (l.kind === 'PORTFOLIO' ? l.id : (bucketPortfolio.get(l.id) ?? null))
+  const goalsOf = (portfolioId: string): SnapshotPortfolio['goals'] =>
+    (goals ?? []).flatMap((g) =>
+      g.links
+        .filter((l) => fundedPortfolio(l) === portfolioId && (l.kind === 'PORTFOLIO' || l.valueThb > 0))
+        .map((l) => ({ goal_ref: goalRefs.get(g.id)!, label: scrub(g.name), share_pct: l.sharePct ?? 100, value_thb: r2(l.valueThb) })),
+    )
+
   const portfolios: SnapshotPortfolio[] = valuation.portfolios.map((p) => {
     const ips = policies?.get(p.id) ?? null
+    const funds = goalsOf(p.id)
     const d = driftBy.get(p.id)
     const symbolOf = new Map(p.holdings.map((h) => [h.instrumentId, h.symbol]))
     return {
@@ -126,6 +139,9 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
           }
         : null,
       drift: d?.hasTargets ? { out_of_band: d.outOfBand, max_abs_drift_pct: r2(d.maxAbsDriftPct) } : null,
+      goals: funds,
+      // a sinking-fund bucket's money already has a purpose even without a goal
+      unassigned_pct: !goals || (bucketBacked.has(p.id) && funds.length === 0) ? null : r2(Math.max(0, 100 - funds.reduce((x, f) => x + f.share_pct, 0))),
       hygiene_flags: (hygieneBy.get(p.id) ?? []).map((f) => ({
         type: f.type,
         overlap_kind: f.overlapKind ?? null,
@@ -228,11 +244,16 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
     }))
 
   const goalList: SnapshotGoal[] = (goals ?? []).map((g) => ({
+    ref: goalRefs.get(g.id)!,
     label: scrub(g.name),
     category: g.category,
     target_thb: r2(g.targetAmount),
     target_date: g.targetDate,
     current_thb: r2(g.currentValueThb),
+    funding: g.links.map((l) => {
+      const pf = fundedPortfolio(l)
+      return { kind: l.kind, label: scrub(l.name), portfolio_ref: pf ? (refs.get(pf) ?? null) : null, share_pct: l.sharePct ?? 100, value_thb: r2(l.valueThb) }
+    }),
     progress_pct: r2(g.progressPct),
     verdict: g.verdict,
     required_monthly_thb: r2(g.requiredMonthly),

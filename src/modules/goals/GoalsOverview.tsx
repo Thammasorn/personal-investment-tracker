@@ -7,6 +7,7 @@ import type { Locale } from '@/domain/enums'
 import { formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { PORTFOLIO_EMOJI, portfolioTone } from '@/modules/portfolio/meta'
+import type { GoalChoice, PortfolioSplit } from '@/server/goals/allocations'
 import type { DriftReportView } from '@/server/goals/drift'
 import type { GoalSummary } from '@/server/goals/goals'
 import type { PolicyView } from '@/server/goals/policy'
@@ -18,6 +19,8 @@ import { AddGoalButton } from './GoalActions'
 import { GoalCard } from './GoalBits'
 import { LinkBox } from './links'
 import type { GoalsMessages } from './messages'
+import { SplitEditButton } from './PortfolioSplitDialog'
+import { sharePctText } from './split-bits'
 import { Term } from '@/ui/Term'
 
 /** big totals must fit two-up on a 390 px phone */
@@ -29,8 +32,27 @@ export type StrategyRow = {
   drift: DriftReportView | null
 }
 
-/** /goals — GOAL-01/02 goal cards + one line per portfolio about its IPS (GOAL-03/05). */
-export function GoalsOverview({ goals, strategies, t, locale }: { goals: GoalSummary[]; strategies: StrategyRow[]; t: GoalsMessages; locale: Locale }) {
+/**
+ * /goals — GOAL-01/02 goal cards, the money that has no goal yet (GOAL-08) and one line per
+ * portfolio about its IPS (GOAL-03/05).
+ */
+export function GoalsOverview({
+  goals,
+  strategies,
+  unassigned,
+  goalChoices,
+  t,
+  locale,
+}: {
+  goals: GoalSummary[]
+  strategies: StrategyRow[]
+  /** ordinary portfolios with money that no goal owns yet */
+  unassigned: PortfolioSplit[]
+  goalChoices: GoalChoice[]
+  t: GoalsMessages
+  locale: Locale
+}) {
+  const unassignedThb = unassigned.reduce((a, s) => a + s.unassignedThb, 0)
   const totalTarget = goals.reduce((a, g) => a + g.targetAmount, 0)
   const totalNow = goals.reduce((a, g) => a + Math.min(g.currentValueThb, g.targetAmount), 0)
   const onTrack = goals.filter((g) => g.verdict === 'ACHIEVED' || g.verdict === 'ON_TRACK').length
@@ -78,6 +100,35 @@ export function GoalsOverview({ goals, strategies, t, locale }: { goals: GoalSum
               </Grid>
             ))}
           </Grid>
+          {unassigned.length > 0 && (
+            <SectionCard
+              title={t.split.unassignedTitle}
+              subtitle={t.split.unassignedHelp(unassigned.length)}
+              action={<Money value={unassignedThb} dp={0} sx={{ fontWeight: 700, fontSize: '1.1rem' }} />}
+              sx={{ mb: 3 }}
+            >
+              <Stack spacing={1.25}>
+                {unassigned.map((s) => (
+                  <Stack key={s.portfolioId} direction="row" spacing={1.5} sx={{ alignItems: 'center' }} data-testid="unassigned-row">
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+                        {s.portfolioName}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        {s.shares.length === 0 ? t.split.empty : t.split.freeOf(sharePctText(s.unassignedPct))}
+                      </Typography>
+                    </Box>
+                    <Money value={s.unassignedThb} dp={0} sx={{ fontWeight: 600 }} />
+                    <SplitEditButton
+                      portfolio={{ id: s.portfolioId, name: s.portfolioName, valueThb: s.valueThb, shares: s.shares.map((x) => ({ goalId: x.goalId, sharePct: x.sharePct })) }}
+                      goals={goalChoices}
+                      label={t.split.edit}
+                    />
+                  </Stack>
+                ))}
+              </Stack>
+            </SectionCard>
+          )}
         </>
       )}
 

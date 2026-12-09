@@ -697,6 +697,13 @@ export type SnapshotPortfolio = {
   } | null
   drift: { out_of_band: boolean; max_abs_drift_pct: number } | null
   /**
+   * GOAL-08: the goals this portfolio holds money for. A goal owns a share (%), so its slice moves
+   * with the market and with every deposit / withdrawal. `unassigned_pct` has no goal yet (null
+   * when goals could not be read).
+   */
+  goals: { goal_ref: string; label: string | null; share_pct: number; value_thb: number }[]
+  unassigned_pct: number | null
+  /**
    * WATCH-03 monthly hygiene flags (facts only: too small / overlap / stale thesis / over the IPS
    * limit). The app does not pick what to merge or cut — Claude does, as TRIM / REBALANCE / HOLD.
    */
@@ -775,11 +782,18 @@ export type SnapshotBucket = {
 }
 
 export type SnapshotGoal = {
+  ref: string
   label: string | null
   category: string
   target_thb: number
   target_date: ISODate
+  /** sum of `funding[].value_thb` */
   current_thb: number
+  /**
+   * GOAL-08: where the goal's money is. A portfolio counts by the share this goal owns (the rest
+   * of that portfolio may belong to other goals); a sinking-fund bucket counts whole.
+   */
+  funding: { kind: 'PORTFOLIO' | 'BUCKET'; label: string | null; portfolio_ref: string | null; share_pct: number; value_thb: number }[]
   progress_pct: number
   verdict: string
   required_monthly_thb: number

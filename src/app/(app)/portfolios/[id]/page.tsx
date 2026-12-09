@@ -8,6 +8,7 @@ import { getLocale, getT } from '@/i18n/server'
 import { formatDate, formatNumber } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import PolicySummaryCard from '@/modules/goals/PolicySummaryCard'
+import PortfolioGoalsCard from '@/modules/goals/PortfolioGoalsCard'
 import RelatedNotes from '@/modules/notes/RelatedNotes'
 import { AllocationDonut } from '@/modules/portfolio/AllocationDonut'
 import { portfolioMessages } from '@/modules/portfolio/messages'
@@ -88,7 +89,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
           <Stack direction="row" spacing={0.75} component="span" sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5, mt: 0.25 }}>
             <PastelChip tone={tone}>{t.portfolioType[p.type]}</PastelChip>
             <StatusChip status={data.status} locale={locale} />
-            <span>{iconize([p.institution, data.accountLast4 ? `•••• ${data.accountLast4}` : null, data.goal ? `${data.goal.icon ?? '🎯'} ${data.goal.name}` : null].filter(Boolean).join(' · '))}</span>
+            <span>{iconize([p.institution, data.accountLast4 ? `•••• ${data.accountLast4}` : null, data.goalLabel].filter(Boolean).join(' · '))}</span>
           </Stack>
         }
         actions={
@@ -102,7 +103,7 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
               accountLast4: data.accountLast4,
               currency: p.currency,
               trackCash: p.trackCash,
-              goalId: p.goalId,
+              goalLabel: data.goalLabel,
               benchmarkSymbol: p.benchmarkSymbol,
               color: p.color,
               hasTransactions: p.hasTransactions,
@@ -218,9 +219,21 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
         </Grid>
       </Grid>
 
-      <Box sx={{ mb: 2 }}>
-        <PolicySummaryCard portfolioId={p.id} />
-      </Box>
+      {/* a bucket's portfolio has its goal on the bucket — no split card (GOAL-08) */}
+      {data.bucketBacked ? (
+        <Box sx={{ mb: 2 }}>
+          <PolicySummaryCard portfolioId={p.id} />
+        </Box>
+      ) : (
+        <Grid container spacing={2} sx={{ mb: 2 }}>
+          <Grid size={{ xs: 12, md: 7 }}>
+            <PolicySummaryCard portfolioId={p.id} />
+          </Grid>
+          <Grid size={{ xs: 12, md: 5 }}>
+            <PortfolioGoalsCard portfolioId={p.id} />
+          </Grid>
+        </Grid>
+      )}
 
       <PortfolioTabs
         portfolio={p}

@@ -88,6 +88,11 @@ curl -s -H "Authorization: Bearer $PORTRACKER_TOKEN" http://localhost:3210/api/a
              "max_holdings": 15, "monthly_dca_thb": 20000,
              "targets": [{ "label": "VOO", "symbol": "VOO", "target_pct": 30, "actual_pct": 33.4, "drift_pct": 3.4 }] },
     "drift": { "out_of_band": false, "max_abs_drift_pct": 3.4 },
+    // GOAL-08: one portfolio can hold money for several goals. A goal owns a share (%), so its slice moves
+    // with the market and with every deposit / withdrawal; unassigned_pct has no goal yet.
+    "goals": [{ "goal_ref": "goal-1", "label": "เกษียณ", "share_pct": 70, "value_thb": 840000 },
+              { "goal_ref": "goal-2", "label": "แต่งงาน", "share_pct": 30, "value_thb": 360000 }],
+    "unassigned_pct": 0,
     // WATCH-03 monthly hygiene flags — facts only. The app does not pick what to merge or cut:
     // decide per holding (merge = two-leg REBALANCE with target.trades, cut = TRIM pct 100,
     // add = ADD, keep = HOLD with a reason). Same sector ≠ same business.
@@ -123,8 +128,12 @@ curl -s -H "Authorization: Bearer $PORTRACKER_TOKEN" http://localhost:3210/api/a
     "ladder": { "min_months": 0, "max_months": 3, "max_risky_pct": 0, "allowed": ["MONEY_MARKET", "DEPOSIT", "CASH"] },
     "glide_down": "CRITICAL"
   }],
-  "goals": [{ "label": "เกษียณ", "category": "RETIREMENT", "target_thb": 20000000, "target_date": "2050-01-01",
+  "goals": [{ "ref": "goal-1", "label": "เกษียณ", "category": "RETIREMENT", "target_thb": 20000000, "target_date": "2050-01-01",
               "current_thb": 2100000, "progress_pct": 10.5, "verdict": "ON_TRACK", "required_monthly_thb": 25000,
+              // GOAL-08: where the goal's money is — its share of each portfolio (the rest of that portfolio may
+              // belong to other goals) and its sinking-fund buckets (whole). current_thb is the sum.
+              "funding": [{ "kind": "PORTFOLIO", "label": "หุ้น US เติบโต", "portfolio_ref": "us-stock-1", "share_pct": 70, "value_thb": 840000 },
+                          { "kind": "PORTFOLIO", "label": "กองทุนลดหย่อนภาษี", "portfolio_ref": "tax-fund-1", "share_pct": 100, "value_thb": 1260000 }],
               "monthly_contribution_thb": 36000, "monthly_now_thb": 36000, "expected_return_pct": 5,
               "contribution_growth_pct": 3, "projected_thb": 21400000, "shortfall_date": null,
               // GOAL-07: what the owner plans ahead — the projection above already follows these month by month.

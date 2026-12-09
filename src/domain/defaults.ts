@@ -6,6 +6,7 @@ export const DEFAULT_THRESHOLDS = {
   thesisStaleDays: 90,
   defaultDrawdownPct: 15,
   defaultRebalanceBandPct: 5,
+  sharedOutflowReviewPct: 10,
   aiStaleGraceDays: 2,
   fundUnderperformMonths: 3,
   fundDrawdownPct: 10,
