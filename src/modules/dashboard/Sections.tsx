@@ -95,6 +95,7 @@ export function TodoCard({ actions }: { actions: DashboardData['actions'] }) {
     <SectionCard
       id="todo"
       dense
+      inverted
       title={t.todo.title}
       subtitle={actions.open > 0 ? t.todo.count(actions.open) : undefined}
       sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}

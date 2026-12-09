@@ -41,8 +41,8 @@ export function NotificationRow({ n, onOpen, dense }: { n: NotificationView; onO
         gap: 1.5,
         px: dense ? 2 : 2.5,
         py: dense ? 1.25 : 1.5,
-        bgcolor: n.read ? 'transparent' : 'var(--pt-lavender-bg)',
-        '&:hover': { bgcolor: n.read ? 'action.hover' : 'var(--pt-lavender-bg)' },
+        bgcolor: n.read ? 'transparent' : 'var(--pt-accent-bg)',
+        '&:hover': { bgcolor: n.read ? 'action.hover' : 'var(--pt-accent-bg)' },
       }}
     >
       <PastelIcon tone={meta.tone} size={dense ? 34 : 38} sx={n.read ? undefined : { bgcolor: 'background.paper' }}>

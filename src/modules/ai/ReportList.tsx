@@ -95,7 +95,7 @@ export function ReportList({ reports, openAiActions }: { reports: ReportListItem
           <>
             <Grid container spacing={2}>
               <Grid size={{ xs: 6, md: 4 }}>
-                <StatCard tone="lavender" icon={<ArticleRoundedIcon />} label={t.statReports} value={reports.length} />
+                <StatCard tone="accent" icon={<ArticleRoundedIcon />} label={t.statReports} value={reports.length} />
               </Grid>
               <Grid size={{ xs: 6, md: 4 }}>
                 <StatCard tone="coral" icon={<MarkEmailUnreadRoundedIcon />} label={t.statUnread} value={unread} />

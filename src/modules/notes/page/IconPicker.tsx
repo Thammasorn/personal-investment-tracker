@@ -37,7 +37,7 @@ export function IconPicker({ icon, fallback, canEdit, onPick }: { icon: string |
         </Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(8, 36px)', sm: 'repeat(12, 36px)' }, gap: 0.25 }}>
           {PAGE_ICONS.map((e) => (
-            <IconButton key={e} aria-label={e} aria-pressed={e === icon} onClick={() => pick(e)} sx={{ fontSize: 20, width: 36, height: 36, borderRadius: '10px', ...(e === icon ? { bgcolor: 'var(--pt-lavender-bg)' } : {}) }}>
+            <IconButton key={e} aria-label={e} aria-pressed={e === icon} onClick={() => pick(e)} sx={{ fontSize: 20, width: 36, height: 36, borderRadius: '10px', ...(e === icon ? { bgcolor: 'var(--pt-accent-bg)' } : {}) }}>
               <span aria-hidden>{e}</span>
             </IconButton>
           ))}

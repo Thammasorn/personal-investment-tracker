@@ -186,8 +186,8 @@ export function BucketFormDialog({
                   borderRadius: 3,
                   cursor: 'pointer',
                   border: '2px solid',
-                  borderColor: selected ? pastel.lavender.main : 'transparent',
-                  bgcolor: selected ? pastel.lavender.bg : pastel.grey.bg,
+                  borderColor: selected ? pastel.accent.main : 'transparent',
+                  bgcolor: selected ? pastel.accent.bg : pastel.grey.bg,
                 }}
               >
                 {i}

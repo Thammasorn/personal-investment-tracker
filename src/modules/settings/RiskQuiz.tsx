@@ -80,7 +80,7 @@ export function RiskQuiz({
           variant="determinate"
           value={(answered / total) * 100}
           aria-label={r.questionOf(step + 1, total)}
-          sx={{ height: 6, borderRadius: 999, bgcolor: pastel.lavender.bg, '& .MuiLinearProgress-bar': { borderRadius: 999, bgcolor: pastel.lavender.main } }}
+          sx={{ height: 6, borderRadius: 999, bgcolor: pastel.accent.bg, '& .MuiLinearProgress-bar': { borderRadius: 999, bgcolor: pastel.accent.main } }}
         />
       </Box>
 
@@ -115,11 +115,11 @@ export function RiskQuiz({
                 minHeight: 52,
                 borderRadius: '16px',
                 border: '1px solid',
-                borderColor: selected ? pastel.lavender.main : 'var(--pt-border)',
-                bgcolor: selected ? pastel.lavender.bg : 'var(--pt-surface)',
+                borderColor: selected ? pastel.accent.main : 'var(--pt-border)',
+                bgcolor: selected ? pastel.accent.bg : 'var(--pt-surface)',
                 transition: 'background-color .12s, border-color .12s',
-                '&:hover': { borderColor: pastel.lavender.main },
-                '&.Mui-focusVisible': { outline: `2px solid ${pastel.lavender.main}`, outlineOffset: 2 },
+                '&:hover': { borderColor: pastel.accent.main },
+                '&.Mui-focusVisible': { outline: `2px solid ${pastel.accent.main}`, outlineOffset: 2 },
               }}
             >
               <Box
@@ -133,13 +133,13 @@ export function RiskQuiz({
                   placeItems: 'center',
                   fontSize: '0.78rem',
                   fontWeight: 700,
-                  bgcolor: selected ? pastel.lavender.main : pastel.grey.bg,
+                  bgcolor: selected ? pastel.accent.main : pastel.grey.bg,
                   color: selected ? 'var(--pt-surface)' : pastel.grey.fg,
                 }}
               >
                 {String.fromCharCode(65 + i)}
               </Box>
-              <Typography variant="body2" sx={{ fontWeight: selected ? 600 : 400, color: selected ? pastel.lavender.fg : 'text.primary' }}>
+              <Typography variant="body2" sx={{ fontWeight: selected ? 600 : 400, color: selected ? pastel.accent.fg : 'text.primary' }}>
                 {label}
               </Typography>
             </ButtonBase>

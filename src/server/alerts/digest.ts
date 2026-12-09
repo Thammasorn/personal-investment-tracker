@@ -113,8 +113,8 @@ function digestHtml(c: DigestContent): string {
     .join('')
   return `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:16px">
   <h2 style="font-size:18px;margin:0 0 12px">${escapeHtml(c.title)}</h2>
-  <div style="background:#f7f7fb;border-radius:16px;padding:16px;line-height:1.6;color:#2b2d42">${items}</div>
-  <p style="margin-top:16px"><a href="${appUrl(routes.home())}" style="color:#5b6cd0">เปิด Portracker</a></p>
+  <div style="background:#f1f1f4;border-radius:20px;padding:16px;line-height:1.6;color:#15161a">${items}</div>
+  <p style="margin-top:16px"><a href="${appUrl(routes.home())}" style="color:#15161a;font-weight:600">เปิด Portracker</a></p>
 </div>`
 }
 

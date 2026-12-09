@@ -82,7 +82,7 @@ export async function ReportsHub({ data }: { data: ReportsHubData }) {
           <HubCard
             href={routes.reportPerformance()}
             emoji="📈"
-            tone="lavender"
+            tone="accent"
             title={t.perfTitle}
             subtitle={t.perfSubtitle}
             line={t.perfHubLine(formatPct(data.ytdTwrPct, { sign: true }))}

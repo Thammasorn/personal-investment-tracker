@@ -59,11 +59,11 @@ export default async function DashboardPage() {
     <Stack spacing={{ xs: 2, md: 2.5 }} data-testid="dashboard">
       {/* 1 — greeting, date, data freshness (MKT-07) */}
       <Box>
-        <Typography variant="h3" component="h1" sx={{ fontSize: { xs: '1.25rem', sm: '1.375rem' } }}>
+        <Typography variant="h3" component="h1" sx={{ fontSize: { xs: '1.5rem', md: '1.875rem' }, lineHeight: 1.25 }}>
           {t.hello(greet, user.name)} 👋
         </Typography>
-        <Stack direction="row" sx={{ mt: 0.5, alignItems: 'center', flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.5 }}>
-          <Typography variant="body2" color="text.secondary">
+        <Stack direction="row" sx={{ mt: 0.75, alignItems: 'center', flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.5 }}>
+          <Typography variant="body1" color="text.secondary">
             {formatDate(data.today, locale, 'long')}
           </Typography>
           {data.hasHoldings && <DataAsOf date={data.priceAsOf} locale={locale} stale={stale > 0} />}

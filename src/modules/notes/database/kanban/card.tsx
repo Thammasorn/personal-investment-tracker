@@ -110,8 +110,8 @@ export const cardSurfaceSx = {
   borderRadius: 2,
   boxShadow: 'none',
   transition: 'box-shadow 120ms, border-color 120ms',
-  '&:hover': { borderColor: pastel.lavender.main },
-  '&:focus-within': { borderColor: pastel.lavender.main },
+  '&:hover': { borderColor: pastel.accent.main },
+  '&:focus-within': { borderColor: pastel.accent.main },
 } satisfies SxProps<Theme>
 
 export interface CardShellProps {
@@ -246,7 +246,7 @@ export function CardOverlay({ row, view }: { row: DbRowDTO; view: DbViewDTO }): 
   return (
     <Box
       data-testid="db-card-overlay"
-      sx={[cardSurfaceSx, { px: 1.25, py: 1, cursor: 'grabbing', boxShadow: 'var(--pt-shadow)', borderColor: pastel.lavender.main, transform: 'rotate(1.5deg)' }]}
+      sx={[cardSurfaceSx, { px: 1.25, py: 1, cursor: 'grabbing', boxShadow: 'var(--pt-shadow)', borderColor: pastel.accent.main, transform: 'rotate(1.5deg)' }]}
     >
       <CardContent row={row} view={view} />
     </Box>
@@ -347,7 +347,7 @@ export function QuickAddInput(p: {
         borderRadius: 2,
         bgcolor: 'background.paper',
         border: 1,
-        borderColor: pastel.lavender.main,
+        borderColor: pastel.accent.main,
       }}
     />
   )

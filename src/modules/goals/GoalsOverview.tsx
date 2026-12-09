@@ -63,7 +63,7 @@ export function GoalsOverview({ goals, strategies, t, locale }: { goals: GoalSum
                     {t.remaining} <Money value={Math.max(0, totalTarget - totalNow)} dp={0} />
                   </>
                 }
-                tone="lavender"
+                tone="accent"
                 icon="🎯"
               />
             </Grid>

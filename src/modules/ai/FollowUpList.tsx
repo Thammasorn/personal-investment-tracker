@@ -128,7 +128,7 @@ export function FollowUpList({ items, showSymbol, emptyCompact = true }: { items
                       {f.symbol}
                     </Link>
                   ) : (
-                    <PastelChip tone="lavender">{t.followUpGeneral}</PastelChip>
+                    <PastelChip tone="accent">{t.followUpGeneral}</PastelChip>
                   ))}
                 {due ? <PastelChip tone="coral">{t.followUpDue}</PastelChip> : <PastelChip tone={STATUS_TONE[f.status]}>{t.followUpStatus[f.status]}</PastelChip>}
                 {f.checkDepth === 'FULL' && <PastelChip tone="lilac">{t.depth.FULL}</PastelChip>}

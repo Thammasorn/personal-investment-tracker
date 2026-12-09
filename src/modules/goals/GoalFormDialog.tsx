@@ -125,7 +125,7 @@ export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose
                 key={i}
                 onClick={() => set('icon', i)}
                 aria-pressed={active}
-                sx={{ width: 40, height: 40, borderRadius: 2, fontSize: 20, bgcolor: active ? pastel.lavender.bg : 'transparent', border: '1px solid', borderColor: active ? pastel.lavender.main : 'divider' }}
+                sx={{ width: 40, height: 40, borderRadius: 2, fontSize: 20, bgcolor: active ? pastel.accent.bg : 'transparent', border: '1px solid', borderColor: active ? pastel.accent.main : 'divider' }}
               >
                 {i}
               </ButtonBase>

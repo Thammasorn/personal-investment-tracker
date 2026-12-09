@@ -561,7 +561,7 @@ export function TableView(p: TableViewProps): JSX.Element {
       {selection.selected.size > 0 && canEdit ? (
         <Box
           role="status"
-          sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 40, px: 1.5, borderRadius: 2, bgcolor: pastel.lavender.bg, color: pastel.lavender.fg, fontSize: '0.85rem' }}
+          sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: 40, px: 1.5, borderRadius: 2, bgcolor: pastel.accent.bg, color: pastel.accent.fg, fontSize: '0.85rem' }}
         >
           <span>{t.selected(selection.selected.size)}</span>
           <Button size="small" color="inherit" startIcon={<DeleteOutline fontSize="small" />} onClick={deleteSelected} sx={{ ml: 'auto' }}>

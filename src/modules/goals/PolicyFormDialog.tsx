@@ -174,7 +174,7 @@ export function PolicyFormDialog({
                   setD((cur) => applyTemplate(cur, tpl, locale, classLabel))
                   toast.message(f.templateApplied(tpl.name[locale]))
                 }}
-                sx={{ px: 1.5, py: 0.75, borderRadius: 999, fontSize: '0.82rem', fontWeight: 600, border: '1px solid', borderColor: active ? pastel.lavender.main : 'divider', bgcolor: active ? pastel.lavender.bg : 'transparent', color: active ? pastel.lavender.fg : 'text.primary' }}
+                sx={{ px: 1.5, py: 0.75, borderRadius: 999, fontSize: '0.82rem', fontWeight: 600, border: '1px solid', borderColor: active ? pastel.accent.main : 'divider', bgcolor: active ? pastel.accent.bg : 'transparent', color: active ? pastel.accent.fg : 'text.primary' }}
               >
                 {tpl.icon} {tpl.name[locale]}
               </ButtonBase>

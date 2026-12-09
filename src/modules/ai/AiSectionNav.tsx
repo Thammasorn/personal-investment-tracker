@@ -43,7 +43,7 @@ export function AiSectionNav({ status }: { status: AiStatus }) {
 
   return (
     <Box sx={{ mb: 2.5 }}>
-      <Tabs value={tab.key} variant="scrollable" scrollButtons={false} sx={{ borderBottom: '1px solid var(--pt-border)' }}>
+      <Tabs value={tab.key} variant="scrollable" scrollButtons={false}>
         {TABS.map((x) => (
           <Tab key={x.key} value={x.key} label={t.tabs[x.key]} component={Link} href={x.href} data-testid={`ai-tab-${x.key}`} />
         ))}
@@ -70,7 +70,7 @@ export function AiSectionNav({ status }: { status: AiStatus }) {
         ) : status.stage === 'NO_TOKEN' ? (
           // on the setup tab the guide right below says the same thing
           !onSetup && (
-            <Banner tone="lavender" icon={<AutoAwesomeRoundedIcon />} cta={{ label: t.status.noTokenCta, href: routes.aiPrompts() }}>
+            <Banner tone="accent" icon={<AutoAwesomeRoundedIcon />} cta={{ label: t.status.noTokenCta, href: routes.aiPrompts() }}>
               {t.status.noToken}
             </Banner>
           )
@@ -92,7 +92,7 @@ function Banner({
   cta,
   children,
 }: {
-  tone: 'lavender' | 'butter' | 'coral'
+  tone: 'accent' | 'butter' | 'coral'
   icon: React.ReactNode
   cta: { label: string; href: string } | null
   children: React.ReactNode

@@ -35,13 +35,15 @@ import { useLocale, useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
 import { NotificationBell } from '@/modules/alerts/NotificationBell'
 import { QuickAddDialog } from '@/modules/portfolio/QuickAddDialog'
-import { pastel } from '@/theme/tokens'
+import { ACCENT, SOLID } from '@/theme/tokens'
 import { usePrivacy } from '@/ui/PrivacyProvider'
 import { setLocaleAction, setThemeAction, signOutAction } from './actions'
 import { shellMessages } from './messages'
 import { BOTTOM_NAV_KEYS, NAV_GROUPS, isActive, navItem, type NavKey } from './nav'
 
-const SIDEBAR_W = 252
+const SIDEBAR_W = 264
+/** round surface-coloured buttons of the top bar (the bell comes from the alerts module) */
+const ROUND_BTN = { width: 42, height: 42, bgcolor: 'var(--pt-surface)', color: 'text.primary', '&:hover': { bgcolor: 'var(--pt-surface)', filter: 'brightness(0.97)' } } as const
 
 function Logo({ compact }: { compact?: boolean }) {
   const t = useT(shellMessages)
@@ -49,22 +51,22 @@ function Logo({ compact }: { compact?: boolean }) {
     <Stack direction="row" spacing={1.25} component={Link} href={routes.home()} sx={{ alignItems: 'center', textDecoration: 'none', color: 'inherit' }}>
       <Box
         sx={{
-          width: 36,
-          height: 36,
+          width: 38,
+          height: 38,
           borderRadius: '12px',
           display: 'grid',
           placeItems: 'center',
           fontWeight: 700,
-          fontSize: 18,
-          color: '#fff',
-          background: 'linear-gradient(135deg, #8E9BF0 0%, #C3A6F0 55%, #F2A0BF 100%)',
+          fontSize: 19,
+          color: ACCENT.fg,
+          bgcolor: ACCENT.bg,
         }}
       >
         P
       </Box>
       {!compact && (
         <Box>
-          <Typography sx={{ fontWeight: 700, lineHeight: 1.1, fontSize: '1.05rem' }}>{t.appName}</Typography>
+          <Typography sx={{ fontWeight: 600, lineHeight: 1.15, fontSize: '1.125rem' }}>{t.appName}</Typography>
           <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }}>
             {t.tagline}
           </Typography>
@@ -79,13 +81,13 @@ function NavList({ openActions, onNavigate, exclude = [] }: { openActions: numbe
   const pathname = usePathname()
   const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !exclude.includes(i.key)) })).filter((g) => g.items.length > 0)
   return (
-    <Box component="nav" sx={{ px: 1.5, pb: 2, overflowY: 'auto', flex: 1 }}>
+    <Box component="nav" sx={{ px: 2, pb: 2, overflowY: 'auto', flex: 1 }}>
       {groups.map((g) => (
-        <Box key={g.key} sx={{ mt: 1.5 }}>
+        <Box key={g.key} sx={{ mt: 2 }}>
           <Typography variant="overline" color="text.secondary" sx={{ px: 1.5 }}>
             {t.groups[g.key]}
           </Typography>
-          <List disablePadding sx={{ mt: 0.25 }}>
+          <List disablePadding sx={{ mt: 0.5 }}>
             {g.items.map((item) => {
               const active = isActive(item, pathname)
               return (
@@ -96,23 +98,25 @@ function NavList({ openActions, onNavigate, exclude = [] }: { openActions: numbe
                   onClick={onNavigate}
                   selected={active}
                   sx={{
-                    py: 0.75,
-                    mb: 0.25,
-                    '&.Mui-selected': { bgcolor: pastel[item.tone].bg, '&:hover': { bgcolor: pastel[item.tone].bg } },
+                    p: 0.5,
+                    pr: 1.5,
+                    mb: 0.5,
+                    borderRadius: 999,
+                    '&.Mui-selected': { bgcolor: SOLID.bg, '&:hover': { bgcolor: SOLID.bg } },
                   }}
                 >
                   <ListItemIcon
                     sx={{
                       minWidth: 0,
                       mr: 1.5,
-                      width: 30,
-                      height: 30,
-                      borderRadius: '10px',
+                      width: 36,
+                      height: 36,
+                      borderRadius: '50%',
                       display: 'grid',
                       placeItems: 'center',
-                      bgcolor: active ? 'var(--pt-surface)' : pastel[item.tone].bg,
-                      color: pastel[item.tone].fg,
-                      '& svg': { fontSize: 18 },
+                      bgcolor: active ? 'var(--pt-solid-2)' : 'var(--pt-surface)',
+                      color: active ? 'var(--pt-solid-2-fg)' : 'text.primary',
+                      '& svg': { fontSize: 19 },
                     }}
                   >
                     {item.icon}
@@ -120,22 +124,22 @@ function NavList({ openActions, onNavigate, exclude = [] }: { openActions: numbe
                   <ListItemText
                     primary={t.nav[item.key]}
                     slotProps={{
-                      primary: { sx: { fontSize: '0.9rem', fontWeight: active ? 600 : 500, color: active ? pastel[item.tone].fg : 'text.primary' } },
+                      primary: { sx: { fontSize: '0.92rem', fontWeight: active ? 600 : 500, color: active ? SOLID.fg : 'text.primary' } },
                     }}
                   />
                   {item.key === 'inbox' && openActions > 0 && (
                     <Box
                       sx={{
-                        minWidth: 22,
-                        height: 22,
+                        minWidth: 24,
+                        height: 24,
                         px: 0.75,
                         borderRadius: 999,
                         display: 'grid',
                         placeItems: 'center',
                         fontSize: '0.72rem',
                         fontWeight: 700,
-                        bgcolor: 'var(--pt-coral)',
-                        color: '#fff',
+                        bgcolor: active ? 'var(--pt-solid-2)' : SOLID.bg,
+                        color: active ? 'var(--pt-solid-2-fg)' : SOLID.fg,
                       }}
                     >
                       {openActions}
@@ -151,6 +155,28 @@ function NavList({ openActions, onNavigate, exclude = [] }: { openActions: numbe
   )
 }
 
+/** Bottom-bar icon; the current section sits in a lime capsule. */
+function BottomIcon({ active, children }: { active: boolean; children: ReactNode }) {
+  return (
+    <Box
+      component="span"
+      sx={{
+        display: 'grid',
+        placeItems: 'center',
+        width: 52,
+        height: 30,
+        mb: 0.25,
+        borderRadius: 999,
+        bgcolor: active ? ACCENT.bg : 'transparent',
+        color: active ? ACCENT.fg : 'inherit',
+        '& svg': { fontSize: 22 },
+      }}
+    >
+      {children}
+    </Box>
+  )
+}
+
 function TopActions({ user }: { user: { name: string; email: string } }) {
   const t = useT(shellMessages)
   const locale = useLocale()
@@ -162,7 +188,7 @@ function TopActions({ user }: { user: { name: string; email: string } }) {
   const dark = (mode === 'system' ? systemMode : mode) === 'dark'
 
   return (
-    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', '& > .MuiIconButton-root': ROUND_BTN }}>
       <Tooltip title={hidden ? t.privacyOff : t.privacyOn}>
         <IconButton onClick={toggle} aria-label={hidden ? t.privacyOff : t.privacyOn} data-testid="privacy-toggle">
           {hidden ? <VisibilityOffRoundedIcon /> : <VisibilityRoundedIcon />}
@@ -181,8 +207,8 @@ function TopActions({ user }: { user: { name: string; email: string } }) {
         </IconButton>
       </Tooltip>
       <NotificationBell />
-      <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label={user.name} sx={{ ml: 0.5, p: 0.25 }}>
-        <Avatar sx={{ width: 34, height: 34, fontSize: 15, fontWeight: 600, bgcolor: pastel.lavender.bg, color: pastel.lavender.fg }}>
+      <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label={user.name} sx={{ p: 0 }}>
+        <Avatar sx={{ width: 42, height: 42, fontSize: 16, fontWeight: 600, bgcolor: ACCENT.bg, color: ACCENT.fg }}>
           {user.name.trim().charAt(0).toUpperCase() || 'U'}
         </Avatar>
       </IconButton>
@@ -256,15 +282,21 @@ export function AppShell({
           position: 'sticky',
           top: 0,
           height: '100dvh',
-          borderRight: '1px solid var(--pt-border)',
-          bgcolor: 'background.paper',
         }}
       >
-        <Box sx={{ px: 2.5, pt: 2.5, pb: 1.5 }}>
+        <Box sx={{ px: 3, pt: 3, pb: 2 }}>
           <Logo />
         </Box>
         <Box sx={{ px: 2, pb: 0.5 }}>
-          <Button fullWidth variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setQuickAdd(true)} data-testid="quick-add">
+          <Button
+            fullWidth
+            size="large"
+            variant="contained"
+            startIcon={<AddRoundedIcon />}
+            onClick={() => setQuickAdd(true)}
+            data-testid="quick-add"
+            sx={{ bgcolor: ACCENT.bg, color: ACCENT.fg, '&:hover': { bgcolor: ACCENT.bg, filter: 'brightness(0.95)' } }}
+          >
             {t.quickAdd}
           </Button>
         </Box>
@@ -285,8 +317,9 @@ export function AppShell({
             justifyContent: 'space-between',
             gap: 1,
             px: { xs: 2, md: 4 },
-            py: 1,
-            minHeight: 56,
+            pl: { md: 1 },
+            py: { xs: 1, md: 2 },
+            minHeight: 60,
             backdropFilter: 'saturate(1.2) blur(10px)',
             bgcolor: 'color-mix(in srgb, var(--pt-bg) 82%, transparent)',
           }}
@@ -298,7 +331,7 @@ export function AppShell({
           <TopActions user={user} />
         </Box>
 
-        <Box component="main" sx={{ flex: 1, px: { xs: 2, md: 4 }, pt: { xs: 1, md: 1.5 }, pb: { xs: 12, md: 6 }, width: '100%', maxWidth: 1360, mx: 'auto' }}>
+        <Box component="main" sx={{ flex: 1, px: { xs: 2, md: 4 }, pl: { md: 1 }, pt: { xs: 1, md: 0.5 }, pb: { xs: 14, md: 6 }, width: '100%', maxWidth: 1400, mx: 'auto' }}>
           {children}
         </Box>
       </Box>
@@ -309,7 +342,7 @@ export function AppShell({
         aria-label={t.quickAdd}
         className="no-print"
         onClick={() => setQuickAdd(true)}
-        sx={{ display: { xs: 'flex', md: 'none' }, position: 'fixed', right: 16, bottom: 'calc(72px + env(safe-area-inset-bottom))', zIndex: 1200 }}
+        sx={{ display: { xs: 'flex', md: 'none' }, position: 'fixed', right: 16, bottom: 'calc(92px + env(safe-area-inset-bottom))', zIndex: 1200 }}
       >
         <AddRoundedIcon />
       </Fab>
@@ -319,13 +352,14 @@ export function AppShell({
         sx={{
           display: { xs: 'block', md: 'none' },
           position: 'fixed',
-          left: 0,
-          right: 0,
-          bottom: 0,
+          left: 12,
+          right: 12,
+          bottom: 'calc(12px + env(safe-area-inset-bottom))',
           zIndex: 1150,
-          borderTop: '1px solid var(--pt-border)',
-          borderRadius: 0,
-          pb: 'env(safe-area-inset-bottom)',
+          border: '1px solid var(--pt-border)',
+          borderRadius: 999,
+          boxShadow: 'var(--pt-shadow)',
+          overflow: 'hidden',
         }}
       >
         <BottomNavigation
@@ -335,7 +369,7 @@ export function AppShell({
             if (v === 'more') setDrawer(true)
             else router.push(navItem(v).href)
           }}
-          sx={{ height: 60, bgcolor: 'transparent' }}
+          sx={{ height: 64, px: 0.5, bgcolor: 'transparent', '& .MuiBottomNavigationAction-root': { minWidth: 0, px: 0, color: 'text.secondary', '&.Mui-selected': { color: 'text.primary' } } }}
         >
           {BOTTOM_NAV_KEYS.map((key) => (
             <BottomNavigationAction
@@ -344,26 +378,37 @@ export function AppShell({
               label={t.navShort[key as keyof typeof t.navShort]}
               data-testid={`bottom-nav-${key}`}
               icon={
-                key === 'inbox' ? (
-                  <Badge badgeContent={openActions} color="error" max={99}>
-                    <Box component="span" sx={{ display: 'grid' }}>
-                      {navItem(key).icon}
-                    </Box>
-                  </Badge>
-                ) : (
-                  navItem(key).icon
-                )
+                <BottomIcon active={bottomValue === key}>
+                  {key === 'inbox' ? (
+                    <Badge badgeContent={openActions} color="error" max={99}>
+                      <Box component="span" sx={{ display: 'grid' }}>
+                        {navItem(key).icon}
+                      </Box>
+                    </Badge>
+                  ) : (
+                    navItem(key).icon
+                  )}
+                </BottomIcon>
               }
             />
           ))}
-          <BottomNavigationAction value="more" label={t.navShort.more} icon={<MenuRoundedIcon />} data-testid="bottom-nav-more" />
+          <BottomNavigationAction
+            value="more"
+            label={t.navShort.more}
+            icon={
+              <BottomIcon active={bottomValue === 'more'}>
+                <MenuRoundedIcon />
+              </BottomIcon>
+            }
+            data-testid="bottom-nav-more"
+          />
         </BottomNavigation>
       </Paper>
       <Drawer
         anchor="bottom"
         open={drawer}
         onClose={() => setDrawer(false)}
-        slotProps={{ paper: { sx: { borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '82dvh', pb: 'env(safe-area-inset-bottom)' } } }}
+        slotProps={{ paper: { sx: { borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '82dvh', pb: 'env(safe-area-inset-bottom)', bgcolor: 'background.default' } } }}
       >
         <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: 'var(--pt-border)', mx: 'auto', mt: 1.25 }} />
         <NavList openActions={openActions} onNavigate={() => setDrawer(false)} exclude={BOTTOM_NAV_KEYS} />

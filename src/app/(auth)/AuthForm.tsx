@@ -66,8 +66,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'setup' }) {
               placeItems: 'center',
               fontWeight: 700,
               fontSize: 22,
-              color: '#fff',
-              background: 'linear-gradient(135deg, #8E9BF0 0%, #C3A6F0 55%, #F2A0BF 100%)',
+              color: 'var(--pt-accent-fg)',
+              bgcolor: 'var(--pt-accent)',
             }}
           >
             P

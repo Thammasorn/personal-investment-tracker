@@ -199,7 +199,7 @@ export function TransactionsView({
             </Grid>
             <Stack direction="row" spacing={1} sx={{ pt: 1.25, alignItems: 'center', flexWrap: 'wrap', rowGap: 0.75 }}>
               {filters.instrumentId && (
-                <PastelChip tone="lavender">
+                <PastelChip tone="accent">
                   {t.filterInstrument}: {instrumentLabel ?? '…'}
                 </PastelChip>
               )}

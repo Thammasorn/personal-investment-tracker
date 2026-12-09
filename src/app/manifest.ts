@@ -3,7 +3,7 @@ import { routes } from '@/lib/routes'
 
 /**
  * Web app manifest (D-02) — served as /manifest.webmanifest. Thai-first like the app; colours
- * are the light pastel surface so the splash screen matches the first paint.
+ * are the light canvas so the splash screen matches the first paint.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -17,8 +17,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#F7F7FB',
-    theme_color: '#F7F7FB',
+    background_color: '#F1F1F4',
+    theme_color: '#F1F1F4',
     categories: ['finance', 'productivity'],
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

@@ -299,7 +299,7 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
                       </Stack>
                       <Stack direction="row" sx={{ mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
                         {tok.scopes.map((s) => (
-                          <PastelChip key={s} tone="lavender" sx={{ fontFamily: 'monospace' }}>
+                          <PastelChip key={s} tone="accent" sx={{ fontFamily: 'monospace' }}>
                             {s}
                           </PastelChip>
                         ))}

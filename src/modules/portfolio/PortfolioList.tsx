@@ -194,10 +194,10 @@ export function PortfolioList({ data }: { data: PortfolioListData }) {
       ) : (
         <>
           <Grid container spacing={2} sx={{ mb: 2 }}>
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 12, lg: 3 }}>
               <StatCard
                 label={t.totalValue}
-                tone="lavender"
+                tone="accent"
                 icon="💼"
                 value={<Money value={v.total.valueThb} />}
                 footer={
@@ -210,14 +210,14 @@ export function PortfolioList({ data }: { data: PortfolioListData }) {
                 }
               />
             </Grid>
-            <Grid size={{ xs: 6, md: 2 }}>
+            <Grid size={{ xs: 6, lg: 2.25 }}>
               <StatCard
                 label={t.unrealizedShort}
                 value={<Money value={v.total.unrealizedThb} sign colored compact={Math.abs(v.total.unrealizedThb) >= 1e7} dp={0} />}
                 footer={<Pct value={v.total.unrealizedPct} />}
               />
             </Grid>
-            <Grid size={{ xs: 6, md: 2 }}>
+            <Grid size={{ xs: 6, lg: 2.25 }}>
               <StatCard
                 label={t.latestMove}
                 value={<Pct value={v.total.lastMove.pct} />}
@@ -229,10 +229,10 @@ export function PortfolioList({ data }: { data: PortfolioListData }) {
                 }
               />
             </Grid>
-            <Grid size={{ xs: 6, md: 2 }}>
+            <Grid size={{ xs: 6, lg: 2.25 }}>
               <StatCard label={t.mtd} value={<Pct value={v.total.mtd.pct} />} footer={<Money value={v.total.mtd.pnlThb} sign colored dp={0} />} />
             </Grid>
-            <Grid size={{ xs: 6, md: 2 }}>
+            <Grid size={{ xs: 6, lg: 2.25 }}>
               <StatCard label={t.ytd} value={<Pct value={v.total.ytd.pct} />} footer={<Money value={v.total.ytd.pnlThb} sign colored dp={0} />} />
             </Grid>
           </Grid>

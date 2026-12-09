@@ -486,7 +486,7 @@ function DayCell(p: {
         pb: 0.75,
         borderLeft: p.col > 0 ? 1 : 0,
         borderColor: 'divider',
-        bgcolor: isOver ? pastel.lavender.bg : weekend ? pastel.grey.bg : 'transparent',
+        bgcolor: isOver ? pastel.accent.bg : weekend ? pastel.grey.bg : 'transparent',
         transition: 'background-color 120ms',
         '@media (hover: hover)': {
           '& [data-day-add]': { opacity: 0 },
@@ -508,15 +508,15 @@ function DayCell(p: {
             borderRadius: 999,
             fontSize: '0.8rem',
             fontWeight: p.today ? 700 : 500,
-            color: p.today ? pastel.lavender.fg : p.inMonth ? 'text.primary' : 'text.disabled',
-            bgcolor: p.today ? pastel.lavender.bg : 'transparent',
-            outline: p.today ? `1.5px solid ${pastel.lavender.main}` : 'none',
+            color: p.today ? pastel.accent.fg : p.inMonth ? 'text.primary' : 'text.disabled',
+            bgcolor: p.today ? pastel.accent.bg : 'transparent',
+            outline: p.today ? `1.5px solid ${pastel.accent.main}` : 'none',
           }}
         >
           {Number(p.date.slice(8, 10))}
         </Box>
         {p.today ? (
-          <Typography variant="caption" sx={{ color: pastel.lavender.fg, fontWeight: 600, display: { xs: 'none', lg: 'inline' } }}>
+          <Typography variant="caption" sx={{ color: pastel.accent.fg, fontWeight: 600, display: { xs: 'none', lg: 'inline' } }}>
             {t.today}
           </Typography>
         ) : null}
@@ -683,10 +683,10 @@ function RangeBar(p: {
           px: 1,
           fontSize: '0.75rem',
           fontWeight: 600,
-          color: pastel.lavender.fg,
-          bgcolor: pastel.lavender.bg,
+          color: pastel.accent.fg,
+          bgcolor: pastel.accent.bg,
           borderLeft: seg.continuesLeft ? 0 : 3,
-          borderColor: pastel.lavender.main,
+          borderColor: pastel.accent.main,
           borderTopLeftRadius: seg.continuesLeft ? 0 : 6,
           borderBottomLeftRadius: seg.continuesLeft ? 0 : 6,
           borderTopRightRadius: seg.continuesRight ? 0 : 6,
@@ -736,11 +736,11 @@ function Agenda(p: {
         return (
           <Box component="li" key={d.date} data-date={d.date}>
             <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mb: 0.75 }}>
-              <Typography sx={{ fontSize: '0.85rem', fontWeight: 700, color: isToday ? pastel.lavender.fg : 'text.primary', flex: 1, minWidth: 0 }}>
+              <Typography sx={{ fontSize: '0.85rem', fontWeight: 700, color: isToday ? pastel.accent.fg : 'text.primary', flex: 1, minWidth: 0 }}>
                 {longDate}
               </Typography>
               {isToday ? (
-                <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: 999, fontSize: '0.72rem', fontWeight: 700, bgcolor: pastel.lavender.bg, color: pastel.lavender.fg }}>
+                <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: 999, fontSize: '0.72rem', fontWeight: 700, bgcolor: pastel.accent.bg, color: pastel.accent.fg }}>
                   {t.today}
                 </Box>
               ) : null}
@@ -750,7 +750,7 @@ function Agenda(p: {
                 </IconButton>
               ) : null}
             </Stack>
-            <Stack sx={{ gap: 0.75, pl: 1, borderLeft: 3, borderColor: isToday ? pastel.lavender.main : 'divider' }}>
+            <Stack sx={{ gap: 0.75, pl: 1, borderLeft: 3, borderColor: isToday ? pastel.accent.main : 'divider' }}>
               {items.map((r) => (
                 <Box key={r.id}>
                   <RangeHint row={r} locale={p.locale} columnId={p.dateColumnId} />
@@ -783,7 +783,7 @@ function RangeHint({ row, columnId, locale }: { row: DbRowDTO; columnId: string;
   const v = row.cells[columnId]
   if (!isDateRangeValue(v)) return null
   return (
-    <Typography variant="caption" className="tnum" sx={{ display: 'block', color: pastel.lavender.fg, fontWeight: 600, mb: 0.25 }}>
+    <Typography variant="caption" className="tnum" sx={{ display: 'block', color: pastel.accent.fg, fontWeight: 600, mb: 0.25 }}>
       {spanText(v, locale)}
     </Typography>
   )
@@ -801,8 +801,8 @@ function NoDateList(p: { rows: DbRowDTO[]; open: boolean; onToggle: () => void; 
         mt: 1.5,
         p: 1,
         borderRadius: 3,
-        bgcolor: isOver ? pastel.lavender.bg : pastel.grey.bg,
-        outline: isOver ? `2px dashed ${pastel.lavender.main}` : '2px dashed transparent',
+        bgcolor: isOver ? pastel.accent.bg : pastel.grey.bg,
+        outline: isOver ? `2px dashed ${pastel.accent.main}` : '2px dashed transparent',
         outlineOffset: -2,
         transition: 'background-color 120ms',
       }}

@@ -153,7 +153,7 @@ export default async function SystemSettingsPage() {
       <Grid container spacing={2}>
         <Grid size={{ xs: 6, md: 3 }}>
           <StatCard
-            tone="lavender"
+            tone="accent"
             icon={<ShowChartRoundedIcon />}
             label={t.statTracked}
             value={freshness.length}

@@ -131,7 +131,7 @@ export function PortfolioTabs({
     <>
       <PendingSection drafts={pending} today={today} onEdit={setEditing} />
       <SectionCard dense>
-        <Tabs value={tab} onChange={(_e, v: TabKey) => setTab(v)} sx={{ px: 1.5, borderBottom: '1px solid var(--pt-border)' }}>
+        <Tabs value={tab} onChange={(_e, v: TabKey) => setTab(v)} sx={{ px: 2, pt: 1.5 }}>
           <Tab value="holdings" label={`${t.tabHoldings} (${portfolio.holdings.length})`} />
           <Tab value="transactions" label={`${t.tabTransactions} (${transactionTotal})`} data-testid="tab-transactions" />
           <Tab value="dividends" label={t.tabDividends} data-testid="tab-dividends" />

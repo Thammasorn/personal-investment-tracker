@@ -89,7 +89,7 @@ export function DividendsView({ report }: { report: DividendReport }) {
               label={<Term k="yieldOnCost">{t.yieldOnCost}</Term>}
               value={<span className="tnum">{formatPct(report.yieldOnCostPct, { dp: 2 })}</span>}
               footer={t.yieldOnCostHelp}
-              tone="lavender"
+              tone="accent"
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
@@ -117,7 +117,7 @@ export function DividendsView({ report }: { report: DividendReport }) {
                     { valueFormatter: (v: number) => formatMoney(v, { compact: true, symbol: false }), disableLine: true, disableTicks: true, width: 44 },
                   ]}
                   series={[
-                    { id: 'net', label: t.seriesNet, data: report.months.map((m) => m.net), stack: 'd', color: CHART_COLORS[1], valueFormatter: (v) => formatMoney(v ?? 0) },
+                    { id: 'net', label: t.seriesNet, data: report.months.map((m) => m.net), stack: 'd', color: CHART_COLORS[0], valueFormatter: (v) => formatMoney(v ?? 0) },
                     { id: 'tax', label: t.seriesTax, data: report.months.map((m) => m.tax), stack: 'd', color: CHART_COLORS[2], valueFormatter: (v) => formatMoney(v ?? 0) },
                   ]}
                   borderRadius={6}

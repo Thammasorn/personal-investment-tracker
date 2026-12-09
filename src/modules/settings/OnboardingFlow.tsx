@@ -66,7 +66,7 @@ export function OnboardingFlow({ name, riskLevel }: { name: string; riskLevel: R
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
         <Stack direction="row" spacing={0.75} sx={{ flex: 1 }} role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label={o.stepOf(step + 1, STEPS.length)}>
           {STEPS.map((s, i) => (
-            <Box key={s} sx={{ flex: 1, height: 6, borderRadius: 999, bgcolor: i <= step ? pastel.lavender.main : pastel.lavender.bg, transition: 'background-color .2s' }} />
+            <Box key={s} sx={{ flex: 1, height: 6, borderRadius: 999, bgcolor: i <= step ? pastel.accent.main : pastel.accent.bg, transition: 'background-color .2s' }} />
           ))}
         </Stack>
         <Typography variant="caption" color="text.secondary" className="tnum" sx={{ flexShrink: 0 }}>

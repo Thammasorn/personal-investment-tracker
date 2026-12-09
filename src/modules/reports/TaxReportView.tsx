@@ -67,7 +67,7 @@ export async function TaxReportView({ report }: { report: TaxReport }) {
 
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-              <StatCard label={t.boughtTotal} value={<Money value={report.boughtTotal} dp={0} />} tone="lavender" />
+              <StatCard label={t.boughtTotal} value={<Money value={report.boughtTotal} dp={0} />} tone="accent" />
             </Grid>
             <Grid size={{ xs: 12, sm: 6, md: 3 }}>
               <StatCard
@@ -113,7 +113,7 @@ export async function TaxReportView({ report }: { report: TaxReport }) {
                   <Box key={g.fundType}>
                     <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1, mb: 0.5 }}>
                       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                        <PastelChip tone="lavender">{g.fundType}</PastelChip>
+                        <PastelChip tone="accent">{g.fundType}</PastelChip>
                         <Typography variant="subtitle2">{g.label}</Typography>
                       </Stack>
                       <Money value={g.total} dp={0} sx={{ fontWeight: 700 }} />

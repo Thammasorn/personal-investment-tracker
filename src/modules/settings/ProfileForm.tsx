@@ -262,8 +262,8 @@ export function ProfileForm({ initial, currentYear }: { initial: ProfileFormValu
                     pr: 2,
                     borderRadius: '16px',
                     border: '1px solid',
-                    borderColor: selected ? pastel.lavender.main : 'var(--pt-border)',
-                    bgcolor: selected ? pastel.lavender.bg : 'transparent',
+                    borderColor: selected ? pastel.accent.main : 'var(--pt-border)',
+                    bgcolor: selected ? pastel.accent.bg : 'transparent',
                     opacity: savingCost ? 0.6 : 1,
                   }}
                 >

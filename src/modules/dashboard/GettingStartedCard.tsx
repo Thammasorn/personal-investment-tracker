@@ -83,7 +83,7 @@ export function GettingStartedCard({ checklist }: { checklist: StartChecklist })
                 alignItems: 'center',
                 p: 1,
                 borderRadius: 3,
-                bgcolor: s.key === next ? pastel.lavender.bg : 'transparent',
+                bgcolor: s.key === next ? pastel.accent.bg : 'transparent',
               }}
               data-testid={`start-step-${s.key}`}
               data-done={s.done}

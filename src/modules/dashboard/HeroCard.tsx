@@ -10,7 +10,7 @@ import { addDays, addMonths, startOfYear, toDate, type ISODate } from '@/domain/
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatMoney } from '@/lib/format'
 import type { ChartPoint, DashboardData, MoveView } from '@/server/dashboard'
-import { CHART_COLORS, pastel } from '@/theme/tokens'
+import { CHART_COLORS, SOLID } from '@/theme/tokens'
 import { Money, Pct } from '@/ui/Money'
 import { usePrivacy } from '@/ui/PrivacyProvider'
 import { dashboardMessages } from './messages'
@@ -39,7 +39,7 @@ function rangeStart(range: Range, today: ISODate): ISODate | null {
 function PeriodTile({ label, pnlThb, pct, flatLabel }: { label: string; pnlThb: number; pct: number; flatLabel?: string }) {
   const flat = Math.abs(pnlThb) < 0.005
   return (
-    <Box sx={{ minWidth: 0, flex: 1, px: { xs: 1.25, sm: 1.75 }, py: 1.25, borderRadius: '14px', bgcolor: 'var(--pt-surface-2)', border: '1px solid var(--pt-border)' }}>
+    <Box sx={{ minWidth: 0, flex: 1, px: { xs: 1.25, sm: 1.75 }, py: 1.25, borderRadius: '18px', bgcolor: 'var(--pt-surface-2)' }}>
       <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
         {label}
       </Typography>
@@ -86,14 +86,14 @@ export function HeroCard({ total, chart, today }: { total: DashboardData['total'
   const mask = (v: number | null, compact = false) => (hidden ? '••••' : formatMoney(v, { compact, dp: compact ? 1 : 0 }))
 
   return (
-    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }} data-testid="hero-card">
+    <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 3.5 }, height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }} data-testid="hero-card">
       <Typography variant="body2" color="text.secondary">
         {t.hero.title}
       </Typography>
       <Money
         value={total.valueThb}
         component="div"
-        sx={{ fontSize: { xs: '2.1rem', sm: '2.6rem' }, fontWeight: 700, lineHeight: 1.2, letterSpacing: '-0.01em', mt: 0.25 }}
+        sx={{ fontSize: { xs: '2.25rem', sm: '3rem' }, fontWeight: 600, lineHeight: 1.2, letterSpacing: '-0.015em', mt: 0.5 }}
       />
 
       <Stack direction="row" spacing={{ xs: 1, sm: 1.5 }} sx={{ mt: 2 }}>
@@ -114,14 +114,14 @@ export function HeroCard({ total, chart, today }: { total: DashboardData['total'
               onClick={() => setRange(r)}
               aria-pressed={range === r}
               sx={{
-                px: 1,
+                px: 1.25,
                 py: 0.5,
-                minWidth: 36,
+                minWidth: 38,
                 borderRadius: 999,
                 fontSize: '0.75rem',
                 fontWeight: 600,
-                color: range === r ? pastel.lavender.fg : 'text.secondary',
-                bgcolor: range === r ? pastel.lavender.bg : 'transparent',
+                color: range === r ? SOLID.fg : 'text.secondary',
+                bgcolor: range === r ? SOLID.bg : 'transparent',
               }}
             >
               {t.hero.ranges[r]}
@@ -191,14 +191,14 @@ export function HeroCard({ total, chart, today }: { total: DashboardData['total'
             sx={{
               '& .MuiLineChart-area[data-series="value"]': { fill: 'url(#pt-hero-gradient)' },
               '& .MuiLineChart-line[data-series="cost"]': { strokeDasharray: '4 4', strokeWidth: 1.5 },
-              '& .MuiLineChart-line[data-series="value"]': { strokeWidth: 2 },
+              '& .MuiLineChart-line[data-series="value"]': { strokeWidth: 2.5 },
               '& .MuiChartsGrid-line': { stroke: 'var(--pt-border)' },
               '& .MuiChartsAxis-tickLabel': { fill: 'var(--pt-text-2) !important' },
             }}
           >
             <defs>
               <linearGradient id="pt-hero-gradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={CHART_COLORS[0]} stopOpacity={0.28} />
+                <stop offset="0%" stopColor={CHART_COLORS[0]} stopOpacity={0.32} />
                 <stop offset="100%" stopColor={CHART_COLORS[0]} stopOpacity={0.02} />
               </linearGradient>
             </defs>

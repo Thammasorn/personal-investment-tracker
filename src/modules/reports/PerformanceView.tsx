@@ -98,7 +98,7 @@ export function PerformanceView({ report }: { report: PerformanceReport }) {
                   </Typography>
                 </>
               }
-              tone="lavender"
+              tone="accent"
             />
           </Grid>
           <Grid size={{ xs: 12, sm: 4 }}>

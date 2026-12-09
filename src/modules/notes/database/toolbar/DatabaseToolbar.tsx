@@ -77,9 +77,9 @@ function ToolButton({
       onClick={onClick}
       data-active={active || undefined}
       sx={{
-        color: active ? pastel.lavender.fg : 'text.secondary',
-        bgcolor: active ? pastel.lavender.bg : 'transparent',
-        '&:hover': { bgcolor: active ? pastel.lavender.bg : 'action.hover' },
+        color: active ? pastel.accent.fg : 'text.secondary',
+        bgcolor: active ? pastel.accent.bg : 'transparent',
+        '&:hover': { bgcolor: active ? pastel.accent.bg : 'action.hover' },
         px: 1.25,
       }}
     >

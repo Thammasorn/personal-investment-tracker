@@ -17,7 +17,7 @@
  * Page ↔ worker messages: CLEAR_CACHES · CACHE_URLS { page?, urls? } · SKIP_WAITING  (see
  * src/modules/settings/swClient.ts).  Worker → page: { type: 'NAVIGATE', href }.
  */
-const VERSION = 'v1'
+const VERSION = 'v2'
 const STATIC_CACHE = `pt-static-${VERSION}`
 const PAGE_CACHE = `pt-pages-${VERSION}`
 const DATA_CACHE = `pt-data-${VERSION}`
@@ -176,7 +176,7 @@ async function offlineFallback() {
   if (page) return page
   return new Response(
     '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portracker</title>' +
-      '<body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#F7F7FB;color:#2B2D42">' +
+      '<body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#F1F1F4;color:#15161A">' +
       '<div style="text-align:center;padding:24px"><h1 style="font-size:20px">ออฟไลน์ · Offline</h1><p>เชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่</p></div>',
     { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } },
   )

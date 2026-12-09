@@ -155,8 +155,8 @@ export function ConnectGuide({
                       p: 1.75,
                       borderRadius: 3,
                       border: '2px solid',
-                      borderColor: on ? pastel.lavender.main : 'var(--pt-border)',
-                      bgcolor: on ? pastel.lavender.bg : 'transparent',
+                      borderColor: on ? pastel.accent.main : 'var(--pt-border)',
+                      bgcolor: on ? pastel.accent.bg : 'transparent',
                     }}
                   >
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>

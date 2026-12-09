@@ -26,7 +26,7 @@ function loadWorker() {
   const deleted: string[] = []
   const shown: { title: string; options: Record<string, unknown> }[] = []
   const opened: string[] = []
-  const cacheNames = ['pt-static-v1', 'pt-pages-v1', 'pt-data-v1', 'pt-pages-v0']
+  const cacheNames = ['pt-static-v2', 'pt-pages-v2', 'pt-data-v2', 'pt-pages-v0']
   const self = {
     location: { href: `${ORIGIN}/sw.js`, origin: ORIGIN },
     addEventListener: (type: string, fn: Listener) => (listeners[type] = fn),
@@ -120,7 +120,7 @@ describe('service worker (NFR-02, ALERT-06)', () => {
   it('NFR-02: CLEAR_CACHES (sign-out) drops the private page and file caches, keeps static assets', async () => {
     const { listeners, deleted } = loadWorker()
     await dispatch(listeners.message!, { data: { type: 'CLEAR_CACHES' }, ports: [] })
-    expect(deleted.sort()).toEqual(['pt-data-v1', 'pt-pages-v1'])
+    expect(deleted.sort()).toEqual(['pt-data-v2', 'pt-pages-v2'])
   })
 
   it('ALERT-06: a push payload {title, body, href, tag} becomes a notification; tapping opens href', async () => {

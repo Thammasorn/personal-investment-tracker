@@ -294,7 +294,7 @@ export function AssetResearchView({ rows, asOf, followUps }: { rows: AssetRow[];
           <>
             <Grid container spacing={2}>
               <Grid size={{ xs: 6, md: 3 }}>
-                <StatCard tone="lavender" icon={<FactCheckRoundedIcon />} label={t.statAnalysed} value={t.statAnalysedOf(analysed, rows.length)} footer={asOf ? <DataAsOf date={asOf} locale={locale} /> : null} />
+                <StatCard tone="accent" icon={<FactCheckRoundedIcon />} label={t.statAnalysed} value={t.statAnalysedOf(analysed, rows.length)} footer={asOf ? <DataAsOf date={asOf} locale={locale} /> : null} />
               </Grid>
               <Grid size={{ xs: 6, md: 3 }}>
                 <StatCard tone="coral" icon={<ChangeCircleRoundedIcon />} label={t.statChanged} value={changed.length} footer={t.statChangedHint} />

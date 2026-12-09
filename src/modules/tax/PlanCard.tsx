@@ -73,7 +73,7 @@ export function PlanCard({ taxYear, plan, rooms, canEdit }: { taxYear: number; p
                 </Box>{' '}
                 {t.planOfTarget} <Money value={plan.totalTarget} dp={0} />
               </Typography>
-              <PastelChip tone="lavender">{t[`method${plan.method}`]}</PastelChip>
+              <PastelChip tone="accent">{t[`method${plan.method}`]}</PastelChip>
             </Stack>
             <LinearProgress variant="determinate" value={pct} sx={{ height: 10, borderRadius: 999 }} />
           </Box>
@@ -99,8 +99,8 @@ export function PlanCard({ taxYear, plan, rooms, canEdit }: { taxYear: number; p
               {t.planDone}
             </Typography>
           ) : (
-            <Box sx={{ p: 1.75, borderRadius: 3, bgcolor: 'var(--pt-lavender-bg)' }}>
-              <Typography variant="caption" sx={{ color: 'var(--pt-lavender-fg)', fontWeight: 700 }}>
+            <Box sx={{ p: 1.75, borderRadius: 3, bgcolor: 'var(--pt-accent-bg)' }}>
+              <Typography variant="caption" sx={{ color: 'var(--pt-accent-ink)', fontWeight: 700 }}>
                 {t.planNextStep}
               </Typography>
               <KeyValue label={t.planRemaining} value={<Money value={plan.remaining} dp={0} sx={{ fontWeight: 700 }} />} />

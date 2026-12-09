@@ -75,7 +75,7 @@ export function ResearchSettingsCard({ initial }: { initial: ResearchSettings })
         </Grid>
 
         <Box>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 1.5, borderBottom: 1, borderColor: 'divider' }}>
+          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 1.5 }}>
             {RESEARCH_FRAMEWORK_KEYS.map((k) => (
               <Tab key={k} value={k} label={isCustom(k) ? `${t.framework[k]} •` : t.framework[k]} />
             ))}

@@ -1,11 +1,31 @@
-/* Pastel design tokens. Light values on :root, dark overrides under .dark (MUI colorSchemeSelector: 'class'). */
+/*
+ * Design tokens. Light values on :root, dark overrides under .dark (MUI colorSchemeSelector: 'class').
+ * Look: neutral canvas, borderless rounded cards, ink + lime. Light = white cards with ink pills and lime
+ * highlights; dark = near-black with lime as the action colour.
+ */
 :root {
-  --pt-bg: #f7f7fb;
+  --pt-bg: #f1f1f4;
   --pt-surface: #ffffff;
-  --pt-surface-2: #fafaff;
-  --pt-border: #ececf4;
-  --pt-text: #2b2d42;
-  --pt-text-2: #6b6f85;
+  --pt-surface-2: #f5f5f8;
+  --pt-border: #e7e7ec;
+  --pt-card-border: transparent;
+  --pt-text: #15161a;
+  --pt-text-2: #6b6d76;
+  --pt-hover: rgba(21, 22, 26, 0.05);
+
+  /* accent (lime): fill · text on the fill · tint · mid tone for outlines and dots · the accent as readable text */
+  --pt-accent: #b9f53c;
+  --pt-accent-main: #8fce1c;
+  --pt-accent-fg: #172006;
+  --pt-accent-bg: #eefbd3;
+  --pt-accent-ink: #3d7a0a;
+  /* "solid" = the selected pill / primary button fill; solid-2 = the small highlight that sits on it */
+  --pt-solid: #15161a;
+  --pt-solid-fg: #ffffff;
+  --pt-solid-2: #b9f53c;
+  --pt-solid-2-fg: #172006;
+  /* first chart series */
+  --pt-chart-1: #6cb410;
 
   /* pastel families: bg (tint) · main (mid tone, charts/icons) · fg (readable text on bg) */
   --pt-lavender-bg: #eef0ff;
@@ -32,24 +52,37 @@
   --pt-lilac-bg: #f3eafd;
   --pt-lilac: #c3a6f0;
   --pt-lilac-fg: #6b3fb0;
-  --pt-grey-bg: #f1f1f6;
+  --pt-grey-bg: #f0f0f4;
   --pt-grey: #b4b7c9;
   --pt-grey-fg: #55586b;
 
-  --pt-gain: #1f9d6b;
-  --pt-loss: #d9535b;
+  --pt-gain: #15965c;
+  --pt-loss: #dc4c54;
 
-  --pt-shadow: 0 1px 2px rgba(43, 45, 66, 0.04), 0 6px 20px rgba(43, 45, 66, 0.06);
-  --pt-radius: 16px;
+  --pt-shadow: 0 1px 2px rgba(21, 22, 26, 0.04), 0 12px 32px rgba(21, 22, 26, 0.1);
+  --pt-radius: 24px;
 }
 
 .dark {
-  --pt-bg: #15161c;
-  --pt-surface: #1d1f27;
-  --pt-surface-2: #232530;
-  --pt-border: #2e3140;
-  --pt-text: #e8e9f3;
-  --pt-text-2: #a3a7bd;
+  --pt-bg: #0f1113;
+  --pt-surface: #1a1c20;
+  --pt-surface-2: #23262b;
+  --pt-border: #2c2f36;
+  --pt-card-border: rgba(255, 255, 255, 0.04);
+  --pt-text: #f3f4f6;
+  --pt-text-2: #9b9fa9;
+  --pt-hover: rgba(255, 255, 255, 0.06);
+
+  --pt-accent: #b9f53c;
+  --pt-accent-fg: #172006;
+  --pt-accent-main: #b9f53c;
+  --pt-accent-bg: rgba(185, 245, 60, 0.14);
+  --pt-accent-ink: #b9f53c;
+  --pt-solid: #b9f53c;
+  --pt-solid-fg: #172006;
+  --pt-solid-2: #172006;
+  --pt-solid-2-fg: #b9f53c;
+  --pt-chart-1: #b9f53c;
 
   --pt-lavender-bg: rgba(142, 155, 240, 0.16);
   --pt-lavender: #9aa6f5;
@@ -75,14 +108,14 @@
   --pt-lilac-bg: rgba(195, 166, 240, 0.16);
   --pt-lilac: #cbb2f2;
   --pt-lilac-fg: #e0cffa;
-  --pt-grey-bg: rgba(180, 183, 201, 0.14);
+  --pt-grey-bg: rgba(180, 183, 201, 0.12);
   --pt-grey: #8d91a6;
   --pt-grey-fg: #c9ccdb;
 
-  --pt-gain: #5fd3a2;
-  --pt-loss: #f28b92;
+  --pt-gain: #5fdc96;
+  --pt-loss: #ff8088;
 
-  --pt-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.25);
+  --pt-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
 html,

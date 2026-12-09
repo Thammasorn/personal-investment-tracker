@@ -98,7 +98,7 @@ function ConditionRow({ c, plan, t, locale }: { c: BuyConditionView; plan: BuyPl
           </Typography>
           {c.type === 'AI_CHECK' && <PastelChip tone="lilac">{t.plan.aiChip}</PastelChip>}
           {c.type === 'MANUAL' && <PastelChip tone="grey">{t.plan.manualChip}</PastelChip>}
-          {c.tranche && <PastelChip tone="lavender">{c.tranche}</PastelChip>}
+          {c.tranche && <PastelChip tone="accent">{c.tranche}</PastelChip>}
         </Stack>
         {helper && (
           <Typography variant="caption" color="text.secondary" component="div" sx={{ overflowWrap: 'anywhere' }}>
@@ -201,8 +201,8 @@ export function BuyPlanItem({ plan, onEdit, highlight, hideHeader }: { plan: Buy
         p: hideHeader ? 0 : { xs: 2, sm: 2.5 },
         borderRadius: 3,
         border: hideHeader ? 'none' : '1px solid',
-        borderColor: highlight ? pastel.lavender.main : plan.status === 'READY' ? pastel.mint.main : plan.near && active ? pastel.butter.main : 'var(--pt-border)',
-        boxShadow: highlight ? `0 0 0 3px ${pastel.lavender.bg}` : 'none',
+        borderColor: highlight ? pastel.accent.main : plan.status === 'READY' ? pastel.mint.main : plan.near && active ? pastel.butter.main : 'var(--pt-border)',
+        boxShadow: highlight ? `0 0 0 3px ${pastel.accent.bg}` : 'none',
         bgcolor: hideHeader ? 'transparent' : plan.status === 'READY' ? pastel.mint.bg : 'background.paper',
         opacity: active || plan.status === 'PAUSED' ? 1 : 0.85,
         transition: 'box-shadow .3s',
@@ -276,7 +276,7 @@ export function BuyPlanItem({ plan, onEdit, highlight, hideHeader }: { plan: Buy
                     justifyContent: 'center',
                     fontSize: '0.7rem',
                     fontWeight: 600,
-                    bgcolor: x.bought ? pastel.lavender.main : x.ready ? pastel.mint.main : pastel.grey.bg,
+                    bgcolor: x.bought ? pastel.accent.main : x.ready ? pastel.mint.main : pastel.grey.bg,
                     color: x.bought || x.ready ? 'common.white' : 'text.secondary',
                     overflow: 'hidden',
                     whiteSpace: 'nowrap',

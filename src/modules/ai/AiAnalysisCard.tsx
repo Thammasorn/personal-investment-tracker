@@ -321,7 +321,7 @@ export function AiAnalysisCard({ instrumentId, symbol, data }: { instrumentId: s
       ) : (
         <Stack spacing={2.5}>
           {/* headline */}
-          <Box sx={{ p: 2, borderRadius: 3, bgcolor: pastel.lavender.bg }}>
+          <Box sx={{ p: 2, borderRadius: 3, bgcolor: pastel.accent.bg }}>
             <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', columnGap: 1, rowGap: 0.75, mb: 1 }}>
               <ActionChip action={a.action} size="medium" />
               {a.prevAction && a.prevAction !== a.action && <PastelChip tone="coral">{t.changedFrom(t.action[a.prevAction])}</PastelChip>}

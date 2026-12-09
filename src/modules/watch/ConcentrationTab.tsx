@@ -104,7 +104,7 @@ export function ConcentrationTab({ data }: { data: ConcentrationView }) {
           <StatCard label={t.conc.top5} value={<span className="tnum">{formatPct(data.top5Pct, { dp: 1 })}</span>} tone="butter" />
         </Grid>
         <Grid size={{ xs: 6, md: 3 }}>
-          <StatCard label={t.conc.top10} value={<span className="tnum">{formatPct(data.top10Pct, { dp: 1 })}</span>} tone="lavender" />
+          <StatCard label={t.conc.top10} value={<span className="tnum">{formatPct(data.top10Pct, { dp: 1 })}</span>} tone="accent" />
         </Grid>
         <Grid size={{ xs: 6, md: 3 }}>
           <StatCard

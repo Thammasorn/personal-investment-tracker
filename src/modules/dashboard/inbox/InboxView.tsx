@@ -166,7 +166,7 @@ export function InboxView({ data, linked, missing }: { data: InboxData; linked: 
         </Alert>
       )}
 
-      <Tabs value={tab} onChange={(_e, v: InboxTab) => go(v, undefined, 'replace')} sx={{ mb: 2.5, borderBottom: '1px solid var(--pt-border)' }}>
+      <Tabs value={tab} onChange={(_e, v: InboxTab) => go(v, undefined, 'replace')} sx={{ mb: 2.5 }}>
         {TABS.map((k) => (
           <Tab
             key={k}

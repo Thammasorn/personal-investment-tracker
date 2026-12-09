@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { useT } from '@/i18n/client'
 import { formatMoney, formatPct } from '@/lib/format'
 import type { AllocationMode, AllocationSlice } from '@/server/dashboard/allocation'
-import { CHART_COLORS, pastel } from '@/theme/tokens'
+import { CHART_COLORS, SOLID, pastel } from '@/theme/tokens'
 import { EmptyState, SectionCard } from '@/ui/Cards'
 import { Money } from '@/ui/Money'
 import { usePrivacy } from '@/ui/PrivacyProvider'
@@ -44,7 +44,7 @@ export function AllocationCard({ allocation, totalThb }: { allocation: Record<Al
       title={t.allocation.title}
       sx={{ height: '100%' }}
       action={
-        <Stack direction="row" spacing={0.25} role="group" aria-label={t.allocation.title} sx={{ p: 0.25, borderRadius: 999, bgcolor: 'var(--pt-grey-bg)' }}>
+        <Stack direction="row" spacing={0.25} role="group" aria-label={t.allocation.title} sx={{ p: 0.375, borderRadius: 999, bgcolor: 'var(--pt-grey-bg)' }}>
           {MODES.map((m) => (
             <ButtonBase
               key={m}
@@ -57,9 +57,8 @@ export function AllocationCard({ allocation, totalThb }: { allocation: Record<Al
                 borderRadius: 999,
                 fontSize: '0.75rem',
                 fontWeight: 600,
-                color: mode === m ? pastel.lavender.fg : 'text.secondary',
-                bgcolor: mode === m ? 'background.paper' : 'transparent',
-                boxShadow: mode === m ? 'var(--pt-shadow)' : 'none',
+                color: mode === m ? SOLID.fg : 'text.secondary',
+                bgcolor: mode === m ? SOLID.bg : 'transparent',
               }}
             >
               {t.allocation.mode[m]}

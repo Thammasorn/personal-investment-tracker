@@ -22,16 +22,16 @@ export function PageHeader({
     <Stack
       direction={{ xs: 'column', sm: 'row' }}
       spacing={1.5}
-      sx={{ mb: 3, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between' }}
+      sx={{ mb: { xs: 2.5, md: 3.5 }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between' }}
     >
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
         {icon}
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h3" component="h1" sx={{ fontSize: { xs: '1.25rem', sm: '1.375rem' } }}>
+          <Typography variant="h3" component="h1" sx={{ fontSize: { xs: '1.5rem', md: '1.875rem' }, lineHeight: 1.25 }}>
             {title}
           </Typography>
           {subtitle && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+            <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
               {subtitle}
             </Typography>
           )}
@@ -46,7 +46,7 @@ export function PageHeader({
   )
 }
 
-/** The standard content container: white rounded card with an optional header. */
+/** The standard content container: borderless rounded card with an optional header. */
 export function SectionCard({
   title,
   subtitle,
@@ -55,6 +55,7 @@ export function SectionCard({
   sx,
   dense,
   tone,
+  inverted,
   id,
 }: {
   title?: ReactNode
@@ -66,15 +67,19 @@ export function SectionCard({
   dense?: boolean
   /** tinted pastel background instead of white */
   tone?: PastelName
+  /** the one dark "feature" card of a light page — its content reads the dark tokens; no effect in dark mode */
+  inverted?: boolean
   id?: string
 }) {
   return (
     <Paper
       id={id}
       variant="outlined"
+      className={inverted ? 'dark' : undefined}
       sx={{
         overflow: 'hidden',
         ...(tone ? { bgcolor: pastel[tone].bg, borderColor: 'transparent' } : {}),
+        ...(inverted ? { bgcolor: 'var(--pt-surface)', color: 'var(--pt-text)' } : {}),
         ...sx,
       }}
     >
@@ -82,10 +87,10 @@ export function SectionCard({
         <Stack
           direction="row"
           spacing={1}
-          sx={{ px: 2.5, pt: 2, pb: dense ? 1.5 : 0.5, alignItems: 'center', justifyContent: 'space-between' }}
+          sx={{ px: 2.5, pt: 2.25, pb: dense ? 1.5 : 0.5, alignItems: 'center', justifyContent: 'space-between' }}
         >
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h6" component="h2">
+            <Typography variant="h6" component="h2" sx={{ fontSize: '1.0625rem' }}>
               {title}
             </Typography>
             {subtitle && (
@@ -102,13 +107,13 @@ export function SectionCard({
   )
 }
 
-/** Small KPI tile: label, big value, optional footer (delta / helper). */
+/** Small KPI tile: label (+ round icon), big value, optional footer (delta / helper). */
 export function StatCard({
   label,
   value,
   footer,
   icon,
-  tone = 'lavender',
+  tone = 'accent',
   sx,
 }: {
   label: ReactNode
@@ -119,28 +124,28 @@ export function StatCard({
   sx?: SxProps<Theme>
 }) {
   return (
-    <Paper variant="outlined" sx={{ p: 2.25, height: '100%', ...sx }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-        {icon && <PastelIcon tone={tone}>{icon}</PastelIcon>}
-        <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-            {label}
-          </Typography>
-          <Typography component="div" sx={{ fontSize: '1.35rem', fontWeight: 700, lineHeight: 1.3 }} className="tnum">
-            {value}
-          </Typography>
-          {footer && (
-            <Box sx={{ mt: 0.5, fontSize: '0.8rem', color: 'text.secondary' }}>{footer}</Box>
-          )}
-        </Box>
+    <Paper variant="outlined" sx={{ p: { xs: 2, md: 2.25 }, height: '100%', ...sx }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', minHeight: 36 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ minWidth: 0 }}>
+          {label}
+        </Typography>
+        {icon && (
+          <PastelIcon tone={tone} size={36}>
+            {icon}
+          </PastelIcon>
+        )}
       </Stack>
+      <Typography component="div" sx={{ mt: 1, fontSize: { xs: '1.3rem', md: '1.45rem' }, fontWeight: 600, lineHeight: 1.25 }} className="tnum">
+        {value}
+      </Typography>
+      {footer && <Box sx={{ mt: 0.75, fontSize: '0.8rem', color: 'text.secondary' }}>{footer}</Box>}
     </Paper>
   )
 }
 
-/** Rounded pastel tile for an icon or an emoji. */
+/** Round tinted tile for an icon or an emoji. */
 export function PastelIcon({
-  tone = 'lavender',
+  tone = 'accent',
   size = 40,
   children,
   sx,
@@ -156,7 +161,7 @@ export function PastelIcon({
         width: size,
         height: size,
         flexShrink: 0,
-        borderRadius: `${Math.round(size * 0.32)}px`,
+        borderRadius: '50%',
         display: 'grid',
         placeItems: 'center',
         bgcolor: pastel[tone].bg,
@@ -187,7 +192,21 @@ export function EmptyState({
 }) {
   return (
     <Stack spacing={1} sx={{ alignItems: 'center', textAlign: 'center', py: compact ? 3 : 6, px: 2 }}>
-      <Box sx={{ fontSize: compact ? 32 : 44, lineHeight: 1 }}>{icon}</Box>
+      <Box
+        sx={{
+          width: compact ? 56 : 80,
+          height: compact ? 56 : 80,
+          mb: 0.5,
+          borderRadius: '50%',
+          display: 'grid',
+          placeItems: 'center',
+          bgcolor: 'var(--pt-grey-bg)',
+          fontSize: compact ? 28 : 40,
+          lineHeight: 1,
+        }}
+      >
+        {icon}
+      </Box>
       <Typography variant="h6">{title}</Typography>
       {description && (
         <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>

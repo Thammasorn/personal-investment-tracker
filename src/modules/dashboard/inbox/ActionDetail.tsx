@@ -261,9 +261,9 @@ export function ActionDetail({
                           fontSize: '0.75rem',
                           fontWeight: 500,
                           border: '1px solid',
-                          borderColor: mood === m ? pastel.lavender.main : 'var(--pt-border)',
-                          bgcolor: mood === m ? pastel.lavender.bg : 'transparent',
-                          color: mood === m ? pastel.lavender.fg : 'text.secondary',
+                          borderColor: mood === m ? pastel.accent.main : 'var(--pt-border)',
+                          bgcolor: mood === m ? pastel.accent.bg : 'transparent',
+                          color: mood === m ? pastel.accent.fg : 'text.secondary',
                         }}
                       >
                         {t.inbox.mood[m]}

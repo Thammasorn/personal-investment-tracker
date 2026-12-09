@@ -76,7 +76,7 @@ function Bars({ slices, limit, flagged, t, labelOf }: { slices: ExposureSlice[];
     <Stack spacing={1}>
       {top.map((s) => {
         const over = flagged.has(s.key)
-        const tone = over ? pastel.coral : pastel.lavender
+        const tone = over ? pastel.coral : pastel.accent
         return (
           <Box key={s.key}>
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.25 }}>
@@ -335,7 +335,7 @@ function Rotation({ items, review, t }: { items: { r: RotationItem; i: number }[
                   </Link>
                 ) : (
                   <Link href={`${routes.aiAssets()}#follow-ups`} style={{ textDecoration: 'none' }}>
-                    <PastelChip tone="lavender">🗓️ {t.followUpStatus[st.status as 'OPEN']}</PastelChip>
+                    <PastelChip tone="accent">🗓️ {t.followUpStatus[st.status as 'OPEN']}</PastelChip>
                   </Link>
                 )}
               </Box>
@@ -417,7 +417,7 @@ export function PortfolioLevelsView({
             <Grid container spacing={2}>
               <Grid size={{ xs: 6, md: 3 }}>
                 <StatCard
-                  tone="lavender"
+                  tone="accent"
                   icon={<SavingsRoundedIcon />}
                   label={t.statValue}
                   value={<Money value={level.valueThb} dp={0} />}

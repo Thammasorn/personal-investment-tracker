@@ -258,7 +258,7 @@ export function SecurityPanel({ sessions }: { sessions: SessionItem[] }) {
             <BulletList items={s.keptItems} icon={<CheckRoundedIcon />} tone="mint" />
           </SectionCard>
           <SectionCard title={s.lockTitle}>
-            <BulletList items={s.lockItems} icon={<ShieldRoundedIcon />} tone="lavender" />
+            <BulletList items={s.lockItems} icon={<ShieldRoundedIcon />} tone="accent" />
           </SectionCard>
         </Stack>
       </Grid>

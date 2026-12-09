@@ -47,7 +47,7 @@ export function PolicyTemplatePicker({ portfolioId, holdings, portfolioType, def
           <Grid key={tpl.key} size={{ xs: 12, sm: 6 }}>
             <Paper variant="outlined" sx={{ p: 2, height: '100%', display: 'flex', flexDirection: 'column', gap: 1 }} data-testid="template-card">
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                <PastelIcon tone="lavender">{tpl.icon}</PastelIcon>
+                <PastelIcon tone="accent">{tpl.icon}</PastelIcon>
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Typography variant="h6" component="h3">
                     {tpl.name[locale]}

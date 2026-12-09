@@ -132,7 +132,7 @@ function PolicyCard({ policy: pol, drift, t, locale }: { policy: PolicyView; dri
   return (
     <SectionCard title={t.strategy.policyCard} subtitle={`${t.strategy.version(pol.version)} · ${t.strategy.updatedOn(formatDate(pol.createdAt.slice(0, 10), locale))}`}>
       {pol.objective && (
-        <Typography variant="body2" sx={{ mb: 2, p: 1.5, borderRadius: 2, bgcolor: pastel.lavender.bg, color: pastel.lavender.fg }}>
+        <Typography variant="body2" sx={{ mb: 2, p: 1.5, borderRadius: 2, bgcolor: pastel.accent.bg, color: pastel.accent.fg }}>
           {pol.objective}
         </Typography>
       )}
@@ -213,12 +213,12 @@ function PolicyHistory({ versions, t, locale }: { versions: PolicyView[]; t: Goa
             key={v.id}
             sx={{ position: 'relative', pl: 3, pb: idx === versions.length - 1 ? 0 : 2, '&::before': { content: '""', position: 'absolute', left: 6, top: 6, bottom: 0, width: 2, bgcolor: idx === versions.length - 1 ? 'transparent' : 'divider' } }}
           >
-            <Box sx={{ position: 'absolute', left: 0, top: 4, width: 14, height: 14, borderRadius: '50%', bgcolor: v.isCurrent ? pastel.lavender.main : pastel.grey.bg, border: '2px solid', borderColor: 'background.paper' }} />
+            <Box sx={{ position: 'absolute', left: 0, top: 4, width: 14, height: 14, borderRadius: '50%', bgcolor: v.isCurrent ? pastel.accent.main : pastel.grey.bg, border: '2px solid', borderColor: 'background.paper' }} />
             <Stack useFlexGap direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
                 {t.strategy.version(v.version)}
               </Typography>
-              {v.isCurrent && <PastelChip tone="lavender">{t.history.current}</PastelChip>}
+              {v.isCurrent && <PastelChip tone="accent">{t.history.current}</PastelChip>}
               <Typography variant="caption" color="text.secondary">
                 {formatDate(v.createdAt.slice(0, 10), locale)}
               </Typography>

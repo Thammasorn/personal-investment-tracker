@@ -36,7 +36,7 @@ export function SettingsHub({ summary }: { summary: HubSummary }) {
     <Stack spacing={3}>
       <Paper variant="outlined" sx={{ p: 2.5 }}>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-          <Avatar sx={{ width: 52, height: 52, fontSize: 22, fontWeight: 600, bgcolor: pastel.lavender.bg, color: pastel.lavender.fg }}>
+          <Avatar sx={{ width: 52, height: 52, fontSize: 22, fontWeight: 600, bgcolor: pastel.accent.bg, color: pastel.accent.fg }}>
             {summary.name.trim().charAt(0).toUpperCase() || 'U'}
           </Avatar>
           <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -51,7 +51,7 @@ export function SettingsHub({ summary }: { summary: HubSummary }) {
         <Stack direction="row" sx={{ mt: 2, flexWrap: 'wrap', gap: 1 }}>
           <PastelChip tone={level ? 'pink' : 'grey'}>{level ? `${t.hub.riskLevel(level)} · ${r.levels[level].name}` : t.hub.riskNone}</PastelChip>
           <PastelChip tone="sky">{t.hub.costMethod(summary.costMethod)}</PastelChip>
-          <PastelChip tone="lavender">{summary.locale === 'th' ? t.profile.thai : t.profile.english}</PastelChip>
+          <PastelChip tone="accent">{summary.locale === 'th' ? t.profile.thai : t.profile.english}</PastelChip>
           <PastelChip tone="mint">THB</PastelChip>
         </Stack>
       </Paper>

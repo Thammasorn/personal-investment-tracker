@@ -1,4 +1,4 @@
-/** Pastel tokens as CSS variables (defined in app/globals.css, light + dark). */
+/** Colour tokens as CSS variables (defined in app/globals.css, light + dark). */
 export const PASTEL_NAMES = [
   'lavender',
   'mint',
@@ -10,24 +10,34 @@ export const PASTEL_NAMES = [
   'lilac',
   'grey',
 ] as const
-export type PastelName = (typeof PASTEL_NAMES)[number]
+/** `accent` is the brand lime — the default tone of the UI kit. It is not a pickable / hashed colour. */
+export type PickablePastel = (typeof PASTEL_NAMES)[number]
+export type PastelName = PickablePastel | 'accent'
 
 export type PastelTone = { bg: string; main: string; fg: string }
 
-export const pastel = Object.fromEntries(
-  PASTEL_NAMES.map((n) => [n, { bg: `var(--pt-${n}-bg)`, main: `var(--pt-${n})`, fg: `var(--pt-${n}-fg)` }]),
-) as Record<PastelName, PastelTone>
+export const pastel = {
+  ...Object.fromEntries(
+    PASTEL_NAMES.map((n) => [n, { bg: `var(--pt-${n}-bg)`, main: `var(--pt-${n})`, fg: `var(--pt-${n}-fg)` }]),
+  ),
+  accent: { bg: 'var(--pt-accent-bg)', main: 'var(--pt-accent-main)', fg: 'var(--pt-accent-ink)' },
+} as Record<PastelName, PastelTone>
 
-/** Categorical chart palette (mid-tone pastels; readable in light and dark). */
+/** Selected pill / primary fill (ink on light, lime on dark) and the text that sits on it. */
+export const SOLID = { bg: 'var(--pt-solid)', fg: 'var(--pt-solid-fg)' } as const
+/** The lime fill and the text that sits on it — one highlight per screen. */
+export const ACCENT = { bg: 'var(--pt-accent)', fg: 'var(--pt-accent-fg)' } as const
+
+/** Categorical chart palette. The first series is the accent (per colour scheme); the rest are mid-tones readable in light and dark. */
 export const CHART_COLORS = [
+  'var(--pt-chart-1)',
   '#8E9BF0',
-  '#6FCFA8',
   '#F7B08F',
   '#F2CF63',
   '#F2A0BF',
   '#86C5F0',
   '#C3A6F0',
-  '#A8DDA0',
+  '#5FC9B4',
   '#F09A9A',
   '#B4B7C9',
 ]

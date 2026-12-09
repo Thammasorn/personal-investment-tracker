@@ -23,9 +23,9 @@ export function TimelineChart({ points, target }: { points: TimelinePoint[]; tar
         xAxis={[{ scaleType: 'point', data: points.map((p) => p.month), valueFormatter: (m: string) => monthLabel(m, locale), height: 26, disableTicks: true, tickLabelStyle: { fontSize: 11 } }]}
         yAxis={[{ min: 0, max: top * 1.08, width: 48, disableLine: true, disableTicks: true, valueFormatter: (v: number) => formatMoney(v, { compact: true, symbol: false }), tickLabelStyle: { fontSize: 11 } }]}
         series={[
-          { id: 'actual', label: t.seriesActual, data: points.map((p) => p.actual), color: CHART_COLORS[1], area: true, showMark: true, curve: 'linear', valueFormatter: money },
-          { id: 'projected', label: t.seriesProjected, data: points.map((p) => p.projected), color: CHART_COLORS[1], showMark: false, curve: 'linear', valueFormatter: money },
-          { id: 'expected', label: t.seriesExpected, data: points.map((p) => p.expected), color: CHART_COLORS[0], showMark: false, curve: 'stepAfter', valueFormatter: money },
+          { id: 'actual', label: t.seriesActual, data: points.map((p) => p.actual), color: CHART_COLORS[0], area: true, showMark: true, curve: 'linear', valueFormatter: money },
+          { id: 'projected', label: t.seriesProjected, data: points.map((p) => p.projected), color: CHART_COLORS[0], showMark: false, curve: 'linear', valueFormatter: money },
+          { id: 'expected', label: t.seriesExpected, data: points.map((p) => p.expected), color: CHART_COLORS[1], showMark: false, curve: 'stepAfter', valueFormatter: money },
         ]}
         grid={{ horizontal: true }}
         slotProps={{ legend: { direction: 'horizontal', position: { vertical: 'top', horizontal: 'start' } } }}

@@ -151,7 +151,7 @@ function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresh
             <Typography component={Link} href={routes.instrument(fund.instrumentId)} variant="subtitle1" sx={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }}>
               {fund.symbol}
             </Typography>
-            <PastelChip tone="lavender">{fund.fundType}</PastelChip>
+            <PastelChip tone="accent">{fund.fundType}</PastelChip>
             {fund.amc && <PastelChip tone="grey">{fund.amc}</PastelChip>}
             {triggered ? (
               <PastelChip tone={better.length ? 'coral' : 'butter'}>{better.length ? t.signalReview : t.signalWatch}</PastelChip>
@@ -252,13 +252,13 @@ function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresh
           </TableHead>
           <TableBody>
             {[self, ...view.rows].map((r) => (
-              <TableRow key={r.id} sx={r.self ? { bgcolor: 'var(--pt-lavender-bg)' } : r.isBetter ? { bgcolor: 'var(--pt-mint-bg)' } : undefined}>
+              <TableRow key={r.id} sx={r.self ? { bgcolor: 'var(--pt-accent-bg)' } : r.isBetter ? { bgcolor: 'var(--pt-mint-bg)' } : undefined}>
                 <TableCell sx={{ minWidth: 200 }}>
                   <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }}>
                     <Typography variant="body2" sx={{ fontWeight: r.self ? 700 : 600 }}>
                       {r.symbol}
                     </Typography>
-                    {r.self && <PastelChip tone="lavender">{t.monitorYours}</PastelChip>}
+                    {r.self && <PastelChip tone="accent">{t.monitorYours}</PastelChip>}
                     {!r.self && !r.sameType && <PastelChip tone="coral">{t.peerOtherType}</PastelChip>}
                     {!r.self && r.sameType && r.sameAmc && <PastelChip tone="sky">{t.peerSameAmc}</PastelChip>}
                   </Stack>

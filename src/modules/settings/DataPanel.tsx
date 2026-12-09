@@ -128,7 +128,7 @@ export function DataPanel({ email }: { email: string }) {
       <SectionCard title={d.exportTitle} subtitle={d.exportSubtitle}>
         <Grid container spacing={1.5}>
           <Grid size={{ xs: 12, sm: 6 }}>
-            <ExportOption href={routes.exportData('json')} icon={<DataObjectRoundedIcon />} tone="lavender" title={d.exportJson} helper={d.exportJsonHelper} testId="export-json" />
+            <ExportOption href={routes.exportData('json')} icon={<DataObjectRoundedIcon />} tone="accent" title={d.exportJson} helper={d.exportJsonHelper} testId="export-json" />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
             <ExportOption href={routes.exportData('csv')} icon={<TableChartRoundedIcon />} tone="mint" title={d.exportCsv} helper={d.exportCsvHelper} testId="export-csv" />

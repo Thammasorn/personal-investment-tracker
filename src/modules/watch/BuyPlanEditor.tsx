@@ -372,7 +372,7 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
                           <ParamsForm c={c} set={(k, v) => patchCond(c.key, { params: { ...c.params, [k]: v } })} currency={currency} t={t} />
                         </Box>
                       </Stack>
-                      <Typography variant="caption" sx={{ color: pastel.lavender.fg, fontWeight: 600 }}>
+                      <Typography variant="caption" sx={{ color: pastel.accent.fg, fontWeight: 600 }}>
                         → {describeCondition({ type: c.type, params: toParams(c.params) }, currency, locale)}
                       </Typography>
                       {explain && (
@@ -397,11 +397,11 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
             </Box>
           </Stack>
 
-          <Box sx={{ px: 1.5, py: 1, borderRadius: 2, bgcolor: pastel.lavender.bg }}>
-            <Typography variant="caption" sx={{ color: pastel.lavender.fg }}>
+          <Box sx={{ px: 1.5, py: 1, borderRadius: 2, bgcolor: pastel.accent.bg }}>
+            <Typography variant="caption" sx={{ color: pastel.accent.fg }}>
               {t.plan.preview}
             </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600, color: pastel.lavender.fg }} data-testid="buy-plan-preview">
+            <Typography variant="body2" sx={{ fontWeight: 600, color: pastel.accent.fg }} data-testid="buy-plan-preview">
               {preview}
             </Typography>
           </Box>
@@ -466,7 +466,7 @@ export function BuyPlanEditor({ query, onClose, onSaved }: { query: BuyPlanQuery
                     ))}
                   </TextField>
                   {x.bought ? (
-                    <Typography variant="caption" sx={{ color: pastel.lavender.fg, fontWeight: 600, flexShrink: 0 }}>
+                    <Typography variant="caption" sx={{ color: pastel.accent.fg, fontWeight: 600, flexShrink: 0 }}>
                       ✓ {t.plan.trancheBought}
                     </Typography>
                   ) : (

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
  * Generates the PWA icon set in public/icons/ (D-02) from one drawing: the shell logo — a
- * rounded square with the #8E9BF0 → #C3A6F0 → #F2A0BF gradient and a white "P" (drawn as a
- * path, so no font is needed).
+ * rounded lime (#B9F53C) square with an ink "P" (drawn as a path, so no font is needed).
  *
  *   node scripts/dev/make-icons.mjs
  *
@@ -19,23 +18,20 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const outDir = path.join(root, 'public/icons')
 fs.mkdirSync(outDir, { recursive: true })
 
-const GRADIENT = `<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8E9BF0"/>
-      <stop offset="0.55" stop-color="#C3A6F0"/>
-      <stop offset="1" stop-color="#F2A0BF"/>
-    </linearGradient>`
+const LIME = '#B9F53C'
+const INK = '#172006'
 /** Bold geometric "P" on a 512 grid: stem + bowl with an even-odd counter, optically centred. */
 const GLYPH_PATH = 'M176 136H282a82 82 0 0 1 0 164H232V376H176Z M232 188V248H280a30 30 0 0 0 0-60Z'
-const glyph = (fill = '#fff', scale = 1) =>
+const glyph = (fill = INK, scale = 1) =>
   `<path transform="translate(256 256) scale(${scale}) translate(-266 -256)" fill="${fill}" fill-rule="evenodd" d="${GLYPH_PATH}"/>`
 
 const svg = (body) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">\n  <defs>\n    ${GRADIENT}\n  </defs>\n  ${body}\n</svg>\n`
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">\n  ${body}\n</svg>\n`
 
 /** Rounded mark with transparent corners — favicon, manifest "any" icons. */
-const rounded = svg(`<rect width="512" height="512" rx="160" fill="url(#g)"/>\n  ${glyph()}`)
+const rounded = svg(`<rect width="512" height="512" rx="160" fill="${LIME}"/>\n  ${glyph()}`)
 /** Full-bleed square — maskable icon and apple-touch icon (the OS applies its own mask). */
-const fullBleed = svg(`<rect width="512" height="512" fill="url(#g)"/>\n  ${glyph('#fff', 0.92)}`)
+const fullBleed = svg(`<rect width="512" height="512" fill="${LIME}"/>\n  ${glyph(INK, 0.92)}`)
 /** Monochrome silhouette for the notification badge (Android status bar). */
 const badge = svg(glyph('#fff', 1.7))
 

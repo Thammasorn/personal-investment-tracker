@@ -64,7 +64,7 @@ export function BucketsOverview({
       ) : (
         <Grid container spacing={2}>
           <Grid size={{ xs: 6, md: 3 }}>
-            <StatCard tone="lavender" icon={<SavingsRoundedIcon />} label={t.statTotal} value={<Money value={totals.balance} dp={0} />} footer={t.statTotalHint(buckets.length)} />
+            <StatCard tone="accent" icon={<SavingsRoundedIcon />} label={t.statTotal} value={<Money value={totals.balance} dp={0} />} footer={t.statTotalHint(buckets.length)} />
           </Grid>
           <Grid size={{ xs: 6, md: 3 }}>
             <StatCard tone="mint" icon={<TrendingUpRoundedIcon />} label={t.statEarning} value={<Money value={totals.earning} dp={0} />} footer={t.statEarningHint} />

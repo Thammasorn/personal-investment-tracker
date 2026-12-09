@@ -41,7 +41,7 @@ src/app/api/…       route handlers (AI API, cron, files, search)
 src/ui/             shared UI kit — use it, do not re-invent (PageHeader, SectionCard, StatCard, Money, Pct,
                     DeltaChip, PastelChip, StatusChip, SeverityChip, EmptyState, KeyValue, FormDialog,
                     useConfirm, NumberField, InstrumentPicker, AiDisclaimer, DataAsOf, PastelIcon)
-src/theme/          pastel theme + tokens (pastel.*, CHART_COLORS, GAIN/LOSS, pastelFor)
+src/theme/          theme + tokens (SOLID, ACCENT, pastel.*, CHART_COLORS, GAIN/LOSS, pastelFor)
 src/shell/          app chrome (sidebar, top bar, bottom nav) + nav definition
 src/i18n/           tiny typed i18n (defineMessages / useT / getT)
 src/lib/            routes.ts (ALL in-app URLs), format.ts (money / % / date formatting)
@@ -86,16 +86,25 @@ scripts/            seed-demo.ts (+ scripts/seed/<module>.ts), dev tools
     `src/domain/__tests__/*.test.ts`; services → `*.int.test.ts` using `useTestDb()` + `tests/helpers/factories`.
 12. Do not edit `requirements.md`. Do not add dependencies without a strong reason (say so in your report).
 
-## UI style — "modern, clean, easy to read, pastel Material"
+## UI style — "ink + lime": neutral canvas, borderless rounded cards, pill controls
 
 - Page = `<PageHeader>` + a responsive `<Grid container spacing={2}>` of `<SectionCard>` / `<StatCard>`.
   Generous whitespace, one idea per card, a clear headline number, short helper text under it.
-- Colours come from the theme / `pastel.*` tokens (lavender, mint, peach, butter, pink, sky, coral, lilac,
-  grey) — never raw hex in components. Gains green (`GAIN`), losses red (`LOSS`) — use `<Money colored>` /
-  `<Pct>` / `<DeltaChip>`. Status: `<StatusChip>` (GREEN/YELLOW/RED), `<SeverityChip>`.
+- Cards are borderless blocks (24 px radius) on the grey canvas; a card inside another surface turns into a
+  tinted inset automatically (theme) — do not add borders or shadows to cards. At most one
+  `<SectionCard inverted>` (dark feature card) per page, for the thing that needs attention.
+- Action colour: `SOLID` (`--pt-solid`: ink on light, lime on dark) for primary buttons, selected tabs /
+  segments / nav; `ACCENT` (lime fill) for the one highlight of a screen (quick-add, FAB, logo). The default
+  tone of the kit is `accent`; `pastel.accent.fg` is the accent as readable text.
+- Colours come from the theme / tokens — never raw hex in components. `pastel.*` (lavender, mint, peach,
+  butter, pink, sky, coral, lilac, grey) is for categories and status only, not for "selected" or brand.
+  Gains green (`GAIN`), losses red (`LOSS`) — use `<Money colored>` / `<Pct>` / `<DeltaChip>`. Status:
+  `<StatusChip>` (GREEN/YELLOW/RED), `<SeverityChip>`.
+- Controls are pills: `<Tabs>` render as pill rows (no underline — do not add a `borderBottom`), buttons and
+  chips are fully rounded, icon tiles are circles (`<PastelIcon>`).
 - Numbers: tabular (`className="tnum"`), always with a unit/label, right-aligned in tables.
-- Charts: `@mui/x-charts` with `CHART_COLORS`, height 220–300, minimal axes, wrapped in `data-private` when
-  they show amounts.
+- Charts: `@mui/x-charts` with `CHART_COLORS` (slot 0 is the accent — use it for the main series), height
+  220–300, minimal axes, area fills at ~15 % opacity, wrapped in `data-private` when they show amounts.
 - **Mobile first (390 px) and desktop (≥1200 px) must both look right**: tables become stacked cards or
   scroll horizontally inside their card; dialogs use `<FormDialog>` (full-screen on phones); primary actions
   reachable with a thumb. Check both with `scripts/dev/shot.mjs` (`--mobile`) and also `--dark`.

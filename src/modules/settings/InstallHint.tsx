@@ -70,9 +70,9 @@ export function InstallHint() {
       variant="outlined"
       className="no-print"
       data-testid="install-hint"
-      sx={{ p: 1.5, pr: 1, display: 'flex', alignItems: 'flex-start', gap: 1.5, bgcolor: pastel.lavender.bg, borderColor: 'transparent' }}
+      sx={{ p: 1.5, pr: 1, display: 'flex', alignItems: 'flex-start', gap: 1.5, bgcolor: pastel.accent.bg, borderColor: 'transparent' }}
     >
-      <PastelIcon tone="lavender" sx={{ bgcolor: 'var(--pt-surface)' }}>
+      <PastelIcon tone="accent" sx={{ bgcolor: 'var(--pt-surface)' }}>
         <InstallMobileRoundedIcon />
       </PastelIcon>
       <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -164,8 +164,8 @@ export function InstallGuide() {
                 placeItems: 'center',
                 fontSize: '0.8rem',
                 fontWeight: 700,
-                bgcolor: pastel.lavender.bg,
-                color: pastel.lavender.fg,
+                bgcolor: pastel.accent.bg,
+                color: pastel.accent.fg,
               }}
             >
               {i + 1}

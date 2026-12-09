@@ -28,7 +28,7 @@ export async function AboutContent() {
               <Typography variant="h4" component="p">
                 Portracker
               </Typography>
-              <PastelChip tone="lavender">
+              <PastelChip tone="accent">
                 <span className="tnum" data-testid="app-version">
                   {a.version(pkg.version)}
                 </span>

@@ -4,9 +4,9 @@ import type { ReactNode } from 'react'
 import type { PortfolioStatus, Severity } from '@/domain/enums'
 import { SEVERITY_TONE, STATUS_TONE, pastel, type PastelName } from '@/theme/tokens'
 
-/** Soft pastel pill — the app's standard tag / badge. */
+/** Soft tinted pill — the app's standard tag / badge. */
 export function PastelChip({
-  tone = 'lavender',
+  tone = 'accent',
   children,
   icon,
   sx,

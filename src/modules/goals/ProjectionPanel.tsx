@@ -132,7 +132,7 @@ export function ProjectionPanel({ goal, today }: { goal: ProjectionGoal; today: 
             grid={{ horizontal: true }}
             slotProps={{ legend: { position: { vertical: 'bottom', horizontal: 'center' } } }}
             sx={{
-              '& .MuiAreaElement-root': { fillOpacity: 0.14 },
+              '& .MuiLineChart-area': { fillOpacity: 0.16 },
               '& .MuiLineElement-series-required': { strokeDasharray: '6 4' },
               '& .MuiLineElement-series-target': { strokeDasharray: '2 4' },
               '& .MuiChartsGrid-line': { stroke: 'var(--pt-border)' },

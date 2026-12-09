@@ -116,7 +116,7 @@ export async function ReviewHub({
               <Stack spacing={1.25}>
                 {journal.map((j) => (
                   <Stack key={j.id} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-                    <PastelChip tone="lavender" size="small">
+                    <PastelChip tone="accent" size="small">
                       {t.kinds[j.kind] ?? j.kind}
                     </PastelChip>
                     <Box sx={{ minWidth: 0, flex: 1 }}>

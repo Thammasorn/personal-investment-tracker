@@ -20,7 +20,7 @@ import {
   deletePortfolioAction,
   updatePortfolioAction,
 } from '@/server/portfolio/actions'
-import { PASTEL_NAMES, pastel, type PastelName } from '@/theme/tokens'
+import { PASTEL_NAMES, pastel, type PickablePastel } from '@/theme/tokens'
 import { FormDialog, useConfirm } from '@/ui'
 import { portfolioMessages } from './messages'
 import { PORTFOLIO_EMOJI, PORTFOLIO_TONE } from './meta'
@@ -78,7 +78,7 @@ export function PortfolioFormDialog({
   const [trackCash, setTrackCash] = useState(false)
   const [goalId, setGoalId] = useState('')
   const [benchmark, setBenchmark] = useState('')
-  const [color, setColor] = useState<PastelName | null>(null)
+  const [color, setColor] = useState<PickablePastel | null>(null)
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -93,7 +93,7 @@ export function PortfolioFormDialog({
     setTrackCash(initial?.trackCash ?? false)
     setGoalId(initial?.goalId ?? '')
     setBenchmark(initial?.benchmarkSymbol ?? '')
-    setColor(initial?.color && (PASTEL_NAMES as readonly string[]).includes(initial.color) ? (initial.color as PastelName) : null)
+    setColor(initial?.color && (PASTEL_NAMES as readonly string[]).includes(initial.color) ? (initial.color as PickablePastel) : null)
   }, [open, initial])
 
   const changeType = (next: PortfolioType) => {

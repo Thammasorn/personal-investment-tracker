@@ -1,6 +1,6 @@
 # Portracker
 
-Personal investment planner & tracker for one owner — Thai-first, pastel Material UI, web + installable
+Personal investment planner & tracker for one owner — Thai-first, clean ink + lime Material UI (light & dark), web + installable
 iPhone PWA. It turns scattered portfolios (US stocks, Thai stocks, tax-saving funds, money parked for
 year-end payments) into one daily 1-minute check that only shows what needs attention, with a Notion-like
 notebook and weekly research from Claude.

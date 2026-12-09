@@ -38,7 +38,7 @@ export async function SummaryStats({ position }: { position: TaxPositionView }) 
       <Grid size={{ xs: 6, md: 3 }}>
         <StatCard
           icon="🛒"
-          tone="lavender"
+          tone="accent"
           label={t.statRoom}
           value={<Money value={p.totalRoom} dp={0} />}
           footer={

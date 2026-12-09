@@ -82,7 +82,7 @@ export function WatchView({
         }}
         variant="scrollable"
         scrollButtons={false}
-        sx={{ mb: 2.5, borderBottom: '1px solid var(--pt-border)' }}
+        sx={{ mb: 2.5 }}
       >
         {WATCH_TABS.map((k) => (
           <Tab

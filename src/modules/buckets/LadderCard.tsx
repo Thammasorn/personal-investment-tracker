@@ -46,8 +46,8 @@ export function LadderCard({ bucketId, ladder, activeIndex, isDefault }: { bucke
                 p: 1.5,
                 borderRadius: 3,
                 border: '2px solid',
-                borderColor: here ? pastel.lavender.main : 'transparent',
-                bgcolor: here ? pastel.lavender.bg : pastel.grey.bg,
+                borderColor: here ? pastel.accent.main : 'transparent',
+                bgcolor: here ? pastel.accent.bg : pastel.grey.bg,
               }}
             >
               <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 0.5 }}>
@@ -55,7 +55,7 @@ export function LadderCard({ bucketId, ladder, activeIndex, isDefault }: { bucke
                   <Typography variant="body2" sx={{ fontWeight: 700 }}>
                     {rungRange(t, r)}
                   </Typography>
-                  {here && <PastelChip tone="lavender">{t.ladderHere}</PastelChip>}
+                  {here && <PastelChip tone="accent">{t.ladderHere}</PastelChip>}
                 </Stack>
                 <PastelChip tone={risky ? 'peach' : 'sky'}>{risky ? t.rungRiskyUpTo(r.maxRiskyPct) : t.rungSafeOnly}</PastelChip>
               </Stack>

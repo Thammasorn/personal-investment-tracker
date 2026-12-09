@@ -115,7 +115,7 @@ export function AlertsView({
       <Tabs
         value={tab}
         onChange={(_e, v: TabKey) => window.history.replaceState(null, '', TAB_URL[v])}
-        sx={{ mb: 2.5, borderBottom: '1px solid var(--pt-border)', '& .MuiTab-root': { minWidth: 0, px: { xs: 1.5, sm: 2 } } }}
+        sx={{ mb: 2.5 }}
       >
         {TABS.map((k) => (
           <Tab
