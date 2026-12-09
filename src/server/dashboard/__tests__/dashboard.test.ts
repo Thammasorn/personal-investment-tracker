@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countryOf, groupAllocation, topMovers, type AllocationSource } from '../allocation'
+import { buildAllocationView, countryOf, groupAllocation, topMovers, type AllocationSource } from '../allocation'
 import { buildUpcoming, nextMonthlyDate } from '../upcoming'
 
 const TODAY = '2026-12-05'
@@ -170,6 +170,80 @@ describe('allocation grouping', () => {
     expect(folded[2]!.valueThb).toBe(300_000)
     expect(groupAllocation({ portfolios: [] }, 'assetClass')).toEqual([])
     expect(groupAllocation({ portfolios: [{ currency: 'THB', cashThb: 0, holdings: [] }] }, 'currency')).toEqual([])
+  })
+
+  // the three portfolios above with names, plus a savings account: tracked cash and a cash "holding"
+  const NAMED: AllocationSource = {
+    portfolios: [
+      ...SOURCE.portfolios.map((p, i) => ({ ...p, id: `p${i + 1}`, name: ['หุ้น US', 'หุ้นไทย', 'กองทุน'][i] })),
+      {
+        id: 'p4',
+        name: 'เงินสำรอง',
+        currency: 'THB',
+        cashThb: 10_000,
+        holdings: [h({ symbol: 'THB', valueThb: 5_000, assetClass: 'CASH', market: 'CASH' })],
+      },
+    ],
+  }
+  const namedTotal = 1_455_000.3
+
+  it('DASH-06: cash can be left out — tracked cash and cash holdings both go, the rest still adds up to 100', () => {
+    expect(groupAllocation(NAMED, 'assetClass').find((s) => s.key === 'CASH')!.valueThb).toBe(55_000)
+    const invested = groupAllocation(NAMED, 'assetClass', { cash: false })
+    expect(invested.map((s) => s.key)).toEqual(['EQUITY', 'ETF', 'FUND_EQUITY', 'MONEY_MARKET'])
+    expect(invested.reduce((a, s) => a + s.valueThb, 0)).toBeCloseTo(namedTotal - 55_000, 2)
+    expect(invested.reduce((a, s) => a + s.pct, 0)).toBeCloseTo(100, 1)
+    // by currency the cash sits in its portfolio's currency — leaving it out shrinks THB only
+    const thb = (cash: boolean) => groupAllocation(NAMED, 'currency', { cash }).find((s) => s.key === 'THB')!.valueThb
+    expect(thb(true) - thb(false)).toBe(55_000)
+  })
+
+  it('DASH-06: a slice lists what it is made of — one row per instrument across portfolios, cash per portfolio', () => {
+    const slices = groupAllocation(NAMED, 'assetClass', { members: true })
+    const equity = slices.find((s) => s.key === 'EQUITY')!
+    // PTT is held in two portfolios → one member with the summed value
+    expect(equity.members!.map((m) => [m.label, m.valueThb])).toEqual([
+      ['NVDA', 300_000.2],
+      ['PTT', 180_000],
+      ['TSLA', 100_000],
+      ['KBANK', 50_000],
+      ['NEW', 10_000],
+    ])
+    expect(equity.members!.reduce((a, m) => a + m.pct, 0)).toBeCloseTo(equity.pct, 1)
+    expect(slices.find((s) => s.key === 'CASH')!.members).toEqual([
+      { kind: 'CASH', id: 'p3', label: 'กองทุน', valueThb: 40_000, pct: 2.7491 },
+      { kind: 'CASH', id: 'p4', label: 'เงินสำรอง', valueThb: 10_000, pct: 0.6873 },
+      { kind: 'INSTRUMENT', id: 'i-THB', label: 'THB', valueThb: 5_000, pct: 0.3436 },
+    ])
+    // without the option the slices stay as light as before
+    expect(groupAllocation(NAMED, 'assetClass')[0]).not.toHaveProperty('members')
+  })
+
+  it('DASH-06: by single name — symbols as labels, cash as one slice, the tail folded with its names', () => {
+    const slices = groupAllocation(NAMED, 'holding', { members: true, maxSlices: 4 })
+    expect(slices.map((s) => s.label ?? s.key)).toEqual(['VOO', 'NVDA', 'RMF', 'OTHER'])
+    expect(slices[0]).toEqual({ key: 'i-VOO', label: 'VOO', valueThb: 500_000.1, pct: 34.3643 })
+    const other = slices[3]!
+    expect(other.members!.map((m) => m.label)).toEqual(['PTT', 'TSLA', 'MM', 'KBANK', 'กองทุน', 'NEW', 'เงินสำรอง', 'THB'])
+    expect(slices.reduce((a, s) => a + s.valueThb, 0)).toBeCloseTo(namedTotal, 2)
+    // every name fits → the portfolios' own cash is the slice without a symbol
+    const cash = groupAllocation(NAMED, 'holding', { maxSlices: 20 }).find((s) => s.key === 'CASH')!
+    expect(cash).toEqual({ key: 'CASH', valueThb: 50_000, pct: 3.4364 })
+  })
+
+  it('DASH-06: the card view — every dimension with and without cash, and how concentrated the names are', () => {
+    const view = buildAllocationView(NAMED, ['assetClass', 'holding'])
+    expect(view.totalThb).toBe(namedTotal)
+    expect(view.cashThb).toBe(55_000)
+    expect(view.modes.map((m) => m.mode)).toEqual(['assetClass', 'holding'])
+    expect(view.modes[0]!.all.some((s) => s.key === 'CASH')).toBe(true)
+    expect(view.modes[0]!.noCash.some((s) => s.key === 'CASH')).toBe(false)
+    // the money-market fund and cash are not "names": 7 instruments, VOO the biggest
+    expect(view.concentration.count).toBe(7)
+    expect(view.concentration.top).toEqual({ symbol: 'VOO', pct: 34.3643 })
+    // VOO + NVDA + RMF + PTT (both portfolios) + TSLA
+    expect(view.concentration.top5Pct).toBeCloseTo((1_280_000.3 / namedTotal) * 100, 3)
+    expect(buildAllocationView({ portfolios: [] }, ['assetClass'])).toMatchObject({ totalThb: 0, cashThb: 0, concentration: { top: null, top5Pct: 0, count: 0 } })
   })
 })
 

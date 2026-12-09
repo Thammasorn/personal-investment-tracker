@@ -103,9 +103,17 @@ export const dashboardMessages = defineMessages({
 
     allocation: {
       title: 'สัดส่วนทั้งหมด',
-      mode: { assetClass: 'ประเภท', market: 'ประเทศ', currency: 'สกุลเงิน' },
+      mode: { assetClass: 'ประเภท', market: 'ประเทศ', currency: 'สกุลเงิน', holding: 'รายตัว' },
       empty: 'ยังไม่มีสินทรัพย์ให้แสดงสัดส่วน',
       total: 'รวม',
+      countCash: 'นับเงินสด',
+      countCashHelp: 'ปิดเพื่อดูสัดส่วนเฉพาะเงินที่ลงทุนอยู่ ไม่รวมเงินสด',
+      cashOf: (portfolio: string) => (portfolio ? `เงินสดใน ${portfolio}` : 'เงินสด'),
+      otherCount: (n: number) => `อื่น ๆ (${n})`,
+      more: (n: number) => `อีก ${n} รายการ`,
+      showInside: (label: string) => `ดูว่าใน ${label} มีอะไรบ้าง`,
+      topHolding: (symbol: string, pct: string) => `ตัวใหญ่สุด ${symbol} ${pct}`,
+      top5: (pct: string) => `5 ตัวแรกรวม ${pct}`,
       assetClass: {
         EQUITY: 'หุ้นรายตัว',
         ETF: 'ETF',
@@ -445,9 +453,17 @@ export const dashboardMessages = defineMessages({
 
     allocation: {
       title: 'Total allocation',
-      mode: { assetClass: 'Type', market: 'Country', currency: 'Currency' },
+      mode: { assetClass: 'Type', market: 'Country', currency: 'Currency', holding: 'Holdings' },
       empty: 'No assets to show yet',
       total: 'Total',
+      countCash: 'Count cash',
+      countCashHelp: 'Turn off to see only the invested money, without cash',
+      cashOf: (portfolio: string) => (portfolio ? `Cash in ${portfolio}` : 'Cash'),
+      otherCount: (n: number) => `Other (${n})`,
+      more: (n: number) => `${n} more`,
+      showInside: (label: string) => `Show what is inside ${label}`,
+      topHolding: (symbol: string, pct: string) => `Largest: ${symbol} ${pct}`,
+      top5: (pct: string) => `top 5 together ${pct}`,
       assetClass: {
         EQUITY: 'Single stocks',
         ETF: 'ETF',

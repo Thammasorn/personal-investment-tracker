@@ -115,7 +115,7 @@ export default async function DashboardPage() {
               <UpcomingCard events={data.upcoming} days={UPCOMING_DAYS} />
             </Grid>
             <Grid size={{ xs: 12, md: 12, lg: 4 }}>
-              <AllocationCard allocation={data.allocation} totalThb={data.total.valueThb} />
+              <AllocationCard view={data.allocation} />
             </Grid>
           </Grid>
 

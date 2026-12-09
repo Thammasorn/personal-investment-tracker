@@ -7,15 +7,16 @@ import { notFound } from 'next/navigation'
 import { getLocale, getT } from '@/i18n/server'
 import { formatDate, formatNumber } from '@/lib/format'
 import { routes } from '@/lib/routes'
+import { AllocationCard } from '@/modules/dashboard/AllocationCard'
 import PolicySummaryCard from '@/modules/goals/PolicySummaryCard'
 import PortfolioGoalsCard from '@/modules/goals/PortfolioGoalsCard'
 import RelatedNotes from '@/modules/notes/RelatedNotes'
-import { AllocationDonut } from '@/modules/portfolio/AllocationDonut'
 import { portfolioMessages } from '@/modules/portfolio/messages'
 import { PORTFOLIO_EMOJI, portfolioTone } from '@/modules/portfolio/meta'
 import { PortfolioActions, PortfolioTabs } from '@/modules/portfolio/PortfolioDetail'
 import { ValueChart } from '@/modules/portfolio/ValueChart'
 import { getLatestActions } from '@/server/ai/research'
+import { buildAllocationView } from '@/server/dashboard/allocation'
 import { getPortfolioDetailData } from '@/server/portfolio/portfolios'
 import { getPortfolioIncome, getQuickAddData, listPendingTransactions, listTransactions } from '@/server/portfolio/transactions'
 import { requireUser } from '@/server/session'
@@ -48,10 +49,12 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
   const ccy = n?.currency ?? 'THB'
   const priceEffect = p.holdings.reduce((a, h) => a + h.priceEffectThb, 0)
   const fxEffect = p.holdings.reduce((a, h) => a + h.fxEffectThb, 0)
-  const slices = [
-    ...p.holdings.map((h) => ({ id: h.instrumentId, label: h.symbol, valueThb: n ? h.valueNative : h.valueThb })),
-    ...(p.trackCash && p.cash > 0 ? [{ id: 'cash', label: t.cash, valueThb: n ? p.cash : p.cashThb }] : []),
-  ]
+  // what the portfolio is made of, in its own currency: by asset type and by single name (cash is its own slice)
+  const allocation = buildAllocationView(
+    { portfolios: [n ? { ...p, cashThb: p.cash, holdings: p.holdings.map((h) => ({ ...h, valueThb: h.valueNative })) } : p] },
+    ['assetClass', 'holding'],
+  )
+  const assetClasses = allocation.modes[0]!.all.length
   const lastMove = n ? { ...n.lastMove, pnlThb: n.lastMove.pnl } : p.lastMove
   const mtd = n ? { ...n.mtd, pnlThb: n.mtd.pnl } : p.mtd
   const ytd = n ? { ...n.ytd, pnlThb: n.ytd.pnl } : p.ytd
@@ -201,7 +204,14 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
         </Grid>
         <Grid size={{ xs: 12, md: 4 }}>
           <Stack spacing={2} sx={{ height: '100%' }}>
-            <AllocationDonut slices={slices} currency={ccy} />
+            {/* one asset type only (a pure stock portfolio) → the names are the interesting split */}
+            <AllocationCard
+              view={allocation}
+              title={t.allocation}
+              currency={ccy}
+              defaultMode={assetClasses > 1 ? 'assetClass' : 'holding'}
+              direction={{ xs: 'column', sm: 'row', md: 'column' }}
+            />
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
               <StatCard label={t.realized} value={<Money value={n ? n.realized : p.realizedThb} currency={ccy} sign colored dp={0} sx={{ fontSize: '1.05rem' }} />} />
               <StatCard

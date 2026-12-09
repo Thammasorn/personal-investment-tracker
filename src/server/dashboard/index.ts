@@ -14,7 +14,7 @@ import { listActions } from '@/server/core/inbox'
 import { getSnapshotSeries } from '@/server/core/snapshots'
 import { getPortfolioStatuses } from '@/server/core/status'
 import { getValuation, type PeriodView, type Valuation } from '@/server/core/valuation'
-import { groupAllocation, topMovers, type AllocationMode, type AllocationSlice, type Mover } from './allocation'
+import { buildAllocationView, topMovers, type AllocationView, type Mover } from './allocation'
 import { toActionView, type ActionView } from './inbox'
 import { buildUpcoming, type UpcomingEvent, type UpcomingInput } from './upcoming'
 
@@ -86,7 +86,7 @@ export type DashboardData = {
   actions: { top: ActionView[]; open: number; critical: number; accepted: number }
   movers: { up: Mover[]; down: Mover[] }
   upcoming: UpcomingEvent[]
-  allocation: Record<AllocationMode, AllocationSlice[]>
+  allocation: AllocationView
 }
 
 /**
@@ -294,10 +294,6 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
     },
     movers: topMovers(valuation),
     upcoming,
-    allocation: {
-      assetClass: groupAllocation(valuation, 'assetClass'),
-      market: groupAllocation(valuation, 'market'),
-      currency: groupAllocation(valuation, 'currency'),
-    },
+    allocation: buildAllocationView(valuation, ['assetClass', 'market', 'currency']),
   }
 }
