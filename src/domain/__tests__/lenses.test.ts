@@ -260,8 +260,17 @@ describe('IDEA-01 strategy lenses', () => {
       VAL_FCF_YIELD: 'UNKNOWN',
       VAL_DEBT_EQUITY: 'UNKNOWN',
     })
-    expect(by(r.checks, 'VAL_FCF_YIELD').detail?.th).toContain('ธนาคาร')
+    expect(by(r.checks, 'VAL_FCF_YIELD').detail?.th).toContain('ไม่มีข้อมูลกระแสเงินสดอิสระ')
     expect(r.fit).toBe('NO_DATA')
+    // a bank: free cash flow and debt ratios say nothing there, whatever the statements show
+    for (const sector of ['Financial Services', 'Financials', 'Banks']) {
+      const bank = evaluateLens('VALUE', { ...base, sector })
+      expect(by(bank.checks, 'VAL_FCF_YIELD')).toMatchObject({ state: 'UNKNOWN', value: null })
+      expect(by(bank.checks, 'VAL_DEBT_EQUITY').detail?.th).toContain('ธนาคาร')
+      expect(by(bank.checks, 'VAL_PE').state).toBe('PASS')
+      expect(by(evaluateLens('DIVIDEND', { ...base, sector }).checks, 'DIV_FCF_COVER').state).toBe('UNKNOWN')
+    }
+    expect(by(evaluateLens('VALUE', { ...base, sector: 'Technology' }).checks, 'VAL_FCF_YIELD').state).toBe('PASS')
     // no TTM figure → the latest fiscal year stands in
     const noTtm = evaluateLens('VALUE', { ...base, fundamentals: { ...strong, ttmNetIncome: null } })
     expect(by(noTtm.checks, 'VAL_PROFITABLE')).toMatchObject({ state: 'PASS', asOf: '2025-12-31' })
@@ -297,7 +306,7 @@ describe('IDEA-01 strategy lenses', () => {
     expect(etf.checks.map((c) => c.code)).toEqual(['DIV_YIELD', 'DIV_YEARS_PAID', 'DIV_NOT_CUT'])
     const payer = evaluateLens('DIVIDEND', { ...base, fundamentals: { ...strong, annual: { ...strong.annual, freeCashFlow: [], netIncome: pts(['2025-12-31', -1]) } } })
     expect(by(payer.checks, 'DIV_PAYOUT').state).toBe('UNKNOWN')
-    expect(by(payer.checks, 'DIV_FCF_COVER').detail?.th).toContain('ธนาคาร')
+    expect(by(payer.checks, 'DIV_FCF_COVER').detail?.th).toContain('ไม่มีข้อมูลกระแสเงินสดอิสระ')
   })
 
   it('CANSLIM: seven letters, proxies are marked, "I" is left to Claude', () => {

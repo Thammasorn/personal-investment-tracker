@@ -68,6 +68,8 @@ export type LensInput = {
   today: ISODate
   assetClass: AssetClass
   market: Market
+  /** sector as the price source names it — cash-flow and debt checks do not apply to financials */
+  sector?: string | null
   /** trading currency — multiples are worked out from the price only when the company reports in it */
   currency: Currency
   /** ascending daily bars, ≈ 420 days */
@@ -270,11 +272,18 @@ const SMALL_LIST: LText = {
   en: 'Your list has too few names to rank',
 }
 const NO_DIVIDEND: LText = { th: 'ไม่มีปันผลใน 12 เดือนล่าสุด', en: 'No dividend in the last 12 months' }
+const FINANCIAL: LText = {
+  th: 'ตัวเลขนี้ใช้กับธนาคารและสถาบันการเงินไม่ได้ (เงินฝากและเงินกู้คือธุรกิจหลัก)',
+  en: 'Not meaningful for banks and financials (deposits and borrowing are the business itself)',
+}
 const NET_INCOME_PROXY: LText = { th: 'ใช้กำไรสุทธิแทน EPS', en: 'Net income stands in for EPS' }
 
 /* ───────────────────────────── lenses ───────────────────────────── */
 
-type Ctx = { i: LensInput; t: LensThresholds; p: PriceFacts; f: Fundamentals | null; fWhy: LText }
+type Ctx = { i: LensInput; t: LensThresholds; p: PriceFacts; f: Fundamentals | null; fWhy: LText; financial: boolean }
+
+/** Banks, insurers, brokers: free cash flow and debt ratios measure something else there. */
+export const isFinancialSector = (sector: string | null | undefined): boolean => !!sector && /financ|bank|insur/i.test(sector)
 
 function momentum({ i, t, p }: Ctx): LensCheck[] {
   const index12_1 = momentum12_1(i.indexBars, i.today)
@@ -432,7 +441,7 @@ export function ratioAtPrice(point: { asOf: ISODate; value: number } | null, bar
 const AT_PRICE: LText = { th: 'งบ ณ สิ้นไตรมาส ปรับตามราคาล่าสุด', en: 'Quarter-end figure moved to the latest price' }
 const FROM_SHARES: LText = { th: 'คิดจากราคาล่าสุดและงบงวดล่าสุด', en: 'From the latest price and the latest statements' }
 
-function value({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
+function value({ i, t, p, f, fWhy, financial }: Ctx): LensCheck[] {
   const q = f?.quarterly
   // preferred: price × shares against the statements (current to the day); otherwise the
   // provider's quarter-end ratio moved to today's price
@@ -489,22 +498,22 @@ function value({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
     check({
       code: 'VAL_FCF_YIELD',
       label: { th: `กระแสเงินสดอิสระเทียบมูลค่ากิจการ อย่างน้อย ${t.valueFcfYieldPct}%`, en: `Free-cash-flow yield of ${t.valueFcfYieldPct}%+` },
-      value: f ? fcfYieldPct(f, ps) : null,
+      value: f && !financial ? fcfYieldPct(f, ps) : null,
       threshold: t.valueFcfYieldPct,
       op: 'gte',
       unit: 'pct',
       asOf: f ? (latest(f.annual.freeCashFlow)?.asOf ?? null) : null,
-      unknown: f ? { th: 'ไม่มีข้อมูลกระแสเงินสดอิสระ (พบบ่อยในธนาคาร)', en: 'No free-cash-flow line (common for banks)' } : fWhy,
+      unknown: financial ? FINANCIAL : f ? { th: 'ไม่มีข้อมูลกระแสเงินสดอิสระ', en: 'No free-cash-flow line' } : fWhy,
     }),
     check({
       code: 'VAL_DEBT_EQUITY',
       label: { th: `หนี้สินต่อทุนไม่เกิน ${t.valueDebtToEquityMax} เท่า`, en: `Debt to equity of ${t.valueDebtToEquityMax}× or less` },
-      value: f ? debtToEquity(f) : null,
+      value: f && !financial ? debtToEquity(f) : null,
       threshold: t.valueDebtToEquityMax,
       op: 'lte',
       unit: 'x',
       asOf: f ? (latest(f.annual.totalDebt)?.asOf ?? null) : null,
-      unknown: f ? NEG_EQUITY : fWhy,
+      unknown: financial ? FINANCIAL : f ? NEG_EQUITY : fWhy,
     }),
   ]
 }
@@ -515,7 +524,7 @@ function dividendsIn(divs: LensInput['dividends'], to: ISODate): number {
   return divs.filter((d) => d.xdDate > from && d.xdDate <= to).reduce((a, d) => a + d.amount, 0)
 }
 
-function dividend({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
+function dividend({ i, t, p, f, fWhy, financial }: Ctx): LensCheck[] {
   const equity = i.assetClass === 'EQUITY'
   const y = num(p.last) && p.last > 0 ? trailingYield(i.dividends, i.today, p.last) : null
   // years (365-day windows back from today) the stored history really covers
@@ -571,12 +580,12 @@ function dividend({ i, t, p, f, fWhy }: Ctx): LensCheck[] {
     check({
       code: 'DIV_FCF_COVER',
       label: { th: `กระแสเงินสดอิสระพอจ่ายปันผล (อย่างน้อย ${t.divFcfCover} เท่า)`, en: `Free cash flow covers the dividend (${t.divFcfCover}×+)` },
-      value: f ? fcfCover(f) : null,
+      value: f && !financial ? fcfCover(f) : null,
       threshold: t.divFcfCover,
       op: 'gte',
       unit: 'x',
       asOf: f ? (latest(f.annual.dividendsPaid)?.asOf ?? null) : null,
-      unknown: f ? { th: 'ไม่มีข้อมูลกระแสเงินสดอิสระ (พบบ่อยในธนาคาร)', en: 'No free-cash-flow line (common for banks)' } : fWhy,
+      unknown: financial ? FINANCIAL : f ? { th: 'ไม่มีข้อมูลกระแสเงินสดอิสระ', en: 'No free-cash-flow line' } : fWhy,
     }),
   )
   return out
@@ -695,6 +704,7 @@ function context(i: LensInput, thresholds?: Partial<LensThresholds> | null): Ctx
     p: priceFacts(i.bars, i.today),
     f: usable ? i.fundamentals : null,
     fWhy: hasFundamentals(i.fundamentals) ? OLD_STATEMENTS : NO_STATEMENTS,
+    financial: isFinancialSector(i.sector),
   }
 }
 
