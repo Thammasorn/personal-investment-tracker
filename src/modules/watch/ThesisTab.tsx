@@ -5,9 +5,11 @@ import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import Link from 'next/link'
 import { useState } from 'react'
 import { useT } from '@/i18n/client'
 import { formatMoney, formatPct } from '@/lib/format'
+import { routes } from '@/lib/routes'
 import type { ThesisView } from '@/server/watch/thesis'
 import { pastel } from '@/theme/tokens'
 import { EmptyState, SectionCard } from '@/ui/Cards'
@@ -22,7 +24,9 @@ function Header({ v, t }: { v: ThesisView; t: WatchMessages }) {
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.75 }}>
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-          <Typography sx={{ fontWeight: 700 }}>{v.symbol}</Typography>
+          <Typography component={Link} href={routes.instrument(v.instrumentId)} sx={{ fontWeight: 700, color: 'text.primary', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
+            {v.symbol}
+          </Typography>
           {v.thesis && <PastelChip tone={ROLE_TONE[v.thesis.role]}>{t.thesis.roleShort[v.thesis.role]}</PastelChip>}
           {!v.held && <PastelChip tone="grey">{t.thesis.notHeld}</PastelChip>}
         </Stack>

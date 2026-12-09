@@ -15,7 +15,7 @@ import { PageHeader } from '@/ui/Cards'
 import { DataAsOf } from '@/ui/Notices'
 import { ConcentrationTab } from './ConcentrationTab'
 import { FollowingTab } from './FollowingTab'
-import { HealthTab } from './HealthTab'
+import { HealthTab, type HealthAiActions } from './HealthTab'
 import type { AiViewData } from '@/modules/ai/ResearchChips'
 import { HygieneTab } from './HygieneTab'
 import { watchMessages } from './messages'
@@ -42,6 +42,7 @@ function Badge({ n, tone }: { n: number; tone: 'coral' | 'butter' | 'mint' }) {
 export function WatchView({
   health,
   aiViews,
+  aiActions,
   theses,
   watchlist,
   follows,
@@ -50,6 +51,8 @@ export function WatchView({
   health: HealthReport
   /** Claude's latest view per instrument id (flagged holdings — WATCH-03 — and followed stocks) */
   aiViews: Record<string, AiViewData>
+  /** Claude's latest advice per scored holding (AI-15) — chips of the health table */
+  aiActions: HealthAiActions
   theses: ThesisView[]
   watchlist: WatchItemView[]
   /** "หุ้นที่ติดตาม" — not-held stocks (follows + open buy plans) */
@@ -98,7 +101,7 @@ export function WatchView({
           />
         ))}
       </Tabs>
-      {tab === 'health' && <HealthTab report={health} />}
+      {tab === 'health' && <HealthTab report={health} aiActions={aiActions} />}
       {tab === 'following' && <FollowingTab items={follows} aiViews={aiViews} />}
       {tab === 'hygiene' && <HygieneTab report={health} aiViews={aiViews} />}
       {tab === 'thesis' && <ThesisTab theses={theses} />}

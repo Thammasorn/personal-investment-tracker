@@ -31,7 +31,11 @@ test('WATCH-02/WATCH-03: the hygiene tab lists flags per stock portfolio', async
 
   // WATCH-02 — the health table is one tab away
   await page.getByTestId('watch-tab-health').click()
-  await expect(page.getByTestId('health-row').first()).toBeVisible()
+  // rendered twice (desktop table + phone cards) — only one of them shows at a given width
+  const row = page.getByTestId('health-row').filter({ visible: true }).first()
+  await expect(row).toBeVisible()
+  // the ticker leads to the stock page (price, thesis, AI research), like the holdings table of a portfolio
+  await expect(row.getByRole('link').first()).toHaveAttribute('href', /^\/instruments\//)
   await expectNoNextError(page)
   errors.check()
 })
