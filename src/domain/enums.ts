@@ -104,6 +104,7 @@ export const ACTION_KINDS = [
   'BUCKET_DUE',
   'BUCKET_PLACEMENT',
   'DCA_DUE',
+  'GOAL_EVENT',
   'TAX_ROOM',
   'TAX_CHECKLIST',
   'PRICE_ALERT',

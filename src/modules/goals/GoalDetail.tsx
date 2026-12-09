@@ -15,21 +15,24 @@ import { Money } from '@/ui/Money'
 import { GoalHeaderActions } from './GoalActions'
 import { GoalRing, VERDICT_TONE, VerdictChip, goalIcon } from './GoalBits'
 import { GoalLinks } from './GoalLinks'
+import { GoalPlanBoard } from './GoalPlanBoard'
 import { LinkBox } from './links'
 import type { GoalsMessages } from './messages'
-import { ProjectionPanel } from './ProjectionPanel'
 
-/** GOAL-01/02 detail page body. */
+/** GOAL-01/02/07 detail page body. */
 export function GoalDetail({
   goal: g,
   candidates,
   today,
+  birthYear,
   t,
   locale,
 }: {
   goal: GoalSummary
   candidates: LinkCandidate[]
   today: ISODate
+  /** for the age column of the yearly table */
+  birthYear: number | null
   t: GoalsMessages
   locale: Locale
 }) {
@@ -67,6 +70,7 @@ export function GoalDetail({
               <KeyValue label={t.remaining} value={<Money value={g.remainingThb} dp={0} />} />
               <KeyValue label={t.targetDate} value={`${formatDate(g.targetDate, locale)} · ${t.monthsLeft(g.monthsLeft)}`} />
               <KeyValue label={t.form.monthly} value={<Money value={g.monthlyContribution} dp={0} />} />
+              {g.monthlyNow !== g.monthlyContribution && <KeyValue label={t.monthlyNow} value={<Money value={g.monthlyNow} dp={0} />} />}
               <KeyValue label={t.form.expectedReturn} value={<span className="tnum">{g.expectedReturnPct.toFixed(1)}%</span>} />
             </Stack>
             {g.note && (
@@ -76,20 +80,21 @@ export function GoalDetail({
             )}
           </SectionCard>
         </Grid>
-        <Grid size={{ xs: 12, md: 8 }}>
-          <ProjectionPanel
-            key={`${g.expectedReturnPct}:${g.monthlyContribution}:${g.currentValueThb}`}
-            goal={{
-              id: g.id,
-              currentValueThb: g.currentValueThb,
-              targetAmount: g.targetAmount,
-              targetDate: g.targetDate,
-              expectedReturnPct: g.expectedReturnPct,
-              monthlyContribution: g.monthlyContribution,
-            }}
-            today={today}
-          />
-        </Grid>
+        {/* the key holds the saved assumptions only, so adding an event keeps what the user is trying out */}
+        <GoalPlanBoard
+          key={`${g.expectedReturnPct}:${g.monthlyContribution}:${g.plan.contributionGrowthPct}:${g.plan.inflationPct}:${g.currentValueThb}`}
+          goal={{
+            id: g.id,
+            currentValueThb: g.currentValueThb,
+            targetAmount: g.targetAmount,
+            targetDate: g.targetDate,
+            expectedReturnPct: g.expectedReturnPct,
+            monthlyContribution: g.monthlyContribution,
+            plan: g.plan,
+          }}
+          today={today}
+          birthYear={birthYear}
+        />
         <Grid size={{ xs: 12, md: 6 }}>
           <GoalLinks goalId={g.id} links={g.links} candidates={candidates} />
         </Grid>

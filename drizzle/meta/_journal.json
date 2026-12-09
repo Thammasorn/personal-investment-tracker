@@ -36,6 +36,13 @@
       "when": 1796799633947,
       "tag": "0004_stock_ideas",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796802329566,
+      "tag": "0005_goal_plan",
+      "breakpoints": true
     }
   ]
 }

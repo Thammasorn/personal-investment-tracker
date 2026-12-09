@@ -4,16 +4,19 @@
  *   REBALANCE  drift beyond the IPS band            NORMAL    drift:<portfolioId>:<YYYY-MM>
  *   DRAWDOWN   portfolio drawdown beyond the limit  CRITICAL  drawdown:<portfolioId>:<YYYY-MM>
  *   DCA_DUE    DCA day reached, no BUY this month   INFO→NORMAL  dca:<portfolioId>:<YYYY-MM>
+ *   GOAL_EVENT a planned event of a goal is near    NORMAL    goal-event:<goalId>:<eventId>:<start|end>:<date>
  *
  * Keys carry the month so a decision (accept / reject) holds for that month and the situation
  * is raised again next month if it is still true. Everything that is no longer true is expired
- * through `resolveActions`.
+ * through `resolveActions`. A goal event happens once, so its key carries its date instead: a
+ * reminder that was dealt with stays quiet unless the event is moved.
  */
-import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm'
+import { and, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { transactions } from '@/db/schema'
-import { addDays, endOfMonth, monthKey, startOfMonth, type ISODate } from '@/domain/dates'
-import { formatMoney, formatNumber, formatPct } from '@/lib/format'
+import { goals, transactions } from '@/db/schema'
+import { addDays, diffDays, endOfMonth, monthKey, startOfMonth, type ISODate } from '@/domain/dates'
+import { eventTiming, type GoalEvent } from '@/domain/goal-plan'
+import { formatDate, formatMoney, formatNumber, formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { resolveActions, upsertAction } from '@/server/core/inbox'
 import type { RuleContext } from '@/server/core/rules'
@@ -104,6 +107,94 @@ async function portfoliosWithBuyThisMonth(userId: string, portfolioIds: string[]
 
 /** days before the DCA day from which the reminder is shown */
 const DCA_LEAD_DAYS = 2
+/** a goal event is announced this long before its date and kept this long after it */
+const EVENT_LEAD_DAYS = 30
+const EVENT_GRACE_DAYS = 14
+
+function goalEventDraft(goalName: string, e: GoalEvent, edge: 'start' | 'end', date: ISODate, today: ISODate) {
+  const day = (d: ISODate) => formatDate(d, 'th')
+  const days = diffDays(today, date)
+  const lump = Math.abs(e.lumpSum)
+  const monthly = Math.abs(e.monthly)
+  const from = e.monthlyFrom ?? e.date
+  const run = e.monthlyCount ? `รวม ${e.monthlyCount} งวด` : 'เป็นต้นไป'
+  const of = `ในแผนของเป้าหมาย "${goalName}"`
+  const facts: string[] = []
+  const todo: string[] = []
+  let title: string
+  if (edge === 'start') {
+    title = days > 0 ? `อีก ${days} วัน ถึง "${e.name}" ${of}` : days === 0 ? `วันนี้ถึง "${e.name}" ${of}` : `ถึงกำหนด "${e.name}" ${of} แล้ว`
+    if (e.lumpSum < 0) {
+      facts.push(`แผนนับว่าจะถอนเงินออกจากเป้าหมายนี้ ${baht(lump)} วันที่ ${day(e.date)}`)
+      todo.push('เตรียมเงินก้อนนี้ให้พร้อมก่อนถึงวัน')
+    } else if (e.lumpSum > 0) {
+      facts.push(`แผนนับว่าจะมีเงินก้อนเข้าเป้าหมายนี้ ${baht(lump)} วันที่ ${day(e.date)}`)
+      todo.push('เมื่อเงินเข้าแล้ว นำไปลงทุนตามแผนและบันทึกรายการ')
+    }
+    if (e.monthly > 0) facts.push(`แผนนับว่าจะเติมเงินเพิ่มเดือนละ ${baht(monthly)} ตั้งแต่ ${day(from)} ${run}`)
+    else if (e.monthly < 0) facts.push(`แผนนับว่าเงินเติมจะลดลงเดือนละ ${baht(monthly)} ตั้งแต่ ${day(from)} ${run}`)
+    if (e.monthly !== 0) todo.push('ปรับยอดลงทุนประจำเดือน (DCA) ที่โบรกเกอร์ให้ตรงกับแผน')
+  } else {
+    title = days > 0 ? `อีก ${days} วัน "${e.name}" ครบงวดสุดท้าย — ${of}` : `"${e.name}" ครบงวดสุดท้ายแล้ว — ${of}`
+    facts.push(`งวดสุดท้ายของ "${e.name}" (เดือนละ ${baht(monthly)} ${run}) คือวันที่ ${day(date)}`)
+    if (e.monthly < 0) {
+      facts.push(`หลังจากนั้นแผนนับว่าคุณเติมเงินได้มากขึ้นเดือนละ ${baht(monthly)}`)
+      todo.push('ปรับยอดลงทุนประจำเดือน (DCA) ขึ้นตามนั้น')
+    } else {
+      facts.push(`หลังจากนั้นแผนนับว่าเงินเติมจะลดลงเดือนละ ${baht(monthly)}`)
+      todo.push('ปรับยอดลงทุนประจำเดือน (DCA) ลงตามนั้น หรือถ้ายังเติมต่อได้ ให้เพิ่มยอด "เติมเงินต่อเดือน" ของเป้าหมาย')
+    }
+  }
+  return {
+    title,
+    body: [
+      ...facts,
+      'ตัวเลขคาดการณ์ของเป้าหมายคิดตามนี้ไว้แล้ว ถ้าของจริงไม่ตรงกับแผน เป้าหมายจะคลาดจากที่เห็น',
+      `สิ่งที่ต้องทำ: ${todo.join(' · ')}`,
+      'ถ้าแผนเปลี่ยน แก้วันที่หรือจำนวนเงินของเหตุการณ์ได้ที่หน้าเป้าหมาย',
+    ].join('\n'),
+    payload: {
+      eventDate: date,
+      ...(e.lumpSum < 0 ? { withdrawThb: lump } : e.lumpSum > 0 ? { depositThb: lump } : {}),
+      ...(e.monthly > 0 ? { monthlyMoreThb: monthly } : e.monthly < 0 ? { monthlyLessThb: monthly } : {}),
+      ...(e.monthly !== 0 && e.monthlyCount ? { instalments: e.monthlyCount } : {}),
+    },
+  }
+}
+
+/**
+ * GOAL-07: reminds of a planned event when it starts and when its last instalment is paid. Only
+ * states what the plan assumes — what to buy or sell is not a rule's call.
+ */
+export async function evaluateGoalEvents(userId: string, today: ISODate): Promise<void> {
+  const rows = await db
+    .select({ id: goals.id, name: goals.name, plan: goals.plan })
+    .from(goals)
+    .where(and(eq(goals.userId, userId), isNull(goals.archivedAt)))
+  const keep: string[] = []
+  for (const g of rows) {
+    for (const e of g.plan.events ?? []) {
+      const timing = eventTiming(e, today)
+      const edges: { edge: 'start' | 'end'; date: ISODate }[] = [{ edge: 'start', date: timing.start }]
+      if (timing.end && timing.end !== timing.start) edges.push({ edge: 'end', date: timing.end })
+      for (const { edge, date } of edges) {
+        if (today < addDays(date, -EVENT_LEAD_DAYS) || today > addDays(date, EVENT_GRACE_DAYS)) continue
+        const key = `goal-event:${g.id}:${e.id}:${edge}:${date}`
+        keep.push(key)
+        await upsertAction(userId, {
+          source: 'RULE',
+          kind: 'GOAL_EVENT',
+          severity: 'NORMAL',
+          dedupeKey: key,
+          dueDate: date,
+          ref: { goalId: g.id, href: `${routes.goal(g.id)}#events` },
+          ...goalEventDraft(g.name, e, edge, date, today),
+        })
+      }
+    }
+  }
+  await resolveActions(userId, 'goal-event:', keep, { includeAccepted: true })
+}
 
 export async function evaluate(ctx: RuleContext): Promise<void> {
   const { userId, today, valuation } = ctx
@@ -191,4 +282,6 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
   await resolveActions(userId, 'drift:', keep.drift, { includeAccepted: true })
   await resolveActions(userId, 'drawdown:', keep.drawdown)
   await resolveActions(userId, 'dca:', keep.dca, { includeAccepted: true })
+
+  await evaluateGoalEvents(userId, today)
 }

@@ -16,6 +16,7 @@ describe('notification preferences (pure)', () => {
     expect(channelsForGroup({ channels: { G_TAX: ['PUSH'] } }, 'TAX')).toEqual(['IN_APP', 'PUSH'])
     expect(groupOf('SOMETHING_NEW')).toBe('SYSTEM')
     expect(groupOf('BUCKET_DUE')).toBe('BUCKETS')
+    expect(groupOf('GOAL_EVENT')).toBe('PORTFOLIO')
   })
 
   it('ALERT-04: quiet hours handle windows that wrap midnight', () => {

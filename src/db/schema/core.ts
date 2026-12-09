@@ -35,6 +35,7 @@ import type {
   TransactionStatus,
   TransactionType,
 } from '@/domain/enums'
+import type { GoalPlan } from '@/domain/goal-plan'
 import type { IdeaSettings } from '@/domain/stock-ideas'
 import { user } from './auth'
 
@@ -151,6 +152,8 @@ export const goals = pgTable('goals', {
   priority: integer('priority').notNull().default(2), // 1 high · 2 medium · 3 low
   expectedReturnPct: pct('expected_return_pct').notNull().default('5'), // GOAL-02 projection assumption
   monthlyContribution: money('monthly_contribution').notNull().default('0'),
+  /** GOAL-07: dated events, yearly step-up and inflation assumption of the projection */
+  plan: jsonb('plan').$type<GoalPlan>().notNull().default({}),
   note: text('note'),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: createdAt(),

@@ -27,6 +27,7 @@ import {
 import { frameworkText, resolveResearchSettings } from '@/domain/ai-research'
 import { todayBkk, yearOf } from '@/domain/dates'
 import type { ExposureLevel } from '@/domain/exposure'
+import { eventTiming } from '@/domain/goal-plan'
 import { listActions } from '@/server/core/inbox'
 import { getSettings } from '@/server/core/settings'
 import { computeValuation, type Valuation } from '@/server/core/valuation'
@@ -235,6 +236,25 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
     progress_pct: r2(g.progressPct),
     verdict: g.verdict,
     required_monthly_thb: r2(g.requiredMonthly),
+    monthly_contribution_thb: r2(g.monthlyContribution),
+    monthly_now_thb: r2(g.monthlyNow),
+    expected_return_pct: g.expectedReturnPct,
+    contribution_growth_pct: g.plan.contributionGrowthPct,
+    projected_thb: r2(g.projectedValueThb),
+    shortfall_date: g.shortfallDate,
+    planned_events: g.plan.events
+      .map((e) => ({ e, timing: eventTiming(e, today) }))
+      .filter((x) => x.timing.status !== 'PAST')
+      .map(({ e, timing }) => ({
+        label: scrub(e.name),
+        kind: e.kind,
+        date: e.date,
+        lump_sum_thb: e.date > today ? r2(e.lumpSum) : 0,
+        monthly_thb: r2(e.monthly),
+        monthly_from: e.monthly !== 0 ? (e.monthlyFrom ?? e.date) : null,
+        instalments_left: e.monthly !== 0 ? timing.left : 0,
+        status: timing.status,
+      })),
   }))
 
   const level = (l: ExposureLevel, ref: string | null): SnapshotExposureLevel => ({

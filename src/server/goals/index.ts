@@ -6,7 +6,8 @@
  *   getGoalSummaries(userId, valuation?) → GoalSummary[]
  *       every active goal: target, current value (linked portfolios + buckets), progress %,
  *       projected value on the target date, verdict (ACHIEVED | ON_TRACK | AT_RISK | BEHIND |
- *       OVERDUE), required monthly contribution, links.
+ *       OVERDUE), required monthly contribution, links. The projection follows the goal's `plan`
+ *       (GOAL-07: dated events, yearly step-up) month by month.
  *
  *   getDriftReports(userId, valuation?) → DriftReportView[]
  *       one per portfolio with a live IPS: actual vs target per item ("อื่น ๆ" = untargeted
@@ -25,7 +26,9 @@
  *
  * Action items raised by `./rules` (dedupe keys): `drift:<portfolioId>:<YYYY-MM>` (REBALANCE,
  * payload.plan = PlanView), `drawdown:<portfolioId>:<YYYY-MM>` (DRAWDOWN, CRITICAL),
- * `dca:<portfolioId>:<YYYY-MM>` (DCA_DUE).
+ * `dca:<portfolioId>:<YYYY-MM>` (DCA_DUE), `goal-event:<goalId>:<eventId>:<start|end>:<date>`
+ * (GOAL_EVENT — a planned event of a goal is within 30 days; `evaluateGoalEvents` re-checks only
+ * these, without a valuation).
  */
 import { getSettings } from '@/server/core/settings'
 import { computeValuation } from '@/server/core/valuation'
@@ -35,7 +38,7 @@ export * from './goals'
 export * from './policy'
 export * from './drift'
 export * from './rebalance-drafts'
-export { describePlan } from './rules'
+export { describePlan, evaluateGoalEvents } from './rules'
 
 /** Re-evaluates the GOAL rules right away (after an IPS change) instead of waiting for the daily job. */
 export async function runGoalRules(userId: string): Promise<void> {

@@ -55,7 +55,7 @@ export function formatPct(value: number | null | undefined, opts: { dp?: number;
 export function formatDate(
   value: string | Date | null | undefined,
   locale: Locale = 'th',
-  style: 'short' | 'medium' | 'long' | 'monthYear' | 'dayMonth' = 'medium',
+  style: 'short' | 'medium' | 'long' | 'monthYear' | 'dayMonth' | 'year' = 'medium',
 ): string {
   if (!value) return '–'
   const d = typeof value === 'string' ? new Date(value.length === 10 ? `${value}T00:00:00+07:00` : value) : value
@@ -67,6 +67,7 @@ export function formatDate(
     long: { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' },
     monthYear: { month: 'short', year: 'numeric' },
     dayMonth: { day: 'numeric', month: 'short' },
+    year: { year: 'numeric' },
   }
   return new Intl.DateTimeFormat(intl(locale), { ...base, ...map[style] }).format(d)
 }

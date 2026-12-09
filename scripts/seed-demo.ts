@@ -35,6 +35,7 @@ import {
 } from '@/db/schema'
 import { DEFAULT_LADDER } from '@/domain/defaults'
 import { addDays, addMonths, diffDays, eachDay, toDate, todayBkk, type ISODate } from '@/domain/dates'
+import type { GoalPlan } from '@/domain/goal-plan'
 import type { AssetClass, Currency, Market, TransactionType } from '@/domain/enums'
 import { auth } from '@/server/auth'
 import { seedUserDefaults } from '@/server/core/defaults'
@@ -352,7 +353,16 @@ async function main() {
   const iid = (symbol: string) => ids.get(symbol)!
 
   /* ── goals ── */
-  const [retire] = await db.insert(goals).values({ userId, name: 'เกษียณอายุ 55', category: 'RETIREMENT', icon: '🏝️', targetAmount: '15000000', targetDate: '2050-12-31', priority: 1, expectedReturnPct: '7', monthlyContribution: '20000' }).returning()
+  // GOAL-07: the plan changes over time — a bonus soon (shows the inbox reminder), a car in two years, the mortgage ending in four
+  const retirePlan: GoalPlan = {
+    contributionGrowthPct: 3,
+    events: [
+      { id: crypto.randomUUID(), name: 'โบนัสปลายปี', kind: 'WINDFALL', date: addDays(TODAY, 20), lumpSum: 60_000, monthly: 0 },
+      { id: crypto.randomUUID(), name: 'ซื้อรถ', kind: 'PURCHASE', date: addMonths(TODAY, 24), lumpSum: -250_000, monthly: -12_000, monthlyFrom: addMonths(TODAY, 25), monthlyCount: 60 },
+      { id: crypto.randomUUID(), name: 'หนี้บ้านหมด', kind: 'DEBT_END', date: addMonths(TODAY, 48), lumpSum: 0, monthly: 15_000 },
+    ],
+  }
+  const [retire] = await db.insert(goals).values({ userId, name: 'เกษียณอายุ 55', category: 'RETIREMENT', icon: '🏝️', targetAmount: '15000000', targetDate: '2050-12-31', priority: 1, expectedReturnPct: '7', monthlyContribution: '20000', plan: retirePlan }).returning()
   const [home] = await db.insert(goals).values({ userId, name: 'ดาวน์คอนโด', category: 'HOME', icon: '🏠', targetAmount: '800000', targetDate: '2029-06-30', priority: 2, expectedReturnPct: '5', monthlyContribution: '8000' }).returning()
 
   /* ── portfolios ── */

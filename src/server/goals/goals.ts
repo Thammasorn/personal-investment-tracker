@@ -1,11 +1,14 @@
-/** Goals: CRUD, portfolio / bucket links and progress summaries (GOAL-01/02). */
+/** Goals: CRUD, portfolio / bucket links, planned events and progress summaries (GOAL-01/02/07). */
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { db } from '@/db'
 import { buckets, goals, portfolios } from '@/db/schema'
-import { todayBkk, type ISODate } from '@/domain/dates'
+import { isValidISODate, todayBkk, type ISODate } from '@/domain/dates'
+import { DEFAULT_INFLATION_PCT } from '@/domain/defaults'
 import type { PortfolioType } from '@/domain/enums'
-import { goalProgress, type GoalVerdict } from '@/domain/goals'
+import { GOAL_EVENT_KINDS, MAX_GOAL_EVENTS, planProgress, type GoalEvent, type GoalEventKind, type GoalPlan } from '@/domain/goal-plan'
+import type { GoalVerdict } from '@/domain/goals'
 import { D, ZERO, toDb, toNum } from '@/domain/money'
+import { resolveActions } from '@/server/core/inbox'
 import { getValuation, type Valuation } from '@/server/core/valuation'
 import { invalid, notFound } from '@/server/errors'
 
@@ -24,6 +27,17 @@ export type GoalLink = {
   icon: string | null
 }
 
+/** GOAL-07: the plan of a goal with every assumption filled in. */
+export type GoalPlanView = { events: GoalEvent[]; contributionGrowthPct: number; inflationPct: number }
+
+export function planOf(g: Pick<GoalRow, 'plan'>): GoalPlanView {
+  return {
+    events: g.plan.events ?? [],
+    contributionGrowthPct: g.plan.contributionGrowthPct ?? 0,
+    inflationPct: g.plan.inflationPct ?? DEFAULT_INFLATION_PCT,
+  }
+}
+
 export type GoalSummary = {
   id: string
   name: string
@@ -36,7 +50,13 @@ export type GoalSummary = {
   targetDate: ISODate
   /** GOAL-02 assumptions (user-adjustable) */
   expectedReturnPct: number
+  /** the base amount; planned events add to / take from it over time */
   monthlyContribution: number
+  /** GOAL-07: what goes in next month — base + the monthly events in force */
+  monthlyNow: number
+  plan: GoalPlanView
+  /** GOAL-07: first month in which the plan runs out of money before the target date */
+  shortfallDate: ISODate | null
   currentValueThb: number
   progressPct: number
   remainingThb: number
@@ -98,13 +118,15 @@ function summarize(
     current = current.plus(value)
     links.push({ kind: 'BUCKET', id: b.id, name: b.name, valueThb: value, portfolioType: pf?.type ?? null, icon: b.icon })
   }
-  const p = goalProgress({
+  const plan = planOf(g)
+  const p = planProgress({
     currentValue: current,
     targetAmount: D(g.targetAmount),
     targetDate: g.targetDate,
     today,
     monthlyContribution: D(g.monthlyContribution),
     annualReturnPct: D(g.expectedReturnPct),
+    plan,
   })
   return {
     id: g.id,
@@ -117,6 +139,9 @@ function summarize(
     targetDate: g.targetDate,
     expectedReturnPct: toNum(g.expectedReturnPct, 2),
     monthlyContribution: toNum(g.monthlyContribution, 2),
+    monthlyNow: toNum(p.monthlyNow, 2),
+    plan,
+    shortfallDate: p.shortfallDate,
     currentValueThb: toNum(current, 2),
     progressPct: toNum(p.progressPct, 2),
     remainingThb: toNum(p.remaining, 2),
@@ -201,23 +226,81 @@ export async function updateGoal(userId: string, id: string, input: GoalInput): 
   return row!
 }
 
-/** GOAL-02: only the projection assumptions (expected return, monthly contribution). */
+/**
+ * GOAL-02/07: only the projection assumptions — expected return, monthly contribution and,
+ * when given, the yearly step-up of the contribution and the inflation rate.
+ */
 export async function updateGoalAssumptions(
   userId: string,
   id: string,
-  a: { expectedReturnPct: number; monthlyContribution: number },
+  a: { expectedReturnPct: number; monthlyContribution: number; contributionGrowthPct?: number; inflationPct?: number },
 ): Promise<void> {
-  await ownGoal(userId, id)
+  const row = await ownGoal(userId, id)
+  const plan: GoalPlan = { ...row.plan }
+  if (a.contributionGrowthPct !== undefined) plan.contributionGrowthPct = a.contributionGrowthPct
+  if (a.inflationPct !== undefined) plan.inflationPct = a.inflationPct
   await db
     .update(goals)
-    .set({ expectedReturnPct: toDb(a.expectedReturnPct), monthlyContribution: toDb(a.monthlyContribution) })
+    .set({ expectedReturnPct: toDb(a.expectedReturnPct), monthlyContribution: toDb(a.monthlyContribution), plan })
     .where(and(eq(goals.userId, userId), eq(goals.id, id)))
+}
+
+export type GoalEventInput = {
+  /** omit to add a new event */
+  id?: string
+  name: string
+  kind: GoalEventKind
+  date: ISODate
+  lumpSum?: number
+  monthly?: number
+  monthlyFrom?: ISODate | null
+  monthlyCount?: number | null
+}
+
+/** GOAL-07: adds an event to the goal's plan, or replaces the one with the same id. */
+export async function saveGoalEvent(userId: string, goalId: string, input: GoalEventInput): Promise<GoalEvent> {
+  const row = await ownGoal(userId, goalId)
+  const name = input.name.trim()
+  const lumpSum = input.lumpSum ?? 0
+  const monthly = input.monthly ?? 0
+  if (!name) throw invalid('กรุณาตั้งชื่อเหตุการณ์', { name: 'กรุณาตั้งชื่อเหตุการณ์' })
+  if (!(GOAL_EVENT_KINDS as readonly string[]).includes(input.kind)) throw invalid('ประเภทเหตุการณ์ไม่ถูกต้อง')
+  if (!isValidISODate(input.date)) throw invalid('วันที่ไม่ถูกต้อง', { date: 'วันที่ไม่ถูกต้อง' })
+  if (lumpSum === 0 && monthly === 0) throw invalid('กรุณาใส่จำนวนเงินของเหตุการณ์', { amount: 'กรุณาใส่จำนวนเงิน' })
+  const monthlyCount = monthly === 0 ? null : (input.monthlyCount ?? null)
+  if (monthlyCount !== null && !(Number.isInteger(monthlyCount) && monthlyCount >= 1)) throw invalid('จำนวนงวดต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป', { monthlyCount: 'ต้องตั้งแต่ 1 งวดขึ้นไป' })
+  const monthlyFrom = monthly === 0 ? null : (input.monthlyFrom ?? null)
+  if (monthlyFrom !== null && !isValidISODate(monthlyFrom)) throw invalid('วันที่เริ่มรายเดือนไม่ถูกต้อง', { monthlyFrom: 'วันที่ไม่ถูกต้อง' })
+
+  const events = row.plan.events ?? []
+  const at = input.id ? events.findIndex((e) => e.id === input.id) : -1
+  if (input.id && at < 0) throw notFound('ไม่พบเหตุการณ์นี้')
+  if (at < 0 && events.length >= MAX_GOAL_EVENTS) throw invalid(`เป้าหมายหนึ่งมีเหตุการณ์ได้ไม่เกิน ${MAX_GOAL_EVENTS} รายการ`)
+  const event: GoalEvent = { id: input.id ?? crypto.randomUUID(), name, kind: input.kind, date: input.date, lumpSum, monthly, monthlyFrom, monthlyCount }
+  const next = at < 0 ? [...events, event] : events.map((e, i) => (i === at ? event : e))
+  await db
+    .update(goals)
+    .set({ plan: { ...row.plan, events: next } })
+    .where(and(eq(goals.userId, userId), eq(goals.id, goalId)))
+  return event
+}
+
+export async function deleteGoalEvent(userId: string, goalId: string, eventId: string): Promise<void> {
+  const row = await ownGoal(userId, goalId)
+  const events = row.plan.events ?? []
+  if (!events.some((e) => e.id === eventId)) throw notFound('ไม่พบเหตุการณ์นี้')
+  await db
+    .update(goals)
+    .set({ plan: { ...row.plan, events: events.filter((e) => e.id !== eventId) } })
+    .where(and(eq(goals.userId, userId), eq(goals.id, goalId)))
 }
 
 /** Deletes the goal; linked portfolios / buckets are simply unlinked (FK set null). */
 export async function deleteGoal(userId: string, id: string): Promise<void> {
   await ownGoal(userId, id)
   await db.delete(goals).where(and(eq(goals.userId, userId), eq(goals.id, id)))
+  // its event reminders would point at a page that no longer exists
+  await resolveActions(userId, `goal-event:${id}:`, [], { includeAccepted: true })
 }
 
 /** GOAL-02: link (goalId) or unlink (null) a portfolio. One portfolio serves one goal. */

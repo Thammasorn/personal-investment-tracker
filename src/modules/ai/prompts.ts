@@ -51,7 +51,7 @@ const FOCUS: Record<AiReportType, string[]> = {
     ALLOCATION_FOCUS,
   ],
   MONTHLY_STRATEGY_REVIEW: [
-    'ทบทวนความคืบหน้าเป้าหมาย (goals) — verdict, progress_pct, required_monthly_thb — และบอกว่าแผนออมรายเดือนยังพอหรือไม่',
+    'ทบทวนความคืบหน้าเป้าหมาย (goals) — verdict, progress_pct, required_monthly_thb — และบอกว่าแผนออมรายเดือนยังพอหรือไม่ โดยคิดถึงเหตุการณ์ที่วางแผนไว้ (planned_events เช่น ซื้อรถ หนี้หมด ถอนเงินก้อน) และ shortfall_date ถ้ามี',
     'ทบทวน IPS ของแต่ละพอร์ต: สัดส่วนเป้าหมายยังเหมาะกับ risk_level และระยะเวลาหรือไม่ ควรปรับอะไร',
     'ประเมินการกระจุกตัว (น้ำหนักรายตัว/รายอุตสาหกรรม) และ health_score ที่ต่ำ',
     `${HYGIENE_FOCUS} — รอบรายเดือนให้ครบทุกตัวที่ติดธง`,

@@ -2,18 +2,22 @@
 /** Server actions of the GOAL module (GOAL-01…06). */
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { isValidISODate } from '@/domain/dates'
+import { isValidISODate, todayBkk } from '@/domain/dates'
 import { ASSET_CLASSES } from '@/domain/enums'
+import { GOAL_EVENT_KINDS } from '@/domain/goal-plan'
 import { routes } from '@/lib/routes'
 import { action } from '@/server/action'
 import { decideAction, listActions } from '@/server/core/inbox'
 import {
   createGoal,
   deleteGoal,
+  deleteGoalEvent,
   draftRebalance,
+  evaluateGoalEvents,
   linkBucketToGoal,
   linkPortfolioToGoal,
   runGoalRules,
+  saveGoalEvent,
   savePolicy,
   updateGoal,
   updateGoalAssumptions,
@@ -53,13 +57,55 @@ export const updateGoalAction = action(goalInput.extend({ id: z.uuid() }), async
 })
 
 export const updateGoalAssumptionsAction = action(
-  z.object({ id: z.uuid(), expectedReturnPct: z.number().min(-50).max(50), monthlyContribution: z.number().min(0) }),
+  z.object({
+    id: z.uuid(),
+    expectedReturnPct: z.number().min(-50).max(50),
+    monthlyContribution: z.number().min(0),
+    contributionGrowthPct: z.number().min(-20).max(30).optional(),
+    inflationPct: z.number().min(0).max(20).optional(),
+  }),
   async ({ id, ...a }, { userId }) => {
     await updateGoalAssumptions(userId, id, a)
     refreshGoalPages(id)
     return { id }
   },
 )
+
+const goalEventInput = z.object({
+  goalId: z.uuid(),
+  id: z.uuid().optional(),
+  name: z.string().trim().min(1, 'กรุณาตั้งชื่อเหตุการณ์').max(80),
+  kind: z.enum(GOAL_EVENT_KINDS),
+  date: isoDate,
+  lumpSum: z.number().finite().optional(),
+  monthly: z.number().finite().optional(),
+  monthlyFrom: isoDate.nullable().optional(),
+  monthlyCount: z.number().int().min(1, 'ต้องตั้งแต่ 1 งวดขึ้นไป').max(600).nullable().optional(),
+})
+
+/** The reminders follow the plan at once; a failure there must not undo the save. */
+async function refreshGoalEvents(userId: string, goalId: string) {
+  try {
+    await evaluateGoalEvents(userId, todayBkk())
+  } catch (err) {
+    console.error('[goals] event reminders refresh failed', err)
+  }
+  refreshGoalPages(goalId)
+  revalidatePath(routes.inbox())
+}
+
+/** GOAL-07: add / edit one planned event of a goal. */
+export const saveGoalEventAction = action(goalEventInput, async ({ goalId, ...input }, { userId }) => {
+  const event = await saveGoalEvent(userId, goalId, input)
+  await refreshGoalEvents(userId, goalId)
+  return { id: event.id }
+})
+
+export const deleteGoalEventAction = action(z.object({ goalId: z.uuid(), id: z.uuid() }), async ({ goalId, id }, { userId }) => {
+  await deleteGoalEvent(userId, goalId, id)
+  await refreshGoalEvents(userId, goalId)
+  return { id }
+})
 
 export const deleteGoalAction = action(z.object({ id: z.uuid() }), async ({ id }, { userId }) => {
   await deleteGoal(userId, id)

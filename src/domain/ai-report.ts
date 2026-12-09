@@ -783,4 +783,26 @@ export type SnapshotGoal = {
   progress_pct: number
   verdict: string
   required_monthly_thb: number
+  /** base contribution; `monthly_now_thb` adds the planned monthly events already in force */
+  monthly_contribution_thb: number
+  monthly_now_thb: number
+  expected_return_pct: number
+  /** the base contribution steps up by this % every January */
+  contribution_growth_pct: number
+  /** value expected on the target date, following the planned events month by month */
+  projected_thb: number
+  /** first month the plan runs out of money before the target date (null = never) */
+  shortfall_date: ISODate | null
+  /** GOAL-07: what the owner plans ahead (finished events are left out); amounts are signed — + into the goal, − out */
+  planned_events: {
+    label: string | null
+    kind: string
+    date: ISODate
+    lump_sum_thb: number
+    monthly_thb: number
+    monthly_from: ISODate | null
+    /** null = from then on */
+    instalments_left: number | null
+    status: string
+  }[]
 }

@@ -4,7 +4,7 @@ import { useTestDb } from '../../../../tests/helpers/db'
 import { addTx, makeInstrument, makePortfolio, setPrice } from '../../../../tests/helpers/factories'
 import { db } from '@/db'
 import { actionItems, alertRules, buckets, instruments, investmentPolicies, journalEntries, transactions } from '@/db/schema'
-import { getAction, listActions } from '@/server/core/inbox'
+import { decideAction, getAction, listActions } from '@/server/core/inbox'
 import { confirmTransaction } from '@/server/core/ledger-write'
 import type { RuleContext } from '@/server/core/rules'
 import { getSettings } from '@/server/core/settings'
@@ -14,7 +14,9 @@ import { decideInboxItem } from '@/server/dashboard/inbox'
 import {
   createGoal,
   deleteGoal,
+  deleteGoalEvent,
   draftRebalance,
+  evaluateGoalEvents,
   getDriftReport,
   getDriftReports,
   getGoalSummaries,
@@ -23,6 +25,7 @@ import {
   linkPortfolioToGoal,
   listLinkCandidates,
   listPolicyVersions,
+  saveGoalEvent,
   savePolicy,
   updateGoal,
   updateGoalAssumptions,
@@ -376,3 +379,117 @@ describe('GOAL-01 / GOAL-02 goals', () => {
     expect(open).toEqual([])
   })
 })
+
+describe('GOAL-07 (proposed) planned events of a goal', () => {
+  it('GOAL-07: events are saved on the goal and change its projection, verdict and required contribution', async () => {
+    const userId = await t.user()
+    const goal = await createGoal(userId, { name: 'เกษียณ', targetAmount: 480_000, targetDate: '2029-06-10', expectedReturnPct: 0, monthlyContribution: 10_000 })
+    const v = (await ctxFor(userId)).valuation
+    const summary = async () => (await getGoalSummaries(userId, v))[0]!
+    // 36 months × 10,000 at 0 %
+    expect(await summary()).toMatchObject({
+      projectedValueThb: 360_000,
+      verdict: 'BEHIND',
+      requiredMonthly: 13_333.33,
+      monthlyNow: 10_000,
+      shortfallDate: null,
+      plan: { events: [], contributionGrowthPct: 0, inflationPct: 2 },
+    })
+
+    // a car in a year: 100,000 down, then 2,000 × 12
+    const car = await saveGoalEvent(userId, goal.id, { name: ' ซื้อรถ ', kind: 'PURCHASE', date: '2027-06-10', lumpSum: -100_000, monthly: -2_000, monthlyFrom: '2027-07-10', monthlyCount: 12 })
+    expect(car).toMatchObject({ name: 'ซื้อรถ', lumpSum: -100_000, monthly: -2_000, monthlyCount: 12 })
+    expect(await summary()).toMatchObject({ projectedValueThb: 236_000, requiredMonthly: 16_777.78 })
+    // a loan that ends in two years: 5,000 more a month from month 24 to 36
+    await saveGoalEvent(userId, goal.id, { name: 'หนี้บ้านหมด', kind: 'DEBT_END', date: '2028-06-10', monthly: 5_000 })
+    let g = await summary()
+    expect(g).toMatchObject({ projectedValueThb: 301_000, requiredMonthly: 14_972.22, extraMonthlyNeeded: 4_972.22, verdict: 'BEHIND', monthlyNow: 10_000 })
+    expect(g.plan.events.map((e) => e.name)).toEqual(['ซื้อรถ', 'หนี้บ้านหมด'])
+
+    // editing keeps the id and the order
+    await saveGoalEvent(userId, goal.id, { id: car.id, name: 'ซื้อรถ', kind: 'PURCHASE', date: '2027-06-10', lumpSum: -50_000 })
+    g = await summary()
+    expect(g.projectedValueThb).toBe(375_000)
+    expect(g.plan.events[0]).toMatchObject({ id: car.id, lumpSum: -50_000, monthly: 0, monthlyCount: null })
+
+    // the assumptions and the goal form leave the events alone
+    await updateGoalAssumptions(userId, goal.id, { expectedReturnPct: 0, monthlyContribution: 10_000, contributionGrowthPct: 5, inflationPct: 3 })
+    await updateGoal(userId, goal.id, { name: 'เกษียณ', targetAmount: 480_000, targetDate: '2029-06-10', expectedReturnPct: 0, monthlyContribution: 10_000 })
+    g = await summary()
+    expect(g.plan).toMatchObject({ contributionGrowthPct: 5, inflationPct: 3 })
+    expect(g.plan.events).toHaveLength(2)
+    expect(g.projectedValueThb).toBeGreaterThan(375_000)
+
+    await expect(saveGoalEvent(userId, goal.id, { name: 'ว่าง', kind: 'WITHDRAW', date: '2027-01-01' })).rejects.toMatchObject({ code: 'VALIDATION' })
+    await expect(saveGoalEvent(userId, goal.id, { name: 'x', kind: 'ADJUST', date: '2027-01-01', monthly: 1, monthlyCount: 0 })).rejects.toMatchObject({ code: 'VALIDATION' })
+    await expect(saveGoalEvent(userId, goal.id, { id: crypto.randomUUID(), name: 'x', kind: 'WITHDRAW', date: '2027-01-01', lumpSum: -1 })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    const stranger = await t.user()
+    await expect(saveGoalEvent(stranger, goal.id, { name: 'x', kind: 'WITHDRAW', date: '2027-01-01', lumpSum: -1 })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(deleteGoalEvent(stranger, goal.id, car.id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+
+    await deleteGoalEvent(userId, goal.id, car.id)
+    expect((await summary()).plan.events.map((e) => e.name)).toEqual(['หนี้บ้านหมด'])
+  })
+
+  it('GOAL-07: money that runs out before an event shows as a shortfall on the goal', async () => {
+    const userId = await t.user()
+    const goal = await createGoal(userId, { name: 'เกษียณ', targetAmount: 480_000, targetDate: '2029-06-10', expectedReturnPct: 0, monthlyContribution: 10_000 })
+    await saveGoalEvent(userId, goal.id, { name: 'ถอนก้อน', kind: 'WITHDRAW', date: '2026-09-01', lumpSum: -100_000 })
+    const [g] = await getGoalSummaries(userId, (await ctxFor(userId)).valuation)
+    expect(g).toMatchObject({ shortfallDate: '2026-09-10', projectedValueThb: 260_000 })
+  })
+
+  it('GOAL-07: a reminder comes 30 days before an event, stays done once handled, returns when the event moves and goes with the goal', async () => {
+    const userId = await t.user()
+    const goal = await createGoal(userId, { name: 'เกษียณ', targetAmount: 480_000, targetDate: '2029-06-10', expectedReturnPct: 0, monthlyContribution: 10_000 })
+    const event = await saveGoalEvent(userId, goal.id, { name: 'งานแต่ง', kind: 'WITHDRAW', date: '2026-08-01', lumpSum: -50_000 })
+    const open = () => actionsOf(userId, 'GOAL_EVENT')
+
+    await run(userId, '2026-06-10')
+    expect(await open()).toEqual([])
+
+    await run(userId, '2026-07-05')
+    let items = await open()
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({
+      severity: 'NORMAL',
+      dedupeKey: `goal-event:${goal.id}:${event.id}:start:2026-08-01`,
+      dueDate: '2026-08-01',
+      title: 'อีก 27 วัน ถึง "งานแต่ง" ในแผนของเป้าหมาย "เกษียณ"',
+      ref: { goalId: goal.id, href: `/goals/${goal.id}#events` },
+      payload: { eventDate: '2026-08-01', withdrawThb: 50_000 },
+    })
+    // amounts stay out of the title (it is pushed to the lock screen)
+    expect(items[0]!.title).not.toMatch(/50,000/)
+    expect(items[0]!.body).toMatch(/ถอนเงินออกจากเป้าหมายนี้ ฿?50,000/)
+
+    await decideAction(userId, items[0]!.id, 'DONE')
+    await run(userId, '2026-07-20')
+    expect(await open()).toEqual([])
+    expect((await getAction(userId, items[0]!.id)).status).toBe('DONE')
+
+    // moved → a new reminder for the new date
+    await saveGoalEvent(userId, goal.id, { id: event.id, name: 'งานแต่ง', kind: 'WITHDRAW', date: '2026-08-10', lumpSum: -50_000 })
+    await evaluateGoalEvents(userId, '2026-07-20')
+    items = await open()
+    expect(items.map((i) => i.dedupeKey)).toEqual([`goal-event:${goal.id}:${event.id}:start:2026-08-10`])
+    await run(userId, '2026-08-10')
+    expect((await open())[0]!.title).toBe('วันนี้ถึง "งานแต่ง" ในแผนของเป้าหมาย "เกษียณ"')
+    // two weeks after the date it is gone
+    await run(userId, '2026-08-25')
+    expect(await open()).toEqual([])
+    expect(await actionsOf(userId, 'GOAL_EVENT', ['EXPIRED'])).toHaveLength(1)
+
+    // instalments: one reminder at the start, one for the last payment
+    const car = await saveGoalEvent(userId, goal.id, { name: 'ผ่อนรถ', kind: 'PURCHASE', date: '2026-09-10', monthly: -2_000, monthlyCount: 3 })
+    await run(userId, '2026-10-20')
+    items = await open()
+    expect(items.map((i) => i.dedupeKey)).toEqual([`goal-event:${goal.id}:${car.id}:end:2026-11-10`])
+    expect(items[0]!.title).toBe('อีก 21 วัน "ผ่อนรถ" ครบงวดสุดท้าย — ในแผนของเป้าหมาย "เกษียณ"')
+    expect(items[0]!.payload).toMatchObject({ monthlyLessThb: 2_000, instalments: 3 })
+
+    await deleteGoal(userId, goal.id)
+    expect(await open()).toEqual([])
+  })
+})
+

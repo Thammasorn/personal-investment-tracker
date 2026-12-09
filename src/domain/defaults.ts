@@ -21,6 +21,9 @@ export function resolveThresholds(overrides: Partial<ThresholdValues> | null | u
   return { ...DEFAULT_THRESHOLDS, ...(overrides ?? {}) }
 }
 
+/** GOAL-07: starting inflation assumption (% a year) for the "today's money" view of a goal. */
+export const DEFAULT_INFLATION_PCT = 2
+
 /** SINK-03 default time-to-need ladder (months before the due date). */
 export const DEFAULT_LADDER: {
   minMonths: number

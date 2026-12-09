@@ -124,7 +124,16 @@ curl -s -H "Authorization: Bearer $PORTRACKER_TOKEN" http://localhost:3210/api/a
     "glide_down": "CRITICAL"
   }],
   "goals": [{ "label": "เกษียณ", "category": "RETIREMENT", "target_thb": 20000000, "target_date": "2050-01-01",
-              "current_thb": 2100000, "progress_pct": 10.5, "verdict": "ON_TRACK", "required_monthly_thb": 25000 }],
+              "current_thb": 2100000, "progress_pct": 10.5, "verdict": "ON_TRACK", "required_monthly_thb": 25000,
+              "monthly_contribution_thb": 36000, "monthly_now_thb": 36000, "expected_return_pct": 5,
+              "contribution_growth_pct": 3, "projected_thb": 21400000, "shortfall_date": null,
+              // GOAL-07: what the owner plans ahead — the projection above already follows these month by month.
+              // Amounts are signed (+ into the goal, − out); instalments_left null = from then on.
+              "planned_events": [
+                { "label": "ซื้อรถ", "kind": "PURCHASE", "date": "2028-12-09", "lump_sum_thb": -250000,
+                  "monthly_thb": -12000, "monthly_from": "2029-01-09", "instalments_left": 60, "status": "UPCOMING" },
+                { "label": "หนี้บ้านหมด", "kind": "DEBT_END", "date": "2030-12-09", "lump_sum_thb": 0,
+                  "monthly_thb": 40000, "monthly_from": "2030-12-09", "instalments_left": null, "status": "UPCOMING" }] }],
   "open_actions": [{ "kind": "REBALANCE", "severity": "NORMAL", "title": "…", "source": "RULE" }],
   "recent_reports": [{ "report_id": "2026-W48-weekly", "type": "WEEKLY_PORTFOLIO_REVIEW", "received": "2026-11-29" }],
   "watchlist": [{                      // AI-14 buy plans (WATCH-10)
