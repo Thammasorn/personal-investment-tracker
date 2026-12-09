@@ -63,6 +63,7 @@ export const taxMessages = defineMessages({
     roomPlanMissing: 'ยังขาด',
     roomPlanDone: 'ครบตามแผนแล้ว',
     roomsEmpty: 'ปีนี้ยังไม่มีประเภทกองที่เปิดใช้ในกฎภาษี',
+    roomsEmptyCta: 'เปิดดูกฎภาษีของปีนี้',
     unrecognised: (types: string) => `มีการซื้อกองประเภท ${types} ที่ไม่มีในกฎของปีนี้ จึงยังไม่นับเป็นลดหย่อน — เพิ่มประเภทกองในหน้ากฎภาษีถ้าใช้สิทธิ์ได้`,
 
     groupRETIREMENT: 'กลุ่มเกษียณ',
@@ -380,6 +381,7 @@ export const taxMessages = defineMessages({
     roomPlanMissing: 'still missing',
     roomPlanDone: 'Plan reached',
     roomsEmpty: 'No fund type is enabled in this year’s rules',
+    roomsEmptyCta: 'Open this year’s tax rules',
     unrecognised: (types: string) => `Purchases of ${types} are not in this year’s rules, so they are not counted — add the fund type in Tax rules if it is deductible.`,
 
     groupRETIREMENT: 'Retirement group',

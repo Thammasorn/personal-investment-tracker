@@ -13,7 +13,8 @@ export const routes = {
     return `/inbox${p.size ? `?${p}` : ''}`
   },
 
-  portfolios: () => '/portfolios',
+  /** `new`: opens the create-portfolio dialog straight away (first run, quick-add without a portfolio) */
+  portfolios: (q?: { new?: boolean }) => (q?.new ? '/portfolios?new=1' : '/portfolios'),
   portfolio: (id: string) => `/portfolios/${id}`,
   /** instrument / holding detail: price chart, positions across portfolios, thesis, related notes */
   instrument: (id: string) => `/instruments/${id}`,

@@ -50,12 +50,12 @@ type Draft = {
 const str = (n: number | null | undefined) => (n === null || n === undefined ? '' : String(n))
 const numOrNull = (s: string) => (s.trim() === '' ? null : Number(s))
 
-function fromPolicy(p: PolicyView | null): Draft {
+function fromPolicy(p: PolicyView | null, defaultBandPct: number): Draft {
   return {
     templateKey: p?.templateKey ?? null,
     objective: p?.objective ?? '',
     horizonYears: p?.horizonMonths ? String(Math.round((p.horizonMonths / 12) * 10) / 10) : '',
-    band: str(p?.rebalanceBandPct ?? 5),
+    band: str(p?.rebalanceBandPct ?? defaultBandPct),
     maxHoldings: str(p?.maxHoldings),
     drawdown: str(p?.drawdownLimitPct),
     dca: str(p?.monthlyDca),
@@ -88,6 +88,7 @@ export function PolicyFormDialog({
   policy,
   holdings,
   initialTemplateKey,
+  defaultBandPct = 5,
 }: {
   open: boolean
   onClose: () => void
@@ -96,6 +97,8 @@ export function PolicyFormDialog({
   holdings: PolicyHolding[]
   /** apply this template when the dialog is first shown (empty-state shortcut) */
   initialTemplateKey?: string | null
+  /** the user's own default band (Settings → thresholds) for a first plan */
+  defaultBandPct?: number
 }) {
   const t = useT(goalsMessages)
   const f = t.form2
@@ -103,7 +106,7 @@ export function PolicyFormDialog({
   const router = useRouter()
   const classLabel = (k: string) => t.assetClass[k] ?? k
   const [d, setD] = useState<Draft>(() => {
-    const base = fromPolicy(policy)
+    const base = fromPolicy(policy, defaultBandPct)
     const tpl = findTemplate(initialTemplateKey)
     return tpl ? applyTemplate(base, tpl, locale, classLabel) : base
   })

@@ -25,7 +25,7 @@ import { RISK_LEVEL_TONE, RiskResult } from './RiskResult'
 const STEPS = ['welcome', 'risk', 'start', 'done'] as const
 const PAIN_TONES: PastelName[] = ['sky', 'mint', 'pink', 'peach']
 const POINTER: Record<'portfolio' | 'goal' | 'bucket' | 'ai', { href: string; tone: PastelName }> = {
-  portfolio: { href: routes.portfolios(), tone: 'sky' },
+  portfolio: { href: routes.portfolios({ new: true }), tone: 'sky' },
   goal: { href: routes.goals(), tone: 'mint' },
   bucket: { href: routes.buckets(), tone: 'peach' },
   ai: { href: routes.aiPrompts(), tone: 'lilac' },
@@ -209,14 +209,17 @@ export function OnboardingFlow({ name, riskLevel }: { name: string; riskLevel: R
                 )
               })}
             </Grid>
-            <Box sx={{ p: 1.75, borderRadius: '16px', bgcolor: pastel.grey.bg }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                {o.demoTitle}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {o.demoBody}
-              </Typography>
-            </Box>
+            {/* a note for whoever installs the app — not something to show its owner in production */}
+            {process.env.NODE_ENV !== 'production' && (
+              <Box sx={{ p: 1.75, borderRadius: '16px', bgcolor: pastel.grey.bg }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                  {o.demoTitle}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {o.demoBody}
+                </Typography>
+              </Box>
+            )}
           </Stack>
         )}
 

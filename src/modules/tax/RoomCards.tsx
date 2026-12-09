@@ -4,9 +4,10 @@ import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { getT } from '@/i18n/server'
+import { routes } from '@/lib/routes'
 import type { RoomView } from '@/server/tax'
 import { pastel } from '@/theme/tokens'
-import { EmptyState, KeyValue, Money, PastelChip, SectionCard } from '@/ui'
+import { EmptyState, KeyValue, LinkButton, Money, PastelChip, SectionCard } from '@/ui'
 import { fundTypeTone, groupLabel, holdingRuleText } from './labels'
 import { taxMessages } from './messages'
 
@@ -39,7 +40,16 @@ export async function RoomCards({ rooms }: { rooms: RoomView[] }) {
   if (rooms.length === 0) {
     return (
       <SectionCard>
-        <EmptyState compact icon="🗂️" title={t.roomsEmpty} />
+        <EmptyState
+          compact
+          icon="🗂️"
+          title={t.roomsEmpty}
+          action={
+            <LinkButton href={routes.taxConfig()} variant="outlined" size="small">
+              {t.roomsEmptyCta}
+            </LinkButton>
+          }
+        />
       </SectionCard>
     )
   }

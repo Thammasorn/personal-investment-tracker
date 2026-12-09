@@ -161,6 +161,7 @@ type SettingsDict = {
     notifyTitle: string
     notifySteps: string[]
     notifyCta: string
+    tourCta: string
     disclaimerTitle: string
     disclaimerItems: string[]
     privacyTitle: string
@@ -467,6 +468,7 @@ const th: SettingsDict = {
       'กด “เปิดการแจ้งเตือนบนเครื่องนี้” และอนุญาตเมื่อ iOS ถาม',
     ],
     notifyCta: 'ไปที่หน้าแจ้งเตือน',
+    tourCta: 'ดูทัวร์แนะนำแอปอีกครั้ง',
     disclaimerTitle: 'ข้อจำกัดความรับผิด',
     disclaimerItems: [
       'Portracker เป็นเครื่องมือส่วนบุคคลสำหรับจัดระเบียบและติดตามการลงทุน ไม่ใช่บริการแนะนำการลงทุน',
@@ -799,6 +801,7 @@ const en: SettingsDict = {
       'Tap “Enable notifications on this device” and allow when iOS asks',
     ],
     notifyCta: 'Go to Alerts',
+    tourCta: 'Take the intro tour again',
     disclaimerTitle: 'Disclaimer',
     disclaimerItems: [
       'Portracker is a personal tool for organising and tracking investments. It is not an investment-advice service.',

@@ -39,7 +39,7 @@ export async function EmptyDashboard() {
         ))}
       </Stack>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 3 }}>
-        <LinkButton href={routes.portfolios()} variant="contained" size="large">
+        <LinkButton href={routes.portfolios({ new: true })} variant="contained" size="large" data-testid="empty-create-portfolio">
           {t.empty.createPortfolio}
         </LinkButton>
         <LinkButton href={routes.importCsv()} variant="outlined">

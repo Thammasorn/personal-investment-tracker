@@ -7,8 +7,10 @@ import { addDays, todayBkk } from '@/domain/dates'
 import { getAction, upsertAction } from '@/server/core/inbox'
 import { cancelTransaction, confirmTransaction } from '@/server/core/ledger-write'
 import { AppError } from '@/server/errors'
+import { createGoal, savePolicy } from '@/server/goals'
 import { getDashboard } from '..'
 import { decideInboxItem, getInbox, getInboxItem } from '../inbox'
+import { getStartChecklist } from '../start'
 
 const t = useTestDb()
 const TODAY = '2026-06-10'
@@ -209,5 +211,37 @@ describe('getDashboard', () => {
     const d = await getDashboard(userId)
     expect(d).toMatchObject({ hasPortfolios: false, hasHoldings: false, chart: [], actions: { open: 0, critical: 0 } })
     expect(d.actions.top).toEqual([])
+  })
+})
+
+describe('getting-started checklist (Flow A first run)', () => {
+  it('DASH-03: steps are read from the data — nothing to tick by hand; the optional Claude step never blocks completion', async () => {
+    const userId = await t.user()
+    const keys = (c: Awaited<ReturnType<typeof getStartChecklist>>) => c.steps.filter((s) => s.done).map((s) => s.key)
+    let c = await getStartChecklist(userId)
+    expect(c).toMatchObject({ complete: false, firstPortfolioId: null })
+    expect(keys(c)).toEqual([])
+
+    const pf = await makePortfolio(userId)
+    const ins = await makeInstrument()
+    // a draft is not a transaction yet (BR-08)
+    await addTx(userId, pf.id, 'BUY', TODAY, { instrumentId: ins.id, quantity: 1, price: 10, status: 'PENDING_CONFIRM' })
+    c = await getStartChecklist(userId)
+    expect(c.firstPortfolioId).toBe(pf.id)
+    expect(keys(c)).toEqual(['portfolio'])
+
+    await addTx(userId, pf.id, 'BUY', TODAY, { instrumentId: ins.id, quantity: 1, price: 10 })
+    await createGoal(userId, { name: 'เกษียณ', targetAmount: 1_000_000, targetDate: '2040-12-31' })
+    // a plan without target weights does not count as "target allocation set"
+    await savePolicy(userId, pf.id, { rebalanceBandPct: 5, targetAllocation: [] })
+    c = await getStartChecklist(userId)
+    expect(keys(c)).toEqual(['portfolio', 'transaction', 'goal'])
+    expect(c.complete).toBe(false)
+
+    await savePolicy(userId, pf.id, { rebalanceBandPct: 5, targetAllocation: [{ kind: 'INSTRUMENT', key: ins.id, label: 'A', targetPct: 100 }] })
+    c = await getStartChecklist(userId)
+    expect(keys(c)).toEqual(['portfolio', 'transaction', 'goal', 'plan'])
+    expect(c.complete).toBe(true) // Claude is optional
+    expect(c.steps.find((s) => s.key === 'ai')).toMatchObject({ done: false, optional: true })
   })
 })

@@ -3,6 +3,7 @@ import Grid from '@mui/material/Grid'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { Suspense, type ReactNode } from 'react'
 import { getLocale, getT } from '@/i18n/server'
@@ -12,10 +13,12 @@ import AiCard from '@/modules/ai/DashboardCard'
 import BucketsCard from '@/modules/buckets/DashboardCard'
 import { AllocationCard } from '@/modules/dashboard/AllocationCard'
 import { EmptyDashboard } from '@/modules/dashboard/EmptyDashboard'
+import { GettingStartedCard } from '@/modules/dashboard/GettingStartedCard'
 import { HeroCard } from '@/modules/dashboard/HeroCard'
 import { dashboardMessages } from '@/modules/dashboard/messages'
 import { MoversCard, PortfolioGrid, TodoCard, UpcomingCard } from '@/modules/dashboard/Sections'
 import { SlotBoundary } from '@/modules/dashboard/SlotBoundary'
+import { START_HIDDEN_COOKIE } from '@/modules/dashboard/start-cookie'
 import GoalsCard from '@/modules/goals/DashboardCard'
 import NotesCard from '@/modules/notes/DashboardCard'
 import { InstallHint } from '@/modules/settings/InstallHint'
@@ -24,6 +27,7 @@ import BuyPlansCard from '@/modules/watch/DashboardCard'
 import { hhmmBkk } from '@/server/alerts/prefs'
 import { getSettings } from '@/server/core/settings'
 import { UPCOMING_DAYS, getDashboard } from '@/server/dashboard'
+import { getStartChecklist } from '@/server/dashboard/start'
 import { requireUser } from '@/server/session'
 import { PastelChip } from '@/ui/Chips'
 import { DataAsOf } from '@/ui/Notices'
@@ -44,7 +48,8 @@ export default async function DashboardPage() {
   const settings = await getSettings(user.id)
   if (!settings.onboardingDone) redirect(routes.onboarding())
 
-  const [data, t, locale] = await Promise.all([getDashboard(user.id), getT(dashboardMessages), getLocale()])
+  const [data, t, locale, start, jar] = await Promise.all([getDashboard(user.id), getT(dashboardMessages), getLocale(), getStartChecklist(user.id), cookies()])
+  const showStart = !start.complete && !jar.get(START_HIDDEN_COOKIE)
 
   const hour = Number(hhmmBkk(new Date()).slice(0, 2))
   const greet = hour < 5 ? t.greeting.night : hour < 12 ? t.greeting.morning : hour < 17 ? t.greeting.afternoon : hour < 22 ? t.greeting.evening : t.greeting.night
@@ -84,6 +89,9 @@ export default async function DashboardPage() {
         <EmptyDashboard />
       ) : (
         <>
+          {/* first weeks only: what is still worth setting up */}
+          {showStart && <GettingStartedCard checklist={start} />}
+
           {/* 2 + 3 — net worth (DASH-01) and today's to-dos (DASH-03) */}
           <Grid container spacing={{ xs: 2, md: 2.5 }}>
             <Grid size={{ xs: 12, md: 7, lg: 8 }}>

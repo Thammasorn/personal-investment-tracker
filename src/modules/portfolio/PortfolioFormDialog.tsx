@@ -1,6 +1,7 @@
 'use client'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import Chip from '@mui/material/Chip'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
@@ -41,6 +42,16 @@ export type PortfolioFormValue = {
 const trackCashDefault = (type: PortfolioType) => type === 'SINKING_FUND' || type === 'CASH'
 const currencyDefault = (type: PortfolioType): Currency => (type === 'US_STOCK' ? 'USD' : 'THB')
 
+/** Thai-first: a new portfolio starts as a Thai-baht one (the user changes the type for US stocks). */
+const DEFAULT_TYPE: PortfolioType = 'TH_STOCK'
+/** Benchmarks a non-expert can pick by name; any other ticker can still be typed. */
+const BENCHMARKS = [
+  { key: 'sp500', symbol: 'VOO' },
+  { key: 'nasdaq', symbol: 'QQQ' },
+  { key: 'set', symbol: '^SET.BK' },
+  { key: 'world', symbol: 'VT' },
+] as const
+
 /** Create / edit / archive a portfolio (PORT-01). `initial` = edit mode. */
 export function PortfolioFormDialog({
   open,
@@ -59,11 +70,11 @@ export function PortfolioFormDialog({
   const t = useT(portfolioMessages)
   const router = useRouter()
   const confirm = useConfirm()
-  const [type, setType] = useState<PortfolioType>('US_STOCK')
+  const [type, setType] = useState<PortfolioType>(DEFAULT_TYPE)
   const [name, setName] = useState('')
   const [institution, setInstitution] = useState('')
   const [last4, setLast4] = useState('')
-  const [currency, setCurrency] = useState<Currency>('USD')
+  const [currency, setCurrency] = useState<Currency>(currencyDefault(DEFAULT_TYPE))
   const [trackCash, setTrackCash] = useState(false)
   const [goalId, setGoalId] = useState('')
   const [benchmark, setBenchmark] = useState('')
@@ -74,11 +85,11 @@ export function PortfolioFormDialog({
   useEffect(() => {
     if (!open) return
     setErrors({})
-    setType(initial?.type ?? 'US_STOCK')
+    setType(initial?.type ?? DEFAULT_TYPE)
     setName(initial?.name ?? '')
     setInstitution(initial?.institution ?? '')
     setLast4(initial?.accountLast4 ?? '')
-    setCurrency(initial?.currency ?? 'USD')
+    setCurrency(initial?.currency ?? currencyDefault(DEFAULT_TYPE))
     setTrackCash(initial?.trackCash ?? false)
     setGoalId(initial?.goalId ?? '')
     setBenchmark(initial?.benchmarkSymbol ?? '')
@@ -251,6 +262,18 @@ export function PortfolioFormDialog({
         onChange={(e) => setBenchmark(e.target.value)}
         slotProps={{ htmlInput: { maxLength: 30 } }}
       />
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: -2 }}>
+        {BENCHMARKS.map((b) => (
+          <Chip
+            key={b.symbol}
+            size="small"
+            label={t.benchmarkPick[b.key]}
+            onClick={() => setBenchmark(b.symbol)}
+            color={benchmark === b.symbol ? 'primary' : 'default'}
+            variant={benchmark === b.symbol ? 'filled' : 'outlined'}
+          />
+        ))}
+      </Stack>
       <Box>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>
           {t.fColor}

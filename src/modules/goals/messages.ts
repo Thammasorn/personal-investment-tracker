@@ -90,6 +90,8 @@ export const goalsMessages = defineMessages({
       add: 'ผูกเพิ่ม',
       dialogTitle: 'เลือกพอร์ต / เงินพักที่จะผูก',
       unlink: 'เลิกผูก',
+      unlinkConfirm: (name: string) => `เลิกผูก "${name}" จากเป้าหมายนี้? มูลค่าของมันจะไม่ถูกนับในความคืบหน้าอีก (ผูกกลับได้ทุกเมื่อ)`,
+      done: 'เสร็จ',
       unlinked: 'เลิกผูกแล้ว',
       linked: 'ผูกแล้ว',
       empty: 'ยังไม่ได้ผูกอะไร — ผูกพอร์ตเพื่อให้ระบบนับยอดให้อัตโนมัติ',
@@ -198,6 +200,7 @@ export const goalsMessages = defineMessages({
       noTargetsTitle: 'ยังไม่ได้ตั้งสัดส่วนเป้าหมาย',
       noTargetsBody: 'ตั้งสัดส่วนเป้าหมายในแผน แล้วระบบจะตรวจให้ทุกวันว่าพอร์ตเพี้ยนจากแผนหรือไม่',
       empty: 'พอร์ตนี้ยังไม่มีสินทรัพย์',
+      emptyCta: 'ไปบันทึกรายการแรกของพอร์ต',
     },
     plan: {
       title: 'แผนปรับสัดส่วน (Rebalance)',
@@ -356,6 +359,8 @@ export const goalsMessages = defineMessages({
       add: 'Link more',
       dialogTitle: 'Choose a portfolio / bucket to link',
       unlink: 'Unlink',
+      unlinkConfirm: (name: string) => `Unlink "${name}" from this goal? Its value will no longer count toward the progress (you can link it again any time)`,
+      done: 'Done',
       unlinked: 'Unlinked',
       linked: 'Linked',
       empty: 'Nothing linked yet — link a portfolio so the value is counted automatically',
@@ -464,6 +469,7 @@ export const goalsMessages = defineMessages({
       noTargetsTitle: 'No target allocation yet',
       noTargetsBody: 'Set target weights in the plan and the app checks every day whether the portfolio has drifted.',
       empty: 'This portfolio holds nothing yet',
+      emptyCta: 'Record this portfolio’s first transaction',
     },
     plan: {
       title: 'Rebalance plan',

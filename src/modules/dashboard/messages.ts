@@ -122,6 +122,21 @@ export const dashboardMessages = defineMessages({
       currency: { THB: 'บาท (THB)', USD: 'ดอลลาร์ (USD)', OTHER: 'อื่น ๆ' },
     },
 
+    start: {
+      title: 'เริ่มต้นใช้งาน',
+      subtitle: 'ตั้งค่าอีกไม่กี่อย่าง แล้วแอปจะเตือนและสรุปให้เองทุกวัน',
+      progress: (done: number, total: number) => `ทำแล้ว ${done} จาก ${total}`,
+      optional: 'ไม่บังคับ',
+      go: 'ไปทำ',
+      hide: 'ซ่อนการ์ดนี้',
+      steps: {
+        portfolio: { title: 'สร้างพอร์ตแรก', why: 'เช่น หุ้นไทย หุ้น US หรือกองทุนลดหย่อนภาษี' },
+        transaction: { title: 'บันทึกรายการแรก', why: 'เพื่อเริ่มเห็นมูลค่า กำไรขาดทุน และกราฟของคุณ' },
+        goal: { title: 'ตั้งเป้าหมาย', why: 'บอกว่าเก็บเงินไปเพื่ออะไร แอปจะบอกว่าตามแผนอยู่ไหม' },
+        plan: { title: 'ตั้งสัดส่วนเป้าหมายของพอร์ต', why: 'แอปจะเตือนเมื่อพอร์ตเริ่มเพี้ยนจากที่ตั้งใจ และบอกว่าควรปรับเท่าไร' },
+        ai: { title: 'เชื่อม Claude ให้ช่วยวิเคราะห์', why: 'ได้รายงานและคำแนะนำเข้าแอปเอง ทำครั้งเดียวไม่กี่นาที' },
+      },
+    },
     empty: {
       title: 'ยินดีต้อนรับสู่ Portracker 🌱',
       body: 'ยังไม่มีพอร์ตในระบบ เริ่มจาก 3 ขั้นตอนนี้ แล้วหน้านี้จะสรุปทุกอย่างให้ในหน้าเดียว',
@@ -439,6 +454,21 @@ export const dashboardMessages = defineMessages({
       currency: { THB: 'Baht (THB)', USD: 'Dollar (USD)', OTHER: 'Other' },
     },
 
+    start: {
+      title: 'Getting started',
+      subtitle: 'A few more things to set up, then the app reminds and summarises for you every day',
+      progress: (done: number, total: number) => `${done} of ${total} done`,
+      optional: 'Optional',
+      go: 'Do it',
+      hide: 'Hide this card',
+      steps: {
+        portfolio: { title: 'Create your first portfolio', why: 'For example Thai stocks, US stocks or tax-saving funds' },
+        transaction: { title: 'Record your first transaction', why: 'To start seeing your value, gains and chart' },
+        goal: { title: 'Set a goal', why: 'Say what the money is for and the app tells you whether you are on track' },
+        plan: { title: 'Set the portfolio’s target allocation', why: 'The app warns you when the portfolio drifts and says how much to adjust' },
+        ai: { title: 'Connect Claude for analysis', why: 'Reports and recommendations arrive in the app by themselves — a few minutes, once' },
+      },
+    },
     empty: {
       title: 'Welcome to Portracker 🌱',
       body: 'There are no portfolios yet. Start with these three steps and this page will sum everything up for you.',

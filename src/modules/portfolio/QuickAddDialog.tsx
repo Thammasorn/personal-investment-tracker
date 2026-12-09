@@ -12,12 +12,14 @@ import TextField from '@mui/material/TextField'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import type { ISODate } from '@/domain/dates'
+import { addDays, type ISODate } from '@/domain/dates'
 import { useT } from '@/i18n/client'
 import { formatQty } from '@/lib/format'
+import { routes } from '@/lib/routes'
 import { getPrefillAction, getQuickAddDataAction, saveTransactionAction } from '@/server/portfolio/actions'
 import type { QuickAddData, QuickHolding } from '@/server/portfolio/transactions'
 import type { SellWarning } from '@/server/tax'
@@ -54,6 +56,7 @@ export function QuickAddDialog({ open, onClose }: { open: boolean; onClose: () =
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [warnings, setWarnings] = useState<SellWarning[] | null>(null)
+  const [yesterday, setYesterday] = useState(false)
   const [full, setFull] = useState(false)
 
   // fresh data each time the dialog opens (holdings move after every save)
@@ -80,6 +83,7 @@ export function QuickAddDialog({ open, onClose }: { open: boolean; onClose: () =
 
   const choose = (next: Pick) => {
     setPick(next)
+    setYesterday(false)
     setSide('BUY')
     setQty('')
     setAmount('')
@@ -107,7 +111,8 @@ export function QuickAddDialog({ open, onClose }: { open: boolean; onClose: () =
       portfolioId: pick.portfolioId,
       instrumentId: pick.instrument.id,
       type: side,
-      tradeDate: data.today as ISODate,
+      // most trades are recorded the same day or the morning after; anything older goes through the full form
+      tradeDate: yesterday ? addDays(data.today as ISODate, -1) : (data.today as ISODate),
       quantity: side === 'DIVIDEND' ? null : qty,
       price: side === 'DIVIDEND' ? null : price,
       amount: side === 'DIVIDEND' ? amount : null,
@@ -140,9 +145,14 @@ export function QuickAddDialog({ open, onClose }: { open: boolean; onClose: () =
       </Typography>
     </Stack>
   ) : data.portfolios.length === 0 ? (
-    <Typography variant="body2" color="text.secondary">
-      {t.needPortfolio}
-    </Typography>
+    <Stack spacing={1.5} sx={{ alignItems: 'flex-start' }}>
+      <Typography variant="body2" color="text.secondary">
+        {t.needPortfolio}
+      </Typography>
+      <Button component={Link} href={routes.portfolios({ new: true })} variant="contained" onClick={onClose} data-testid="quick-create-portfolio">
+        {t.newPortfolio}
+      </Button>
+    </Stack>
   ) : (
     <>
       <Box>
@@ -246,6 +256,19 @@ export function QuickAddDialog({ open, onClose }: { open: boolean; onClose: () =
           {t.quickDividend}
         </ToggleButton>
       </ToggleButtonGroup>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: -1.5 }}>
+        <Typography variant="caption" color="text.secondary">
+          {t.quickWhen}
+        </Typography>
+        <ToggleButtonGroup exclusive size="small" value={yesterday ? 'yesterday' : 'today'} onChange={(_e, v: 'today' | 'yesterday' | null) => v && setYesterday(v === 'yesterday')} data-testid="quick-when">
+          <ToggleButton value="today" sx={{ py: 0.25 }}>
+            {t.quickToday}
+          </ToggleButton>
+          <ToggleButton value="yesterday" sx={{ py: 0.25 }}>
+            {t.quickYesterday}
+          </ToggleButton>
+        </ToggleButtonGroup>
+      </Stack>
       {side === 'DIVIDEND' ? (
         <NumberField
           label={t.txAmountGross}

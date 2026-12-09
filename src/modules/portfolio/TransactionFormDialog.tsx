@@ -331,6 +331,7 @@ export function TransactionFormDialog({
     <TextField
       type="date"
       label={t.txDate}
+      required
       value={date}
       onChange={(e) => setDate(e.target.value)}
       error={!!errors.tradeDate}
@@ -364,7 +365,7 @@ export function TransactionFormDialog({
     <>
       {edit?.status === 'PENDING_CONFIRM' && <Alert severity="info">{t.txDraftBadge}</Alert>}
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
-        <TextField select label={t.txPortfolio} value={portfolioId} onChange={(e) => changePortfolio(e.target.value)} disabled={!!edit}>
+        <TextField select required label={t.txPortfolio} value={portfolioId} onChange={(e) => changePortfolio(e.target.value)} disabled={!!edit}>
           {portfolios.map((pf) => (
             <MenuItem key={pf.id} value={pf.id}>
               {pf.name}
@@ -374,6 +375,7 @@ export function TransactionFormDialog({
         <TextField
           select
           label={t.txTypeLabel}
+          required
           value={type}
           onChange={(e) => changeType(e.target.value as FormType)}
           disabled={!!edit && (edit.type === 'SWITCH_IN' || edit.type === 'SWITCH_OUT') && !!edit.linkGroupId}
@@ -440,6 +442,7 @@ export function TransactionFormDialog({
           <Stack direction="row" spacing={2}>
             <NumberField
               label={t.txQty}
+              required
               value={quantity}
               onValueChange={setQuantity}
               error={!!errors.quantity}
@@ -465,6 +468,7 @@ export function TransactionFormDialog({
             />
             <NumberField
               label={t.txPrice}
+              required
               value={price}
               onValueChange={(v) => {
                 touched.current.price = true
@@ -525,6 +529,7 @@ export function TransactionFormDialog({
             <Stack direction="row" spacing={2} sx={{ mt: 2.5 }}>
               <NumberField
                 label={t.txSwitchUnitsOut}
+                required
                 value={quantity}
                 onValueChange={setQuantity}
                 error={!!errors.quantity || !!errors.fromQuantity}
@@ -532,6 +537,7 @@ export function TransactionFormDialog({
               />
               <NumberField
                 label={t.txSwitchNavOut}
+                required
                 value={price}
                 onValueChange={(v) => {
                   touched.current.price = true
@@ -587,6 +593,7 @@ export function TransactionFormDialog({
           <Stack direction="row" spacing={2}>
             <NumberField
               label={t.txAmountGross}
+              required
               value={amount}
               onValueChange={setAmount}
               unit={unit}
@@ -615,6 +622,7 @@ export function TransactionFormDialog({
         <>
           <NumberField
             label={t.txAmount}
+            required
             value={amount}
             onValueChange={setAmount}
             unit={unit}

@@ -17,10 +17,10 @@ import { goalsMessages } from './messages'
 import { PolicyFormDialog, type PolicyHolding } from './PolicyFormDialog'
 import { IPS_TEMPLATES } from './templates'
 
-type Common = { portfolioId: string; policy: PolicyView | null; holdings: PolicyHolding[] }
+type Common = { portfolioId: string; policy: PolicyView | null; holdings: PolicyHolding[]; defaultBandPct?: number }
 
 /** Header button that opens the IPS form. */
-export function PolicyEditButton({ portfolioId, policy, holdings }: Common) {
+export function PolicyEditButton({ portfolioId, policy, holdings, defaultBandPct }: Common) {
   const t = useT(goalsMessages)
   const [open, setOpen] = useState(false)
   return (
@@ -28,13 +28,13 @@ export function PolicyEditButton({ portfolioId, policy, holdings }: Common) {
       <Button variant="contained" startIcon={<EditRoundedIcon />} onClick={() => setOpen(true)} data-testid="edit-policy">
         {policy ? t.strategy.edit : t.strategy.create}
       </Button>
-      {open && <PolicyFormDialog open onClose={() => setOpen(false)} portfolioId={portfolioId} policy={policy} holdings={holdings} />}
+      {open && <PolicyFormDialog open onClose={() => setOpen(false)} portfolioId={portfolioId} policy={policy} holdings={holdings} defaultBandPct={defaultBandPct} />}
     </>
   )
 }
 
 /** GOAL-04: empty state of the strategy page — pick a ready-made template (best fit first) or start blank. */
-export function PolicyTemplatePicker({ portfolioId, holdings, portfolioType }: Omit<Common, 'policy'> & { portfolioType: PortfolioType }) {
+export function PolicyTemplatePicker({ portfolioId, holdings, portfolioType, defaultBandPct }: Omit<Common, 'policy'> & { portfolioType: PortfolioType }) {
   const t = useT(goalsMessages)
   const locale = useLocale()
   const [picked, setPicked] = useState<string | null | undefined>(undefined)
@@ -79,7 +79,7 @@ export function PolicyTemplatePicker({ portfolioId, holdings, portfolioType }: O
         <Button onClick={() => setPicked(null)}>{t.strategy.startBlank}</Button>
       </Box>
       {picked !== undefined && (
-        <PolicyFormDialog open onClose={() => setPicked(undefined)} portfolioId={portfolioId} policy={null} holdings={holdings} initialTemplateKey={picked} />
+        <PolicyFormDialog open onClose={() => setPicked(undefined)} portfolioId={portfolioId} policy={null} holdings={holdings} initialTemplateKey={picked} defaultBandPct={defaultBandPct} />
       )}
     </>
   )

@@ -19,6 +19,7 @@ import { linkToGoalAction } from '@/server/goals/actions'
 import type { GoalLink, LinkCandidate } from '@/server/goals/goals'
 import { EmptyState, PastelIcon, SectionCard } from '@/ui/Cards'
 import { PastelChip } from '@/ui/Chips'
+import { useConfirm } from '@/ui/ConfirmDialog'
 import { FormDialog } from '@/ui/FormDialog'
 import { Money } from '@/ui/Money'
 import { goalsMessages } from './messages'
@@ -29,6 +30,7 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
+  const confirm = useConfirm()
 
   const change = async (kind: 'PORTFOLIO' | 'BUCKET', id: string, target: string | null) => {
     setBusy(id)
@@ -37,6 +39,10 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
     if (!res.ok) return void toast.error(res.error)
     toast.success(target ? t.links.linked : t.links.unlinked)
     router.refresh()
+  }
+
+  const unlink = async (l: GoalLink) => {
+    if (await confirm({ title: t.links.unlinkConfirm(l.name), confirmLabel: t.links.unlink })) await change(l.kind, l.id, null)
   }
 
   return (
@@ -50,7 +56,16 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
       }
     >
       {links.length === 0 ? (
-        <EmptyState compact icon="🔗" title={t.links.empty} />
+        <EmptyState
+          compact
+          icon="🔗"
+          title={t.links.empty}
+          action={
+            <Button size="small" variant="contained" startIcon={<AddLinkRoundedIcon />} onClick={() => setOpen(true)}>
+              {t.links.add}
+            </Button>
+          }
+        />
       ) : (
         <Stack spacing={1}>
           {links.map((l) => (
@@ -74,7 +89,7 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
               </Box>
               <Money value={l.valueThb} dp={0} sx={{ fontWeight: 600 }} />
               <Tooltip title={t.links.unlink}>
-                <IconButton size="small" aria-label={`${t.links.unlink} ${l.name}`} disabled={busy === l.id} onClick={() => change(l.kind, l.id, null)}>
+                <IconButton size="small" aria-label={`${t.links.unlink} ${l.name}`} disabled={busy === l.id} onClick={() => void unlink(l)}>
                   <LinkOffRoundedIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
@@ -83,7 +98,7 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
         </Stack>
       )}
 
-      <FormDialog open={open} onClose={() => setOpen(false)} title={t.links.dialogTitle} hideActions>
+      <FormDialog open={open} onClose={() => setOpen(false)} title={t.links.dialogTitle} cancelLabel={t.links.done}>
         {candidates.length === 0 ? (
           <EmptyState compact icon="🗂️" title={t.links.none} />
         ) : (
@@ -94,10 +109,7 @@ export function GoalLinks({ goalId, links, candidates }: { goalId: string; links
                 <ListItemButton
                   key={`${c.kind}:${c.id}`}
                   disabled={here || busy === c.id}
-                  onClick={async () => {
-                    await change(c.kind, c.id, goalId)
-                    setOpen(false)
-                  }}
+                  onClick={() => void change(c.kind, c.id, goalId)}
                   sx={{ borderRadius: 2, gap: 1.5, alignItems: 'center' }}
                 >
                   <PastelIcon tone={c.kind === 'BUCKET' ? 'peach' : 'sky'} size={36}>

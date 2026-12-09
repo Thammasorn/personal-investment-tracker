@@ -62,9 +62,14 @@ export async function AboutContent() {
                 </Stack>
               ))}
             </Stack>
-            <LinkButton href={routes.alerts()} variant="outlined" size="small" startIcon={<NotificationsActiveRoundedIcon />} sx={{ mt: 2 }}>
-              {a.notifyCta}
-            </LinkButton>
+            <Stack direction="row" sx={{ mt: 2, flexWrap: 'wrap', gap: 1 }}>
+              <LinkButton href={routes.alerts()} variant="outlined" size="small" startIcon={<NotificationsActiveRoundedIcon />}>
+                {a.notifyCta}
+              </LinkButton>
+              <LinkButton href={routes.onboarding()} variant="text" size="small" data-testid="about-tour">
+                {a.tourCta}
+              </LinkButton>
+            </Stack>
           </SectionCard>
         </Grid>
       </Grid>

@@ -108,6 +108,9 @@ export function PortfolioTabs({
   const locale = useLocale()
   const [tab, setTab] = useState<TabKey>('holdings')
   const [editing, setEditing] = useState<TxView | null>(null)
+  // empty states start the first entry right here instead of sending the user to find a button
+  const [adding, setAdding] = useState<'BUY' | 'DEPOSIT' | 'DIVIDEND' | 'snapshot' | null>(null)
+  const firstType = portfolio.trackCash && portfolio.holdings.length === 0 ? 'DEPOSIT' : 'BUY'
   // USD portfolios total their income in USD (every transaction is in the portfolio currency)
   const ccy = portfolio.native?.currency ?? 'THB'
   const net = (x: { net: number; netThb: number }) => (portfolio.native ? x.net : x.netThb)
@@ -141,9 +144,22 @@ export function PortfolioTabs({
               title={t.holdingsEmptyTitle}
               description={t.holdingsEmptyDesc}
               action={
-                <Button component={Link} href={routes.importCsv(portfolio.id)} variant="outlined" startIcon={<UploadFileRoundedIcon />}>
-                  {t.importCsv}
-                </Button>
+                <Stack spacing={1.5} sx={{ alignItems: 'center' }}>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: 'center' }}>
+                    <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setAdding(firstType)} data-testid="empty-add-first">
+                      {t.startFirstTx}
+                    </Button>
+                    <Button variant="outlined" startIcon={<SyncAltRoundedIcon />} onClick={() => setAdding('snapshot')} data-testid="empty-snapshot">
+                      {t.snapshotUpdate}
+                    </Button>
+                    <Button component={Link} href={routes.importCsv(portfolio.id)} variant="outlined" startIcon={<UploadFileRoundedIcon />}>
+                      {t.importCsv}
+                    </Button>
+                  </Stack>
+                  <Button component={Link} href={routes.strategy(portfolio.id)} size="small" color="inherit" startIcon={<FlagRoundedIcon />} sx={{ color: 'text.secondary' }}>
+                    {t.startThenPlan}
+                  </Button>
+                </Stack>
               }
             />
           ) : (
@@ -152,7 +168,17 @@ export function PortfolioTabs({
 
         {tab === 'transactions' &&
           (transactions.length === 0 ? (
-            <EmptyState compact icon="🧾" title={t.txEmptyTitle} description={t.txEmptyDesc} />
+            <EmptyState
+              compact
+              icon="🧾"
+              title={t.txEmptyTitle}
+              description={t.txEmptyDesc}
+              action={
+                <Button variant="contained" size="small" startIcon={<AddRoundedIcon />} onClick={() => setAdding(firstType)}>
+                  {t.addTx}
+                </Button>
+              }
+            />
           ) : (
             <>
               <TransactionList rows={transactions} onEdit={setEditing} showPortfolio={false} />
@@ -168,7 +194,19 @@ export function PortfolioTabs({
 
         {tab === 'dividends' &&
           (income.rows.length === 0 ? (
-            <EmptyState compact icon="💸" title={t.divEmptyTitle} description={t.divEmptyDesc} />
+            <EmptyState
+              compact
+              icon="💸"
+              title={t.divEmptyTitle}
+              description={t.divEmptyDesc}
+              action={
+                portfolio.holdings.length > 0 ? (
+                  <Button variant="outlined" size="small" startIcon={<AddRoundedIcon />} onClick={() => setAdding('DIVIDEND')}>
+                    {t.addDividend}
+                  </Button>
+                ) : undefined
+              }
+            />
           ) : (
             <Box>
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 3, p: 2.5 }}>
@@ -264,6 +302,15 @@ export function PortfolioTabs({
       </SectionCard>
 
       <TransactionFormDialog open={!!editing} onClose={() => setEditing(null)} portfolios={portfolios} holdings={holdings} today={today} edit={editing} />
+      <TransactionFormDialog
+        open={!!adding && adding !== 'snapshot'}
+        onClose={() => setAdding(null)}
+        portfolios={portfolios}
+        holdings={holdings}
+        today={today}
+        defaults={{ portfolioId: portfolio.id, type: adding && adding !== 'snapshot' ? adding : firstType }}
+      />
+      <SnapshotUpdateDialog open={adding === 'snapshot'} onClose={() => setAdding(null)} portfolio={portfolio} today={today} />
     </>
   )
 }

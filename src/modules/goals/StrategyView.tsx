@@ -13,6 +13,7 @@ import type { PolicyView } from '@/server/goals/policy'
 import { pastel } from '@/theme/tokens'
 import { EmptyState, KeyValue, PageHeader, PastelIcon, SectionCard } from '@/ui/Cards'
 import { PastelChip } from '@/ui/Chips'
+import { LinkButton } from '@/ui/LinkButton'
 import { Money } from '@/ui/Money'
 import { DataAsOf } from '@/ui/Notices'
 import { DriftTable } from './DriftTable'
@@ -29,12 +30,14 @@ type Props = {
   versions: PolicyView[]
   drift: DriftReportView | null
   holdings: PolicyHolding[]
+  /** Settings → thresholds: the band a first plan starts with */
+  defaultBandPct: number
   t: GoalsMessages
   locale: Locale
 }
 
 /** /strategy/[portfolioId] — GOAL-03 IPS, GOAL-04 templates, GOAL-05 drift + rebalance plan, GOAL-06 history. */
-export function StrategyView({ portfolio: p, policy, versions, drift, holdings, t, locale }: Props) {
+export function StrategyView({ portfolio: p, policy, versions, drift, holdings, defaultBandPct, t, locale }: Props) {
   return (
     <>
       <LinkBox
@@ -48,12 +51,12 @@ export function StrategyView({ portfolio: p, policy, versions, drift, holdings, 
         icon={<PastelIcon tone={portfolioTone(p)}>{PORTFOLIO_EMOJI[p.type]}</PastelIcon>}
         title={t.strategy.pageTitle(p.name)}
         subtitle={t.strategy.pageSubtitle}
-        actions={policy ? <PolicyEditButton portfolioId={p.id} policy={policy} holdings={holdings} /> : undefined}
+        actions={policy ? <PolicyEditButton portfolioId={p.id} policy={policy} holdings={holdings} defaultBandPct={defaultBandPct} /> : undefined}
       />
 
       {!policy ? (
         <SectionCard>
-          <PolicyTemplatePicker portfolioId={p.id} holdings={holdings} portfolioType={p.type} />
+          <PolicyTemplatePicker portfolioId={p.id} holdings={holdings} portfolioType={p.type} defaultBandPct={defaultBandPct} />
         </SectionCard>
       ) : (
         <Grid container spacing={2}>
@@ -67,11 +70,20 @@ export function StrategyView({ portfolio: p, policy, versions, drift, holdings, 
               >
                 {!drift || !drift.hasTargets ? (
                   <Box sx={{ p: 2.5 }}>
-                    <EmptyState compact icon="🎯" title={t.drift.noTargetsTitle} description={t.drift.noTargetsBody} action={<PolicyEditButton portfolioId={p.id} policy={policy} holdings={holdings} />} />
+                    <EmptyState compact icon="🎯" title={t.drift.noTargetsTitle} description={t.drift.noTargetsBody} action={<PolicyEditButton portfolioId={p.id} policy={policy} holdings={holdings} defaultBandPct={defaultBandPct} />} />
                   </Box>
                 ) : drift.totalThb <= 0 ? (
                   <Box sx={{ p: 2.5 }}>
-                    <EmptyState compact icon="🌱" title={t.drift.empty} />
+                    <EmptyState
+                      compact
+                      icon="🌱"
+                      title={t.drift.empty}
+                      action={
+                        <LinkButton href={routes.portfolio(p.id)} variant="outlined" size="small">
+                          {t.drift.emptyCta}
+                        </LinkButton>
+                      }
+                    />
                   </Box>
                 ) : (
                   <>

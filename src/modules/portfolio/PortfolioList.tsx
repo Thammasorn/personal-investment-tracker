@@ -11,6 +11,7 @@ import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { Currency } from '@/domain/enums'
@@ -129,7 +130,13 @@ function Card({ card, onEdit }: { card: PortfolioCard; onEdit: () => void }) {
 export function PortfolioList({ data }: { data: PortfolioListData }) {
   const t = useT(portfolioMessages)
   const locale = useLocale()
+  // first run: the empty dashboard and onboarding link straight to "create a portfolio"
+  const fromLink = useSearchParams().get('new') === '1'
   const [creating, setCreating] = useState(false)
+  const closeCreate = () => {
+    setCreating(false)
+    if (fromLink) window.history.replaceState(null, '', routes.portfolios())
+  }
   const [editing, setEditing] = useState<PortfolioFormValue | null>(null)
   const { valuation: v, cards } = data
 
@@ -269,7 +276,7 @@ export function PortfolioList({ data }: { data: PortfolioListData }) {
         </SectionCard>
       )}
 
-      <PortfolioFormDialog open={creating} onClose={() => setCreating(false)} goals={data.goals} />
+      <PortfolioFormDialog open={creating || fromLink} onClose={closeCreate} goals={data.goals} />
       <PortfolioFormDialog open={!!editing} onClose={() => setEditing(null)} initial={editing} goals={data.goals} />
     </>
   )
