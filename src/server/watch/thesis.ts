@@ -1,4 +1,4 @@
-/** Thesis per instrument (WATCH-01) and the long-form thesis note (NOTE-07). */
+/** Thesis per instrument (WATCH-01) and its note, written like a note page (NOTE-07). */
 import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '@/db'
 import { instruments, theses } from '@/db/schema'
@@ -9,6 +9,7 @@ import { getLatestPrices } from '@/server/core/prices'
 import { getSettings } from '@/server/core/settings'
 import { getValuation, type Valuation } from '@/server/core/valuation'
 import { AppError, notFound } from '@/server/errors'
+import { createNotePage, ensureSystemFolder, findThesisNotes } from '@/server/notes'
 import { daysSince } from './health'
 
 export type ThesisRow = typeof theses.$inferSelect
@@ -23,7 +24,15 @@ export type ThesisDetail = {
   /** business date of the last review (null = never) */
   lastReviewedDate: ISODate | null
   daysSinceReview: number | null
-  notePageId: string | null
+}
+
+/** NOTE-07: the thesis written out like a note page — free text, tables, pasted charts. */
+export type ThesisNote = {
+  pageId: string
+  /** first ~160 characters of the text (empty for a note of pictures only) */
+  excerpt: string
+  /** ISO timestamp of the last edit */
+  updatedAt: string
 }
 
 export type ThesisView = {
@@ -40,6 +49,8 @@ export type ThesisView = {
   price: number | null
   priceDate: ISODate | null
   thesis: ThesisDetail | null
+  /** the note of this instrument — it can exist before the short thesis does */
+  note: ThesisNote | null
   /** (target − price) ÷ price, % — room left to the target price */
   upsidePct: number | null
   /** next review date is today or in the past */
@@ -68,7 +79,6 @@ const detail = (t: ThesisRow, today: ISODate): ThesisDetail => ({
   nextReviewDate: t.nextReviewDate,
   lastReviewedDate: t.lastReviewedAt ? todayBkk(t.lastReviewedAt) : null,
   daysSinceReview: daysSince(t.lastReviewedAt, today),
-  notePageId: t.notePageId,
 })
 
 export type InstrumentLite = { id: string; symbol: string; name: string; market: Market; assetClass: AssetClass; currency: Currency }
@@ -80,6 +90,7 @@ export function thesisViewOf(
   quote: { price: number; date: ISODate | null } | undefined,
   today: ISODate,
   staleDays: number,
+  note?: ThesisNote,
 ): ThesisView {
   const d = t ? detail(t, today) : null
   const price = quote?.price ?? null
@@ -97,11 +108,32 @@ export function thesisViewOf(
     price,
     priceDate: quote?.date ?? null,
     thesis: d,
+    note: note ?? null,
     upsidePct: d?.targetPrice && price && price > 0 ? Math.round((d.targetPrice / price - 1) * 10000) / 100 : null,
     reviewDue: !!d?.nextReviewDate && d.nextReviewDate <= today,
     reviewOverdueDays: overdue,
     stale: !!d && staleDays > 0 && d.daysSinceReview !== null && d.daysSinceReview > staleDays,
   }
+}
+
+/**
+ * NOTE-07: the note of each instrument (key = instrumentId) — the page its thesis points to, else the newest THESIS
+ * note linked to the instrument. A thesis whose pointer is empty or dead takes the page found for it, so that page
+ * stays its note when another one is linked later.
+ */
+export async function thesisNotes(userId: string, instrumentIds: readonly string[], rows: readonly ThesisRow[]): Promise<Map<string, ThesisNote>> {
+  if (instrumentIds.length === 0) return new Map()
+  const rowBy = new Map(rows.map((t) => [t.instrumentId, t]))
+  const found = await findThesisNotes(
+    userId,
+    instrumentIds.map((instrumentId) => ({ instrumentId, notePageId: rowBy.get(instrumentId)?.notePageId ?? null })),
+  )
+  const adopted = [...found].flatMap(([instrumentId, n]) => {
+    const row = rowBy.get(instrumentId)
+    return row && row.notePageId !== n.id ? [{ id: row.id, notePageId: n.id }] : []
+  })
+  await Promise.all(adopted.map((a) => db.update(theses).set({ notePageId: a.notePageId }).where(eq(theses.id, a.id))))
+  return new Map([...found].map(([instrumentId, n]) => [instrumentId, { pageId: n.id, excerpt: n.excerpt, updatedAt: n.updatedAt.toISOString() }]))
 }
 
 /**
@@ -133,16 +165,18 @@ export async function listTheses(userId: string, valuation?: Valuation): Promise
       }
     }
   }
+  const notHeld = rows.filter((t) => !held.has(t.instrumentId)).map((t) => t.instrumentId)
+  const noteBy = await thesisNotes(userId, [...held.keys(), ...notHeld], rows)
+  const staleDays = settings.resolvedThresholds.thesisStaleDays
   const out: ThesisView[] = []
   for (const h of held.values()) {
-    out.push(thesisViewOf(h.inst, thesisBy.get(h.inst.id), h, { price: h.price, date: h.date }, today, settings.resolvedThresholds.thesisStaleDays))
+    out.push(thesisViewOf(h.inst, thesisBy.get(h.inst.id), h, { price: h.price, date: h.date }, today, staleDays, noteBy.get(h.inst.id)))
   }
-  const notHeld = rows.filter((t) => !held.has(t.instrumentId)).map((t) => t.instrumentId)
   if (notHeld.length) {
     const [insts, prices] = await Promise.all([db.select().from(instruments).where(inArray(instruments.id, notHeld)), getLatestPrices(notHeld)])
     for (const i of insts) {
       const q = prices.get(i.id)
-      out.push(thesisViewOf(i, thesisBy.get(i.id), undefined, q ? { price: q.close.toNumber(), date: q.date } : undefined, today, settings.resolvedThresholds.thesisStaleDays))
+      out.push(thesisViewOf(i, thesisBy.get(i.id), undefined, q ? { price: q.close.toNumber(), date: q.date } : undefined, today, staleDays, noteBy.get(i.id)))
     }
   }
   const rank = (t: ThesisView) => (t.reviewDue ? 0 : !t.thesis ? 1 : t.stale ? 2 : 3)
@@ -167,7 +201,8 @@ export async function getThesisView(userId: string, instrumentId: string, valuat
     ? { weightOfTotalPct: holdings.reduce((a, h) => a + h.weightOfTotalPct, 0), valueThb: holdings.reduce((a, h) => a + h.valueThb, 0) }
     : undefined
   const q = prices.get(instrumentId)
-  return thesisViewOf(inst, row, held, q ? { price: q.close.toNumber(), date: q.date } : undefined, v.today, settings.resolvedThresholds.thesisStaleDays)
+  const note = (await thesisNotes(userId, [instrumentId], row ? [row] : [])).get(instrumentId)
+  return thesisViewOf(inst, row, held, q ? { price: q.close.toNumber(), date: q.date } : undefined, v.today, settings.resolvedThresholds.thesisStaleDays, note)
 }
 
 async function instrumentOrThrow(instrumentId: string) {
@@ -219,63 +254,32 @@ export async function deleteThesis(userId: string, instrumentId: string): Promis
   await db.delete(theses).where(and(eq(theses.userId, userId), eq(theses.instrumentId, instrumentId)))
 }
 
-const ROLE_TH: Record<ThesisRole, string> = { CORE: 'Core — แกนหลัก', GROWTH: 'Growth — เติบโต', DIVIDEND: 'Dividend — ปันผล', SPECULATIVE: 'Speculative — เก็งกำไร' }
-
-function thesisMarkdown(symbol: string, name: string, t: ThesisRow): string {
-  return [
-    `> หน้านี้คือ thesis ฉบับเต็มของ **${symbol}** (${name}) — สรุปสั้นอยู่ที่หน้า "ติดตามหุ้น"`,
-    '',
-    '## ทำไมถึงถือตัวนี้',
-    t.reason ?? '_ยังไม่ได้เขียน_',
-    '',
-    '## บทบาทในพอร์ต',
-    ROLE_TH[t.role],
-    '',
-    '## ราคาเป้าหมาย & มูลค่าที่เหมาะสม',
-    t.targetPrice ? `ราคาเป้าหมาย: ${Number(t.targetPrice)}` : '_ยังไม่ได้ตั้ง_',
-    '',
-    '## จะขายเมื่อไร',
-    t.exitCondition ?? '_ยังไม่ได้เขียน_',
-    '',
-    '## ความเสี่ยงที่ต้องจับตา',
-    '- ',
-    '',
-    '## บันทึกการทบทวน',
-    '- ',
-  ].join('\n')
-}
+/** Where the thesis notes live in the notebook (one page per instrument). */
+export const THESIS_FOLDER = { systemKey: 'THESIS_ROOT', title: 'Thesis รายตัว', icon: '🧭' } as const
 
 /**
- * NOTE-07 "เขียน thesis ฉบับเต็ม": returns the THESIS note page linked to the instrument,
- * creating it (and the short thesis row, if missing) on first use. Throws
- * `AppError('UNAVAILABLE')` while the notes module cannot create pages.
+ * NOTE-07 "จดบันทึก": the note page of the instrument's thesis, written like any note (text, tables, pasted
+ * charts). Reuses the page the thesis already has — or a THESIS note already linked to the instrument — and
+ * otherwise creates a blank page in the "Thesis รายตัว" folder. The short thesis is left alone: a note can be
+ * started first and the role / target price / review date filled in later.
  */
 export async function ensureThesisNote(userId: string, instrumentId: string): Promise<{ pageId: string; created: boolean }> {
   const inst = await instrumentOrThrow(instrumentId)
-  let [row] = await db
+  const [row] = await db
     .select()
     .from(theses)
     .where(and(eq(theses.userId, userId), eq(theses.instrumentId, instrumentId)))
-  if (!row) row = await saveThesis(userId, { instrumentId, role: 'CORE' })
-  const notes = await import('@/server/notes')
-  if (row.notePageId) {
-    try {
-      await notes.getNotePageMarkdown(userId, row.notePageId)
-      return { pageId: row.notePageId, created: false }
-    } catch (err) {
-      // the page was deleted (or the notes module is not there yet) → fall through and try to create it
-      if (!(err instanceof AppError) && !(err instanceof Error && /not implemented/.test(err.message))) {
-        console.warn('[watch] thesis note lookup failed, creating a new page', err)
-      }
-    }
-  }
+  const existing = (await thesisNotes(userId, [instrumentId], row ? [row] : [])).get(instrumentId)
+  if (existing) return { pageId: existing.pageId, created: false }
   let pageId: string
   try {
-    const page = await notes.createNotePage(userId, {
+    const parentId = await ensureSystemFolder(userId, THESIS_FOLDER.systemKey, { title: THESIS_FOLDER.title, icon: THESIS_FOLDER.icon })
+    const page = await createNotePage(userId, {
+      parentId,
       type: 'THESIS',
       title: `Thesis: ${inst.symbol}`,
       icon: '🧭',
-      markdown: thesisMarkdown(inst.symbol, inst.name, row),
+      content: [],
       props: { symbols: [inst.symbol] },
       links: [{ entityType: 'INSTRUMENT', entityId: instrumentId }],
       lastEditedBy: 'USER',
@@ -286,6 +290,6 @@ export async function ensureThesisNote(userId: string, instrumentId: string): Pr
     console.error('[watch] createNotePage failed', err)
     throw new AppError('UNAVAILABLE', 'ระบบโน้ตยังไม่พร้อมใช้งาน — เขียน thesis แบบย่อไว้ก่อนได้เลย')
   }
-  await db.update(theses).set({ notePageId: pageId }).where(eq(theses.id, row.id))
+  if (row) await db.update(theses).set({ notePageId: pageId }).where(eq(theses.id, row.id))
   return { pageId, created: true }
 }

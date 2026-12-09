@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { useTestDb } from '../../../../tests/helpers/db'
 import { addTx, makeInstrument, makePortfolio, setPrice } from '../../../../tests/helpers/factories'
 import { db } from '@/db'
-import { aiRecommendations, aiReports, theses, watchlistItems } from '@/db/schema'
+import { aiRecommendations, aiReports, noteLinks, notePages, theses, watchlistItems } from '@/db/schema'
 import { listActions } from '@/server/core/inbox'
 import type { RuleContext } from '@/server/core/rules'
 import { getSettings } from '@/server/core/settings'
 import { computeValuation } from '@/server/core/valuation'
 import { savePolicy } from '@/server/goals'
+import { createNotePage } from '@/server/notes'
+import { saveContent, softDelete } from '@/server/notes/pages'
 import {
   addWatchlistItem,
   ensureThesisNote,
@@ -199,22 +201,62 @@ describe('WATCH-01 thesis', () => {
     await expect(markThesisReviewed(userId, (await makeInstrument()).id)).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 
-  it('NOTE-07: "เขียน thesis ฉบับเต็ม" links a THESIS note, or fails gracefully while notes are unavailable', async () => {
+  it('NOTE-07: "จดบันทึก" opens a blank THESIS note linked to the instrument, in the thesis folder — the same page every time', async () => {
     const userId = await t.user()
     const inst = await makeInstrument()
-    try {
-      const first = await ensureThesisNote(userId, inst.id)
-      expect(first.created).toBe(true)
-      const [row] = await db.select().from(theses).where(eq(theses.instrumentId, inst.id))
-      expect(row!.notePageId).toBe(first.pageId)
-      const again = await ensureThesisNote(userId, inst.id)
-      expect(again).toEqual({ pageId: first.pageId, created: false })
-    } catch (err) {
-      // notes module not ready in this tree → a friendly, typed error and no dangling link
-      expect(err).toMatchObject({ code: 'UNAVAILABLE' })
-      const [row] = await db.select().from(theses).where(eq(theses.instrumentId, inst.id))
-      expect(row!.notePageId).toBeNull()
-    }
+    await saveThesis(userId, { instrumentId: inst.id, role: 'GROWTH', reason: 'ผู้นำตลาด' })
+
+    const first = await ensureThesisNote(userId, inst.id)
+    expect(first.created).toBe(true)
+    const [row] = await db.select().from(theses).where(eq(theses.instrumentId, inst.id))
+    expect(row!.notePageId).toBe(first.pageId)
+    const [page] = await db.select().from(notePages).where(eq(notePages.id, first.pageId))
+    expect(page).toMatchObject({ type: 'THESIS', title: `Thesis: ${inst.symbol}`, content: [], lastEditedBy: 'USER' })
+    const [folder] = await db.select().from(notePages).where(eq(notePages.id, page!.parentId!))
+    expect(folder!.props.systemKey).toBe('THESIS_ROOT')
+    expect(await db.select().from(noteLinks).where(eq(noteLinks.pageId, first.pageId))).toMatchObject([{ entityType: 'INSTRUMENT', entityId: inst.id }])
+
+    expect(await ensureThesisNote(userId, inst.id)).toEqual({ pageId: first.pageId, created: false })
+
+    // what is written in the note shows on the thesis (list + instrument page)
+    await saveContent(userId, first.pageId, page!.version, [{ type: 'paragraph', content: 'รายได้ data center โตต่อเนื่อง' }])
+    const view = await getThesisView(userId, inst.id)
+    expect(view!.note).toMatchObject({ pageId: first.pageId, excerpt: 'รายได้ data center โตต่อเนื่อง' })
+    expect((await listTheses(userId)).find((x) => x.instrumentId === inst.id)!.note!.pageId).toBe(first.pageId)
+  })
+
+  it('NOTE-07: a note can be started before the short thesis — no thesis is made up for it, and a thesis written later takes the note', async () => {
+    const userId = await t.user()
+    const inst = await makeInstrument()
+    const note = await ensureThesisNote(userId, inst.id)
+    expect(await db.select().from(theses).where(eq(theses.instrumentId, inst.id))).toHaveLength(0)
+    expect(await getThesisView(userId, inst.id)).toMatchObject({ thesis: null, note: { pageId: note.pageId } })
+
+    await saveThesis(userId, { instrumentId: inst.id, role: 'CORE' })
+    expect((await getThesisView(userId, inst.id))!.note!.pageId).toBe(note.pageId)
+    const [row] = await db.select().from(theses).where(eq(theses.instrumentId, inst.id))
+    expect(row!.notePageId).toBe(note.pageId)
+  })
+
+  it('NOTE-07: a THESIS note already linked to the instrument is taken instead of a second page; a trashed note is replaced', async () => {
+    const userId = await t.user()
+    const inst = await makeInstrument()
+    await saveThesis(userId, { instrumentId: inst.id, role: 'CORE' })
+    const own = await createNotePage(userId, { type: 'THESIS', title: 'ทำไมถือตัวนี้', markdown: 'เขียนไว้ในสมุดโน้ตก่อนแล้ว', links: [{ entityType: 'INSTRUMENT', entityId: inst.id }] })
+    // other notes of the instrument are not its thesis
+    await createNotePage(userId, { type: 'RESEARCH', title: 'ข่าวล่าสุด', markdown: 'x', links: [{ entityType: 'INSTRUMENT', entityId: inst.id }] })
+
+    expect((await getThesisView(userId, inst.id))!.note).toMatchObject({ pageId: own.id, excerpt: 'เขียนไว้ในสมุดโน้ตก่อนแล้ว' })
+    expect(await ensureThesisNote(userId, inst.id)).toEqual({ pageId: own.id, created: false })
+    // another user's thesis never sees it
+    const other = await t.user()
+    expect((await getThesisView(other, inst.id))!.note).toBeNull()
+
+    await softDelete(userId, own.id)
+    expect((await getThesisView(userId, inst.id))!.note).toBeNull()
+    const fresh = await ensureThesisNote(userId, inst.id)
+    expect(fresh.created).toBe(true)
+    expect(fresh.pageId).not.toBe(own.id)
   })
 })
 

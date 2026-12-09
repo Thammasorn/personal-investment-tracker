@@ -54,7 +54,7 @@
 }
 .bn-root .bn-editor.bn-editor {
   padding-inline: var(--editor-gutter);
-  padding-block: 4px 96px; /* room to click below the last block */
+  padding-block: 4px var(--editor-pad-end, 96px); /* room to click below the last block; less for a note embedded in a card */
   background: transparent;
 }
 .app-editor .bn-container {

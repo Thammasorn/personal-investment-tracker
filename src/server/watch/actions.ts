@@ -67,14 +67,15 @@ export const deleteThesisAction = action(z.object({ instrumentId: z.uuid() }), a
   return { instrumentId }
 })
 
-/** NOTE-07: creates / finds the long-form thesis page and returns its URL. */
+/** NOTE-07: finds / creates the note page of the thesis; the editor is then opened in place on that page. */
 export const openThesisNoteAction = action(z.object({ instrumentId: z.uuid() }), async ({ instrumentId }, { userId }) => {
   const { pageId, created } = await ensureThesisNote(userId, instrumentId)
   if (created) {
     revalidatePath(routes.watch())
     revalidatePath(routes.instrument(instrumentId))
+    revalidatePath(routes.notes(), 'layout')
   }
-  return { href: routes.note(pageId), created }
+  return { pageId, created }
 })
 
 const watchFields = {

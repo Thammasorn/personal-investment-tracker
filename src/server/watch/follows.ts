@@ -18,7 +18,7 @@ import { getValuation, type Valuation } from '@/server/core/valuation'
 import { notFound } from '@/server/errors'
 import { listBuyPlans } from './buy-plans'
 import { isWatched, resolveBenchmarks } from './health'
-import { thesisViewOf, type ThesisView } from './thesis'
+import { thesisNotes, thesisViewOf, type ThesisView } from './thesis'
 
 /** 1 year for the returns and the high, plus slack for the close the 1Y return is measured from */
 const HISTORY_DAYS = 365 + 45
@@ -103,6 +103,7 @@ export async function listFollows(userId: string, valuation?: Valuation): Promis
       .where(and(eq(theses.userId, userId), inArray(theses.instrumentId, ids))),
   ])
   const thesisBy = new Map(thesisRows.map((t) => [t.instrumentId, t]))
+  const noteBy = await thesisNotes(userId, ids, thesisRows)
 
   // benchmark per market from the watched portfolios (first one with a benchmark set)
   const benchFor = new Map<PortfolioType, string>()
@@ -157,7 +158,7 @@ export async function listFollows(userId: string, valuation?: Valuation): Promis
         s.filter((p) => !last || p.date >= addDays(last.date, -365)),
         SPARK_POINTS,
       ),
-      thesis: thesisViewOf(i, thesisBy.get(i.id), h, price !== null ? { price, date: last?.date ?? null } : undefined, today, settings.resolvedThresholds.thesisStaleDays),
+      thesis: thesisViewOf(i, thesisBy.get(i.id), h, price !== null ? { price, date: last?.date ?? null } : undefined, today, settings.resolvedThresholds.thesisStaleDays, noteBy.get(i.id)),
     })
   }
   return out.sort((a, b) => a.symbol.localeCompare(b.symbol))

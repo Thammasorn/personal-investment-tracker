@@ -12,20 +12,35 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate } from '@/lib/format'
-import { deleteThesisAction, markThesisReviewedAction, openThesisNoteAction } from '@/server/watch/actions'
+import { deleteThesisAction, markThesisReviewedAction } from '@/server/watch/actions'
 import type { ThesisView } from '@/server/watch/thesis'
 import { useConfirm } from '@/ui/ConfirmDialog'
 import { watchMessages } from './messages'
 import { ThesisDialog } from './ThesisDialog'
+import { ThesisNotePanel } from './ThesisNotePanel'
 
-/** WATCH-01 / NOTE-07 actions for one thesis: edit · "ทบทวนแล้ว" · full thesis note · delete. */
-export function ThesisButtons({ view, showDelete = true, addVariant = 'contained' }: { view: ThesisView; showDelete?: boolean; addVariant?: 'contained' | 'outlined' }) {
+/**
+ * WATCH-01 / NOTE-07 actions for one thesis: edit · "ทบทวนแล้ว" · the note (opens in a side panel) · delete.
+ * `noteButton={false}` where the note is already on the screen (the instrument page).
+ */
+export function ThesisButtons({
+  view,
+  showDelete = true,
+  noteButton = true,
+  addVariant = 'contained',
+}: {
+  view: ThesisView
+  showDelete?: boolean
+  noteButton?: boolean
+  addVariant?: 'contained' | 'outlined'
+}) {
   const t = useT(watchMessages)
   const locale = useLocale()
   const router = useRouter()
   const confirm = useConfirm()
   const [open, setOpen] = useState(false)
-  const [busy, setBusy] = useState<'review' | 'note' | 'delete' | null>(null)
+  const [noteOpen, setNoteOpen] = useState(false)
+  const [busy, setBusy] = useState<'review' | 'delete' | null>(null)
   const target = { instrumentId: view.instrumentId, symbol: view.symbol, currency: view.currency }
 
   const review = async () => {
@@ -35,14 +50,6 @@ export function ThesisButtons({ view, showDelete = true, addVariant = 'contained
     if (!res.ok) return void toast.error(res.error)
     toast.success(t.thesis.reviewedToast(formatDate(res.data.nextReviewDate, locale)))
     router.refresh()
-  }
-
-  const openNote = async () => {
-    setBusy('note')
-    const res = await openThesisNoteAction({ instrumentId: view.instrumentId })
-    setBusy(null)
-    if (!res.ok) return void toast.error(res.error)
-    router.push(res.data.href)
   }
 
   const remove = async () => {
@@ -78,9 +85,11 @@ export function ThesisButtons({ view, showDelete = true, addVariant = 'contained
       >
         {t.thesis.reviewed}
       </Button>
-      <Button size="small" variant="outlined" startIcon={<ArticleOutlinedIcon />} onClick={openNote} loading={busy === 'note'} data-testid="thesis-note">
-        {view.thesis.notePageId ? t.thesis.openNote : t.thesis.fullNote}
-      </Button>
+      {noteButton && (
+        <Button size="small" variant="outlined" startIcon={<ArticleOutlinedIcon />} onClick={() => setNoteOpen(true)} data-testid="thesis-note-button">
+          {view.note ? t.thesis.openNote : t.thesis.fullNote}
+        </Button>
+      )}
       <Tooltip title={t.edit}>
         <IconButton size="small" aria-label={`${t.edit} ${view.symbol}`} onClick={() => setOpen(true)}>
           <EditOutlinedIcon fontSize="small" />
@@ -94,6 +103,7 @@ export function ThesisButtons({ view, showDelete = true, addVariant = 'contained
         </Tooltip>
       )}
       {open && <ThesisDialog open onClose={() => setOpen(false)} target={target} thesis={view.thesis} />}
+      {noteOpen && <ThesisNotePanel view={view} onClose={() => setNoteOpen(false)} />}
     </Stack>
   )
 }

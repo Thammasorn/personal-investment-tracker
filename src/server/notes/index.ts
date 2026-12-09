@@ -21,6 +21,7 @@ import {
   listForEntity,
   rawLinks,
   searchRows,
+  thesisPages,
   type SummaryRow,
 } from './pages'
 import { databaseTablesOf } from './databases/text'
@@ -172,4 +173,13 @@ export async function listNotesForEntity(userId: string, entityType: NoteLinkEnt
 /** Idempotent. */
 export async function linkNoteToEntity(userId: string, pageId: string, link: NoteLinkInput): Promise<void> {
   await addLink(userId, pageId, link)
+}
+
+/**
+ * NOTE-07: the long-form thesis note per instrument (key = instrumentId) — the page the thesis points to while it
+ * is live, else the newest live THESIS page linked to the instrument. Instruments without one are absent.
+ */
+export async function findThesisNotes(userId: string, refs: readonly { instrumentId: string; notePageId: string | null }[]): Promise<Map<string, NoteSummary>> {
+  const rows = await thesisPages(userId, refs)
+  return new Map([...rows].map(([instrumentId, r]) => [instrumentId, toSummary(r)]))
 }

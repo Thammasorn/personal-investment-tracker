@@ -92,9 +92,11 @@ export default async function InstrumentPage({ params }: { params: Promise<{ id:
         <Grid size={{ xs: 12 }}>
           <AiAnalysisCard instrumentId={ins.id} symbol={ins.symbol} data={analysis} />
         </Grid>
+        <Grid size={{ xs: 12 }}>
+          <ThesisCard instrumentId={ins.id} />
+        </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
           <Stack spacing={2}>
-            <ThesisCard instrumentId={ins.id} />
             <BuyPlanCard instrumentId={ins.id} />
             <LensCard instrumentId={ins.id} />
           </Stack>

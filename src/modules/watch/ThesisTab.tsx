@@ -1,5 +1,6 @@
 'use client'
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
@@ -29,6 +30,7 @@ function Header({ v, t }: { v: ThesisView; t: WatchMessages }) {
           </Typography>
           {v.thesis && <PastelChip tone={ROLE_TONE[v.thesis.role]}>{t.thesis.roleShort[v.thesis.role]}</PastelChip>}
           {!v.held && <PastelChip tone="grey">{t.thesis.notHeld}</PastelChip>}
+          {!v.thesis && v.note && <PastelChip tone="lavender">{t.thesis.note.has}</PastelChip>}
         </Stack>
         <Typography variant="caption" color="text.secondary" noWrap component="div">
           {v.name}
@@ -98,6 +100,14 @@ export function ThesisTab({ theses }: { theses: ThesisView[] }) {
                 <ThesisStatusChip view={v} t={t} />
               </Box>
               <ThesisSummary view={v} />
+              {v.note?.excerpt && (
+                <Stack direction="row" spacing={0.75} sx={{ mt: 1.25, color: 'text.secondary' }} data-testid="thesis-note-excerpt">
+                  <ArticleOutlinedIcon sx={{ fontSize: 16, mt: '3px', flexShrink: 0 }} />
+                  <Typography variant="body2" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>
+                    {v.note.excerpt}
+                  </Typography>
+                </Stack>
+              )}
               <Box sx={{ mt: 1.5 }}>
                 <ThesisButtons view={v} />
               </Box>

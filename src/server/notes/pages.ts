@@ -335,6 +335,38 @@ export async function listForEntity(userId: string, entityType: NoteLinkEntity, 
     .limit(limit)
 }
 
+/**
+ * NOTE-07: the long-form thesis page of each instrument — the page its thesis points to while that page is live,
+ * else the newest live THESIS page linked to the instrument (written in the notebook, or left behind by a thesis
+ * that was deleted). Instruments without such a page are absent.
+ */
+export async function thesisPages(userId: string, refs: readonly { instrumentId: string; notePageId: string | null }[]): Promise<Map<string, SummaryRow>> {
+  const out = new Map<string, SummaryRow>()
+  const pointed = refs.filter((r): r is { instrumentId: string; notePageId: string } => r.notePageId !== null && isUuid(r.notePageId))
+  if (pointed.length > 0) {
+    const rows = await db
+      .select(summaryColumns)
+      .from(notePages)
+      .where(and(visible(userId), inArray(notePages.id, pointed.map((r) => r.notePageId))))
+    const byId = new Map(rows.map((r) => [r.id, r]))
+    for (const r of pointed) {
+      const row = byId.get(r.notePageId)
+      if (row) out.set(r.instrumentId, row)
+    }
+  }
+  const rest = refs.filter((r) => !out.has(r.instrumentId) && isUuid(r.instrumentId)).map((r) => r.instrumentId)
+  if (rest.length > 0) {
+    const rows = await db
+      .select({ ...summaryColumns, instrumentId: noteLinks.entityId })
+      .from(notePages)
+      .innerJoin(noteLinks, eq(noteLinks.pageId, notePages.id))
+      .where(and(visible(userId), isNote(), eq(notePages.type, 'THESIS'), eq(noteLinks.entityType, 'INSTRUMENT'), inArray(noteLinks.entityId, rest)))
+      .orderBy(desc(notePages.updatedAt))
+    for (const { instrumentId, ...row } of rows) if (!out.has(instrumentId)) out.set(instrumentId, row)
+  }
+  return out
+}
+
 /* ───────────────────────────── order keys ───────────────────────────── */
 
 type Sibling = { id: string; position: string }
