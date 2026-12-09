@@ -6,6 +6,7 @@ import Typography from '@mui/material/Typography'
 import { todayBkk } from '@/domain/dates'
 import { getLocale, getT } from '@/i18n/server'
 import { routes } from '@/lib/routes'
+import AskAiCard from '@/modules/ai/AskAiCard'
 import { ChecklistCard } from '@/modules/tax/ChecklistCard'
 import { NoConfigCard, UnverifiedBanner } from '@/modules/tax/ConfigNotices'
 import { FundMonitorCard } from '@/modules/tax/FundMonitorCard'
@@ -113,6 +114,9 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
         </Grid>
         <Grid size={12}>
           <FundMonitorCard monitor={monitor} aiViews={aiViews} />
+        </Grid>
+        <Grid size={12}>
+          <AskAiCard scope="TAX" />
         </Grid>
       </Grid>
 

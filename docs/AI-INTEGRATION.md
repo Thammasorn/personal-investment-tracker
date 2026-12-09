@@ -3,9 +3,10 @@
 Portracker receives research from Claude (scheduled tasks / routines in the cloud, or Claude Code
 headless from cron on the same machine) and turns it into Action Inbox items and notebook pages.
 Requirements: AI-01…05, 07, 08, 10…14, SET-01, NOTE-08/09, BR-08, BR-N3/N4, NFR-03/04 — plus the
-proposed **AI-15** (daily asset research, AI follow-ups, level-by-level allocation review) and
-**AI-16** (MCP server for ad-hoc questions from Claude Code) and **IDEA-01…09** (strategy lenses and
-the weekly stock-ideas scout, see the last section) — none of them is in `requirements.md` yet.
+proposed **AI-15** (daily asset research, AI follow-ups, level-by-level allocation review),
+**AI-16** (MCP server for ad-hoc questions from Claude Code), **AI-18** (questions the owner leaves
+for the AI on any AI screen) and **IDEA-01…09** (strategy lenses and the weekly stock-ideas scout,
+see the last section) — none of them is in `requirements.md` yet.
 
 ```
 Claude ──GET /api/ai/snapshot──▶ anonymised JSON
@@ -24,6 +25,8 @@ Claude ──GET /api/ai/snapshot──▶ anonymised JSON
                                     └─ POST STOCK_IDEAS ─▶ stock_ideas (cards on /ideas) + ONE inbox card (IDEA-06)
        ──GET /api/ai/goal-context──▶ a goal, its funding, risk model, Monte Carlo, mix options (GOAL-10)
                                     └─ POST GOAL_PLAN_REVIEW ─▶ goal_reviews (goal page, re-simulated) + recommendations
+       ──GET /api/ai/questions──▶ what the owner left for the AI, with the facts of the place it was asked from (AI-18)
+                                    └─ question_answers in ANY report ─▶ ai_questions (answer shown where it was asked) + notification
 Claude Code ──MCP POST /api/mcp──▶ the same services as tools (AI-16): ask about the portfolio, save notes on instrument pages
 User accepts an AI item ─▶ PENDING_CONFIRM draft transactions ─▶ user confirms after trading (AI-05, BR-08)
 ```
@@ -41,7 +44,7 @@ Authorization: Bearer ptk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 | Scope         | Allows                                                    |
 |---------------|-----------------------------------------------------------|
-| `ai:read`     | `GET /api/ai/snapshot`, `GET /api/ai/reports`, `GET /api/ai/prompt`, `GET /api/ai/research-queue`, `GET /api/ai/goal-context` |
+| `ai:read`     | `GET /api/ai/snapshot`, `GET /api/ai/reports`, `GET /api/ai/prompt`, `GET /api/ai/research-queue`, `GET /api/ai/goal-context`, `GET /api/ai/questions`, `GET /api/ai/instrument` |
 | `ai:write`    | `POST /api/ai/reports`, `POST /api/ai/runs`               |
 | `notes:read`  | `GET /api/ai/notes/{id}`, `GET /api/ai/notes/search`      |
 | `notes:write` | `POST /api/ai/notes`, `POST /api/ai/notes/{id}/append`    |
@@ -169,7 +172,7 @@ string split on new lines). Enum values are case-insensitive; numbers may be num
 | Field | Type | Notes |
 |---|---|---|
 | `report_id` | string ≤ 200 | idempotency key per user, e.g. `2026-W49-weekly` |
-| `type` | `WEEKLY_PORTFOLIO_REVIEW` · `MONTHLY_STRATEGY_REVIEW` · `TAX_FUND_SWITCH_REVIEW` · `SINKING_FUND_PLAN` · `EARNINGS_DIGEST` · `AD_HOC` · `DAILY_ASSET_RESEARCH` (AI-15) · `STOCK_IDEAS` (IDEA-06) · `GOAL_PLAN_REVIEW` (GOAL-10) | AI-03 |
+| `type` | `WEEKLY_PORTFOLIO_REVIEW` · `MONTHLY_STRATEGY_REVIEW` · `TAX_FUND_SWITCH_REVIEW` · `SINKING_FUND_PLAN` · `EARNINGS_DIGEST` · `AD_HOC` · `DAILY_ASSET_RESEARCH` (AI-15) · `STOCK_IDEAS` (IDEA-06) · `GOAL_PLAN_REVIEW` (GOAL-10) · `QUESTION_ANSWERS` (AI-18) | AI-03 |
 | `period` | `{ start?, end? }` `YYYY-MM-DD` | |
 | `generated_at` | ISO timestamp | |
 | `summary` | string[] (1–20) | first 3 lines are shown in lists |
@@ -183,6 +186,7 @@ string split on new lines). Enum values are case-insensitive; numbers may be num
 | `asset_analyses[]` | see AI-15 below | per-instrument research (any report type; `DAILY_ASSET_RESEARCH` is made for it) |
 | `follow_ups[]` / `follow_up_results[]` | see AI-15 below | tasks for a future run / answers to the due ones |
 | `allocation_review` | see AI-15 below | level-by-level concentration review + rotation plan (weekly / monthly) |
+| `question_answers[]` | see AI-18 below | answers to the questions the owner left for the AI (any report type) |
 | `disclaimer` | string | |
 
 Unknown extra fields are kept in the stored raw payload.
@@ -387,6 +391,8 @@ Then ask, e.g. *"ดูพอร์ตแล้วบอกว่า NVDA หน
 | `create_note` | `notes:write` | new page; every instrument in `symbols` shows it in its "โน้ตที่เกี่ยวข้อง" card; default folder **งานวิจัยจาก Claude** |
 | `append_to_note` | `notes:write` | add Markdown to the end of a page |
 | `submit_report` | `ai:write` | the `POST /api/ai/reports` JSON (use `type: AD_HOC`): recommendations → inbox, `asset_analyses` → the instrument's AI card |
+| `get_open_questions` | `ai:read` | AI-18: the questions the owner left in the app, with scope, thread, context and read_more |
+| `answer_questions` | `ai:write` | AI-18: `{ answers: [{ id, answer, detail_markdown?, sources? }] }` → shown where each was asked + notification |
 
 - Same token, rate limit and audit log as the REST API; the audit path names the call
   (`/api/mcp tools/call create_note`). Any active token connects; `tools/list` only shows the
@@ -398,6 +404,104 @@ Then ask, e.g. *"ดูพอร์ตแล้วบอกว่า NVDA หน
   symbols, send actions through `submit_report`, the app never trades).
 - Claude Desktop: `npx mcp-remote <url> --header "Authorization: Bearer ptk_…"` as a stdio server.
   claude.ai web connectors need OAuth, which the app does not offer.
+
+## AI-18 (proposed) — "ถาม AI เรื่องนี้": questions the owner leaves for the AI
+
+On every screen with AI output there is a card **ถาม AI เรื่องนี้**: the owner leaves a question, an
+opinion or a request; a later Claude run reads it and the answer appears in the same place (plus a
+notification). Follow-ups stay in the thread, an answer can be kept as a note, and the tab
+**งานวิจัย AI → คำถามของฉัน** (`/ai/questions`) lists everything and takes general questions.
+
+| Scope | Asked from | `context` sent with the question | `read_more` |
+|---|---|---|---|
+| `INSTRUMENT` | instrument page | instrument facts, positions (with thesis), buy plan, latest / last FULL AI analysis, per-instrument instruction | `/api/ai/instrument?symbol=&market=`, snapshot |
+| `ALLOCATION` | `/ai/portfolio` (all portfolios) | totals, portfolio list, thresholds, total-level flags and top slices | snapshot |
+| `PORTFOLIO` | `/ai/portfolio?pf=` | that portfolio as in the snapshot, its exposure flags | snapshot |
+| `GOAL` | goal page | the goal as in the snapshot + the tax position (rate, room, cut-off) | `/api/ai/goal-context?goal=`, snapshot |
+| `TAX` | tax planner | `snapshot.tax` without the lots (their count instead) | snapshot |
+| `BUCKET` | sinking-fund bucket page | the bucket as in the snapshot | snapshot |
+| `IDEAS` | `/ideas` | — | `/api/ai/ideas-context`, snapshot |
+| `REPORT` | one AI report | summary, market context, recommendations, 4 kB of the body | snapshot |
+| `ACTION` | an AI item in the inbox | the item: kind, title, body, target, rationale, risks, trades | instrument (when it has one), snapshot |
+| `GENERAL` | `/ai/questions` | risk level, totals, portfolio list | snapshot |
+
+### Using the AI efficiently
+
+- **Nothing waiting, no run.** The on-demand runner polls `GET /api/ai/research-queue?pending=1`
+  (no Claude involved); `pending` now also counts urgent questions and `next` is
+  `QUESTION_ANSWERS` when only questions wait.
+- **One run answers everything that is open** (at most 8, urgent first, oldest first; `remaining`
+  says how many are left) — and *every* prompt (daily, weekly, monthly, tax, sinking fund, ideas,
+  goal review, the on-demand ones) reads the questions and answers them on the way. A question the
+  owner marks **ไม่รีบ** (`NEXT_RUN`) therefore never costs a run of its own; **ตอบเลย** (`NOW`) wakes
+  the runner.
+- **The facts ride along.** Each question carries the `context` of its place, so the answers-only
+  run does not start by reading the whole portfolio; `read_more` is fetched only when needed and the
+  web only when the question needs something from outside the app.
+- **No loops.** `GET /api/ai/questions` counts how often a question was handed out; an urgent one
+  handed out twice without an answer stops waking the runner (it still rides along with later runs)
+  and every open question expires after 14 days (daily AI rules). At most 20 wait at once.
+- **Short first.** `answer` is at most ~6 short points with the direct answer first;
+  `detail_markdown` (a table, a calculation) only when it is needed.
+
+### `GET /api/ai/questions` (`ai:read`)
+
+```jsonc
+{
+  "ok": true, "version": 1, "as_of": "2026-12-09", "remaining": 0,
+  "questions": [{
+    "id": "8f0c…",                                 // → question_answers[].id
+    "asked_at": "2026-12-09T07:12:00.000Z", "urgency": "NOW",   // NOW | NEXT_RUN
+    "scope": { "type": "GOAL", "about": "เป้าหมาย \"เกษียณ\"", "goal_id": "1a2b…", "goal_ref": "goal-1" },
+    "question": "ควรลงทุนหุ้นรายตัวหรือซื้อกองทุนดี เมื่อเทียบข้อจำกัดด้านภาษีเงินได้",
+    "thread": [{ "question": "…", "answer": "…", "answered_at": "…" }],   // earlier turns, oldest first (≤ 4)
+    "context": { "risk_level": 4, "goal": { /* as in the snapshot */ }, "tax": { "marginal_rate_pct": 20, "total_room_thb": 95000, "rooms": [], "cutoff_date": "2026-12-26" } },
+    "read_more": ["/api/ai/goal-context?goal=1a2b…", "/api/ai/snapshot"]
+  }]
+}
+```
+
+Question and thread texts are scrubbed like the snapshot (e-mails, digit runs of 6+, the owner's
+name). A scope whose record was deleted says so in `about` and has no context.
+
+### `question_answers[]` (any report type)
+
+```jsonc
+"question_answers": [{
+  "id": "<id from GET /api/ai/questions>",        // `question_id` is accepted too
+  "answer": "- สรุป: …\n- เหตุผล: …\n- ตัวเลข: …",     // plain text, "- " points, the direct answer first (a string[] is joined)
+  "detail_markdown": "| ทางเลือก | ภาษี | … |",     // optional
+  "sources": ["https://…"]
+}]
+```
+
+Each answer closes its question (`ANSWERED`), is shown in its thread and announced with a
+notification that links to the place it was asked from (`…#ask-ai`; more than three answers in one
+report become one notification linking to `/ai/questions`). An unknown id, or a question already
+closed, comes back in `questions.ignored` — never an error. Response: `questions: { answered, ignored[] }`.
+If the answer leads to something to do, the report also carries it in `recommendations` (inbox).
+
+A report of type **`QUESTION_ANSWERS`** (`GET /api/ai/prompt?type=QUESTION_ANSWERS`, report id
+`<date>-answers-<HHmm>`) is the answers-only run: no note page (the owner keeps an answer with
+**เก็บเป็นโน้ต** → a page in *งานวิจัยจาก Claude / ถาม-ตอบกับ AI* linked to the instrument / portfolio /
+goal / bucket / report), and the "รายงานใหม่" notification only when it also has something to decide.
+Its page lists the questions it answered.
+
+### `GET /api/ai/instrument?symbol=NVDA&market=US` (`ai:read`)
+
+The answer of the MCP tool `get_instrument` over REST, for runs that only have curl. `market` only
+when the symbol exists in several; unknown symbol → 404 with near matches.
+
+### Other ways in
+
+- **MCP:** `get_open_questions` (`ai:read`) and `answer_questions` (`ai:write`, `{ answers: [...] }`,
+  stored without a report) — in Claude Code: *"ตอบคำถามที่ฝากไว้ในแอป"*. `submit_report` accepts
+  `question_answers` too.
+- **Cloud routines:** paste the "ตอบคำถามที่ฝากไว้" prompt from `/ai/prompts` into a routine that runs
+  every hour or two; prompts copied before AI-18 keep working but do not answer questions until they
+  are copied again.
+- The question typed in the **ขอให้ AI วิเคราะห์** dialog of an instrument is stored as a question of
+  that instrument (answered in its thread) next to the re-analysis request.
 
 ## `GET /api/ai/reports?limit=10` (`ai:read`)
 
@@ -470,6 +574,7 @@ export PORTRACKER_URL=http://localhost:3210
 scripts/claude-research.sh WEEKLY_PORTFOLIO_REVIEW
 scripts/claude-research.sh DAILY_ASSET_RESEARCH      # AI-15, every morning (30 6 * * *)
 scripts/claude-research.sh STOCK_IDEAS               # IDEA-06, weekly scout (0 8 * * 6)
+scripts/claude-research.sh QUESTION_ANSWERS          # AI-18, only the questions left for the AI
 ```
 
 See the header of the script for crontab lines.
@@ -494,7 +599,9 @@ The app runs no AI itself, so two small contracts keep the user informed:
   - `GET /api/ai/prompt?type=DAILY_ASSET_RESEARCH&only=requested` → the daily prompt for that queue
     (its own `report_id`, so it never collides with the morning run).
   - `scripts/claude-research.sh ON_DEMAND` (cron every 10 minutes) checks `pending` first and exits
-    without starting Claude when nothing waits; one run at a time (`flock`).
+    without starting Claude when nothing waits; one run at a time (`flock`). Order: a goal review
+    request, then instrument requests, then — when only urgent questions wait (AI-18) — a
+    `QUESTION_ANSWERS` run.
   - The request closes when a report answers it in `follow_up_results` (status `DONE`); the user gets a
     notification that links to the instrument page.
 

@@ -28,6 +28,8 @@ import type { ActionView, DecideResult } from '@/server/dashboard/inbox'
 import { pastel } from '@/theme/tokens'
 import { PastelIcon } from '@/ui/Cards'
 import { PastelChip, SeverityChip } from '@/ui/Chips'
+import { AskAiLazy } from '@/modules/ai/AskAiPanel'
+import { askMessages } from '@/modules/ai/ask-messages'
 import { AiDisclaimer } from '@/ui/Notices'
 import { ReadableText } from '@/ui/ReadableText'
 import { isTaskKind, kindLabel, kindMeta } from '../kinds'
@@ -66,6 +68,7 @@ export function ActionDetail({
   onItemChanged: (item: ActionView) => void
 }) {
   const t = useT(dashboardMessages)
+  const ta = useT(askMessages)
   const locale = useLocale()
   const meta = kindMeta(item.kind)
   const mask = useMaskAmounts()
@@ -190,6 +193,9 @@ export function ActionDetail({
           <PayloadView payload={item.payload} />
 
           {isAi && <AiDisclaimer locale={locale} dense />}
+
+          {/* AI-18: ask the AI about its own recommendation before deciding */}
+          {isAi && <AskAiLazy key={item.id} scope={{ type: 'ACTION', id: item.id }} label={ta.inboxToggle} />}
 
           {href && !isTask && (
             <Button

@@ -1,4 +1,5 @@
 import { portfolioRefs } from '@/domain/ai-report'
+import AskAiCard from '@/modules/ai/AskAiCard'
 import { PortfolioLevelsView } from '@/modules/ai/PortfolioLevelsView'
 import { getLatestAllocationReview } from '@/server/ai/reports'
 import { getValuation } from '@/server/core/valuation'
@@ -16,5 +17,7 @@ export default async function AiPortfolioPage({ searchParams }: { searchParams: 
   const [overview, review] = await Promise.all([getExposure(user.id, { valuation }), getLatestAllocationReview(user.id)])
   const refs = Object.fromEntries(portfolioRefs(valuation.portfolios))
   const selected = pf && overview.portfolios.some((p) => p.id === pf) ? pf : null
-  return <PortfolioLevelsView overview={overview} review={review} selected={selected} refs={refs} />
+  // AI-18: a question here is about every portfolio together, or about the one that is selected
+  const askAi = selected ? <AskAiCard scope="PORTFOLIO" scopeId={selected} /> : <AskAiCard scope="ALLOCATION" />
+  return <PortfolioLevelsView overview={overview} review={review} selected={selected} refs={refs} askAi={askAi} />
 }

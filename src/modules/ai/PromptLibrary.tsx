@@ -90,7 +90,7 @@ function ScheduleRow({ type, initial, last }: { type: AiReportType; initial: AiS
           </Typography>
         </Box>
       </Stack>
-      {type === 'AD_HOC' ? (
+      {RECOMMENDED_SCHEDULE[type].cron === null ? (
         <Typography variant="caption" color="text.secondary">
           {t.adHocNote}
         </Typography>

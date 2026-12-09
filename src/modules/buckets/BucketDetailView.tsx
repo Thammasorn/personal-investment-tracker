@@ -60,7 +60,18 @@ function Fact({ label, value, hint, tone }: { label: string; value: ReactNode; h
 }
 
 /** /buckets/[id] — how much is there, is it enough, where should the money go, what could go wrong. */
-export function BucketDetailView({ detail, initialDialog = null, notes }: { detail: BucketDetail; initialDialog?: DialogKind; notes?: ReactNode }) {
+export function BucketDetailView({
+  detail,
+  initialDialog = null,
+  notes,
+  askAi,
+}: {
+  detail: BucketDetail
+  initialDialog?: DialogKind
+  notes?: ReactNode
+  /** AI-18: the "ถาม AI เรื่องนี้" card of this bucket (a server component) */
+  askAi?: ReactNode
+}) {
   const t = useT(bucketMessages)
   const locale = useLocale()
   const router = useRouter()
@@ -258,6 +269,7 @@ export function BucketDetailView({ detail, initialDialog = null, notes }: { deta
         <Grid size={{ xs: 12, lg: glideActive ? 6 : 12 }}>
           <DividendCalendarCard dividends={detail.dividends} whtPct={detail.whtPct} />
         </Grid>
+        {askAi && <Grid size={12}>{askAi}</Grid>}
         {notes && <Grid size={12}>{notes}</Grid>}
       </Grid>
 

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { getT } from '@/i18n/server'
+import AskAiCard from '@/modules/ai/AskAiCard'
 import { BucketDetailView } from '@/modules/buckets/BucketDetailView'
 import { bucketMessages } from '@/modules/buckets/messages'
 import RelatedNotes from '@/modules/notes/RelatedNotes'
@@ -27,6 +28,7 @@ export default async function BucketPage({
       detail={detail}
       initialDialog={detail.summary.archived ? null : query.confirm ? 'confirm' : query.pay ? 'pay' : null}
       notes={<RelatedNotes entityType="BUCKET" entityId={id} title={t.notesTitle} />}
+      askAi={detail.summary.archived ? null : <AskAiCard scope="BUCKET" scopeId={id} />}
     />
   )
 }

@@ -2,6 +2,7 @@
 import Box from '@mui/material/Box'
 import Grid from '@mui/material/Grid'
 import Typography from '@mui/material/Typography'
+import type { ReactNode } from 'react'
 import { useLocale, useT } from '@/i18n/client'
 import type { AiViewData } from '@/modules/ai/ResearchChips'
 import type { IdeasBoard } from '@/server/ideas/lenses'
@@ -14,7 +15,7 @@ import { ideasMessages } from './messages'
 import { RegimeCard } from './RegimeCard'
 
 /** /ideas — market regime, Claude's ideas and the lens board (IDEA-01…08). */
-export function IdeasView({ board, ideas, aiViews }: { board: IdeasBoard; ideas: IdeaView[]; aiViews: Record<string, AiViewData> }) {
+export function IdeasView({ board, ideas, aiViews, askAi }: { board: IdeasBoard; ideas: IdeaView[]; aiViews: Record<string, AiViewData>; /** AI-18: the "ถาม AI เรื่องนี้" card (a server component) */ askAi?: ReactNode }) {
   const t = useT(ideasMessages)
   const locale = useLocale()
   return (
@@ -30,6 +31,7 @@ export function IdeasView({ board, ideas, aiViews }: { board: IdeasBoard; ideas:
         <Grid size={{ xs: 12 }}>
           <LensBoard rows={board.rows} styles={board.settings.styles} aiViews={aiViews} />
         </Grid>
+        {askAi && <Grid size={{ xs: 12 }}>{askAi}</Grid>}
       </Grid>
       <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 2, mb: 0 }}>
         {t.factsNote}

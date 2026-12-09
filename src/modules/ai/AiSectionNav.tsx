@@ -16,7 +16,7 @@ import { routes } from '@/lib/routes'
 import type { AiStatus } from '@/server/ai/status'
 import { pastel } from '@/theme/tokens'
 import { LinkButton, PastelChip } from '@/ui'
-import { AskAiButton } from './AskAiButton'
+import { askMessages } from './ask-messages'
 import { aiHubMessages } from './hub-messages'
 import { typeLabel } from './labels'
 import { Glyph } from '@/ui/Glyph'
@@ -25,6 +25,7 @@ const TABS = [
   { key: 'reports', href: routes.ai() },
   { key: 'assets', href: routes.aiAssets() },
   { key: 'portfolio', href: routes.aiPortfolio() },
+  { key: 'questions', href: routes.aiQuestions() },
   { key: 'setup', href: routes.aiPrompts() },
 ] as const
 
@@ -34,19 +35,36 @@ const TABS = [
  */
 export function AiSectionNav({ status }: { status: AiStatus }) {
   const t = useT(aiHubMessages)
+  const ta = useT(askMessages)
   const locale = useLocale()
   const pathname = usePathname()
   const tab = TABS.find((x) => x.href === pathname)
   if (!tab) return null
   const onSetup = tab.key === 'setup'
   const runLabel = (type: string) => (type === 'ON_DEMAND' ? t.status.onDemand : typeLabel(type as AiReportType, locale))
-  const connection = status.runnerSeen ? 'RUNNER' : status.hasToken ? 'TOKEN' : 'NONE'
+  const waiting = status.pendingRequests.length + status.openQuestions
 
   return (
     <Box sx={{ mb: 2.5 }}>
       <Tabs value={tab.key} variant="scrollable" scrollButtons={false}>
         {TABS.map((x) => (
-          <Tab key={x.key} value={x.key} label={t.tabs[x.key]} component={Link} href={x.href} data-testid={`ai-tab-${x.key}`} />
+          <Tab
+            key={x.key}
+            value={x.key}
+            label={
+              x.key === 'questions' && status.unseenAnswers > 0 ? (
+                <Stack direction="row" spacing={0.75} component="span" sx={{ alignItems: 'center' }}>
+                  <span>{t.tabs[x.key]}</span>
+                  <PastelChip tone="coral">{status.unseenAnswers}</PastelChip>
+                </Stack>
+              ) : (
+                t.tabs[x.key]
+              )
+            }
+            component={Link}
+            href={x.href}
+            data-testid={`ai-tab-${x.key}`}
+          />
         ))}
       </Tabs>
 
@@ -55,13 +73,17 @@ export function AiSectionNav({ status }: { status: AiStatus }) {
           <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.75 }}>
             <PastelChip tone="mint">● {t.status.ok}</PastelChip>
             {status.running && <PastelChip tone="sky">{t.status.running(runLabel(status.running.type))}</PastelChip>}
-            {status.pendingRequests.length > 0 && <PastelChip tone="butter"><Glyph icon="⏳" /> {t.status.pending(status.pendingRequests.length)}</PastelChip>}
+            {waiting > 0 && <PastelChip tone="butter"><Glyph icon="⏳" /> {t.status.pending(waiting)}</PastelChip>}
             <Typography variant="caption" color="text.secondary">
               {status.lastReportAt ? t.status.lastReport(formatDateTime(status.lastReportAt, locale)) : ''}
             </Typography>
-            <Box sx={{ ml: { sm: 'auto' } }}>
-              <AskAiButton instrumentId={null} ask={{ state: 'IDLE', requestedAt: null, connection }} variant="text" />
-            </Box>
+            {tab.key !== 'questions' && (
+              <Box sx={{ ml: { sm: 'auto' } }}>
+                <LinkButton href={`${routes.aiQuestions()}#ask-ai`} size="small" startIcon={<AutoAwesomeOutlinedIcon />} data-testid="ask-ai-general">
+                  {ta.askGeneral}
+                </LinkButton>
+              </Box>
+            )}
           </Stack>
         ) : status.stage === 'FAILED' ? (
           <Banner tone="coral" icon={<ErrorOutlineOutlinedIcon />} cta={onSetup ? null : { label: t.status.failedCta, href: routes.aiPrompts() }}>

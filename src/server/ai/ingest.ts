@@ -10,6 +10,9 @@
  *      `follow_ups` / `follow_up_results` → ai_follow_ups, `allocation_review.rotation_plan`
  *      NOW → recommendations, PREPARE → follow-ups. DAILY_ASSET_RESEARCH creates no note page and
  *      notifies only when an action changed.
+ *   7. AI-18: `question_answers` (any report type) → the questions the owner left are answered and
+ *      announced one by one. A QUESTION_ANSWERS report makes no note page (the owner keeps an answer
+ *      with "เก็บเป็นโน้ต") and is only announced as a report when it also carries something to decide.
  *   6. GOAL-10: `goal_reviews` (GOAL_PLAN_REVIEW) — each goal's open "ขอ AI ช่วยปรับพอร์ต" request is
  *      closed, the note page is linked to the goal, recommendations with `target.goal_ref` point at
  *      the goal page; the goal page reads the review back from the payload and re-simulates it.
@@ -38,8 +41,7 @@ import {
 } from '@/domain/ai-report'
 import { rotationToFollowUp, rotationToRecommendation, type FollowUpInput } from '@/domain/ai-research'
 import { todayBkk, type ISODate } from '@/domain/dates'
-import type { AiReportType, NoteLinkEntity } from '@/domain/enums'
-import { formatDate } from '@/lib/format'
+import type { NoteLinkEntity } from '@/domain/enums'
 import { routes } from '@/lib/routes'
 import { upsertAction } from '@/server/core/inbox'
 import { notify } from '@/server/core/notify'
@@ -47,6 +49,8 @@ import { getLatestPrices } from '@/server/core/prices'
 import { computeValuation, type Valuation } from '@/server/core/valuation'
 import { applyAiWatchlistSignals } from '@/server/watch/ai-contract'
 import { applyFollowUps, type ApplyFollowUpsResult } from './followups'
+import { applyQuestionAnswers, notifyAnswers, type ApplyAnswersResult } from './questions'
+import { reportTitle } from './report-title'
 import { prepareAssetAnalyses, storeAssetAnalyses, type PreparedAnalysis } from './research'
 
 export type IngestResult = {
@@ -66,17 +70,13 @@ export type IngestResult = {
   followUps: ApplyFollowUpsResult
   /** GOAL-10: goal reviews matched to a goal (by its id), and the ones that were not */
   goalReviews: { applied: number; ignored: { goal_ref: string; reason: string }[] }
+  /** AI-18: questions this report answered, and answers that named no open question */
+  questions: { answered: number; ignored: ApplyAnswersResult['ignored'] }
 }
 
 type InstrumentRow = Pick<typeof instruments.$inferSelect, 'id' | 'symbol' | 'market' | 'currency' | 'fundType' | 'taxEligible'>
 
-export function reportTitle(type: AiReportType, periodStart: string | null, periodEnd: string | null, received: ISODate): string {
-  const label = REPORT_TYPE_LABEL[type].th
-  if (periodStart && periodEnd && periodStart !== periodEnd) {
-    return `${label} ${formatDate(periodStart, 'th', 'dayMonth')} – ${formatDate(periodEnd, 'th')}`
-  }
-  return `${label} ${formatDate(periodEnd ?? periodStart ?? received, 'th')}`
-}
+export { reportTitle }
 
 /** Resolves symbols / portfolio refs / bucket refs used in a report to the user's records. */
 async function buildResolver(userId: string, report: AiReportInput, valuation: Valuation) {
@@ -318,6 +318,7 @@ export async function ingestReport(
   const rs = await buildResolver(userId, report, valuation)
   const asOf: ISODate = report.period?.end ?? todayBkk()
   const isDaily = report.type === 'DAILY_ASSET_RESEARCH'
+  const isAnswers = report.type === 'QUESTION_ANSWERS'
 
   // AI-15: analyses whose action changed add a recommendation; NOW rotations too
   const recInputs: AiRecommendationInput[] = [...(report.recommendations ?? [])]
@@ -462,7 +463,16 @@ export async function ingestReport(
     })
   }
 
-  // NOTE-08 page — linked to every instrument / portfolio the report mentions (not for the daily run: one page a day is noise)
+  // AI-18: answers to the questions the owner left — each one is announced where it was asked
+  let questions: IngestResult['questions'] = { answered: 0, ignored: [] }
+  if (report.question_answers?.length) {
+    const applied = await applyQuestionAnswers(userId, inserted.id, report.question_answers)
+    questions = { answered: applied.answered.length, ignored: applied.ignored }
+    if (opts.notify !== false) await notifyAnswers(userId, applied.answered)
+  }
+
+  // NOTE-08 page — linked to every instrument / portfolio the report mentions (not for the daily run: one page a day is noise;
+  // not for answers either: they live in their threads)
   const noteInstruments = new Set(instrumentIds)
   for (const h of report.holding_findings ?? []) {
     const ins = rs.instrument(h.symbol, h.market)
@@ -473,7 +483,7 @@ export async function ingestReport(
     const id = rs.portfolio(f.portfolio_ref)
     if (id) notePortfolios.add(id)
   }
-  const notePageId = isDaily
+  const notePageId = isDaily || isAnswers
     ? null
     : await createNote(userId, inserted, report, {
         instrumentIds: [...noteInstruments],
@@ -517,7 +527,7 @@ export async function ingestReport(
         href: routes.aiAssets(),
       })
     }
-  } else if (opts.notify !== false) {
+  } else if (opts.notify !== false && !(isAnswers && actionableCount(recInputs) === 0)) {
     const n = actionableCount(recInputs)
     await notify(userId, {
       kind: 'AI_REPORT_NEW',
@@ -540,6 +550,7 @@ export async function ingestReport(
     assets: { stored: assets.items.length, changed, ignored: assets.ignored },
     followUps,
     goalReviews,
+    questions,
   }
 }
 
@@ -555,7 +566,7 @@ async function duplicate(userId: string, report: AiReportInput): Promise<IngestR
     .where(eq(aiRecommendations.aiReportId, row.id))
     .orderBy(asc(aiRecommendations.position))
   let notePageId = row.notePageId
-  if (!notePageId && row.type !== 'DAILY_ASSET_RESEARCH') {
+  if (!notePageId && row.type !== 'DAILY_ASSET_RESEARCH' && row.type !== 'QUESTION_ANSWERS') {
     // repair a page that failed to be created the first time (createNotePage is idempotent per report)
     const stored = row.payload
     const parsed = parseAiReport(stored)
@@ -573,6 +584,7 @@ async function duplicate(userId: string, report: AiReportInput): Promise<IngestR
     assets: { stored: 0, changed: 0, ignored: [] },
     followUps: { created: 0, resolved: 0, ignored: [] },
     goalReviews: { applied: 0, ignored: [] },
+    questions: { answered: 0, ignored: [] },
   }
 }
 

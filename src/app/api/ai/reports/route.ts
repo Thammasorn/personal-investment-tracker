@@ -34,6 +34,7 @@ export const POST = withApiToken('ai:write', async (ctx) => {
     watchlist_signals: { applied: r.watchlist.applied, ignored: r.watchlist.ignored },
     assets: { stored: r.assets.stored, changed: r.assets.changed, ignored: r.assets.ignored },
     follow_ups: { created: r.followUps.created, resolved: r.followUps.resolved, ignored: r.followUps.ignored },
+    questions: { answered: r.questions.answered, ignored: r.questions.ignored },
   })
 })
 

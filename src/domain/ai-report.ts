@@ -11,6 +11,7 @@
  * No IO here. Thai is the primary voice of every generated text.
  */
 import { z } from 'zod'
+import { questionAnswerSchema } from './ai-questions'
 import { allocationReviewSchema, assetAnalysisSchema, followUpResultSchema, followUpSchema } from './ai-research'
 import { diffDays, isValidISODate, type ISODate } from './dates'
 import {
@@ -214,6 +215,8 @@ export const aiReportSchema = z.looseObject({
   allocation_review: allocationReviewSchema.optional(),
   /** GOAL-10: one entry per goal reviewed (GOAL_PLAN_REVIEW) */
   goal_reviews: z.array(goalReviewSchema).max(10).optional(),
+  /** AI-18: answers to the questions the owner left for the AI (any report type) */
+  question_answers: z.array(questionAnswerSchema).max(40).optional(),
   disclaimer: z.string().trim().max(2000).optional(),
 })
 
@@ -251,6 +254,7 @@ export const REPORT_TYPE_LABEL: Record<AiReportType, { th: string; en: string }>
   DAILY_ASSET_RESEARCH: { th: 'AI ไล่ดูรายตัวประจำวัน', en: 'Daily asset research' },
   STOCK_IDEAS: { th: 'ไอเดียหุ้นประจำสัปดาห์', en: 'Weekly stock ideas' },
   GOAL_PLAN_REVIEW: { th: 'ปรับพอร์ตให้ถึงเป้าหมาย', en: 'Goal plan review' },
+  QUESTION_ANSWERS: { th: 'ตอบคำถามที่ฝากไว้', en: 'Answers to your questions' },
 }
 
 export const REC_KIND_LABEL: Record<AiRecommendationKind, { th: string; en: string }> = {
@@ -427,6 +431,7 @@ export function collectSources(r: AiReportInput): string[] {
     ...(r.upcoming_events ?? []).flatMap((e) => e.sources ?? []),
     ...(r.asset_analyses ?? []).flatMap((a) => [...(a.sources ?? []), ...(a.news ?? []).map((n) => n.url ?? '')]),
     ...(r.allocation_review?.rotation_plan ?? []).flatMap((x) => x.sources ?? []),
+    ...(r.question_answers ?? []).flatMap((a) => a.sources ?? []),
   ])
 }
 
@@ -570,6 +575,7 @@ export const DEFAULT_AI_SCHEDULE: AiScheduleMap = {
   DAILY_ASSET_RESEARCH: { enabled: false, everyDays: 1 },
   STOCK_IDEAS: { enabled: false, everyDays: 7 },
   GOAL_PLAN_REVIEW: { enabled: false, everyDays: 0 },
+  QUESTION_ANSWERS: { enabled: false, everyDays: 0 },
 }
 
 /** AI-10: a report may be this many days late before the user is warned. */

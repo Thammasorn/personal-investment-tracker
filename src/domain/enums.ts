@@ -136,8 +136,23 @@ export const AI_REPORT_TYPES = [
   'STOCK_IDEAS',
   /** GOAL-10 (proposed): on demand — how to reach one goal without taking too much risk */
   'GOAL_PLAN_REVIEW',
+  /** AI-18 (proposed): answers to the questions the owner left for the AI */
+  'QUESTION_ANSWERS',
 ] as const
 export type AiReportType = (typeof AI_REPORT_TYPES)[number]
+
+/* ── questions left for the AI (AI-18 proposed) ── */
+
+/** Where a question was asked — decides which facts Claude gets with it. */
+export const AI_QUESTION_SCOPES = ['GENERAL', 'INSTRUMENT', 'ALLOCATION', 'PORTFOLIO', 'GOAL', 'TAX', 'BUCKET', 'IDEAS', 'REPORT', 'ACTION'] as const
+export type AiQuestionScope = (typeof AI_QUESTION_SCOPES)[number]
+
+export const AI_QUESTION_STATUSES = ['OPEN', 'ANSWERED', 'CANCELLED', 'EXPIRED'] as const
+export type AiQuestionStatus = (typeof AI_QUESTION_STATUSES)[number]
+
+/** NOW wakes the on-demand runner; NEXT_RUN waits for whichever run comes next. */
+export const AI_QUESTION_URGENCIES = ['NOW', 'NEXT_RUN'] as const
+export type AiQuestionUrgency = (typeof AI_QUESTION_URGENCIES)[number]
 
 /* ── daily asset research (AI-15 proposed) ── */
 

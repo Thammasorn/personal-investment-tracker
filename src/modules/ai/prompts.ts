@@ -33,6 +33,7 @@ export const RECOMMENDED_SCHEDULE: Record<AiReportType, ScheduleHint> = {
   DAILY_ASSET_RESEARCH: { cron: '30 6 * * *', th: 'ทุกวัน 06:30 (หลังตลาด US ปิด)', en: 'Every day 06:30 (after the US close)' },
   STOCK_IDEAS: { cron: '0 8 * * 6', th: 'ทุกวันเสาร์ 08:00', en: 'Every Saturday 08:00' },
   GOAL_PLAN_REVIEW: { cron: null, th: 'เมื่อกดขอจากหน้าเป้าหมาย (รันผ่านรอบ ON_DEMAND)', en: 'When asked from a goal page (runs with ON_DEMAND)' },
+  QUESTION_ANSWERS: { cron: null, th: 'เมื่อมีคำถามฝากไว้ (รันผ่านรอบ ON_DEMAND) — บนคลาวด์ตั้งทุก 1–2 ชั่วโมงได้', en: 'When a question waits (runs with ON_DEMAND) — in the cloud, every 1–2 hours works' },
 }
 
 /** DASH-05: the dashboard's "next 14 days" shows these next to the user's own dates. */
@@ -84,6 +85,7 @@ const FOCUS: Record<AiReportType, string[]> = {
   DAILY_ASSET_RESEARCH: [],
   STOCK_IDEAS: [],
   GOAL_PLAN_REVIEW: [],
+  QUESTION_ANSWERS: [],
   AD_HOC: [
     'วิจัยหัวข้อที่ผู้ใช้ระบุ (เช่น เจาะลึกหุ้นหนึ่งตัว) โดยใช้ snapshot เป็นบริบทของพอร์ต',
     'ถ้าเป็นงานวิจัยอิสระที่ไม่ต้องมีคำแนะนำ ให้บันทึกลงสมุดโน้ตด้วย POST {APP_URL}/api/ai/notes แทนการส่งรายงาน',
@@ -100,6 +102,7 @@ const REPORT_ID_HINT: Record<AiReportType, string> = {
   DAILY_ASSET_RESEARCH: '<ปี>-<เดือน>-<วัน>-daily-assets เช่น 2026-12-08-daily-assets',
   STOCK_IDEAS: '<ปี>-W<สัปดาห์>-ideas เช่น 2026-W50-ideas',
   GOAL_PLAN_REVIEW: 'goal-<8 ตัวแรกของ goal.id>-<ปี>-<เดือน>-<วัน>-<ชั่วโมงนาที> เช่น goal-1a2b3c4d-2026-12-09-1530',
+  QUESTION_ANSWERS: '<ปี>-<เดือน>-<วัน>-answers-<ชั่วโมงนาที> เช่น 2026-12-09-answers-1430',
 }
 
 const FOLLOW_UP_EXAMPLE = [
@@ -108,6 +111,15 @@ const FOLLOW_UP_EXAMPLE = [
 ]
 const FOLLOW_UP_RESULT_EXAMPLE = [
   { id: '<id จาก follow_ups_due>', status: 'DONE | RESCHEDULE | CANCEL', result: 'ผลที่เช็คได้ 1–2 บรรทัด', new_due_date: 'YYYY-MM-DD (เฉพาะ RESCHEDULE)' },
+]
+/** AI-18: one answer to a question the owner left (the shape is the same in every report type). */
+const QUESTION_ANSWER_EXAMPLE = [
+  {
+    id: '<id จาก GET /api/ai/questions>',
+    answer: '- สรุป: คำตอบตรง ๆ ใน 1–2 ประโยค\n- เหตุผล: ...\n- ตัวเลข: ... (มีหน่วยและช่วงเวลา)\n- ข้อควรระวัง: ...',
+    detail_markdown: '(ไม่บังคับ) ตารางเปรียบเทียบหรือวิธีคิด เป็น Markdown',
+    sources: ['https://...'],
+  },
 ]
 const ALLOCATION_EXAMPLE = {
   levels: [
@@ -156,6 +168,7 @@ export function schemaExample(type: AiReportType): string {
       ...(type === 'WEEKLY_PORTFOLIO_REVIEW' || type === 'MONTHLY_STRATEGY_REVIEW' ? { allocation_review: ALLOCATION_EXAMPLE } : {}),
       follow_ups: FOLLOW_UP_EXAMPLE,
       follow_up_results: FOLLOW_UP_RESULT_EXAMPLE,
+      question_answers: QUESTION_ANSWER_EXAMPLE,
       ...(type === 'WEEKLY_PORTFOLIO_REVIEW'
         ? { watchlist_signals: [{ symbol: 'XXXX', market: 'US', condition_id: '<id จาก snapshot.watchlist>', met: true, value: 'P/E 22.4', note: 'เหตุผลสั้น ๆ', sources: ['https://...'] }] }
         : {}),
@@ -182,6 +195,27 @@ const FOLLOW_UP_RULES = [
   '- ใส่ key ที่คงที่ (เช่น "nvda-2027q1-earnings") เพื่อไม่ให้ซ้ำ ดูของเดิมก่อนสร้างใหม่ ไม่เกิน 10 รายการต่อหลักทรัพย์',
 ]
 
+/** AI-18: how one answer is written — shared by the answers-only prompt and by every other run. */
+const ANSWER_RULES = [
+  '- answer = ข้อความธรรมดา เขียนเป็นข้อสั้น ๆ ข้อละบรรทัดขึ้นต้นด้วย "- " ไม่เกิน 6 ข้อ: ข้อแรกคือคำตอบตรง ๆ ต่อคำถามนั้น แล้วตามด้วยเหตุผล ตัวเลข (มีหน่วยและช่วงเวลา) และข้อควรระวัง — คำถามง่าย ตอบ 1–2 ข้อพอ ไม่ต้องยืดให้ครบ',
+  '- detail_markdown ใส่เฉพาะเมื่อจำเป็นจริง (ตารางเปรียบเทียบ ขั้นตอนคำนวณ) และ sources แนบลิงก์ของข้อมูลที่ค้นมา',
+  '- ถ้าผู้ใช้เขียนเป็นความเห็น ให้บอกว่าเห็นด้วยหรือไม่ตรงไหน พร้อมหลักฐาน; ถ้าเป็นสิ่งที่ขอให้ทำ ให้ทำแล้วสรุปผล; ถ้ามี thread ให้ตอบต่อจากคำตอบก่อนหน้า ไม่ต้องเล่าซ้ำ',
+  '- ข้อมูลไม่พอ: ตอบเท่าที่ตอบได้ และบอกชัดว่าขาดอะไรหรืออยากให้ผู้ใช้บอกอะไรเพิ่ม — ห้ามเดาตัวเลข; เรื่องภาษี ใช้สิทธิและอัตราจาก context / snapshot.tax (แอปตั้งค่าตามปีภาษีไว้แล้ว) และอ้างแหล่งทางการเมื่อพูดถึงกฎ',
+  '- คำตอบที่นำไปสู่สิ่งที่ควรทำ (ซื้อ ขาย สับเปลี่ยน ปรับสัดส่วน) ให้ใส่ใน recommendations ของรายงานด้วย เพื่อให้ขึ้นเป็นงานให้ผู้ใช้ตัดสินใจ; เรื่องที่ต้องกลับมาเช็คภายหลัง ให้สร้าง follow_ups',
+]
+
+/**
+ * AI-18: every run reads what the owner left for the AI — a question that is not urgent then costs
+ * no run of its own. `context` comes with each question so the run does not start from zero.
+ */
+const questionRules = (url: string) => [
+  'คำถามที่ผู้ใช้ฝากไว้ (ทำทุกรอบ ก่อนส่งรายงาน)',
+  `- เรียก GET ${url}/api/ai/questions (header เดียวกัน) — questions คือคำถาม ความเห็น หรือสิ่งที่ผู้ใช้ขอไว้จากหน้าต่าง ๆ ของแอป ถ้าว่าง ข้ามหัวข้อนี้ได้เลย`,
+  '- แต่ละข้อมี scope.about (ถามเรื่องอะไร), thread (ถาม–ตอบก่อนหน้า), context (ข้อเท็จจริงของเรื่องนั้นจากแอป) และ read_more (API ที่เรียกเพิ่มได้) — ใช้ context และข้อมูลที่ดึงมาแล้วในรอบนี้ก่อน เรียก read_more หรือค้นเว็บเฉพาะข้อที่ต้องใช้จริง',
+  '- ตอบทุกข้อใน question_answers ของรายงานนี้: { id, answer, detail_markdown, sources }',
+  ...ANSWER_RULES,
+]
+
 /**
  * How to write the text fields — the same rules in every prompt. The app shows "- " lines as a list
  * with the lead word in bold (`readableBlocks` in `@/domain/ai-text`).
@@ -206,7 +240,7 @@ function dailyPrompt(url: string, token: string, onDemand = false): string {
     ...(onDemand
       ? [
           '   รอบนี้ items มีเฉพาะตัวที่ผู้ใช้ขอ (requested = true) — วิเคราะห์ทุกตัวแบบ FULL และตอบ follow_ups_due / general_follow_ups_due ทุกข้อใน follow_up_results (status DONE พร้อม result ที่ตอบคำถามตรง ๆ)',
-          '   ถ้า items และ general_follow_ups_due ว่างทั้งคู่ ให้หยุดโดยไม่ต้องส่งรายงาน',
+          '   ถ้า items และ general_follow_ups_due ว่างทั้งคู่ และไม่มีคำถามที่ผู้ใช้ฝากไว้ (ดูหัวข้อ "คำถามที่ผู้ใช้ฝากไว้" ด้านล่าง) ให้หยุดโดยไม่ต้องส่งรายงาน',
         ]
       : []),
     '   ได้ items = หลักทรัพย์ที่ต้องดูวันนี้ แต่ละตัวมี kind (STOCK / ETF / FUND), depth (NEWS / FULL), last_action, last_headline,',
@@ -237,6 +271,8 @@ function dailyPrompt(url: string, token: string, onDemand = false): string {
     ...WRITING_RULES,
     '',
     ...FOLLOW_UP_RULES,
+    '',
+    ...questionRules(url),
     '',
     'JSON schema (ตัวอย่าง):',
     dailySchemaExample(),
@@ -308,6 +344,7 @@ export function dailySchemaExample(): string {
       ],
       follow_ups: FOLLOW_UP_EXAMPLE,
       follow_up_results: FOLLOW_UP_RESULT_EXAMPLE,
+      question_answers: QUESTION_ANSWER_EXAMPLE,
       disclaimer: 'ข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน',
     },
     null,
@@ -356,6 +393,8 @@ function ideasPrompt(url: string, token: string): string {
     '',
     ...FOLLOW_UP_RULES,
     '',
+    ...questionRules(url),
+    '',
     'JSON schema (ตัวอย่าง):',
     ideasSchemaExample(),
   ].join('\n')
@@ -390,6 +429,7 @@ export function ideasSchemaExample(): string {
       recommendations: [],
       follow_ups: FOLLOW_UP_EXAMPLE,
       follow_up_results: FOLLOW_UP_RESULT_EXAMPLE,
+      question_answers: QUESTION_ANSWER_EXAMPLE,
       disclaimer: 'ข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน',
     },
     null,
@@ -440,6 +480,8 @@ function goalPrompt(url: string, token: string, goalId: string | null | undefine
     '',
     ...WRITING_RULES,
     '',
+    ...questionRules(url),
+    '',
     'JSON schema (ตัวอย่าง):',
     goalSchemaExample(),
   ].join('\n')
@@ -489,6 +531,64 @@ export function goalSchemaExample(): string {
         },
       ],
       follow_up_results: [{ id: '<requests[].id จาก goal-context>', status: 'DONE', result: 'เสนอแผนปรับพอร์ตแล้ว' }],
+      question_answers: QUESTION_ANSWER_EXAMPLE,
+      disclaimer: 'ข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน',
+    },
+    null,
+    2,
+  )
+}
+
+/**
+ * AI-18 (proposed): the run that only answers what the owner left for the AI. The app sends the
+ * facts of the place each question was asked from, so the run reads little and searches only when
+ * a question needs something from outside the app.
+ */
+function questionsPrompt(url: string, token: string): string {
+  return [
+    'คุณคือผู้ช่วยวิจัยการลงทุนส่วนตัว ผู้ใช้ฝากคำถาม ความเห็น หรือสิ่งที่อยากให้ช่วยดูไว้ในแอป — รอบนี้ตอบทุกข้อที่รออยู่ ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',
+    '',
+    `1. เรียก GET ${url}/api/ai/questions พร้อม header "Authorization: Bearer ${token}"`,
+    '   ได้ questions = สิ่งที่ผู้ใช้ฝากไว้ (ถ้าว่าง ให้หยุดโดยไม่ต้องส่งรายงาน) แต่ละข้อมี:',
+    '   id, question, scope (type + about = ถามจากหน้าไหน เรื่องอะไร พร้อม symbol / portfolio_ref / goal_id ถ้ามี),',
+    '   thread (คำถาม–คำตอบก่อนหน้าในเรื่องเดียวกัน เรียงจากเก่าไปใหม่), context (ข้อเท็จจริงของเรื่องนั้นจากแอป: สถานะที่ถือ แผน ตัวเลข บทวิเคราะห์ล่าสุดของคุณ)',
+    '   และ read_more (path ของ API ที่เรียกเพิ่มได้ด้วย header เดียวกัน เช่น ข้อมูลรายตัว บริบทของเป้าหมาย หรือ snapshot ทั้งพอร์ต)',
+    '2. ใช้ข้อมูลให้คุ้ม ตามลำดับนี้:',
+    '   a) เริ่มจาก context ของข้อนั้นก่อน — คำถามจำนวนมากตอบได้จากตรงนี้เลย',
+    `   b) ถ้าไม่พอ จึงเรียก read_more (เติม ${url} ข้างหน้า) — แต่ละ path เรียกครั้งเดียวแล้วใช้ตอบได้หลายข้อ`,
+    '   c) ค้นเว็บเฉพาะเมื่อคำถามต้องใช้ข้อมูลนอกแอปหรือข้อมูลใหม่ (ข่าว งบการเงิน กฎภาษี ค่าธรรมเนียม ผลตอบแทนของสินทรัพย์ที่ยังไม่ได้ถือ) และใช้แหล่งที่เชื่อถือได้',
+    '3. ตอบแต่ละข้อใน question_answers: { id, answer, detail_markdown, sources }',
+    ...ANSWER_RULES.map((r) => `   ${r}`),
+    `4. POST JSON ไปที่ ${url}/api/ai/reports พร้อม header "Authorization: Bearer ${token}" และ "Content-Type: application/json"`,
+    `   type = "QUESTION_ANSWERS", report_id: ${REPORT_ID_HINT.QUESTION_ANSWERS} — ถ้าได้ 422 ให้แก้ตามข้อความ error แล้วส่งใหม่; ได้ 200/201 = บันทึกแล้ว (ดู questions.ignored ว่ามี id ที่แอปไม่รู้จักไหม)`,
+    '   summary 1–3 บรรทัด: ตอบไปกี่ข้อ เรื่องอะไร และมีสิ่งที่ควรทำหรือไม่',
+    '',
+    'กติกาที่ต้องทำตาม',
+    '- ตอบให้ตรงคำถามและตรงกับสถานการณ์ของผู้ใช้ (ระดับความเสี่ยง ระยะเวลา สิ่งที่ถืออยู่ สิทธิภาษีที่เหลือ) ไม่ใช่คำตอบทั่วไปจากตำรา',
+    '- ห้ามแนะนำให้ใช้เงินจาก bucket ที่ครบกำหนดภายใน 3 เดือนไปลงสินทรัพย์ผันผวน, กองลดหย่อนสับเปลี่ยนได้เฉพาะประเภทเดียวกัน, ห้ามแนะนำขาย lot ที่ยังไม่ครบเงื่อนไขภาษี และห้ามแนะนำกู้เงินมาลงทุน',
+    '- ไม่ต้องสั่งซื้อขายใด ๆ แอปจะร่างรายการให้ผู้ใช้ยืนยันเอง; ระบุชัดว่าเป็นข้อมูลประกอบการตัดสินใจ ผู้ใช้เป็นผู้ตัดสินใจเอง',
+    '- recommendations ใส่เฉพาะเมื่อคำตอบนำไปสู่สิ่งที่ควรทำจริง (ไม่มีก็ส่ง []) ไม่ต้องส่ง asset_analyses ในรอบนี้',
+    '',
+    ...WRITING_RULES,
+    '',
+    ...FOLLOW_UP_RULES.slice(0, 1),
+    '- ถ้าคำตอบขึ้นกับเหตุการณ์ที่ยังไม่เกิด (งบ ประชุมธนาคารกลาง ประกาศกฎใหม่) ให้สร้าง follow_ups: due_date = วันที่ควรกลับมาเช็ค, task = สิ่งที่ต้องเช็ค, key ที่คงที่',
+    '',
+    'JSON schema (ตัวอย่าง):',
+    questionsSchemaExample(),
+  ].join('\n')
+}
+
+export function questionsSchemaExample(): string {
+  return JSON.stringify(
+    {
+      report_id: 'YYYY-MM-DD-answers-HHmm',
+      type: 'QUESTION_ANSWERS',
+      generated_at: 'YYYY-MM-DDTHH:mm:ss+07:00',
+      summary: ['ตอบคำถาม 2 ข้อ: เรื่อง ... และ ...', 'มี 1 เรื่องที่ควรพิจารณา (อยู่ในกล่องงาน)'],
+      question_answers: QUESTION_ANSWER_EXAMPLE,
+      recommendations: [],
+      follow_ups: [],
       disclaimer: 'ข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน',
     },
     null,
@@ -503,6 +603,7 @@ export function buildPrompt(type: AiReportType, vars: PromptVars): string {
   if (type === 'DAILY_ASSET_RESEARCH') return dailyPrompt(url, token, vars.onDemand)
   if (type === 'STOCK_IDEAS') return ideasPrompt(url, token)
   if (type === 'GOAL_PLAN_REVIEW') return goalPrompt(url, token, vars.goalId)
+  if (type === 'QUESTION_ANSWERS') return questionsPrompt(url, token)
   const focus = FOCUS[type].map((f, i) => `   ${String.fromCharCode(97 + i)}) ${f.replace('{APP_URL}', url)}`)
   return [
     'คุณคือผู้ช่วยวิจัยพอร์ตการลงทุนส่วนตัว ตอบเป็นภาษาไทยที่อ่านง่ายสำหรับคนที่ไม่ใช่ผู้เชี่ยวชาญ',
@@ -528,6 +629,8 @@ export function buildPrompt(type: AiReportType, vars: PromptVars): string {
     ...WRITING_RULES,
     '',
     ...FOLLOW_UP_RULES,
+    '',
+    ...questionRules(url),
     '',
     'JSON schema (ตัวอย่าง):',
     schemaExample(type),
@@ -566,7 +669,7 @@ export function cronExample(appUrl: string, token = ''): string {
     `0 8 * 10-12 6 /path/to/portracker/scripts/claude-research.sh TAX_FUND_SWITCH_REVIEW >> ~/claude-research.log 2>&1`,
     `30 6 * * *  /path/to/portracker/scripts/claude-research.sh DAILY_ASSET_RESEARCH >> ~/claude-research.log 2>&1`,
     `0 8 * * 6   /path/to/portracker/scripts/claude-research.sh STOCK_IDEAS >> ~/claude-research.log 2>&1`,
-    '# ปุ่ม "ขอให้ AI วิเคราะห์" ในแอป: เช็คทุก 10 นาที ถ้าไม่มีคำขอจะจบทันทีโดยไม่เรียก Claude',
+    '# ปุ่ม "ขอให้ AI วิเคราะห์" และคำถามที่ฝากไว้ใน "ถาม AI เรื่องนี้": เช็คทุก 10 นาที ถ้าไม่มีอะไรรอจะจบทันทีโดยไม่เรียก Claude',
     `*/10 * * * * /path/to/portracker/scripts/claude-research.sh ON_DEMAND >> ~/claude-research.log 2>&1`,
   ].join('\n')
 }

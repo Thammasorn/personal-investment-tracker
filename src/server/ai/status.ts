@@ -8,7 +8,7 @@
  */
 import { and, desc, eq, gte, like, max, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { aiAuditLogs, aiReports, apiTokens, jobRuns } from '@/db/schema'
+import { aiAuditLogs, aiQuestions, aiReports, apiTokens, jobRuns } from '@/db/schema'
 import { todayBkk, type ISODate } from '@/domain/dates'
 import { notFound } from '../errors'
 import { listPendingRequests } from './followups'
@@ -97,11 +97,15 @@ export type AiStatus = {
   runnerSeen: boolean
   /** "ขอให้ AI วิเคราะห์" requests still waiting */
   pendingRequests: { id: string; instrumentId: string | null; symbol: string | null; task: string; createdAt: string }[]
+  /** AI-18: questions left for the AI that wait for an answer */
+  openQuestions: number
+  /** AI-18: answers the owner has not read yet */
+  unseenAnswers: number
 }
 
 export async function getAiStatus(userId: string, today: ISODate = todayBkk()): Promise<AiStatus> {
   const since = new Date(Date.now() - RUNNER_SEEN_DAYS * 86_400_000)
-  const [[tok], [call], [report], runs, [seen], pending] = await Promise.all([
+  const [[tok], [call], [report], runs, [seen], pending, [questions]] = await Promise.all([
     db
       .select({ active: sql<number>`count(*) filter (where ${apiTokens.revokedAt} is null and (${apiTokens.expiresAt} is null or ${apiTokens.expiresAt} > now()))::int` })
       .from(apiTokens)
@@ -117,6 +121,13 @@ export async function getAiStatus(userId: string, today: ISODate = todayBkk()): 
       .from(jobRuns)
       .where(and(like(jobRuns.job, `${JOB_PREFIX}%`), ownedBy(userId), gte(jobRuns.startedAt, since))),
     listPendingRequests(userId, today),
+    db
+      .select({
+        open: sql<number>`count(*) filter (where ${aiQuestions.status} = 'OPEN')::int`,
+        unseen: sql<number>`count(*) filter (where ${aiQuestions.status} = 'ANSWERED' and ${aiQuestions.seenAt} is null)::int`,
+      })
+      .from(aiQuestions)
+      .where(eq(aiQuestions.userId, userId)),
   ])
   const hasToken = (tok?.active ?? 0) > 0
   const lastRun = runs[0] ?? null
@@ -130,5 +141,7 @@ export async function getAiStatus(userId: string, today: ISODate = todayBkk()): 
     running: runs.find((r) => r.status === 'RUNNING') ?? null,
     runnerSeen: (seen?.n ?? 0) > 0,
     pendingRequests: pending.map((f) => ({ id: f.id, instrumentId: f.instrumentId, symbol: f.symbol, task: f.task, createdAt: f.createdAt })),
+    openQuestions: questions?.open ?? 0,
+    unseenAnswers: questions?.unseen ?? 0,
   }
 }

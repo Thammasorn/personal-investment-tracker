@@ -13,6 +13,8 @@ import { AI_REPORT_TYPES, MARKETS, NOTE_LINK_ENTITIES, NOTE_TYPES, type ApiScope
 import { routes } from '@/lib/routes'
 import { AppError, invalid, notFound } from '../errors'
 import { appendAiNote, createAiNote, readAiNote, searchAiNotes } from './notes-api'
+import { questionAnswerSchema } from '@/domain/ai-questions'
+import { applyQuestionAnswers, buildQuestionsForAi, notifyAnswers } from './questions'
 import { listReports } from './reports'
 import { getInstrumentAnalysis } from './research'
 import { buildSnapshot } from './snapshot'
@@ -66,7 +68,8 @@ async function resolveInstrument(symbol: string, market: string | undefined, sna
   return rows.sort((a, b) => score(b) - score(a))[0]!
 }
 
-async function instrumentDetail(ctx: McpToolCtx, symbol: string, market: string | undefined) {
+/** Also served over REST as GET /api/ai/instrument (AI-18), for runs that only have curl. */
+export async function instrumentDetail(ctx: McpToolCtx, symbol: string, market: string | undefined) {
   const snap = await buildSnapshot(ctx.userId)
   const ins = await resolveInstrument(symbol, market, snap)
   const notes = ctx.scopes.includes('notes:read') ? await import('@/server/notes') : null
@@ -209,6 +212,40 @@ export const MCP_TOOLS: McpTool[] = [
     run: (ctx, args) => buildGoalContext(ctx.userId, args.goal_id ?? null),
   }),
   tool({
+    name: 'get_open_questions',
+    title: 'Questions the owner left for you',
+    description:
+      'AI-18: questions, opinions and requests the owner left in the app that still wait for an answer (at most 8, urgent first). Each has ' +
+      '`scope` (where it was asked: an instrument, a portfolio, all portfolios, a goal, tax planning, a sinking-fund bucket, stock ideas, one ' +
+      'of your reports, an inbox item, or general), `thread` (earlier turns of the same conversation), `context` (the facts of that place — start ' +
+      'there) and `read_more` (API paths with more detail; the matching tools here are get_instrument / get_goal_context / ' +
+      'get_stock_ideas_context / get_portfolio_snapshot). Answer every one with answer_questions. Call it whenever the owner asks you to ' +
+      'answer what they left in the app, and before finishing any research session.',
+    scope: 'ai:read',
+    readOnly: true,
+    input: z.object({}),
+    run: (ctx) => buildQuestionsForAi(ctx.userId, { count: true }),
+  }),
+  tool({
+    name: 'answer_questions',
+    title: 'Answer the owner\'s questions',
+    description:
+      'AI-18: store your answers to questions from get_open_questions; the owner is notified and reads each answer where they asked. ' +
+      '`answer` is plain Thai text for a non-expert, one short point per line starting with "- " and a short lead ("- สรุป: …\\n- เหตุผล: …"), ' +
+      'the direct answer first, at most 6 points, numbers with units and dates; no Markdown there. Put a comparison table or a calculation in ' +
+      '`detail_markdown` only when it is needed, and links in `sources`. Say what is missing instead of guessing. An opinion gets where you ' +
+      'agree or disagree with evidence; a request gets done and summarised. If the answer leads to something to do (buy, sell, switch), also ' +
+      'send it with submit_report so it reaches the inbox — the app never trades.',
+    scope: 'ai:write',
+    readOnly: false,
+    input: z.object({ answers: z.array(questionAnswerSchema).min(1).max(20) }),
+    run: async (ctx, a) => {
+      const r = await applyQuestionAnswers(ctx.userId, null, a.answers)
+      await notifyAnswers(ctx.userId, r.answered)
+      return { ok: true, answered: r.answered.length, ignored: r.ignored }
+    },
+  }),
+  tool({
     name: 'search_notes',
     title: 'Search notes',
     description:
@@ -284,7 +321,7 @@ export const MCP_TOOLS: McpTool[] = [
       'Required: report_id (unique, e.g. "2026-12-08-adhoc-nvda"), type, summary (string[]). Each item in `recommendations` ' +
       '({kind: SWITCH_FUND|REBALANCE|TRIM|ADD|HOLD|REVIEW_THESIS|MOVE_BUCKET_TO_SAFE, target, rationale, risks, confidence, sources}) becomes an ' +
       'Action Inbox item; `asset_analyses` ({symbol, action, headline, …}) update the "AI analysis" card on the instrument page; `follow_ups` ' +
-      'schedule a later check; in a STOCK_IDEAS report, `ideas` ({symbol, market, headline, why, risks, what_to_check, entry_note, conviction, lenses, sources}) ' +
+      'schedule a later check; `question_answers` ({id, answer, detail_markdown, sources}) answer questions from get_open_questions; in a STOCK_IDEAS report, `ideas` ({symbol, market, headline, why, risks, what_to_check, entry_note, conviction, lenses, sources}) ' +
       'become cards on the ideas page the owner can follow, keep as a note or dismiss. The report also becomes a note page. Re-sending the same report_id creates nothing. The app never trades: ' +
       'accepted items become draft transactions the owner confirms. Write `rationale`, `risks`, `thesis_check` and `finding` as plain text, one ' +
       'short point per line starting with "- " and a short lead (e.g. "- สรุป: …\\n- เหตุผล: …"), at most 5 points — never one long paragraph.',
@@ -315,6 +352,7 @@ export const MCP_TOOLS: McpTool[] = [
         watchlist_signals: r.watchlist,
         assets: r.assets,
         follow_ups: r.followUps,
+        questions: r.questions,
         ideas: r.ideas,
       }
     },

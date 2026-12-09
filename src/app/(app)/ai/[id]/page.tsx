@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import AskAiCard from '@/modules/ai/AskAiCard'
 import { ReportDetail } from '@/modules/ai/ReportDetail'
 import { getReportDetail, markReportRead } from '@/server/ai/reports'
 import { AppError } from '@/server/errors'
@@ -16,5 +17,5 @@ export default async function AiReportPage({ params }: { params: Promise<{ id: s
     throw e
   })
   if (report.unread) await markReportRead(user.id, id)
-  return <ReportDetail report={report} />
+  return <ReportDetail report={report} askAi={<AskAiCard scope="REPORT" scopeId={report.id} />} />
 }

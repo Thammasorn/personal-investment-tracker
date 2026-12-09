@@ -15,10 +15,14 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core'
 import type {
   ActionSource,
   ActionStatus,
+  AiQuestionScope,
+  AiQuestionStatus,
+  AiQuestionUrgency,
   AiReportType,
   AlertRuleType,
   ApiScope,
@@ -422,6 +426,41 @@ export const aiFollowUps = pgTable(
     resolvedAt: timestamp('resolved_at', { withTimezone: true }),
   },
   (t) => [uniqueIndex('ai_follow_ups_key_uq').on(t.userId, t.key), index('ai_follow_ups_due_idx').on(t.userId, t.status, t.dueDate)],
+)
+
+/**
+ * AI-18 (proposed): a question, opinion or request the owner leaves for the AI on any AI screen.
+ * A later Claude run reads the open ones (GET /api/ai/questions) and answers in `question_answers`.
+ */
+export const aiQuestions = pgTable(
+  'ai_questions',
+  {
+    id: pk(),
+    userId: userRef(),
+    /** where it was asked — decides the facts sent along */
+    scopeType: text('scope_type').$type<AiQuestionScope>().notNull(),
+    /** instrument / portfolio / goal / bucket / ai_report / action_item id; null for whole-screen scopes */
+    scopeId: uuid('scope_id'),
+    /** the first question of the thread this one continues ("ถามต่อ") */
+    parentId: uuid('parent_id').references((): AnyPgColumn => aiQuestions.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    urgency: text('urgency').$type<AiQuestionUrgency>().notNull().default('NOW'),
+    status: text('status').$type<AiQuestionStatus>().notNull().default('OPEN'),
+    /** plain text, one point per line */
+    answer: text('answer'),
+    detailMarkdown: text('detail_markdown'),
+    sources: jsonb('sources').$type<string[]>().notNull().default([]),
+    answerReportId: uuid('answer_report_id').references(() => aiReports.id, { onDelete: 'set null' }),
+    /** set by "เก็บเป็นโน้ต" */
+    notePageId: uuid('note_page_id'),
+    /** how many runs were handed this question (an urgent one stops waking the runner after 2) */
+    servedCount: integer('served_count').notNull().default(0),
+    createdAt: createdAt(),
+    answeredAt: timestamp('answered_at', { withTimezone: true }),
+    /** when the owner saw the answer */
+    seenAt: timestamp('seen_at', { withTimezone: true }),
+  },
+  (t) => [index('ai_questions_status_idx').on(t.userId, t.status, t.createdAt), index('ai_questions_scope_idx').on(t.userId, t.scopeType, t.scopeId)],
 )
 
 /* ───────────────────────────── journal / reviews ───────────────────────────── */

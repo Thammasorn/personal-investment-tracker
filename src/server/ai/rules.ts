@@ -8,6 +8,7 @@
  * the old warning expires.
  *
  * AI-15: open follow-ups overdue by FOLLOW_UP_EXPIRE_DAYS without an answer are expired here too.
+ * AI-18: so are questions left for the AI that nobody answered within QUESTION_EXPIRE_DAYS.
  *
  * A run the runner itself reported as failed (POST /api/ai/runs) is raised right away as
  * `ai:run-failed:<type>:<date>` — no need to wait for the grace period, and the user sees the
@@ -23,6 +24,7 @@ import { routes } from '@/lib/routes'
 import { resolveActions, upsertAction } from '@/server/core/inbox'
 import type { RuleContext } from '@/server/core/rules'
 import { expireFollowUps } from './followups'
+import { expireQuestions } from './questions'
 import { listAiRuns } from './status'
 
 const PREFIX = 'ai:stale:'
@@ -33,6 +35,7 @@ const FAILED_RUN_DAYS = 3
 export async function evaluate(ctx: RuleContext): Promise<void> {
   const { userId, today } = ctx
   await expireFollowUps(userId, today)
+  await expireQuestions(userId, today)
   const [tok] = await db
     .select({ first: min(apiTokens.createdAt), active: sql<number>`count(*) filter (where ${apiTokens.revokedAt} is null and (${apiTokens.expiresAt} is null or ${apiTokens.expiresAt} > now()))::int` })
     .from(apiTokens)

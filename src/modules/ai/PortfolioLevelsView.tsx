@@ -22,6 +22,7 @@ import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import type { RotationItem } from '@/domain/ai-research'
@@ -353,7 +354,10 @@ export function PortfolioLevelsView({
   review,
   selected,
   refs,
+  askAi,
 }: {
+  /** AI-18: the "ถาม AI เรื่องนี้" card of this level (a server component) */
+  askAi?: ReactNode
   overview: ExposureOverview
   review: AllocationReviewView | null
   /** portfolio id, or null = all portfolios */
@@ -512,6 +516,7 @@ export function PortfolioLevelsView({
             </SectionCard>
           </>
         )}
+        {askAi}
       </Stack>
     </>
   )

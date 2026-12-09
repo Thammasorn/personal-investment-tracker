@@ -56,6 +56,9 @@ export const routes = {
   /** AI-15: concentration / risk level by level (all portfolios → one portfolio) and the rotation plan */
   aiPortfolio: (portfolioId?: string) => (portfolioId ? `/ai/portfolio?pf=${portfolioId}` : '/ai/portfolio'),
 
+  /** AI-18: every question left for the AI, waiting or answered */
+  aiQuestions: () => '/ai/questions',
+
   notes: () => '/notes',
   note: (id: string) => `/notes/${id}`,
   noteIdeas: () => '/notes/ideas',

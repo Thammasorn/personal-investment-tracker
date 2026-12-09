@@ -1,11 +1,11 @@
 /** Read models of the AI pages (AI-04) and the dashboard card. */
 import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { actionItems, aiFollowUps, aiRecommendations, aiReports, instruments } from '@/db/schema'
+import { actionItems, aiFollowUps, aiQuestions, aiRecommendations, aiReports, instruments } from '@/db/schema'
 import { actionableCount, collectSources, normaliseConfidence, parseAiReport, portfolioRefs, safeSources, type AiReportInput } from '@/domain/ai-report'
 import { parseAllocationReview, rotationToFollowUp, type AllocationReviewInput } from '@/domain/ai-research'
 import { todayBkk, type ISODate } from '@/domain/dates'
-import type { ActionStatus, AiRecommendationKind, AiReportType, AssetAction, PortfolioStatus, ResearchDepth, Severity } from '@/domain/enums'
+import type { ActionStatus, AiQuestionScope, AiRecommendationKind, AiReportType, AssetAction, PortfolioStatus, ResearchDepth, Severity } from '@/domain/enums'
 import { getValuation } from '@/server/core/valuation'
 import { notFound } from '../errors'
 
@@ -97,6 +97,8 @@ export type ReportDetail = ReportListItem & {
   allocationReview: AllocationReviewInput | null
   /** AI-15: follow-ups this report scheduled */
   followUps: { symbol: string | null; dueDate: ISODate; task: string }[]
+  /** AI-18: the owner's questions this report answered — the thread itself lives where it was asked (`href`) */
+  questionAnswers: { id: string; scopeType: AiQuestionScope; scopeLabel: string | null; href: string; question: string; answer: string }[]
   sources: string[]
 }
 
@@ -115,6 +117,15 @@ export async function getReportDetail(userId: string, id: string): Promise<Repor
 
   const parsed = parseAiReport(row.payload)
   const report: AiReportInput | null = parsed.ok ? parsed.data : null
+
+  // AI-18: questions answered by this report (loaded lazily: ./questions reads the snapshot, which reads this file)
+  const answered = await db
+    .select()
+    .from(aiQuestions)
+    .where(and(eq(aiQuestions.userId, userId), eq(aiQuestions.answerReportId, row.id)))
+    .orderBy(asc(aiQuestions.createdAt))
+  const q = answered.length ? await import('./questions') : null
+  const scopeNames = q ? await q.scopeLabels(userId, answered.map((a) => ({ type: a.scopeType, id: a.scopeId }))) : new Map<string, string>()
 
   // portfolio refs → the user's portfolios (same refs as the snapshot)
   const valuation = await getValuation(userId)
@@ -186,6 +197,10 @@ export async function getReportDetail(userId: string, id: string): Promise<Repor
     })),
     allocationReview: report?.allocation_review ? parseAllocationReview(report.allocation_review) : null,
     followUps: (report?.follow_ups ?? []).map((f) => ({ symbol: f.symbol ?? null, dueDate: f.due_date, task: f.task })),
+    questionAnswers: answered.map((a) => {
+      const scope = { type: a.scopeType, id: a.scopeId }
+      return { id: a.id, scopeType: a.scopeType, scopeLabel: scopeNames.get(q!.scopeKey(scope)) ?? null, href: q!.scopeHref(scope), question: a.body, answer: a.answer ?? '' }
+    }),
     sources: report ? collectSources(report) : [],
   }
 }

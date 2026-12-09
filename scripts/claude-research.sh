@@ -6,9 +6,11 @@
 # Types:   WEEKLY_PORTFOLIO_REVIEW | MONTHLY_STRATEGY_REVIEW | TAX_FUND_SWITCH_REVIEW |
 #          SINKING_FUND_PLAN | EARNINGS_DIGEST | AD_HOC | DAILY_ASSET_RESEARCH (AI-15: every holding, every morning)
 #          STOCK_IDEAS (IDEA-06: weekly scout — new names that fit the owner's styles, shown on /ideas)
-#          ON_DEMAND (AI-17: only what the user asked for with "ขอให้ AI วิเคราะห์" — run it every few
-#          minutes; it exits at once, without starting Claude, when nothing is waiting). A waiting
-#          "ขอ AI ช่วยปรับพอร์ตให้ถึงเป้า" request (GOAL-10) runs first, as GOAL_PLAN_REVIEW of that goal
+#          QUESTION_ANSWERS (AI-18: answers the questions left in "ถาม AI เรื่องนี้" — every other run answers them too)
+#          ON_DEMAND (AI-17: only what the user asked for with "ขอให้ AI วิเคราะห์" or left as an urgent
+#          question — run it every few minutes; it exits at once, without starting Claude, when nothing is
+#          waiting). A waiting "ขอ AI ช่วยปรับพอร์ตให้ถึงเป้า" request (GOAL-10) runs first, as GOAL_PLAN_REVIEW
+#          of that goal; then the instrument requests; with only questions waiting it runs QUESTION_ANSWERS
 #
 # Environment
 #   PORTRACKER_TOKEN   required — API token (Settings → API token) with ai:read + ai:write (+ notes:* optional)
@@ -79,9 +81,13 @@ if [[ "$TYPE" == "ON_DEMAND" ]]; then
   pending=$(printf '%s' "$queue" | field pending)
   [[ "${pending:-0}" =~ ^[0-9]+$ && "${pending:-0}" -gt 0 ]] || exit 0
   # GOAL-10: a goal review request ("ขอ AI ช่วยปรับพอร์ตให้ถึงเป้า") goes first, one goal per run
-  if [[ "$(printf '%s' "$queue" | field next)" == "GOAL_PLAN_REVIEW" ]]; then
+  next=$(printf '%s' "$queue" | field next)
+  if [[ "$next" == "GOAL_PLAN_REVIEW" ]]; then
     PROMPT_TYPE="GOAL_PLAN_REVIEW"
     PROMPT_EXTRA=(--data-urlencode "goal=$(printf '%s' "$queue" | field goal_id)")
+  elif [[ "$next" == "QUESTION_ANSWERS" ]]; then
+    # AI-18: only questions wait — a short run that answers them, no instrument is re-analysed
+    PROMPT_TYPE="QUESTION_ANSWERS"
   else
     PROMPT_TYPE="DAILY_ASSET_RESEARCH"
     PROMPT_EXTRA=(--data-urlencode "only=requested")

@@ -3,7 +3,7 @@ import { parseAiReport } from '@/domain/ai-report'
 import { readableBlocks } from '@/domain/ai-text'
 import { AI_REPORT_TYPES } from '@/domain/enums'
 import { parseStockIdeas } from '@/domain/stock-ideas'
-import { WRITING_RULES, buildPrompt, cronExample, dailySchemaExample, ideasSchemaExample, schemaExample } from '../prompts'
+import { WRITING_RULES, buildPrompt, cronExample, dailySchemaExample, ideasSchemaExample, questionsSchemaExample, schemaExample } from '../prompts'
 
 const vars = { appUrl: 'http://localhost:3210/', token: '$PORTRACKER_TOKEN' }
 
@@ -95,5 +95,30 @@ describe('Prompt Library (AI-07 / AI-15)', () => {
       expect(list.items.length).toBeLessThanOrEqual(5)
       for (const item of list.items) expect(item.label).not.toBeNull()
     }
+  })
+})
+
+describe('Questions left for the AI in the prompts (AI-18)', () => {
+  it('AI-18: every run reads the questions the owner left and answers them in question_answers — a question that is not urgent costs no run of its own', () => {
+    for (const type of AI_REPORT_TYPES) {
+      const p = buildPrompt(type, vars)
+      expect(p, type).toContain('GET http://localhost:3210/api/ai/questions')
+      expect(p, type).toContain('question_answers')
+    }
+    expect(buildPrompt('DAILY_ASSET_RESEARCH', { ...vars, onDemand: true })).toContain('ไม่มีคำถามที่ผู้ใช้ฝากไว้')
+  })
+
+  it('AI-18: the answers-only prompt starts from the context sent with each question, searches only when needed, and posts a QUESTION_ANSWERS report', () => {
+    const p = buildPrompt('QUESTION_ANSWERS', vars)
+    expect(p).toContain('เริ่มจาก context')
+    expect(p).toContain('read_more')
+    expect(p).toContain('ค้นเว็บเฉพาะเมื่อ')
+    expect(p).toContain('type = "QUESTION_ANSWERS"')
+    expect(p).toContain('POST JSON ไปที่ http://localhost:3210/api/ai/reports')
+    expect(p).not.toContain('asset_analyses: [')
+    const example = JSON.parse(questionsSchemaExample().replace(/YYYY-MM-DD/g, '2026-12-09')) as Record<string, unknown>
+    const r = parseAiReport(example)
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.data.question_answers).toHaveLength(1)
   })
 })

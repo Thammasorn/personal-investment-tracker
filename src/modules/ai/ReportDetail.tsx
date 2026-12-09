@@ -10,6 +10,7 @@ import MuiLink from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
@@ -17,6 +18,7 @@ import { routes } from '@/lib/routes'
 import type { RecommendationView, ReportDetail as Detail } from '@/server/ai/reports'
 import { AiDisclaimer, EmptyState, KeyValue, LinkButton, PageHeader, PastelChip, ReadableText, SectionCard, SeverityChip, StatusChip } from '@/ui'
 import { KIND_TONE, STATUS_TONE, TYPE_ICON, TYPE_TONE, kindLabel, typeLabel } from './labels'
+import { askMessages } from './ask-messages'
 import { MarkdownView } from './MarkdownView'
 import { aiMessages } from './messages'
 import { periodText } from './ReportList'
@@ -138,7 +140,8 @@ function RecCard({ r, index }: { r: RecommendationView; index: number }) {
   )
 }
 
-export function ReportDetail({ report }: { report: Detail }) {
+export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the "ถาม AI เรื่องนี้" card of this report (a server component) */ askAi?: ReactNode }) {
+  const ta = useT(askMessages)
   const t = useT(aiMessages)
   const tr = useT(researchMessages)
   const locale = useLocale()
@@ -361,6 +364,34 @@ export function ReportDetail({ report }: { report: Detail }) {
                   <MarkdownView markdown={r.bodyMarkdown} />
                 </SectionCard>
               )}
+
+              {r.questionAnswers.length > 0 && (
+                <SectionCard title={ta.answeredHere} subtitle={ta.answeredHereHint}>
+                  <Stack spacing={2} divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>
+                    {r.questionAnswers.map((a) => (
+                      <Box key={a.id} data-testid="report-answer">
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5, mb: 0.75 }}>
+                          <PastelChip tone="grey">{ta.scope[a.scopeType]}</PastelChip>
+                          {a.scopeLabel && (
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                              {a.scopeLabel}
+                            </Typography>
+                          )}
+                        </Stack>
+                        <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.75, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                          {a.question}
+                        </Typography>
+                        <ReadableText text={a.answer} />
+                        <LinkButton href={a.href} size="small" sx={{ mt: 0.5, ml: -0.75 }}>
+                          {ta.openThread}
+                        </LinkButton>
+                      </Box>
+                    ))}
+                  </Stack>
+                </SectionCard>
+              )}
+
+              {askAi}
             </Stack>
           </Grid>
 

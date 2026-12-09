@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation'
 import { getLocale, getT } from '@/i18n/server'
 import { routes } from '@/lib/routes'
 import { AiAnalysisCard } from '@/modules/ai/AiAnalysisCard'
+import AskAiCard from '@/modules/ai/AskAiCard'
 import RelatedNotes from '@/modules/notes/RelatedNotes'
 import { FundFactsCard } from '@/modules/portfolio/FundFactsCard'
 import { InstrumentActions, InstrumentBody } from '@/modules/portfolio/InstrumentDetail'
@@ -91,6 +92,9 @@ export default async function InstrumentPage({ params }: { params: Promise<{ id:
       <Grid container spacing={2}>
         <Grid size={{ xs: 12 }}>
           <AiAnalysisCard instrumentId={ins.id} symbol={ins.symbol} data={analysis} />
+        </Grid>
+        <Grid size={{ xs: 12 }}>
+          <AskAiCard scope="INSTRUMENT" scopeId={ins.id} />
         </Grid>
         <Grid size={{ xs: 12 }}>
           <ThesisCard instrumentId={ins.id} />

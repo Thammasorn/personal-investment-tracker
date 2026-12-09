@@ -3,7 +3,7 @@ import { defineMessages } from '@/i18n'
 
 export const aiHubMessages = defineMessages({
   th: {
-    tabs: { reports: 'รายงาน', assets: 'รายตัว', portfolio: 'ภาพรวมพอร์ต', setup: 'เชื่อมต่อ & ตั้งค่า' },
+    tabs: { reports: 'รายงาน', assets: 'รายตัว', portfolio: 'ภาพรวมพอร์ต', questions: 'คำถามของฉัน', setup: 'เชื่อมต่อ & ตั้งค่า' },
     status: {
       noToken: 'ยังไม่ได้เชื่อม Claude — เชื่อมครั้งเดียว แล้วรายงานและคำแนะนำจะเข้ามาที่นี่เอง',
       noTokenCta: 'เริ่มเชื่อมต่อ',
@@ -16,7 +16,7 @@ export const aiHubMessages = defineMessages({
       running: (what: string) => `กำลังรัน: ${what}`,
       failed: (what: string) => `รอบล่าสุดไม่สำเร็จ (${what})`,
       failedCta: 'ดูวิธีแก้',
-      pending: (n: number) => `รอวิเคราะห์ ${n} เรื่อง`,
+      pending: (n: number) => `รอ AI ${n} เรื่อง`,
       onDemand: 'วิเคราะห์ตามคำขอ',
       neverOrders: 'แอปไม่ส่งคำสั่งซื้อขายเอง — คุณทำรายการที่โบรกเกอร์ แล้วกลับมายืนยันในแอป',
     },
@@ -114,7 +114,7 @@ export const aiHubMessages = defineMessages({
     },
   },
   en: {
-    tabs: { reports: 'Reports', assets: 'Per asset', portfolio: 'Portfolio view', setup: 'Connect & settings' },
+    tabs: { reports: 'Reports', assets: 'Per asset', portfolio: 'Portfolio view', questions: 'My questions', setup: 'Connect & settings' },
     status: {
       noToken: 'Claude is not connected yet — connect once and reports and recommendations will arrive here by themselves',
       noTokenCta: 'Connect',
