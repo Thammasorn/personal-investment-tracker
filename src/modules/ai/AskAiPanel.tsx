@@ -243,6 +243,8 @@ export function ThreadView({
   const locale = useLocale()
   const confirm = useConfirm()
   const last = thread.items[thread.items.length - 1]!
+  const lastAnswer = thread.items.findLast((q) => q.status === 'ANSWERED')
+  const answered = !!lastAnswer
   // the record the thread is about was deleted (its name can no longer be found)
   const gone = thread.scope.id !== null && thread.scope.label === null
   const [reply, setReply] = useState<string | null>(null)
@@ -326,13 +328,15 @@ export function ThreadView({
         )
       })}
 
-      {last.status !== 'OPEN' &&
+      {(last.status !== 'OPEN' || answered) &&
         (reply === null ? (
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5, pl: { xs: 0, sm: 5 } }}>
-            <Button size="small" startIcon={<ReplyOutlinedIcon />} onClick={() => setReply(last.status === 'EXPIRED' ? last.body : '')} disabled={connection === 'NONE'}>
-              {last.status === 'EXPIRED' ? t.askAgain : t.followUp}
-            </Button>
-            {last.status === 'ANSWERED' &&
+            {last.status !== 'OPEN' && (
+              <Button size="small" startIcon={<ReplyOutlinedIcon />} onClick={() => setReply(last.status === 'EXPIRED' ? last.body : '')} disabled={connection === 'NONE'}>
+                {last.status === 'EXPIRED' ? t.askAgain : t.followUp}
+              </Button>
+            )}
+            {answered &&
               (noteId ? (
                 <LinkButton href={routes.note(noteId)} size="small" color="inherit" sx={{ color: 'text.secondary' }}>
                   {t.openNote}
@@ -342,8 +346,8 @@ export function ThreadView({
                   {t.saveNote}
                 </Button>
               ))}
-            {last.answerReportId && (
-              <LinkButton href={routes.aiReport(last.answerReportId)} size="small" color="inherit" sx={{ color: 'text.secondary' }}>
+            {lastAnswer?.answerReportId && (
+              <LinkButton href={routes.aiReport(lastAnswer.answerReportId)} size="small" color="inherit" sx={{ color: 'text.secondary' }}>
                 {t.openReport}
               </LinkButton>
             )}

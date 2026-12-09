@@ -182,17 +182,45 @@ export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the
                 </Box>
               </SectionCard>
 
-              <SectionCard title={t.recommendations} subtitle={r.recommendations.length ? t.recommendationsHint : undefined}>
-                {r.recommendations.length === 0 ? (
-                  <EmptyState compact icon="🌿" title={t.noRecs} />
-                ) : (
-                  <Stack spacing={1.5}>
-                    {r.recommendations.map((rec, i) => (
-                      <RecCard key={rec.id} r={rec} index={i} />
+              {r.questionAnswers.length > 0 && (
+                <SectionCard title={ta.answeredHere} subtitle={ta.answeredHereHint}>
+                  <Stack spacing={2} divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>
+                    {r.questionAnswers.map((a) => (
+                      <Box key={a.id} data-testid="report-answer">
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5, mb: 0.75 }}>
+                          <PastelChip tone="grey">{ta.scope[a.scopeType]}</PastelChip>
+                          {a.scopeLabel && (
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                              {a.scopeLabel}
+                            </Typography>
+                          )}
+                        </Stack>
+                        <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.75, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                          {a.question}
+                        </Typography>
+                        <ReadableText text={a.answer} />
+                        <LinkButton href={a.href} size="small" sx={{ mt: 0.5, ml: -0.75 }}>
+                          {ta.openThread}
+                        </LinkButton>
+                      </Box>
                     ))}
                   </Stack>
-                )}
-              </SectionCard>
+                </SectionCard>
+              )}
+
+              {(r.type !== 'QUESTION_ANSWERS' || r.recommendations.length > 0) && (
+                <SectionCard title={t.recommendations} subtitle={r.recommendations.length ? t.recommendationsHint : undefined}>
+                  {r.recommendations.length === 0 ? (
+                    <EmptyState compact icon="🌿" title={t.noRecs} />
+                  ) : (
+                    <Stack spacing={1.5}>
+                      {r.recommendations.map((rec, i) => (
+                        <RecCard key={rec.id} r={rec} index={i} />
+                      ))}
+                    </Stack>
+                  )}
+                </SectionCard>
+              )}
 
               {r.portfolioFindings.length > 0 && (
                 <SectionCard title={t.portfolioFindings}>
@@ -362,32 +390,6 @@ export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the
               {r.bodyMarkdown?.trim() && (
                 <SectionCard title={t.fullAnalysis}>
                   <MarkdownView markdown={r.bodyMarkdown} />
-                </SectionCard>
-              )}
-
-              {r.questionAnswers.length > 0 && (
-                <SectionCard title={ta.answeredHere} subtitle={ta.answeredHereHint}>
-                  <Stack spacing={2} divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>
-                    {r.questionAnswers.map((a) => (
-                      <Box key={a.id} data-testid="report-answer">
-                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5, mb: 0.75 }}>
-                          <PastelChip tone="grey">{ta.scope[a.scopeType]}</PastelChip>
-                          {a.scopeLabel && (
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                              {a.scopeLabel}
-                            </Typography>
-                          )}
-                        </Stack>
-                        <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.75, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                          {a.question}
-                        </Typography>
-                        <ReadableText text={a.answer} />
-                        <LinkButton href={a.href} size="small" sx={{ mt: 0.5, ml: -0.75 }}>
-                          {ta.openThread}
-                        </LinkButton>
-                      </Box>
-                    ))}
-                  </Stack>
                 </SectionCard>
               )}
 
