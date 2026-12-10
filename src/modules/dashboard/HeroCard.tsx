@@ -35,22 +35,37 @@ function rangeStart(range: Range, today: ISODate): ISODate | null {
   }
 }
 
-/** One of the three period tiles under the headline number. */
+/**
+ * One of the three period tiles under the headline number. Phones (xs): one slim row per period — label left,
+ * amount + % right — so a seven-digit amount never squeezes into a third of 390 px. From `sm`: three tiles side by side.
+ */
 function PeriodTile({ label, pnlThb, pct, flatLabel }: { label: string; pnlThb: number; pct: number; flatLabel?: string }) {
   const flat = Math.abs(pnlThb) < 0.005
   return (
-    <Box sx={{ minWidth: 0, flex: 1, px: { xs: 1.25, sm: 1.75 }, py: 1.25, borderRadius: '18px', bgcolor: 'var(--pt-surface-2)' }}>
-      <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+    <Box
+      sx={{
+        minWidth: 0,
+        flex: 1,
+        px: { xs: 1.75, sm: 1.75 },
+        py: { xs: 1, sm: 1.25 },
+        borderRadius: '18px',
+        bgcolor: 'var(--pt-surface-2)',
+        display: { xs: 'flex', sm: 'block' },
+        alignItems: 'baseline',
+        gap: 1,
+      }}
+    >
+      <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', flex: { xs: 1, sm: 'none' }, minWidth: 0 }}>
         {label}
       </Typography>
       {flat && flatLabel ? (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: { sm: 0.25 } }}>
           {flatLabel}
         </Typography>
       ) : (
         <>
-          <Money value={pnlThb} sign colored dp={0} component="div" sx={{ fontWeight: 700, fontSize: { xs: '0.95rem', sm: '1.05rem' }, lineHeight: 1.35 }} />
-          <Pct value={pct} sx={{ fontSize: '0.8rem', fontWeight: 600 }} />
+          <Money value={pnlThb} sign colored dp={0} component="div" sx={{ fontWeight: 700, fontSize: { xs: '1rem', sm: '0.95rem', lg: '1.05rem' }, lineHeight: 1.35, whiteSpace: 'nowrap' }} />
+          <Pct value={pct} sx={{ fontSize: '0.8rem', fontWeight: 600, whiteSpace: 'nowrap', display: { xs: 'inline-block', sm: 'inline' }, minWidth: { xs: '4.25em', sm: 0 }, textAlign: { xs: 'right', sm: 'left' } }} />
         </>
       )}
     </Box>
@@ -96,7 +111,7 @@ export function HeroCard({ total, chart, today }: { total: DashboardData['total'
         sx={{ fontSize: { xs: '2.25rem', sm: '3rem' }, fontWeight: 600, lineHeight: 1.2, letterSpacing: '-0.015em', mt: 0.5 }}
       />
 
-      <Stack direction="row" spacing={{ xs: 1, sm: 1.5 }} sx={{ mt: 2 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.75, sm: 1.5 }} sx={{ mt: 2 }} data-testid="hero-periods">
         <PeriodTile label={moveLabel} pnlThb={move.pnlThb} pct={move.pct} flatLabel={t.hero.flat} />
         <PeriodTile label={t.hero.mtd} pnlThb={total.mtd.pnlThb} pct={total.mtd.pct} />
         <PeriodTile label={t.hero.ytd} pnlThb={total.ytd.pnlThb} pct={total.ytd.pct} />

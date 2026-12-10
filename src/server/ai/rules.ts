@@ -38,7 +38,7 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
   await expireFollowUps(userId, today)
   await expireQuestions(userId, today)
   // one open card per AI subject; rule cards (evaluated before this module) absorb AI duplicates
-  await reconcileAiActions(userId)
+  await reconcileAiActions(userId, { valuation: ctx.valuation })
   const [tok] = await db
     .select({ first: min(apiTokens.createdAt), active: sql<number>`count(*) filter (where ${apiTokens.revokedAt} is null and (${apiTokens.expiresAt} is null or ${apiTokens.expiresAt} > now()))::int` })
     .from(apiTokens)

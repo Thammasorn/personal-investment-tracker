@@ -17,7 +17,7 @@ import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { RecommendationView, ReportDetail as Detail } from '@/server/ai/reports'
-import { AiDisclaimer, EmptyState, KeyValue, LinkButton, PageHeader, PastelChip, ReadableText, SectionCard, SeverityChip, StatusChip } from '@/ui'
+import { AiDisclaimer, EmptyState, KeyValue, LinkButton, PageHeader, PastelChip, PastelIcon, ReadableText, SectionCard, SeverityChip, StatusChip } from '@/ui'
 import { KIND_TONE, STATUS_TONE, TYPE_ICON, TYPE_TONE, kindLabel, marketLabel, metricText, signalLabel, typeLabel } from './labels'
 import { RecDecision } from './RecDecision'
 import { askMessages } from './ask-messages'
@@ -164,7 +164,11 @@ export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the
         </LinkButton>
       </Box>
       <PageHeader
-        icon={<Box sx={{ fontSize: 28, lineHeight: 1 }}>{TYPE_ICON[r.type]}</Box>}
+        icon={
+          <PastelIcon tone={TYPE_TONE[r.type]} size={40}>
+            {TYPE_ICON[r.type]}
+          </PastelIcon>
+        }
         title={typeLabel(r.type, locale)}
         subtitle={periodText(r, locale)}
         actions={

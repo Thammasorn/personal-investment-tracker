@@ -10,9 +10,11 @@
  *   of the same subject, HOLD / info cards, AI cards that duplicate a rule card. Runs from the AI
  *   rule evaluator and after every ingest.
  */
-import { and, desc, eq, inArray, like, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { actionItems, aiRecommendations } from '@/db/schema'
+import { actionItems, aiRecommendations, buckets, portfolios } from '@/db/schema'
+import { portfolioRefs } from '@/domain/ai-report'
+import type { Valuation } from '@/server/core/valuation'
 import type { Severity } from '@/domain/enums'
 import { upsertAction, type ActionDraft, type ActionItem, type UpsertResult } from '@/server/core/inbox'
 import { AI_REC_PREFIX, recDedupeKey, recNeedsCard, recSubject, ruleTwinOf, shortRationale, type AiView, type RecSubjectInput } from './subject'
@@ -77,18 +79,45 @@ type OpenAiCard = {
 
 const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
 
-function subjectInputOf(c: OpenAiCard): RecSubjectInput | null {
+type BucketRow = { id: string; name: string; portfolioId: string | null }
+
+/**
+ * The bucket a card is about *today*. A card keeps the bucket id of the day it was made; when that
+ * bucket is gone (deleted, or the data was re-imported / re-seeded with new ids) the card's stored
+ * bucket name finds the live bucket of the same name — the same fallback the ingest uses for
+ * `bucket_ref`. `undefined` = the card names no bucket, `null` = it names one that no longer exists.
+ */
+function liveBucket(c: OpenAiCard, buckets: BucketRow[]): BucketRow | null | undefined {
+  const id = c.item.ref.bucketId
+  const name = str(c.item.payload?.bucketName)
+  if (!id && !name) return undefined
+  return buckets.find((b) => b.id === id) ?? (name ? buckets.find((b) => b.name === name) : undefined) ?? null
+}
+
+/** Same idea for portfolios: a stale id is resolved again from the recommendation's `portfolio_ref` (snapshot ref). */
+type PortfolioResolver = { has: (id: string) => boolean; byRef: (ref: string) => string | null }
+
+function livePortfolioId(c: OpenAiCard, pf: PortfolioResolver | null): string | null {
+  const id = c.item.ref.portfolioId ?? null
+  if (!pf || (id && pf.has(id))) return id
+  const ref = str(c.rec?.target?.portfolio_ref)
+  return (ref ? pf.byRef(ref) : null) ?? id
+}
+
+function subjectInputOf(c: OpenAiCard, buckets: BucketRow[] = [], pf: PortfolioResolver | null = null): RecSubjectInput | null {
   if (!c.rec) return null
   const p = c.item.payload ?? {}
   const t = c.rec.target ?? {}
+  const bucket = liveBucket(c, buckets)
+  const portfolioId = livePortfolioId(c, pf)
   return {
     kind: c.rec.kind,
     instrumentId: c.rec.instrumentId ?? c.item.ref.instrumentId ?? null,
     symbol: str(t.symbol) ?? str(t.from),
     fromSymbol: str(p.fromSymbol) ?? str(t.from),
     toSymbol: str(p.toSymbol) ?? str(t.to),
-    portfolioId: c.item.ref.portfolioId ?? null,
-    bucketId: c.item.ref.bucketId ?? null,
+    portfolioId: bucket ? (bucket.portfolioId ?? portfolioId) : portfolioId,
+    bucketId: bucket ? bucket.id : (c.item.ref.bucketId ?? null),
     goalId: c.item.ref.goalId ?? null,
   }
 }
@@ -98,7 +127,7 @@ function subjectInputOf(c: OpenAiCard): RecSubjectInput | null {
  * where a rule card covers the subject. Recommendations of expired duplicates are re-pointed to the
  * card that stays, so every report shows the live decision. Returns how many cards were expired.
  */
-export async function reconcileAiActions(userId: string): Promise<number> {
+export async function reconcileAiActions(userId: string, opts: { valuation?: Pick<Valuation, 'portfolios'> } = {}): Promise<number> {
   const rows = await db
     .select({ item: actionItems, rec: aiRecommendations })
     .from(actionItems)
@@ -114,15 +143,28 @@ export async function reconcileAiActions(userId: string): Promise<number> {
     .orderBy(desc(actionItems.createdAt))
   if (rows.length === 0) return 0
   const cards: OpenAiCard[] = rows.map((r) => ({ item: r.item, rec: r.rec }))
+  const bucketRows: BucketRow[] = await db
+    .select({ id: buckets.id, name: buckets.name, portfolioId: buckets.portfolioId })
+    .from(buckets)
+    .where(and(eq(buckets.userId, userId), isNull(buckets.archivedAt)))
+  const inputs = new Map<string, RecSubjectInput>()
+  const live = opts.valuation?.portfolios ?? (await db.select({ id: portfolios.id, type: portfolios.type }).from(portfolios).where(eq(portfolios.userId, userId)))
+  const refs = portfolioRefs(opts.valuation?.portfolios ?? [])
+  const byRef = new Map([...refs].map(([id, ref]) => [ref, id]))
+  const ids = new Set(live.map((p) => p.id))
+  const pf: PortfolioResolver = { has: (id) => ids.has(id), byRef: (ref) => (ids.has(ref) ? ref : (byRef.get(ref) ?? null)) }
 
   const expire = new Set<string>()
   const repoint = new Map<string, string | null>() // expired card → the card that stays (null: info only, no card)
   const keepers = new Map<string, OpenAiCard>() // subject → newest card
 
   for (const c of cards) {
-    const x = subjectInputOf(c)
+    const x = subjectInputOf(c, bucketRows, pf)
     if (!x || !c.rec) continue
-    if (!recNeedsCard(c.rec.kind, c.rec.severity)) {
+    inputs.set(c.item.id, x)
+    // advice about a bucket that no longer exists (and has no namesake) cannot be acted on
+    const orphan = c.rec.kind === 'MOVE_BUCKET_TO_SAFE' && liveBucket(c, bucketRows) === null
+    if (orphan || !recNeedsCard(c.rec.kind, c.rec.severity)) {
       expire.add(c.item.id)
       repoint.set(c.item.id, null)
       continue
@@ -147,7 +189,7 @@ export async function reconcileAiActions(userId: string): Promise<number> {
   // the card that stays carries the subject key, so the next report finds it
   for (const [, c] of keepers) {
     if (expire.has(c.item.id)) continue
-    const key = recDedupeKey(subjectInputOf(c)!, c.rec!.id)
+    const key = recDedupeKey(inputs.get(c.item.id)!, c.rec!.id)
     if (c.item.dedupeKey === key) continue
     const [taken] = await db
       .select({ id: actionItems.id, status: actionItems.status })

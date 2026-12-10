@@ -221,7 +221,16 @@ function TopActions({ user }: { user: { name: string; email: string } }) {
   const dark = (mode === 'system' ? systemMode : mode) === 'dark'
 
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', '& > .MuiIconButton-root': ROUND_BTN }}>
+    <Stack
+      direction="row"
+      spacing={1}
+      sx={{
+        alignItems: 'center',
+        '& > .MuiIconButton-root': ROUND_BTN,
+        // a small count on the icon's corner, so the bell stays visible
+        '& .MuiBadge-badge': { height: 16, minWidth: 16, px: 0.5, fontSize: '0.62rem', lineHeight: '16px' },
+      }}
+    >
       <Tooltip title={hidden ? t.privacyOff : t.privacyOn}>
         <IconButton onClick={toggle} aria-label={hidden ? t.privacyOff : t.privacyOn} data-testid="privacy-toggle">
           {hidden ? <VisibilityOffOutlinedIcon /> : <VisibilityOutlinedIcon />}
@@ -239,10 +248,8 @@ function TopActions({ user }: { user: { name: string; email: string } }) {
           {dark ? <LightModeOutlinedIcon /> : <DarkModeOutlinedIcon />}
         </IconButton>
       </Tooltip>
-      {/* unread notifications are news, not to-dos: a neutral count, so the inbox badge is the only red one */}
-      <Box sx={{ display: 'contents', '& .MuiBadge-badge': { bgcolor: 'var(--pt-grey-bg)', color: 'var(--pt-grey-fg)', boxShadow: '0 0 0 2px var(--pt-surface)' } }}>
-        <NotificationBell />
-      </Box>
+      {/* the bell's unread count is neutral (alerts module) — the inbox badge is the only red one */}
+      <NotificationBell />
       <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label={user.name} sx={{ p: 0 }}>
         <Avatar sx={{ width: 42, height: 42, fontSize: 16, fontWeight: 600, bgcolor: ACCENT.bg, color: ACCENT.fg }}>
           {user.name.trim().charAt(0).toUpperCase() || 'U'}

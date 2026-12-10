@@ -97,17 +97,19 @@ export function TransactionList({
   const monthOf = (r: TxView) => r.tradeDate.slice(0, 7)
   const startsMonth = (i: number) => grouped && (i === 0 || monthOf(rows[i - 1]!) !== monthOf(rows[i]!))
   const monthHead = (m: string) => (
-    <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+    // label and net flow side by side from the left: a right-aligned total ends up past the visible edge
+    // when the table is wider than its card (and it wraps per currency on phones)
+    <Stack direction="row" sx={{ alignItems: 'baseline', flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.25 }}>
       <Typography variant="subtitle2" component="span" sx={{ fontWeight: 700 }}>
         {formatDate(`${m}-01`, locale, 'monthYear')}
       </Typography>
-      <Typography variant="caption" color="text.secondary" component="span" className="tnum" sx={{ whiteSpace: 'nowrap' }}>
-        {t.monthNet}{' '}
+      <Typography variant="caption" color="text.secondary" component="span" className="tnum" sx={{ display: 'inline-flex', flexWrap: 'wrap', columnGap: 0.5 }}>
+        <span>{t.monthNet}</span>
         {(monthTotals?.[m] ?? []).length === 0
           ? '–'
           : monthTotals![m]!.map((x, k) => (
               <Fragment key={x.currency}>
-                {k > 0 && ' · '}
+                {k > 0 && <span aria-hidden>·</span>}
                 <Money value={x.net} currency={x.currency} sign colored dp={0} sx={{ fontWeight: 600 }} />
               </Fragment>
             ))}
@@ -208,8 +210,8 @@ export function TransactionList({
       />
       {view.rows.length === 0 && view.q.trim() && <NoMatch view={view} />}
       {/* desktop */}
-      {/* a scroll container would stop the month headers from sticking — let wide screens overflow visibly */}
-      <TableContainer sx={{ display: { xs: 'none', md: 'block' }, overflowX: grouped ? { md: 'auto', lg: 'visible' } : undefined }}>
+      {/* the table can be wider than its card: it scrolls sideways (month headers stick on phones only) */}
+      <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
         <Table size="small" sx={{ '& td, & th': { py: 1.1 }, '& tr:last-child td': { borderBottom: 0 } }}>
           <TableHead>
             <TableRow>
@@ -250,7 +252,7 @@ export function TransactionList({
               <Fragment key={r.id}>
               {startsMonth(i) && (
                 <TableRow>
-                  <TableCell colSpan={readOnly ? 7 : 8} sx={{ ...stickyHead, pl: 2.5, pr: 2, py: '6px !important' }}>
+                  <TableCell colSpan={readOnly ? 7 : 8} sx={{ bgcolor: 'var(--pt-grey-bg)', pl: 2.5, pr: 2, py: '6px !important' }}>
                     {monthHead(monthOf(r))}
                   </TableCell>
                 </TableRow>

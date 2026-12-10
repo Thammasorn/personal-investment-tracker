@@ -1,11 +1,12 @@
 // AI recommendation cards: one per subject, no HOLD cards, rule cards absorb AI duplicates (real Postgres).
-import { and, eq, like } from 'drizzle-orm'
+import { and, eq, inArray, like } from 'drizzle-orm'
 import { describe, expect, it, vi } from 'vitest'
 import { db } from '@/db'
 import { actionItems, aiRecommendations, buckets } from '@/db/schema'
 import { parseAiReport } from '@/domain/ai-report'
 import { addDays, todayBkk } from '@/domain/dates'
 import { createTransaction } from '@/server/core/ledger-write'
+import { computeValuation } from '@/server/core/valuation'
 import { decideAction, listActions, upsertAction } from '@/server/core/inbox'
 import { makeInstrument, makePortfolio, setPrice } from '../../../../tests/helpers/factories'
 import { useTestDb } from '../../../../tests/helpers/db'
@@ -155,5 +156,53 @@ describe('AI recommendation cards (AI-05, DASH-03)', () => {
     expect(open).toHaveLength(2)
     expect(open.map((o) => o.dedupeKey).sort()).toEqual([`ai:rec:switch:${s.fundA.symbol.toUpperCase()}>${s.fundB.symbol.toUpperCase()}`, `ai:rec:thesis:${s.tsla.id}`].sort())
     expect(await reconcileAiActions(s.userId)).toBe(0)
+  })
+
+  it('DASH-03: cards about a bucket that was re-created (new id, same name) merge into its rule card; a vanished bucket\'s card expires', async () => {
+    const s = await setup()
+    const rule = await upsertAction(s.userId, {
+      source: 'RULE',
+      kind: 'GLIDE_DOWN',
+      severity: 'CRITICAL',
+      title: 'ย้ายเงินไปที่ปลอดภัย',
+      ref: { bucketId: s.bucket.id },
+      dedupeKey: `bucket:${s.bucket.id}:glide:y`,
+    })
+    const out = await report(s, `g1-${rnd()}`, [{ kind: 'MOVE_BUCKET_TO_SAFE', severity: 'CRITICAL', target: { bucket_ref: s.bucket.id }, rationale: 'ใกล้ครบกำหนด' }])
+    const [rec] = await db.select().from(aiRecommendations).where(eq(aiRecommendations.aiReportId, out.id))
+    // two stale cards from earlier data loads: bucket ids that no longer exist, same bucket name
+    const stale = async (bucketName: string) =>
+      upsertAction(s.userId, {
+        source: 'AI',
+        kind: 'AI_RECOMMENDATION',
+        severity: 'CRITICAL',
+        title: `AI แนะนำ: ย้ายเงินพัก "${bucketName}"`,
+        ref: { bucketId: crypto.randomUUID(), portfolioId: crypto.randomUUID(), aiReportId: out.id },
+        payload: { recommendationId: rec!.id, bucketName },
+        dedupeKey: `ai:rec:bucket:${crypto.randomUUID()}`,
+      })
+    const a = await stale('ลดหย่อนปลายปี')
+    const b = await stale('ลดหย่อนปลายปี')
+    const gone = await stale('เงินพักที่ลบไปแล้ว')
+    expect(await reconcileAiActions(s.userId)).toBe(3)
+    expect(await openAi(s.userId)).toHaveLength(0)
+    const [card] = await db.select().from(actionItems).where(eq(actionItems.id, rule.id))
+    expect(card!.payload.aiView).toMatchObject({ kind: 'MOVE_BUCKET_TO_SAFE' })
+    const statuses = await db.select({ id: actionItems.id, status: actionItems.status }).from(actionItems).where(inArray(actionItems.id, [a.id, b.id, gone.id]))
+    expect(statuses.every((x) => x.status === 'EXPIRED')).toBe(true)
+  })
+
+  it('DASH-03: a rebalance card whose portfolio id went stale is matched again by its snapshot ref and merges into the drift card', async () => {
+    const s = await setup()
+    await report(s, `p1-${rnd()}`, [{ kind: 'REBALANCE', target: { portfolio_ref: 'us-stock-1', trades: [{ side: 'SELL', symbol: s.tsla.symbol, amount_thb: 1000 }, { side: 'BUY', symbol: s.voo.symbol, amount_thb: 1000 }] }, rationale: 'กลับตามแผน' }])
+    const [card] = await openAi(s.userId)
+    expect(card!.ref.portfolioId).toBe(s.us.id)
+    await db.update(actionItems).set({ ref: { ...card!.ref, portfolioId: crypto.randomUUID() } }).where(eq(actionItems.id, card!.id))
+    const drift = await upsertAction(s.userId, { source: 'RULE', kind: 'REBALANCE', severity: 'NORMAL', title: 'ควรปรับสัดส่วน', ref: { portfolioId: s.us.id }, dedupeKey: `drift:${s.us.id}:x` })
+    expect(await reconcileAiActions(s.userId)).toBe(0) // without the snapshot refs the stale id cannot be resolved
+    expect(await reconcileAiActions(s.userId, { valuation: await computeValuation(s.userId) })).toBe(1)
+    expect(await openAi(s.userId)).toHaveLength(0)
+    const [rule] = await db.select().from(actionItems).where(eq(actionItems.id, drift.id))
+    expect(rule!.payload.aiView).toMatchObject({ kind: 'REBALANCE' })
   })
 })

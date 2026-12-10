@@ -452,7 +452,7 @@ export async function ingestReport(
     actionItemIds.push(action.id)
   }
   // clean up duplicates left by earlier versions (idempotent)
-  await reconcileAiActions(userId)
+  await reconcileAiActions(userId, { valuation })
 
   if (assets.items.length) {
     await storeAssetAnalyses(
