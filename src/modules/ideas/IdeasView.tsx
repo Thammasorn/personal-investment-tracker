@@ -3,6 +3,7 @@ import Box from '@mui/material/Box'
 import Grid from '@mui/material/Grid'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
+import type { MacroIndicator } from '@/domain/macro'
 import { useLocale, useT } from '@/i18n/client'
 import type { AiViewData } from '@/modules/ai/ResearchChips'
 import type { IdeasBoard } from '@/server/ideas/lenses'
@@ -11,11 +12,26 @@ import { PageHeader } from '@/ui/Cards'
 import { DataAsOf } from '@/ui/Notices'
 import { IdeasPanel } from './IdeaCards'
 import { LensBoard } from './LensBoard'
+import { MacroCard } from './MacroCard'
 import { ideasMessages } from './messages'
 import { RegimeCard } from './RegimeCard'
 
-/** /ideas — market regime, Claude's ideas and the lens board (IDEA-01…08). */
-export function IdeasView({ board, ideas, aiViews, askAi }: { board: IdeasBoard; ideas: IdeaView[]; aiViews: Record<string, AiViewData>; /** AI-18: the "ถาม AI เรื่องนี้" card (a server component) */ askAi?: ReactNode }) {
+/** /ideas — market regime, Claude's ideas, the US economy (MKT-08) and the lens board (IDEA-01…08). */
+export function IdeasView({
+  board,
+  ideas,
+  aiViews,
+  macro,
+  askAi,
+}: {
+  board: IdeasBoard
+  ideas: IdeaView[]
+  aiViews: Record<string, AiViewData>
+  /** MKT-08 (proposed): US economic backdrop from FRED */
+  macro?: { indicators: MacroIndicator[]; asOf: string | null }
+  /** AI-18: the "ถาม AI เรื่องนี้" card (a server component) */
+  askAi?: ReactNode
+}) {
   const t = useT(ideasMessages)
   const locale = useLocale()
   return (
@@ -28,6 +44,11 @@ export function IdeasView({ board, ideas, aiViews, askAi }: { board: IdeasBoard;
         <Grid size={{ xs: 12, lg: 7 }}>
           <IdeasPanel ideas={ideas} />
         </Grid>
+        {macro && (
+          <Grid size={{ xs: 12 }}>
+            <MacroCard indicators={macro.indicators} asOf={macro.asOf} />
+          </Grid>
+        )}
         <Grid size={{ xs: 12 }}>
           <LensBoard rows={board.rows} styles={board.settings.styles} aiViews={aiViews} />
         </Grid>

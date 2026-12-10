@@ -25,6 +25,7 @@ import {
 } from '@/domain/ai-research'
 import type { AiRecommendationInput } from '@/domain/ai-report'
 import { addDays, todayBkk, type ISODate } from '@/domain/dates'
+import { upcomingEarnings, type EarningsInfo } from '@/domain/company-events'
 import {
   RESEARCH_FRAMEWORK_KEYS,
   type AssetAction,
@@ -173,6 +174,20 @@ async function latestRows(userId: string, instrumentIds: string[]) {
 
 type AnalysisRow = typeof aiAssetAnalyses.$inferSelect
 
+async function earningsOf(instrumentIds: string[]): Promise<Map<string, EarningsInfo>> {
+  if (instrumentIds.length === 0) return new Map()
+  const rows = await db.select({ id: instruments.id, meta: instruments.meta }).from(instruments).where(inArray(instruments.id, instrumentIds))
+  return new Map(rows.flatMap((r) => (r.meta.earnings ? [[r.id, r.meta.earnings] as const] : [])))
+}
+
+function earningsFacts(e: EarningsInfo | undefined, today: ISODate): Pick<ResearchQueue['items'][number], 'next_earnings' | 'last_earnings'> {
+  const next = upcomingEarnings(e, today)
+  return {
+    next_earnings: next ? { date: next.date, eps_estimated: next.epsEstimated } : null,
+    last_earnings: e?.last ? { date: e.last.date, eps_actual: e.last.epsActual, eps_estimated: e.last.epsEstimated } : null,
+  }
+}
+
 /* ───────────────────────────── queue (GET /api/ai/research-queue) ───────────────────────────── */
 
 export type ResearchQueue = {
@@ -197,6 +212,10 @@ export type ResearchQueue = {
     last_headline: string | null
     instructions: string | null
     follow_ups_due: { id: string; due_date: ISODate; task: string; check_depth: ResearchDepth }[]
+    /** MKT-05: the next scheduled results date from the market-data source (US stocks; null = unknown) */
+    next_earnings: { date: ISODate; eps_estimated: number | null } | null
+    /** MKT-05: the latest reported results (EPS actual vs. estimate) */
+    last_earnings: { date: ISODate; eps_actual: number | null; eps_estimated: number | null } | null
   }[]
   /** due follow-ups not tied to one instrument (macro / sector / portfolio) */
   general_follow_ups_due: { id: string; due_date: ISODate; task: string; reason: string | null }[]
@@ -221,7 +240,7 @@ export async function buildResearchQueue(userId: string, opts: { valuation?: Val
   const requestedIds = new Set(allDue.filter((f) => isNowRequest(f) && f.instrumentId).map((f) => f.instrumentId!))
   const all = await researchUniverse(userId, valuation, settings.includeWatchlist, [...requestedIds])
   const universe = opts.only === 'requested' ? all.filter((u) => requestedIds.has(u.instrumentId)) : all
-  const { latest, lastFull } = await latestRows(userId, universe.map((u) => u.instrumentId))
+  const [{ latest, lastFull }, earnings] = await Promise.all([latestRows(userId, universe.map((u) => u.instrumentId)), earningsOf(universe.map((u) => u.instrumentId))])
   const dueBy = new Map<string, FollowUpView[]>()
   for (const f of due) if (f.instrumentId) dueBy.set(f.instrumentId, [...(dueBy.get(f.instrumentId) ?? []), f])
 
@@ -260,6 +279,7 @@ export async function buildResearchQueue(userId: string, opts: { valuation?: Val
         last_headline: l?.headline ?? null,
         instructions: settings.perInstrument[u.instrumentId] ?? null,
         follow_ups_due: (dueBy.get(u.instrumentId) ?? []).map((f) => ({ id: f.id, due_date: f.dueDate, task: f.task, check_depth: f.checkDepth })),
+        ...earningsFacts(earnings.get(u.instrumentId), today),
       }
     }),
     general_follow_ups_due: due.filter((f) => !f.instrumentId).map((f) => ({ id: f.id, due_date: f.dueDate, task: f.task, reason: f.reason })),

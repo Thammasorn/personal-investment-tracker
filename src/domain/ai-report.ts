@@ -25,6 +25,7 @@ import {
   type Market,
   type Severity,
 } from './enums'
+import type { MacroForAi } from './macro'
 import { D, Decimal, type Num } from './money'
 
 /* ───────────────────────────── schema (§11) ───────────────────────────── */
@@ -663,6 +664,8 @@ export type AiSnapshot = {
   exposures: SnapshotExposures | null
   /** AI-15: the user's framework for the multi-level portfolio review (editable in the app) */
   allocation_framework: string
+  /** MKT-08 (proposed): US economic backdrop from FRED — facts; null until the first refresh */
+  us_macro: MacroForAi | null
   notes: string[]
 }
 

@@ -21,7 +21,7 @@ Claude ──GET /api/ai/snapshot──▶ anonymised JSON
                                     └─ POST DAILY_ASSET_RESEARCH ─▶ ai_asset_analyses (instrument card, /ai/assets)
                                                                  ├─ action changed ─▶ recommendation ─▶ Action Inbox
                                                                  └─ follow_ups ─▶ ai_follow_ups (checked on their due date)
-       ──GET /api/ai/ideas-context──▶ styles, market regime, lens facts, exclude list (IDEA-08)
+       ──GET /api/ai/ideas-context──▶ styles, market regime, US economy, lens facts, exclude list (IDEA-08)
                                     └─ POST STOCK_IDEAS ─▶ stock_ideas (cards on /ideas) + ONE inbox card (IDEA-06)
        ──GET /api/ai/goal-context──▶ a goal, its funding, risk model, Monte Carlo, mix options (GOAL-10)
                                     └─ POST GOAL_PLAN_REVIEW ─▶ goal_reviews (goal page, re-simulated) + recommendations
@@ -158,11 +158,22 @@ curl -s -H "Authorization: Bearer $PORTRACKER_TOKEN" http://localhost:3210/api/a
       { "id": "c2", "type": "AI_CHECK", "text": "P/E ต่ำกว่า 25", "state": "UNKNOWN", "current_value": null }
     ]
   }],
+  "us_macro": {                        // MKT-08 (proposed): US economy from FRED — facts; null before the first refresh
+    "source": "FRED", "as_of": "2026-12-08",
+    "indicators": [
+      { "key": "YIELD_10Y", "series_id": "DGS10", "text": "ผลตอบแทนพันธบัตรรัฐบาลสหรัฐฯ อายุ 10 ปี (%)",
+        "value": 5.01, "as_of": "2026-12-08", "change_1m": 0.15, "change_1y": 0.84 },
+      { "key": "CURVE_10Y2Y", "series_id": "T10Y2Y", "value": 0.14, "inverted": false, "…": "…" },
+      { "key": "UNEMPLOYMENT", "series_id": "UNRATE", "value": 4.0, "sahm": { "value": -0.03, "triggered": false }, "…": "…" }
+    ]                                  // also FED_FUNDS (DFF), INFLATION (CPI year on year), HY_SPREAD (BAMLH0A0HYM2)
+  },
   "notes": []                          // names of module sections that were unavailable
 }
 ```
 
-Sections whose module is unavailable are empty/null and named in `notes`.
+Sections whose module is unavailable are empty/null and named in `notes`. `us_macro` values are
+percentages (or percentage points for the curve and changes); monthly series (inflation,
+unemployment) lag a month or so — read `as_of` per indicator.
 
 ## `POST /api/ai/reports` (AI-02/03/12/14, `ai:write`)
 
@@ -276,12 +287,18 @@ frameworks (stock / ETF / fund / portfolio) and per-instrument instructions in t
     "depth": "FULL",                                                          // NEWS | FULL
     "last_full_date": "2026-11-30", "last_action": "HOLD", "last_headline": "…",
     "instructions": "เทียบกับ AMD และ AVGO เสมอ",                              // per-instrument, from the user
-    "follow_ups_due": [{ "id": "…", "due_date": "2026-12-08", "task": "เช็คงบ Q3", "check_depth": "FULL" }]
+    "follow_ups_due": [{ "id": "…", "due_date": "2026-12-08", "task": "เช็คงบ Q3", "check_depth": "FULL" }],
+    "next_earnings": { "date": "2027-02-24", "eps_estimated": 2.87 },        // MKT-05, from FMP; null = unknown
+    "last_earnings": { "date": "2026-11-17", "eps_actual": 2.95, "eps_estimated": 2.81 }
   }],
   "general_follow_ups_due": [{ "id": "…", "due_date": "…", "task": "ผลประชุม FOMC", "reason": null }],
   "open_follow_ups": [{ "id": "…", "key": "fomc-2026-12", "symbol": null, "due_date": "…", "task": "…" }]
 }
 ```
+
+`next_earnings` / `last_earnings` come from Financial Modeling Prep for US stocks its plan covers
+(null otherwise — find the date in research as before). Use the date for WATCH-06-style checks: a
+FULL look the day after results, a follow-up before them.
 
 Depth is decided by the app: due follow-ups with `check_depth: FULL` always, then never-analysed
 instruments, then the oldest FULL older than `full_refresh_days` (larger weight first) — at most
@@ -648,6 +665,7 @@ e-mails or amounts.
 | `thresholds`, `lens_guide` | the numbers each check is held against; one line on what each lens looks at |
 | `check_guide` | `{ <CODE>: { text, threshold, unit } }` — what each lens check of `universe[]` measures (said once, not per instrument) |
 | `market_regime[]` | `{ market: US\|TH, index, state, as_of, checks[] }` |
+| `us_macro` | US economy from FRED — same shape as the snapshot's `us_macro` (MKT-08 proposed); null before the first refresh |
 | `universe[]` | every stock / ETF held, followed or on a buy plan: `{ symbol, market, held, followed, weight_of_total_pct, lenses: { <LENS>: { fit, passed, known, total, checks[] } } }` |
 | `exclude[]` | `"MARKET:SYMBOL"` — held, followed, planned, or dismissed in the last 90 days: do not propose |
 | `recent_ideas[]`, `max_ideas` | earlier ideas with their status; how many to send |

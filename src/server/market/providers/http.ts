@@ -27,7 +27,17 @@ function assertNetworkAllowed(url: string) {
   }
 }
 
-export async function fetchJson<T = unknown>(url: string, opts: FetchJsonOpts = {}): Promise<T> {
+export function fetchJson<T = unknown>(url: string, opts: FetchJsonOpts = {}): Promise<T> {
+  // "no rows" from the SEC API is an empty 204, not an empty list
+  return request(url, opts, async (res) => (res.status === 204 ? (null as T) : ((await res.json()) as T)))
+}
+
+/** The body as text (CSV downloads); an empty 204 is ''. */
+export function fetchText(url: string, opts: FetchJsonOpts = {}): Promise<string> {
+  return request(url, opts, async (res) => (res.status === 204 ? '' : res.text()))
+}
+
+async function request<T>(url: string, opts: FetchJsonOpts, read: (res: Response) => Promise<T>): Promise<T> {
   assertNetworkAllowed(url)
   const { timeoutMs = 12_000, retries = 2 } = opts
   let lastError: ProviderError | undefined
@@ -46,9 +56,7 @@ export async function fetchJson<T = unknown>(url: string, opts: FetchJsonOpts = 
         if (!retryable) throw lastError
         continue
       }
-      // "no rows" from the SEC API is an empty 204, not an empty list
-      if (res.status === 204) return null as T
-      return (await res.json()) as T
+      return await read(res)
     } catch (err) {
       if (err instanceof ProviderError) {
         if (!err.retryable) throw err

@@ -2,8 +2,10 @@ import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlin
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
 import CurrencyExchangeOutlinedIcon from '@mui/icons-material/CurrencyExchangeOutlined'
 import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined'
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined'
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
+import InsightsOutlinedIcon from '@mui/icons-material/InsightsOutlined'
 import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined'
 import SavingsOutlinedIcon from '@mui/icons-material/SavingsOutlined'
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined'
@@ -29,10 +31,12 @@ import { LinkButton } from '@/ui/LinkButton'
 import {
   STALE_AFTER_DAYS,
   getDataSourceStatus,
+  getFmpCoverage,
   getFxStatus,
   getPriceFreshness,
   type PriceFreshness,
 } from '@/server/market/status'
+import { macroLastDate } from '@/server/market/macro'
 import { requireUser } from '@/server/session'
 import { pastel, type PastelName } from '@/theme/tokens'
 import { EmptyState, PageHeader, PastelChip, PastelIcon, SectionCard, StatCard } from '@/ui'
@@ -133,10 +137,12 @@ export default async function SystemSettingsPage() {
   await requireUser()
   const [t, locale] = await Promise.all([getT(systemMessages), getLocale()])
   const today = todayBkk()
-  const [freshness, fx, runs] = await Promise.all([
+  const [freshness, fx, runs, fmpCoverage, fredLast] = await Promise.all([
     getPriceFreshness(today),
     getFxStatus(today),
     lastJobRuns(40),
+    getFmpCoverage(),
+    macroLastDate('DGS10'),
   ])
   const sources = getDataSourceStatus()
 
@@ -337,6 +343,38 @@ export default async function SystemSettingsPage() {
                 badge={
                   <PastelChip tone={sources.sec.enabled ? 'mint' : 'grey'}>{sources.sec.enabled ? t.secOn : t.secOff}</PastelChip>
                 }
+              />
+              <SourceRow
+                icon={<EventOutlinedIcon />}
+                tone="pink"
+                name={t.sourceFmpName}
+                what={
+                  <>
+                    {sources.fmp.enabled ? t.sourceFmpWhat : `${t.sourceFmpWhat} — ${t.fmpOffHint}`}
+                    {sources.fmp.enabled && fmpCoverage.covered + fmpCoverage.notCovered.length > 0 && (
+                      <Box component="span" sx={{ display: 'block', mt: 0.5 }}>
+                        {t.fmpCoverage(fmpCoverage.covered, fmpCoverage.notCovered.join(', '))}
+                      </Box>
+                    )}
+                  </>
+                }
+                badge={<PastelChip tone={sources.fmp.enabled ? 'mint' : 'grey'}>{sources.fmp.enabled ? t.secOn : t.secOff}</PastelChip>}
+              />
+              <SourceRow
+                icon={<InsightsOutlinedIcon />}
+                tone="mint"
+                name={t.sourceFredName}
+                what={
+                  <>
+                    {t.sourceFredWhat}
+                    {fredLast && (
+                      <Box component="span" sx={{ display: 'block', mt: 0.5 }}>
+                        {t.fredLatest(formatDate(fredLast, locale))}
+                      </Box>
+                    )}
+                  </>
+                }
+                badge={<PastelChip tone="grey">{sources.fred.keyed ? t.fredKeyed : t.fredPublic}</PastelChip>}
               />
               <SourceRow
                 icon={<EditNoteOutlinedIcon />}

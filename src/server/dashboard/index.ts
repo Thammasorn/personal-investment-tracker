@@ -6,6 +6,7 @@ import { and, desc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { aiReports, buckets, dividendEvents, investmentPolicies, portfolios, theses, instruments } from '@/db/schema'
 import { parseUpcomingEvents } from '@/domain/ai-report'
+import { upcomingEarnings } from '@/domain/company-events'
 import { addDays, type ISODate } from '@/domain/dates'
 import type { PortfolioStatus, PortfolioType } from '@/domain/enums'
 import { D, toNum } from '@/domain/money'
@@ -145,7 +146,7 @@ async function loadUpcoming(userId: string, valuation: Valuation): Promise<Upcom
   const heldIds = [...held.keys()]
   const portfolioIds = valuation.portfolios.map((p) => p.id)
 
-  const [divs, bucketRows, thesisRows, policyRows, marketEvents, followUps] = await Promise.all([
+  const [divs, bucketRows, thesisRows, policyRows, marketEvents, followUps, earnings] = await Promise.all([
     heldIds.length
       ? db
           .select()
@@ -183,6 +184,7 @@ async function loadUpcoming(userId: string, valuation: Valuation): Promise<Upcom
       : Promise.resolve([]),
     loadMarketEvents(userId, valuation),
     loadFollowUps(userId, today, until),
+    loadEarnings(heldIds, today),
   ])
 
   return buildUpcoming({
@@ -209,6 +211,20 @@ async function loadUpcoming(userId: string, valuation: Valuation): Promise<Upcom
     policies: policyRows,
     marketEvents,
     followUps,
+    earnings,
+  })
+}
+
+/** MKT-05: next earnings release of held companies, as the market-data source last reported it. */
+async function loadEarnings(heldIds: string[], today: ISODate): Promise<NonNullable<UpcomingInput['earnings']>> {
+  if (heldIds.length === 0) return []
+  const rows = await db
+    .select({ id: instruments.id, symbol: instruments.symbol, meta: instruments.meta })
+    .from(instruments)
+    .where(and(inArray(instruments.id, heldIds), sql`${instruments.meta} ? 'earnings'`))
+  return rows.flatMap((r) => {
+    const next = upcomingEarnings(r.meta.earnings, today)
+    return next ? [{ instrumentId: r.id, symbol: r.symbol, date: next.date }] : []
   })
 }
 

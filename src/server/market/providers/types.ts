@@ -1,11 +1,12 @@
 /**
  * The switchable market-data provider interface (MKT-01, D-05).
  *
- * A provider turns "this instrument, this date range" into daily closes. Today there are four:
+ * A provider turns "this instrument, this date range" into daily closes. Today there are five:
  * `yahoo` (US / Thai stocks, indices, USD/THB, dividends), `finnomena` (Thai mutual-fund NAVs
- * and fund facts), `sec` (SEC Thailand Open Data — official fund facts, backup NAVs) and `mock`
+ * and fund facts), `sec` (SEC Thailand Open Data — official fund facts, backup NAVs), `fmp`
+ * (Financial Modeling Prep — backup index closes; company events in `./fmp`) and `mock`
  * (deterministic, offline). Another source only has to implement this interface and be
- * returned by `providerFor`.
+ * returned by `providerFor`. US economic series (FRED) are not instrument prices: `./fred`.
  *
  * Prices cross this boundary as plain JSON numbers exactly as the source sent them (already
  * cleaned of float noise); they become Decimals the moment they are stored — no money
@@ -17,7 +18,7 @@ import type { AssetClass, Currency, Market } from '@/domain/enums'
 import type { Fundamentals } from '@/domain/fundamentals'
 import type { InstrumentCandidate } from '../index'
 
-export type ProviderId = 'yahoo' | 'finnomena' | 'sec' | 'mock'
+export type ProviderId = 'yahoo' | 'finnomena' | 'sec' | 'fmp' | 'mock'
 
 /** The part of an instrument row a provider needs to find it at the source. */
 export type ProviderInstrument = {

@@ -50,6 +50,14 @@ Optional `.env`:
   With a key, Thai funds get official facts (risk level, tax-saving type, fees, fund fact sheet) on the
   instrument page, and NAVs / dividends fall back to the SEC when Finnomena fails. SEC NAVs lag by 2+ business
   days and do not cover every fund, so Finnomena stays the primary price source.
+- **Financial Modeling Prep:** `FMP_API_KEY` (free sign-up at financialmodelingprep.com). Adds the next earnings
+  date of US stocks (dashboard "upcoming", instrument page, Claude's research queue), fills US dividend pay dates
+  (and dividends declared ahead of their ex-date), and backs up the S&P 500 / VIX closes behind Yahoo. The free
+  plan covers only a fixed list of large US names (250 requests a day, `limit` ≤ 5); others answer HTTP 402 and
+  are retried monthly — Settings → System lists what the plan does not cover. A paid plan needs no code change.
+- **FRED (US economic data):** `FRED_API_KEY` is optional (free at fredaccount.stlouisfed.org/apikeys); without
+  it the public CSV download is used. Six series — 10-year yield, 10y−2y curve, Fed funds, CPI, unemployment,
+  high-yield spread — refresh with the prices and show on `/ideas` and in Claude's snapshot / ideas context.
 
 ### On iPhone
 

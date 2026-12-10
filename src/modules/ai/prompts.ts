@@ -38,7 +38,7 @@ export const RECOMMENDED_SCHEDULE: Record<AiReportType, ScheduleHint> = {
 
 /** DASH-05: the dashboard's "next 14 days" shows these next to the user's own dates. */
 const UPCOMING_EVENTS_FOCUS =
-  'ปฏิทิน 14 วันข้างหน้า ใส่ใน upcoming_events: (1) kind = "MACRO" ตัวเลขเศรษฐกิจ/การประชุมธนาคารกลางที่กระทบพอร์ตนี้ เช่น การจ้างงานนอกภาคเกษตร (Non-farm Payrolls), เงินเฟ้อ CPI/PCE, การประชุม FOMC, กนง. (2) kind = "EARNINGS" วันประกาศงบของหุ้นที่ถือหรือมีแผนซื้อ (symbol ตาม snapshot) — ใส่ date, time เป็นเวลาไทย HH:mm ถ้าทราบ, title ภาษาไทยสั้น ๆ, country, importance HIGH/MEDIUM (ไม่ต้องใส่ LOW) และ note 1 บรรทัดว่ากระทบพอร์ตอย่างไร พร้อม sources; ใส่เฉพาะวันที่ยืนยันแล้ว ไม่เกิน 15 รายการ'
+  'ปฏิทิน 14 วันข้างหน้า ใส่ใน upcoming_events: (1) kind = "MACRO" ตัวเลขเศรษฐกิจ/การประชุมธนาคารกลางที่กระทบพอร์ตนี้ เช่น การจ้างงานนอกภาคเกษตร (Non-farm Payrolls), เงินเฟ้อ CPI/PCE, การประชุม FOMC, กนง. (2) kind = "EARNINGS" วันประกาศงบของหุ้นที่ถือหรือมีแผนซื้อ (symbol ตาม snapshot; หุ้นที่ research-queue มี next_earnings แล้ว แอปแสดงวันนั้นเอง ไม่ต้องหาวันซ้ำ แต่ใส่ note ว่ากระทบพอร์ตอย่างไรได้) — ใส่ date, time เป็นเวลาไทย HH:mm ถ้าทราบ, title ภาษาไทยสั้น ๆ, country, importance HIGH/MEDIUM (ไม่ต้องใส่ LOW) และ note 1 บรรทัดว่ากระทบพอร์ตอย่างไร พร้อม sources; ใส่เฉพาะวันที่ยืนยันแล้ว ไม่เกิน 15 รายการ'
 
 /** AI-15: the multi-level review in the weekly / monthly reports. */
 const ALLOCATION_FOCUS =
@@ -365,7 +365,7 @@ function ideasPrompt(url: string, token: string): string {
     '3. หาไอเดียใหม่ไม่เกิน 5 ตัว — หุ้น US หรือหุ้นไทย (SET / mai) และ ETF ได้ถ้าเหมาะกว่าหุ้นรายตัว',
     '   a) ต้องเข้าอย่างน้อยหนึ่งแนวใน styles และตรวจตามเกณฑ์ของแนวนั้น (thresholds) ด้วยตัวเลขจริงที่ค้นได้ — บอกตัวเลขพร้อมช่วงเวลาและแหล่งที่มา ไม่ใช่แค่บอกว่า "ผ่าน"',
     '   b) ห้ามอยู่ใน exclude และไม่ควรซ้ำเติมจุดที่พอร์ตกระจุกอยู่แล้ว (ดู snapshot.exposures) — ถ้าจำเป็นต้องเสนอ ให้บอกเหตุผลใน risks',
-    '   c) ดู market_regime ของตลาดนั้น: ถ้าเป็น CAUTION / DOWNTREND ให้บอกใน entry_note ว่าควรทยอยหรือรอสัญญาณอะไร — สภาวะตลาดใช้ปรับจังหวะ ไม่ใช่เหตุผลให้เข้าหรือออกทั้งหมด',
+    '   c) ดู market_regime ของตลาดนั้น: ถ้าเป็น CAUTION / DOWNTREND ให้บอกใน entry_note ว่าควรทยอยหรือรอสัญญาณอะไร — สภาวะตลาดใช้ปรับจังหวะ ไม่ใช่เหตุผลให้เข้าหรือออกทั้งหมด; us_macro (FRED: ดอกเบี้ย 10 ปี, yield curve, ดอกเบี้ย Fed, เงินเฟ้อ, ว่างงาน + Sahm rule, ส่วนต่างหุ้นกู้) ใช้ประกอบว่าแนวไหนเหมาะกับภาวะเศรษฐกิจตอนนี้',
     '   d) แต่ละตัวใส่: symbol, market (US / SET / MAI), name, lenses (แนวที่เข้าข่าย), headline 1 ประโยค, why, risks, what_to_check (สิ่งที่ผู้ใช้ควรตรวจเองก่อนตัดสินใจ),',
     '      entry_note (ระดับราคาหรือเงื่อนไขที่น่าสนใจ — แอปไม่ซื้อให้), conviction 1–5, price (ราคาล่าสุดในสกุลของหุ้นนั้น) และ sources',
     '   e) สิ่งที่แอปวัดเองไม่ได้ ให้คุณค้นและใช้เป็นหลักฐานประกอบ (ไม่ใช่เหตุผลหลัก) แล้วเขียนไว้ใน why หรือ risks พร้อมแหล่งที่มา:',

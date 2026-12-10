@@ -91,6 +91,34 @@ describe('upcoming events builder', () => {
     expect(events[4]).toMatchObject({ time: '20:30', detail: 'กระทบหุ้นเทค', entity: { type: 'AI_REPORT', id: 'r-1' } })
   })
 
+  it('MKT-05: earnings dates from the data source win over Claude’s date for the same company; Claude’s note stays as the reason', () => {
+    const events = buildUpcoming({
+      today: TODAY,
+      dividends: [],
+      buckets: [],
+      theses: [],
+      policies: [],
+      earnings: [
+        { instrumentId: 'i-msft', symbol: 'MSFT', date: '2026-12-12' },
+        { instrumentId: 'i-tsla', symbol: 'TSLA', date: '2027-01-27' },
+      ],
+      marketEvents: {
+        reportId: 'r-1',
+        events: [
+          { kind: 'EARNINGS', date: '2026-12-11', name: 'MSFT', instrumentId: 'i-msft', note: 'ดูยอด Azure' },
+          { kind: 'EARNINGS', date: '2026-12-09', name: 'TSLA', instrumentId: 'i-tsla' },
+          { kind: 'EARNINGS', date: '2026-12-10', name: 'NVDA', instrumentId: 'i-nvda' },
+        ],
+      },
+    })
+    expect(events.map((e) => `${e.date} ${e.kind} ${e.name}`)).toEqual(['2026-12-10 EARNINGS NVDA', '2026-12-12 EARNINGS MSFT'])
+    expect(events[1]).toMatchObject({ entity: { type: 'INSTRUMENT', id: 'i-msft' }, detail: 'ดูยอด Azure', fromAi: true })
+    expect(events[0]!.fromAi).toBe(true)
+    const plain = buildUpcoming({ today: TODAY, dividends: [], buckets: [], theses: [], policies: [], earnings: [{ instrumentId: 'i-msft', symbol: 'MSFT', date: '2026-12-12' }] })
+    expect(plain).toHaveLength(1)
+    expect(plain[0]!.fromAi).toBeUndefined()
+  })
+
   it('DASH-05: nothing scheduled → empty list', () => {
     expect(buildUpcoming({ today: TODAY, dividends: [], buckets: [], theses: [], policies: [] })).toEqual([])
   })

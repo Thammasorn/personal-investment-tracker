@@ -8,7 +8,9 @@ import { scrubText } from '@/domain/ai-report'
 import type { ISODate } from '@/domain/dates'
 import { LENSES, resolveLensThresholds, type Lens, type LensCheck, type LensFit } from '@/domain/lenses'
 import type { LensThresholds } from '@/domain/defaults'
+import type { MacroForAi } from '@/domain/macro'
 import { MAX_IDEAS_PER_REPORT } from '@/domain/stock-ideas'
+import { macroForAi } from '@/server/market/macro'
 import { getIdeasBoard } from './lenses'
 import { excludedIdeaKeys, listStockIdeas } from './store'
 
@@ -30,6 +32,8 @@ export type IdeasContext = {
   /** what each check code of `universe[].lenses` measures, and the threshold and unit it is held against */
   check_guide: Record<string, { text: string; threshold: number | null; unit: string }>
   market_regime: { market: 'US' | 'TH'; index: string; state: string; as_of: ISODate | null; checks: CheckFact[] }[]
+  /** MKT-08 (proposed): US economic backdrop from FRED — facts; null until the first refresh */
+  us_macro: MacroForAi | null
   universe: {
     symbol: string
     market: string
@@ -86,7 +90,11 @@ export async function buildIdeasContext(userId: string): Promise<IdeasContext> {
   const board = await getIdeasBoard(userId)
   const checkGuide: IdeasContext['check_guide'] = {}
   for (const r of board.rows) for (const l of r.lenses) for (const c of l.checks) checkGuide[c.code] ??= { text: c.label.th, threshold: c.threshold, unit: c.unit }
-  const [exclude, recent] = await Promise.all([excludedIdeaKeys(userId, board.today), listStockIdeas(userId, { limit: 30 })])
+  const [exclude, recent, usMacro] = await Promise.all([
+    excludedIdeaKeys(userId, board.today),
+    listStockIdeas(userId, { limit: 30 }),
+    macroForAi(board.today).catch(() => null),
+  ])
   return {
     version: IDEAS_CONTEXT_VERSION,
     as_of: board.today,
@@ -96,6 +104,7 @@ export async function buildIdeasContext(userId: string): Promise<IdeasContext> {
     lens_guide: LENS_GUIDE,
     check_guide: checkGuide,
     market_regime: board.regimes.map((r) => ({ market: r.market, index: r.indexSymbol, state: r.state, as_of: r.asOf, checks: r.checks.map(factOf) })),
+    us_macro: usMacro,
     universe: board.rows.map((r) => ({
       symbol: r.symbol,
       market: r.market,

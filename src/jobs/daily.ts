@@ -10,7 +10,9 @@ import { addDays, todayBkk } from '@/domain/dates'
 import { runRules } from '@/server/core/rules'
 import { rebuildSnapshots } from '@/server/core/snapshots'
 import { refreshDividends, refreshFx, refreshPrices, trackedInstrumentIds } from '@/server/market'
+import { refreshCompanyEvents } from '@/server/market/company-events'
 import { refreshFundamentals } from '@/server/market/fundamentals'
+import { refreshMacro } from '@/server/market/macro'
 import { refreshRegimeIndices } from '@/server/market/regime'
 import { recordJob } from './run'
 
@@ -21,7 +23,10 @@ export async function runPriceRefresh() {
     // extras for the ideas page (IDEA-02 / IDEA-04): never at the cost of the price run
     const regime = await refreshRegimeIndices().catch((err) => ({ error: String(err) }))
     const fundamentals = await refreshFundamentals({ maxPerRun: FUNDAMENTALS_PER_RUN }).catch((err) => ({ error: String(err) }))
-    return { fxWritten: fx.written, fxError: fx.error, ...prices, failed: prices.failed.slice(0, 20), regime, fundamentals }
+    // US economic series (MKT-08 proposed) and earnings / dividend dates (MKT-03, MKT-05)
+    const macro = await refreshMacro().catch((err) => ({ error: String(err) }))
+    const companyEvents = await refreshCompanyEvents().catch((err) => ({ error: String(err) }))
+    return { fxWritten: fx.written, fxError: fx.error, ...prices, failed: prices.failed.slice(0, 20), regime, fundamentals, macro, companyEvents }
   })
 }
 

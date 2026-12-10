@@ -37,6 +37,7 @@ import type {
   TransactionStatus,
   TransactionType,
 } from '@/domain/enums'
+import type { EarningsInfo } from '@/domain/company-events'
 import type { GoalPlan } from '@/domain/goal-plan'
 import type { IdeaSettings } from '@/domain/stock-ideas'
 import { user } from './auth'
@@ -265,6 +266,10 @@ export type InstrumentMeta = {
   feeBackPct?: number
   feeMgmtPct?: number
   dividendPolicy?: string
+  /** next / latest earnings release of a listed company (MKT-05, from FMP) */
+  earnings?: EarningsInfo
+  /** FMP bookkeeping: last day it was asked, and whether the key's plan covers the symbol */
+  fmp?: { checkedAt: string; unsupported?: boolean }
   /** anything a provider wants to remember */
   [k: string]: unknown
 }
@@ -328,6 +333,21 @@ export const fxRates = pgTable(
     source: text('source').notNull().default('manual'),
   },
   (t) => [primaryKey({ columns: [t.pair, t.date] })],
+)
+
+/**
+ * US economic series from FRED (MKT-08 proposed): one row per series per observation date.
+ * `value` is in the series' own unit (% for yields and rates, index points for CPI).
+ */
+export const macroObservations = pgTable(
+  'macro_observations',
+  {
+    seriesId: text('series_id').notNull(), // FRED id: DGS10, T10Y2Y, CPIAUCSL …
+    date: date('date', { mode: 'string' }).notNull(),
+    value: numeric('value', { precision: 20, scale: 6 }).notNull(),
+    source: text('source').notNull().default('fred'),
+  },
+  (t) => [primaryKey({ columns: [t.seriesId, t.date] })],
 )
 
 export const dividendEvents = pgTable(

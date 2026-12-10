@@ -21,7 +21,7 @@ export type UpcomingKind =
   | 'DCA'
   /** economic release / central-bank decision, from the latest Claude report */
   | 'MACRO'
-  /** results date of a company, from the latest Claude report */
+  /** results date of a company — from the market-data source (MKT-05), else from the latest Claude report */
   | 'EARNINGS'
   /** something Claude (or the user) scheduled for a future research run (AI-15) */
   | 'AI_FOLLOW_UP'
@@ -42,6 +42,8 @@ export type UpcomingEvent = {
   time?: string | null
   /** one line from Claude: why it matters (MACRO / EARNINGS) */
   detail?: string | null
+  /** the row (or its detail) comes from Claude — the screen shows the AI disclaimer (AI-08) */
+  fromAi?: boolean
 }
 
 export type UpcomingInput = {
@@ -83,6 +85,11 @@ export type UpcomingInput = {
       instrumentId?: string | null
     }[]
   } | null
+  /**
+   * Next scheduled earnings release of held companies, from the market-data source (MKT-05).
+   * Authoritative: Claude's earnings rows for these instruments are dropped (its note is kept).
+   */
+  earnings?: { instrumentId: string; symbol: string; date: ISODate }[]
   /** AI-15: open follow-ups (what the AI will check on that day) */
   followUps?: { id: string; dueDate: ISODate; task: string; symbol: string | null; instrumentId: string | null }[]
 }
@@ -169,14 +176,33 @@ export function buildUpcoming(input: UpcomingInput): UpcomingEvent[] {
     }
   }
 
+  // instrument → its sourced row in this window (null: the date is known but outside it)
+  const sourced = new Map<string, UpcomingEvent | null>()
+  for (const e of input.earnings ?? []) {
+    if (sourced.has(e.instrumentId)) continue
+    if (!inWindow(e.date)) {
+      sourced.set(e.instrumentId, null)
+      continue
+    }
+    push({ id: `earn:${e.symbol}:${e.date}`, kind: 'EARNINGS', date: e.date, name: e.symbol, amount: null, currency: 'THB', entity: { type: 'INSTRUMENT', id: e.instrumentId } })
+    sourced.set(e.instrumentId, out[out.length - 1]!)
+  }
+
   const market = input.marketEvents
   const seen = new Set<string>()
   for (const e of market?.events ?? []) {
+    if (e.kind === 'EARNINGS' && e.instrumentId && sourced.has(e.instrumentId)) {
+      // the data source's date wins; Claude's note still says why it matters
+      const row = sourced.get(e.instrumentId)
+      if (row && e.note && !row.detail) Object.assign(row, { detail: e.note, time: row.time ?? e.time ?? null, fromAi: true })
+      continue
+    }
     if (e.importance === 'LOW' || !inWindow(e.date) || !e.name) continue
     const id = `${e.kind === 'MACRO' ? 'macro' : 'earn'}:${e.name}:${e.date}`
     if (seen.has(id)) continue
     seen.add(id)
     push({
+      fromAi: true,
       id,
       kind: e.kind,
       date: e.date,
@@ -200,6 +226,7 @@ export function buildUpcoming(input: UpcomingInput): UpcomingEvent[] {
       currency: 'THB',
       entity: f.instrumentId ? { type: 'INSTRUMENT', id: f.instrumentId } : { type: 'AI_FOLLOW_UP', id: f.id },
       detail: f.task,
+      fromAi: true,
     })
   }
 

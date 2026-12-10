@@ -9,8 +9,9 @@ import { diffDays, todayBkk, type ISODate } from '@/domain/dates'
 import type { Currency, Market } from '@/domain/enums'
 import { USDTHB } from '@/server/core/prices'
 import { trackedInstrumentIds } from './index'
-import { isMarketPriced, marketDataMode, providerFor, secEnabled, type MarketDataMode } from './providers'
+import { fmpEnabled, isMarketPriced, marketDataMode, providerFor, secEnabled, type MarketDataMode } from './providers'
 import { fundCatalogueStatus } from './providers/finnomena'
+import { fredApiKey } from './providers/fred'
 
 /** Same threshold as the valuation engine: older than this many days = "ราคาค้าง". */
 export const STALE_AFTER_DAYS = 5
@@ -130,8 +131,31 @@ export type DataSourceStatus = {
   fundList: { loadedAt: Date | null; funds: number; error: string | null }
   /** SEC Open Data: official fund facts + backup NAVs, on when SEC_API_KEY is set (live mode) */
   sec: { enabled: boolean }
+  /** FMP: earnings / pay dates + backup index closes, on when FMP_API_KEY is set (live mode) */
+  fmp: { enabled: boolean }
+  /** FRED: with FRED_API_KEY the official API, otherwise the public CSV download */
+  fred: { keyed: boolean }
 }
 
 export function getDataSourceStatus(): DataSourceStatus {
-  return { mode: marketDataMode(), fundList: fundCatalogueStatus(), sec: { enabled: secEnabled() } }
+  return {
+    mode: marketDataMode(),
+    fundList: fundCatalogueStatus(),
+    sec: { enabled: secEnabled() },
+    fmp: { enabled: fmpEnabled() },
+    fred: { keyed: fredApiKey() !== null },
+  }
+}
+
+/**
+ * What FMP answered for the tracked US stocks / ETFs: how many it covers and which ones the
+ * key's plan does not (MKT-05) — so the owner can see what a paid plan would add.
+ */
+export async function getFmpCoverage(): Promise<{ covered: number; notCovered: string[] }> {
+  const rows = await db
+    .select({ symbol: instruments.symbol, fmp: sql<{ unsupported?: boolean } | null>`${instruments.meta}->'fmp'` })
+    .from(instruments)
+    .where(and(eq(instruments.market, 'US'), sql`${instruments.meta} ? 'fmp'`))
+    .orderBy(instruments.symbol)
+  return { covered: rows.filter((r) => !r.fmp?.unsupported).length, notCovered: rows.filter((r) => r.fmp?.unsupported).map((r) => r.symbol) }
 }

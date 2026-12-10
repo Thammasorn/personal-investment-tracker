@@ -5,7 +5,8 @@
  * prices, FX and dividends, ask for a quote. Reading stored prices is `@/server/core/prices`.
  *
  * Where the data comes from is decided in `./providers` (Yahoo chart · Finnomena · SEC Open
- * Data · mock). Yahoo and Finnomena are unofficial and for personal use only (D-05), so every refresh
+ * Data · FMP · mock); company calendars (earnings, pay dates) are `./company-events` and US
+ * economic series `./macro`. Yahoo and Finnomena are unofficial and for personal use only (D-05), so every refresh
  * function swallows provider failures, reports them in `failed`, and leaves the last stored
  * price in place; screens then show "ข้อมูล ณ วันที่ …" (MKT-07).
  */
@@ -24,7 +25,8 @@ import {
   watchlistItems,
   type ProviderRef,
 } from '@/db/schema'
-import { addDays, addYears, todayBkk, type ISODate } from '@/domain/dates'
+import { SAME_DIVIDEND_DAYS } from '@/domain/company-events'
+import { addDays, addYears, diffDays, todayBkk, type ISODate } from '@/domain/dates'
 import type { AssetClass, Currency, Market } from '@/domain/enums'
 import { D } from '@/domain/money'
 import { USDTHB, getLatestPrices, upsertPrice } from '@/server/core/prices'
@@ -664,12 +666,36 @@ export async function refreshDividends(
       // first time: the whole back-fill window; afterwards the last ~13 months are enough
       const from =
         !opts.backfill && have.has(`${row.id}:${provider.id}`) ? addDays(today, -400) : addYears(today, -BACKFILL_YEARS)
-      written += await storeDividends(row, await provider.dividends(row, from, today), provider.id)
+      const events = await absorbAnnounced(row.id, await provider.dividends(row, from, today))
+      written += await storeDividends(row, events, provider.id)
     } catch (err) {
       failed.push({ instrumentId: row.id, symbol: row.symbol, error: errorMessage(err) })
     }
   })
   return failed.length > 0 ? { written, failed } : { written }
+}
+
+/**
+ * A dividend added ahead of time from FMP's declared list (`./company-events`) may carry an
+ * ex-date a day or two off the one the price source reports once it is past. The price source's
+ * event replaces it: the announced row is dropped and its pay date carried over.
+ */
+async function absorbAnnounced(instrumentId: string, events: DividendPoint[]): Promise<DividendPoint[]> {
+  if (events.length === 0) return events
+  const announced = await db
+    .select({ id: dividendEvents.id, xdDate: dividendEvents.xdDate, payDate: dividendEvents.payDate })
+    .from(dividendEvents)
+    .where(and(eq(dividendEvents.instrumentId, instrumentId), eq(dividendEvents.source, 'fmp')))
+  if (announced.length === 0) return events
+  const out = events.map((e) => ({ ...e }))
+  for (const a of announced) {
+    if (out.some((e) => e.xdDate === a.xdDate)) continue
+    const near = out.find((e) => Math.abs(diffDays(e.xdDate, a.xdDate)) <= SAME_DIVIDEND_DAYS)
+    if (!near) continue
+    near.payDate ??= a.payDate
+    await db.delete(dividendEvents).where(eq(dividendEvents.id, a.id))
+  }
+  return out
 }
 
 /**

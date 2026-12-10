@@ -30,6 +30,7 @@ import { todayBkk, yearOf } from '@/domain/dates'
 import type { ExposureLevel } from '@/domain/exposure'
 import { eventTiming } from '@/domain/goal-plan'
 import { listActions } from '@/server/core/inbox'
+import { macroForAi } from '@/server/market/macro'
 import { getSettings } from '@/server/core/settings'
 import { computeValuation, type Valuation } from '@/server/core/valuation'
 
@@ -335,7 +336,7 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
       }
     : null
 
-  const [open, recent] = await Promise.all([
+  const [open, recent, usMacro] = await Promise.all([
     listActions(userId, { status: ['OPEN'], limit: 30 }),
     db
       .select({ reportId: aiReports.reportId, type: aiReports.type, receivedAt: aiReports.receivedAt })
@@ -343,6 +344,10 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
       .where(eq(aiReports.userId, userId))
       .orderBy(desc(aiReports.receivedAt))
       .limit(5),
+    macroForAi(today).catch((e) => {
+      console.warn('[ai/snapshot] us macro unavailable', e)
+      return null
+    }),
   ])
 
   return {
@@ -388,6 +393,7 @@ export async function buildSnapshot(userId: string, opts: { valuation?: Valuatio
     })),
     exposures,
     allocation_framework: frameworkText(resolveResearchSettings(settings.aiResearch), 'PORTFOLIO'),
+    us_macro: usMacro,
     notes,
   }
 }

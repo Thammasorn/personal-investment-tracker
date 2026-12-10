@@ -37,7 +37,7 @@ export type McpTool = {
 const tool = <S extends z.ZodObject>(t: Omit<McpTool, 'input' | 'run'> & { input: S; run: (ctx: McpToolCtx, args: z.output<S>) => Promise<unknown> }): McpTool =>
   t as unknown as McpTool
 
-const SECTIONS = ['totals', 'portfolios', 'tax', 'buckets', 'goals', 'open_actions', 'recent_reports', 'watchlist', 'follow_ups', 'exposures', 'allocation_framework'] as const
+const SECTIONS = ['totals', 'portfolios', 'tax', 'buckets', 'goals', 'open_actions', 'recent_reports', 'watchlist', 'follow_ups', 'exposures', 'allocation_framework', 'us_macro'] as const
 const symbolArg = z.string().trim().min(1).max(64)
 const noteId = z.string().uuid()
 
@@ -132,7 +132,8 @@ export const MCP_TOOLS: McpTool[] = [
     description:
       'The whole investment picture as anonymised JSON (amounts in THB unless a field says otherwise): totals, every portfolio with ' +
       'its holdings / IPS targets / drift / rule flags, tax-saving funds and lots, sinking-fund buckets, goals, open inbox items, buy plans ' +
-      '(watchlist), open follow-ups and look-through exposures. Pass `sections` to keep the answer small and `portfolio` (a `ref` like ' +
+      '(watchlist), open follow-ups, look-through exposures and the US economic backdrop (FRED: 10-year yield, yield curve, Fed rate, ' +
+      'inflation, unemployment with the Sahm rule, high-yield spread). Pass `sections` to keep the answer small and `portfolio` (a `ref` like ' +
       '"us-stock-1" or an id) to keep one portfolio.',
     scope: 'ai:read',
     readOnly: true,

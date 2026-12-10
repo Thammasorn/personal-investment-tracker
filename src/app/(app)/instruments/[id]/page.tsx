@@ -8,6 +8,7 @@ import { routes } from '@/lib/routes'
 import { AiAnalysisCard } from '@/modules/ai/AiAnalysisCard'
 import AskAiCard from '@/modules/ai/AskAiCard'
 import RelatedNotes from '@/modules/notes/RelatedNotes'
+import { CompanyCalendarCard } from '@/modules/portfolio/CompanyCalendarCard'
 import { FundFactsCard } from '@/modules/portfolio/FundFactsCard'
 import { InstrumentActions, InstrumentBody } from '@/modules/portfolio/InstrumentDetail'
 import { portfolioMessages } from '@/modules/portfolio/messages'
@@ -107,6 +108,7 @@ export default async function InstrumentPage({ params }: { params: Promise<{ id:
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
           <Stack spacing={2}>
+            <CompanyCalendarCard instrument={ins} />
             <FundFactsCard instrument={ins} />
             <RelatedNotes entityType="INSTRUMENT" entityId={ins.id} />
           </Stack>

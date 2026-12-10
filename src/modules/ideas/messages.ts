@@ -19,6 +19,35 @@ export const ideasMessages = defineMessages({
       details: 'ดูรายละเอียด',
     },
 
+    macro: {
+      title: 'เศรษฐกิจสหรัฐฯ',
+      subtitle: 'ตัวเลขทางการจาก FRED (ธนาคารกลางสหรัฐฯ สาขาเซนต์หลุยส์) — ใช้ประกอบการตัดสินใจ ไม่ใช่สัญญาณซื้อขาย',
+      name: {
+        YIELD_10Y: 'ดอกเบี้ยพันธบัตร 10 ปี',
+        CURVE_10Y2Y: 'ส่วนต่างดอกเบี้ย 10 ปี − 2 ปี',
+        FED_FUNDS: 'ดอกเบี้ยนโยบาย Fed',
+        INFLATION: 'เงินเฟ้อ (เทียบปีก่อน)',
+        UNEMPLOYMENT: 'อัตราว่างงาน',
+        HY_SPREAD: 'ส่วนต่างหุ้นกู้เสี่ยงสูง',
+      },
+      meaning: {
+        YIELD_10Y: 'ดอกเบี้ยระยะยาวของสหรัฐฯ ยิ่งสูงยิ่งกดราคาหุ้นเติบโตและตราสารหนี้ระยะยาว',
+        CURVE_10Y2Y: 'ถ้าติดลบ (ดอกเบี้ยสั้นสูงกว่ายาว) ในอดีตมักเกิดก่อนเศรษฐกิจถดถอยราว 1–2 ปี',
+        FED_FUNDS: 'ต้นทุนเงินของทั้งระบบ — Fed ลดเมื่อเศรษฐกิจชะลอ และขึ้นเมื่อเงินเฟ้อสูง',
+        INFLATION: 'Fed ตั้งเป้าไว้ราว 2% ยิ่งสูงกว่าเป้า ดอกเบี้ยยิ่งลงยาก',
+        UNEMPLOYMENT: 'คนตกงานเพิ่มเร็วมักเป็นสัญญาณแรก ๆ ว่าเศรษฐกิจเริ่มถดถอย',
+        HY_SPREAD: 'ดอกเบี้ยส่วนเพิ่มที่บริษัทเครดิตต่ำต้องจ่าย กว้างขึ้นเร็วเมื่อตลาดกลัว',
+      },
+      change1y: (v: string) => `${v} จุดใน 1 ปี`,
+      change1m: (v: string) => `${v} จุดใน 1 เดือน`,
+      inverted: 'กลับหัว (ติดลบ)',
+      notInverted: 'ไม่กลับหัว',
+      sahm: (v: string) => `Sahm rule ${v} จุด`,
+      sahmHelp: 'Sahm rule: ค่าเฉลี่ยอัตราว่างงาน 3 เดือนสูงกว่าจุดต่ำสุดของ 12 เดือนก่อนหน้า 0.5 จุดขึ้นไป มักหมายความว่าเศรษฐกิจเริ่มถดถอยแล้ว',
+      empty: 'ระบบจะดึงตัวเลขเศรษฐกิจในรอบอัปเดตราคาถัดไป',
+      monthly: 'รายเดือน',
+    },
+
     styles: {
       title: 'สไตล์ของฉัน',
       hint: 'เลือกแนวที่คุณสนใจได้ไม่เกิน 3 แนว — Claude จะหาไอเดียตามแนวที่เลือก',
@@ -187,6 +216,35 @@ export const ideasMessages = defineMessages({
       noData: 'Index prices arrive with the next price update',
       why: 'Trend rules soften the big losses of long bear markets but give false alarms in sideways years, and research finds a lump sum beat instalments in about two periods out of three (Vanguard, 2023) — so treat this as a weather forecast next to the DCA plan you already run.',
       details: 'Details',
+    },
+
+    macro: {
+      title: 'US economy',
+      subtitle: 'Official figures from FRED (Federal Reserve Bank of St. Louis) — context for decisions, not a trading signal',
+      name: {
+        YIELD_10Y: '10-year Treasury yield',
+        CURVE_10Y2Y: '10-year minus 2-year yield',
+        FED_FUNDS: 'Fed policy rate',
+        INFLATION: 'Inflation (year on year)',
+        UNEMPLOYMENT: 'Unemployment rate',
+        HY_SPREAD: 'High-yield bond spread',
+      },
+      meaning: {
+        YIELD_10Y: 'The long-term US interest rate — the higher it goes, the more it weighs on growth stocks and long bonds',
+        CURVE_10Y2Y: 'Below zero (short rates above long ones) has in the past come 1–2 years before a recession',
+        FED_FUNDS: 'The cost of money for the whole system — the Fed cuts when the economy slows and raises when inflation runs hot',
+        INFLATION: 'The Fed aims for about 2% — the further above, the harder it is for rates to fall',
+        UNEMPLOYMENT: 'Joblessness rising fast is one of the first signs of a recession',
+        HY_SPREAD: 'The extra interest low-rated companies pay — it widens fast when markets get scared',
+      },
+      change1y: (v: string) => `${v} pts over 1 year`,
+      change1m: (v: string) => `${v} pts over 1 month`,
+      inverted: 'Inverted (below zero)',
+      notInverted: 'Not inverted',
+      sahm: (v: string) => `Sahm rule ${v} pts`,
+      sahmHelp: 'Sahm rule: when the 3-month average unemployment rate is 0.5 point or more above its low of the previous 12 months, a recession has usually already begun',
+      empty: 'Economic figures arrive with the next price update',
+      monthly: 'Monthly',
     },
 
     styles: {

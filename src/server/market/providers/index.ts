@@ -2,12 +2,14 @@
  * Provider registry: which source serves which instrument (MKT-01). Swap a source here.
  *
  *   MARKET_DATA_MODE=live   Yahoo (US / SET / mai / indices / FX) + Finnomena (Thai funds),
- *                           backed by SEC Open Data for Thai funds when SEC_API_KEY is set
+ *                           backed by SEC Open Data for Thai funds when SEC_API_KEY is set and
+ *                           by FMP for indices when FMP_API_KEY is set
  *   MARKET_DATA_MODE=mock   deterministic offline data for everything
  * Under Vitest the default is `mock`, so no test can reach the network by accident.
  */
 import type { AssetClass, Market } from '@/domain/enums'
 import { finnomenaProvider } from './finnomena'
+import { fmpApiKey, fmpProvider } from './fmp'
 import { isTaxEligibleType } from './fund-classify'
 import { mockFundamentalsProvider, mockProvider } from './mock'
 import { secApiKey, secProvider } from './sec'
@@ -27,6 +29,11 @@ export function marketDataMode(): MarketDataMode {
 /** SEC Open Data is used only for live data and only with a subscription key. */
 export function secEnabled(): boolean {
   return marketDataMode() === 'live' && secApiKey() !== null
+}
+
+/** FMP (backup index closes, company events) is used only for live data and only with a key. */
+export function fmpEnabled(): boolean {
+  return marketDataMode() === 'live' && fmpApiKey() !== null
 }
 
 type Priced = { market: Market; assetClass?: AssetClass | null; manualPrice?: boolean | null }
@@ -132,6 +139,13 @@ function thaiFundProvider(): MarketDataProvider {
   return secEnabled() ? thaiFundBacked : finnomenaProvider
 }
 
+const indexBacked = withBackup(yahooProvider, fmpProvider)
+
+/** Indices (benchmarks, the market-regime series): Yahoo, with FMP behind it when a key is configured. */
+function indexProvider(): MarketDataProvider {
+  return fmpEnabled() ? indexBacked : yahooProvider
+}
+
 /** The provider that prices `inst`, or null when it is priced by hand. */
 export function providerFor(inst: Priced): MarketDataProvider | null {
   if (!isMarketPriced(inst)) return null
@@ -142,8 +156,9 @@ export function providerFor(inst: Priced): MarketDataProvider | null {
     case 'US':
     case 'SET':
     case 'MAI':
-    case 'INDEX':
       return yahooProvider
+    case 'INDEX':
+      return indexProvider()
     default:
       return null
   }
