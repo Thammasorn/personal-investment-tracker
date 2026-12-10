@@ -94,7 +94,7 @@ export function GoalCard({ goal: g, t, locale }: { goal: GoalSummary; t: GoalsMe
       variant="outlined"
       href={routes.goal(g.id)}
       data-testid="goal-card"
-      sx={{ display: 'block', p: 2.5, height: '100%', textDecoration: 'none', color: 'inherit', transition: 'box-shadow .15s, border-color .15s', '&:hover': { boxShadow: 'var(--pt-shadow)', borderColor: pastel[tone].main } }}
+      sx={{ display: 'block', p: 2.5, height: '100%', textDecoration: 'none', color: 'inherit', transition: 'box-shadow .15s', '&:hover': { boxShadow: 'var(--pt-shadow)' } }}
     >
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
         <PastelIcon tone={tone}>{goalIcon(g)}</PastelIcon>

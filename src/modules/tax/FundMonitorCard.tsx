@@ -1,6 +1,8 @@
 'use client'
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
+import ExpandLessOutlinedIcon from '@mui/icons-material/ExpandLessOutlined'
+import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import FormControlLabel from '@mui/material/FormControlLabel'
@@ -20,12 +22,24 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { useLocale, useT } from '@/i18n/client'
-import { formatPct } from '@/lib/format'
+import { formatDate, formatPct } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { AiViewChip, type AiViewData } from '@/modules/ai/ResearchChips'
 import type { FundMonitor, MonitorFund, PerfView } from '@/server/tax'
 import { addFundPeerAction, removeFundPeerAction, setPeerScopeAction } from '@/server/tax/actions'
-import { DataAsOf, EmptyState, FormDialog, InstrumentPicker, Money, PastelChip, Pct, SectionCard, SortCell, useTableView, type InstrumentOption } from '@/ui'
+import {
+  DataAsOf,
+  EmptyState,
+  FormDialog,
+  InstrumentPicker,
+  Money,
+  PastelChip,
+  Pct,
+  SectionCard,
+  SortCell,
+  useTableView,
+  type InstrumentOption,
+} from '@/ui'
 import { taxMessages, type TaxMessages } from './messages'
 
 const COLS = ['ret1m', 'ret3m', 'ret6m', 'ret1y'] as const
@@ -60,6 +74,9 @@ function reasonTexts(fund: MonitorFund, t: TaxMessages): string[] {
   )
 }
 
+/** "K-X ลดลง …" → keeps Thai as is; lower-cases the first letter of an English reason */
+const lowerFirst = (s: string) => (/^[A-Z][a-z]/.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s)
+
 function PerfCell({ value, leader }: { value: number | null | undefined; leader: boolean }) {
   return (
     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
@@ -79,7 +96,15 @@ function PerfCell({ value, leader }: { value: number | null | undefined; leader:
   )
 }
 
-function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresholdsNote: string; aiView: AiViewData | undefined }) {
+function FundBlock({
+  fund,
+  thresholdsNote,
+  aiView,
+}: {
+  fund: MonitorFund
+  thresholdsNote: string
+  aiView: AiViewData | undefined
+}) {
   const t = useT(taxMessages)
   const router = useRouter()
   const [adding, setAdding] = useState(false)
@@ -88,8 +113,29 @@ function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresh
   const betterIds = new Set(fund.signal.betterPeers.map((b) => b.peerId))
   const better = fund.peers.filter((p) => betterIds.has(p.instrumentId))
   const triggered = fund.signal.triggered
+  const [compareOpen, setCompareOpen] = useState(false)
+  const locale = useLocale()
+  // TAX-06: the rule only flags; when Claude's latest call is to keep the fund, say both in one sentence
+  const aiKeeps =
+    triggered &&
+    aiView &&
+    (aiView.action === 'HOLD' || aiView.action === 'ADD' || aiView.action === 'BUY')
+      ? aiView.action
+      : null
+  const reasons = reasonTexts(fund, t)
 
-  const self: RowData = { id: fund.instrumentId, symbol: fund.symbol, name: fund.name, amc: fund.amc, perf: fund.perf, self: true, sameAmc: true, sameType: true, source: 'SELF', isBetter: false }
+  const self: RowData = {
+    id: fund.instrumentId,
+    symbol: fund.symbol,
+    name: fund.name,
+    amc: fund.amc,
+    perf: fund.perf,
+    self: true,
+    sameAmc: true,
+    sameType: true,
+    source: 'SELF',
+    isBetter: false,
+  }
   const peerRows: RowData[] = fund.peers.map((p) => ({
     id: p.instrumentId,
     symbol: p.symbol,
@@ -124,18 +170,26 @@ function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresh
     }
     return rows.filter((r) => r.perf && r.sameType).length > 1 ? (best?.id ?? null) : null
   }
-  const leaders = Object.fromEntries(([...COLS, 'drawdown1y'] as Col[]).map((c) => [c, leader(c)])) as Record<Col, string | null>
+  const leaders = Object.fromEntries(
+    ([...COLS, 'drawdown1y'] as Col[]).map((c) => [c, leader(c)]),
+  ) as Record<Col, string | null>
 
   const remove = (peerId: string) =>
     start(async () => {
-      const res = await removeFundPeerAction({ instrumentId: fund.instrumentId, peerInstrumentId: peerId })
+      const res = await removeFundPeerAction({
+        instrumentId: fund.instrumentId,
+        peerInstrumentId: peerId,
+      })
       if (!res.ok) return void toast.error(res.error)
       toast.success(t.peerRemoved)
       router.refresh()
     })
   const add = async () => {
     if (!pick) return
-    const res = await addFundPeerAction({ instrumentId: fund.instrumentId, peerInstrumentId: pick.id })
+    const res = await addFundPeerAction({
+      instrumentId: fund.instrumentId,
+      peerInstrumentId: pick.id,
+    })
     if (!res.ok) return void toast.error(res.error)
     toast.success(t.peerAdded)
     setAdding(false)
@@ -145,16 +199,35 @@ function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresh
 
   return (
     <Box sx={{ px: 2.5, py: 2 }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-start' } }}>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1}
+        sx={{ justifyContent: 'space-between', alignItems: { sm: 'flex-start' } }}
+      >
         <Box sx={{ minWidth: 0 }}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
-            <Typography component={Link} href={routes.instrument(fund.instrumentId)} variant="subtitle1" sx={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }}>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}
+          >
+            <Typography
+              component={Link}
+              href={routes.instrument(fund.instrumentId)}
+              variant="subtitle1"
+              sx={{ fontWeight: 700, color: 'inherit', textDecoration: 'none' }}
+            >
               {fund.symbol}
             </Typography>
             <PastelChip tone="accent">{fund.fundType}</PastelChip>
             {fund.amc && <PastelChip tone="grey">{fund.amc}</PastelChip>}
             {triggered ? (
-              <PastelChip tone={better.length ? 'coral' : 'butter'}>{better.length ? t.signalReview : t.signalWatch}</PastelChip>
+              aiKeeps ? (
+                <PastelChip tone="butter">{t.signalRuleOnly}</PastelChip>
+              ) : (
+                <PastelChip tone={better.length ? 'coral' : 'butter'}>
+                  {better.length ? t.signalReview : t.signalWatch}
+                </PastelChip>
+              )
             ) : (
               <PastelChip tone="mint">{t.signalOk}</PastelChip>
             )}
@@ -187,26 +260,61 @@ function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresh
       </Stack>
 
       {triggered && (
-        <Box sx={{ mt: 1.5, p: 1.75, borderRadius: 3, bgcolor: better.length ? 'var(--pt-coral-bg)' : 'var(--pt-butter-bg)' }}>
-          <Typography variant="subtitle2" sx={{ color: better.length ? 'var(--pt-coral-fg)' : 'var(--pt-butter-fg)' }}>
-            {better.length ? t.signalTitleBetter(fund.symbol, better.slice(0, 3).map((p) => p.symbol).join(', ')) : t.signalTitleNoTarget(fund.symbol)}
+        <Box
+          sx={{
+            mt: 1.5,
+            p: 1.75,
+            borderRadius: 3,
+            bgcolor: better.length && !aiKeeps ? 'var(--pt-coral-bg)' : 'var(--pt-butter-bg)',
+          }}
+        >
+          <Typography
+            variant="subtitle2"
+            sx={{ color: better.length && !aiKeeps ? 'var(--pt-coral-fg)' : 'var(--pt-butter-fg)' }}
+          >
+            {better.length
+              ? t.signalTitleBetter(
+                  fund.symbol,
+                  better
+                    .slice(0, 3)
+                    .map((p) => p.symbol)
+                    .join(', '),
+                )
+              : t.signalTitleNoTarget(fund.symbol)}
           </Typography>
           <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5, fontSize: '0.875rem' }}>
-            {reasonTexts(fund, t).map((r) => (
+            {reasons.map((r) => (
               <li key={r}>{r}</li>
             ))}
           </Box>
           {aiView ? (
             <Box sx={{ mt: 1 }}>
+              {aiKeeps && (
+                <Typography variant="body2" sx={{ mb: 0.75 }}>
+                  {t.signalAiDisagree(
+                    lowerFirst(reasons[0] ?? ''),
+                    t[`aiKeep${aiKeeps}`],
+                    formatDate(aiView.asOf, locale, 'dayMonth'),
+                  )}
+                </Typography>
+              )}
               <AiViewChip view={aiView} />
             </Box>
           ) : (
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ display: 'block', mt: 0.75 }}
+            >
               {t.signalAiNote}
             </Typography>
           )}
-          {better.length > 0 && (
-            <Grid container spacing={0.5} sx={{ mt: 1 }}>
+          {better.length > 0 && !aiKeeps && (
+            <Grid
+              container
+              spacing={0.5}
+              sx={{ mt: 1, display: { xs: compareOpen ? 'flex' : 'none', md: 'flex' } }}
+            >
               <Grid size={12}>
                 <Typography variant="caption" sx={{ fontWeight: 700 }}>
                   {t.cautionsTitle}
@@ -225,103 +333,178 @@ function FundBlock({ fund, thresholdsNote, aiView }: { fund: MonitorFund; thresh
         </Box>
       )}
 
-      <Box sx={{ overflowX: 'auto', mt: 1.5, mx: -1 }}>
-        <Table size="small" sx={{ minWidth: 560 }}>
-          <TableHead>
-            <TableRow>
-              <SortCell view={view} col="fund">
-                {t.colFund}
-              </SortCell>
-              <SortCell view={view} col="ret1m" align="right">
-                {t.col1m}
-              </SortCell>
-              <SortCell view={view} col="ret3m" align="right">
-                {t.col3m}
-              </SortCell>
-              <SortCell view={view} col="ret6m" align="right">
-                {t.col6m}
-              </SortCell>
-              <SortCell view={view} col="ret1y" align="right">
-                {t.col1y}
-              </SortCell>
-              <SortCell view={view} col="drawdown1y" align="right">
-                {t.colDd}
-              </SortCell>
-              <TableCell padding="none" sx={{ width: 36 }} />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {[self, ...view.rows].map((r) => (
-              <TableRow key={r.id} sx={r.self ? { bgcolor: 'var(--pt-accent-bg)' } : r.isBetter ? { bgcolor: 'var(--pt-mint-bg)' } : undefined}>
-                <TableCell sx={{ minWidth: 200 }}>
-                  <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }}>
-                    <Typography variant="body2" sx={{ fontWeight: r.self ? 700 : 600 }}>
-                      {r.symbol}
-                    </Typography>
-                    {r.self && <PastelChip tone="accent">{t.monitorYours}</PastelChip>}
-                    {!r.self && !r.sameType && <PastelChip tone="coral">{t.peerOtherType}</PastelChip>}
-                    {!r.self && r.sameType && r.sameAmc && <PastelChip tone="sky">{t.peerSameAmc}</PastelChip>}
-                  </Stack>
-                  {!r.self && (
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                      {[r.amc, r.source === 'USER' ? t.peerUser : t.peerAuto].filter(Boolean).join(' · ')}
-                    </Typography>
-                  )}
-                </TableCell>
-                {r.perf ? (
-                  <>
-                    {COLS.map((c) => (
-                      <PerfCell key={c} value={r.perf![c]} leader={leaders[c] === r.id} />
-                    ))}
-                    <PerfCell value={r.perf.drawdown1y} leader={leaders.drawdown1y === r.id} />
-                  </>
-                ) : (
-                  <TableCell colSpan={5} align="right">
-                    <Typography variant="caption" color="text.secondary">
-                      {t.noPerf}
-                    </Typography>
-                  </TableCell>
-                )}
-                <TableCell padding="none">
-                  {r.source === 'USER' && (
-                    <Tooltip title={t.peerRemove}>
-                      <IconButton size="small" aria-label={`${t.peerRemove} ${r.symbol}`} onClick={() => remove(r.id)} disabled={pending}>
-                        <CloseOutlinedIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                </TableCell>
+      {/* phones: one summary row per fund; the comparison opens on demand */}
+      <Button
+        size="small"
+        onClick={() => setCompareOpen((o) => !o)}
+        endIcon={compareOpen ? <ExpandLessOutlinedIcon /> : <ExpandMoreOutlinedIcon />}
+        sx={{ display: { xs: 'inline-flex', md: 'none' }, mt: 1, px: 0, minWidth: 0 }}
+      >
+        {compareOpen ? t.monitorCompareHide : t.monitorCompare(fund.peers.length)}
+      </Button>
+      <Box sx={{ display: { xs: compareOpen ? 'block' : 'none', md: 'block' } }}>
+        <Box sx={{ overflowX: 'auto', mt: 1.5, mx: -1 }}>
+          <Table size="small" sx={{ minWidth: 560 }}>
+            <TableHead>
+              <TableRow>
+                <SortCell view={view} col="fund">
+                  {t.colFund}
+                </SortCell>
+                <SortCell view={view} col="ret1m" align="right">
+                  {t.col1m}
+                </SortCell>
+                <SortCell view={view} col="ret3m" align="right">
+                  {t.col3m}
+                </SortCell>
+                <SortCell view={view} col="ret6m" align="right">
+                  {t.col6m}
+                </SortCell>
+                <SortCell view={view} col="ret1y" align="right">
+                  {t.col1y}
+                </SortCell>
+                <SortCell view={view} col="drawdown1y" align="right">
+                  {t.colDd}
+                </SortCell>
+                <TableCell padding="none" sx={{ width: 36 }} />
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {[self, ...view.rows].map((r) => (
+                <TableRow
+                  key={r.id}
+                  sx={
+                    r.self
+                      ? { bgcolor: 'var(--pt-accent-bg)' }
+                      : r.isBetter
+                        ? { bgcolor: 'var(--pt-mint-bg)' }
+                        : undefined
+                  }
+                >
+                  <TableCell sx={{ minWidth: 200 }}>
+                    <Stack
+                      direction="row"
+                      spacing={0.75}
+                      sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }}
+                    >
+                      <Typography variant="body2" sx={{ fontWeight: r.self ? 700 : 600 }}>
+                        {r.symbol}
+                      </Typography>
+                      {r.self && <PastelChip tone="accent">{t.monitorYours}</PastelChip>}
+                      {!r.self && !r.sameType && (
+                        <PastelChip tone="coral">{t.peerOtherType}</PastelChip>
+                      )}
+                      {!r.self && r.sameType && r.sameAmc && (
+                        <PastelChip tone="sky">{t.peerSameAmc}</PastelChip>
+                      )}
+                    </Stack>
+                    {!r.self && (
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ display: 'block' }}
+                      >
+                        {[r.amc, r.source === 'USER' ? t.peerUser : t.peerAuto]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Typography>
+                    )}
+                  </TableCell>
+                  {r.perf ? (
+                    <>
+                      {COLS.map((c) => (
+                        <PerfCell key={c} value={r.perf![c]} leader={leaders[c] === r.id} />
+                      ))}
+                      <PerfCell value={r.perf.drawdown1y} leader={leaders.drawdown1y === r.id} />
+                    </>
+                  ) : (
+                    <TableCell colSpan={5} align="right">
+                      <Typography variant="caption" color="text.secondary">
+                        {t.noPerf}
+                      </Typography>
+                    </TableCell>
+                  )}
+                  <TableCell padding="none">
+                    {r.source === 'USER' && (
+                      <Tooltip title={t.peerRemove}>
+                        <IconButton
+                          size="small"
+                          aria-label={`${t.peerRemove} ${r.symbol}`}
+                          onClick={() => remove(r.id)}
+                          disabled={pending}
+                        >
+                          <CloseOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Box>
+        <Stack
+          direction="row"
+          sx={{
+            mt: 1,
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 1,
+          }}
+        >
+          <Typography variant="caption" color="text.secondary">
+            {fund.peers.length === 0
+              ? t.noPeers
+              : rows.some((r) => r.perf)
+                ? t.leaderHint
+                : thresholdsNote}
+          </Typography>
+          <Button size="small" startIcon={<AddOutlinedIcon />} onClick={() => setAdding(true)}>
+            {t.peerAdd}
+          </Button>
+        </Stack>
       </Box>
-      <Stack direction="row" sx={{ mt: 1, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-        <Typography variant="caption" color="text.secondary">
-          {fund.peers.length === 0 ? t.noPeers : rows.some((r) => r.perf) ? t.leaderHint : thresholdsNote}
-        </Typography>
-        <Button size="small" startIcon={<AddOutlinedIcon />} onClick={() => setAdding(true)}>
-          {t.peerAdd}
-        </Button>
-      </Stack>
 
-      <FormDialog open={adding} onClose={() => setAdding(false)} title={t.peerAddTitle(fund.symbol)} onSubmit={add} disabled={!pick} submitLabel={t.peerAdd} cancelLabel={t.cancel}>
+      <FormDialog
+        open={adding}
+        onClose={() => setAdding(false)}
+        title={t.peerAddTitle(fund.symbol)}
+        onSubmit={add}
+        disabled={!pick}
+        submitLabel={t.peerAdd}
+        cancelLabel={t.cancel}
+      >
         <Typography variant="body2" color="text.secondary">
           {t.peerAddHelp(fund.fundType)}
         </Typography>
-        <InstrumentPicker value={pick} onChange={setPick} market="TH_FUND" label={t.peerPick} autoFocus />
+        <InstrumentPicker
+          value={pick}
+          onChange={setPick}
+          market="TH_FUND"
+          label={t.peerPick}
+          autoFocus
+        />
       </FormDialog>
     </Box>
   )
 }
 
 /** TAX-05 fund monitor + the TAX-06 rule-based switch signal, per held tax-saving fund. */
-export function FundMonitorCard({ monitor, aiViews = {} }: { monitor: FundMonitor; aiViews?: Record<string, AiViewData> }) {
+export function FundMonitorCard({
+  monitor,
+  aiViews = {},
+}: {
+  monitor: FundMonitor
+  aiViews?: Record<string, AiViewData>
+}) {
   const t = useT(taxMessages)
   const locale = useLocale()
   const router = useRouter()
   const [pending, start] = useTransition()
-  const note = t.thresholdsNote(monitor.thresholds.drawdownPct, monitor.thresholds.underperformMonths)
+  const note = t.thresholdsNote(
+    monitor.thresholds.drawdownPct,
+    monitor.thresholds.underperformMonths,
+  )
   const toggle = (sameAmcOnly: boolean) =>
     start(async () => {
       const res = await setPeerScopeAction({ sameAmcOnly })
@@ -344,17 +527,39 @@ export function FundMonitorCard({ monitor, aiViews = {} }: { monitor: FundMonito
           <Box sx={{ px: 2.5, pb: 0.5 }}>
             <Tooltip title={t.monitorSameAmcHelp}>
               <FormControlLabel
-                control={<Switch size="small" checked={monitor.sameAmcOnly} disabled={pending} onChange={(e) => toggle(e.target.checked)} />}
+                control={
+                  <Switch
+                    size="small"
+                    checked={monitor.sameAmcOnly}
+                    disabled={pending}
+                    onChange={(e) => toggle(e.target.checked)}
+                  />
+                }
                 label={<Typography variant="body2">{t.monitorSameAmc}</Typography>}
               />
             </Tooltip>
           </Box>
           <Box sx={{ '& > * + *': { borderTop: '1px solid', borderColor: 'divider' } }}>
             {monitor.funds.map((f) => (
-              <FundBlock key={f.instrumentId} fund={f} thresholdsNote={note} aiView={aiViews[f.instrumentId]} />
+              <FundBlock
+                key={f.instrumentId}
+                fund={f}
+                thresholdsNote={note}
+                aiView={aiViews[f.instrumentId]}
+              />
             ))}
           </Box>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 2.5, py: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{
+              display: 'block',
+              px: 2.5,
+              py: 1.5,
+              borderTop: '1px solid',
+              borderColor: 'divider',
+            }}
+          >
             {note}
           </Typography>
         </>

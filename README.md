@@ -34,7 +34,7 @@ npm install
 cp .env.example .env              # then set BETTER_AUTH_SECRET (openssl rand -hex 32) and CRON_SECRET
 npm run db:up                     # Postgres 17 on 127.0.0.1:54331
 npm run db:push                   # create the schema
-npm run seed:demo -- --live       # optional demo data on real prices (omit --live for offline synthetic data)
+npm run seed:demo                 # optional demo data — real prices when MARKET_DATA_MODE=live (--offline forces synthetic data)
 npm run dev                       # http://localhost:3210
 ```
 

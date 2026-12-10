@@ -1,5 +1,5 @@
 /** Notification centre + alert-rule CRUD + delivery settings (ALERT-01/02/04/06). */
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, notInArray, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '@/db'
 import { alertRules, instruments, notifications, portfolios, type NotificationPrefs } from '@/db/schema'
@@ -7,7 +7,7 @@ import type { AlertRuleType, Currency, Market, NotificationChannel, Severity } f
 import { getSettings, updateSettings } from '@/server/core/settings'
 import { invalid, notFound } from '@/server/errors'
 import { isEmailConfigured } from './email'
-import { NOTIFICATION_GROUPS, channelsForGroup, groupKey, isHHmm, type NotificationGroup } from './prefs'
+import { NOTIFICATION_GROUPS, channelsForGroup, groupKey, isHHmm, kindsOfFilter, namedFilterKinds, type NotificationFilter, type NotificationGroup } from './prefs'
 import { countDevices, isPushConfigured, vapidPublicKey } from './push'
 import { USER_RULE_TYPES, ruleKeyPrefix, type UserRuleType } from './rules'
 import { resolveActions } from '@/server/core/inbox'
@@ -26,14 +26,35 @@ export type NotificationView = {
   createdAt: string
 }
 
-export async function listNotifications(userId: string, opts: { limit?: number; unreadOnly?: boolean } = {}): Promise<NotificationView[]> {
+function filterWhere(filter: NotificationFilter | undefined): SQL | undefined {
+  if (!filter || filter === 'ALL') return undefined
+  if (filter === 'OTHER') return notInArray(notifications.kind, namedFilterKinds())
+  return inArray(notifications.kind, kindsOfFilter(filter))
+}
+
+export type NotificationPage = { items: NotificationView[]; hasMore: boolean }
+
+/** A page of the notification history, newest first; `before` = the last row of the previous page. */
+export async function listNotificationPage(
+  userId: string,
+  opts: { limit?: number; filter?: NotificationFilter; /** id of the last row already shown */ before?: string } = {},
+): Promise<NotificationPage> {
+  const limit = Math.max(1, Math.min(200, opts.limit ?? 50))
+  // compare in SQL: created_at has microseconds, a JS Date only milliseconds
+  const before = opts.before
+    ? sql`(${notifications.createdAt}, ${notifications.id}) < (select n2.created_at, n2.id from ${notifications} n2 where n2.id = ${opts.before} and n2.user_id = ${userId})`
+    : undefined
   const rows = await db
     .select()
     .from(notifications)
-    .where(and(eq(notifications.userId, userId), opts.unreadOnly ? isNull(notifications.readAt) : undefined))
-    .orderBy(desc(notifications.createdAt))
-    .limit(opts.limit ?? 100)
-  return rows.map((n) => ({
+    .where(and(eq(notifications.userId, userId), filterWhere(opts.filter), before))
+    .orderBy(desc(notifications.createdAt), desc(notifications.id))
+    .limit(limit + 1)
+  return { items: rows.slice(0, limit).map(toView), hasMore: rows.length > limit }
+}
+
+function toView(n: typeof notifications.$inferSelect): NotificationView {
+  return {
     id: n.id,
     kind: n.kind,
     severity: n.severity,
@@ -43,7 +64,17 @@ export async function listNotifications(userId: string, opts: { limit?: number; 
     read: !!n.readAt,
     pushed: !!n.pushedAt,
     createdAt: n.createdAt.toISOString(),
-  }))
+  }
+}
+
+export async function listNotifications(userId: string, opts: { limit?: number; unreadOnly?: boolean } = {}): Promise<NotificationView[]> {
+  const rows = await db
+    .select()
+    .from(notifications)
+    .where(and(eq(notifications.userId, userId), opts.unreadOnly ? isNull(notifications.readAt) : undefined))
+    .orderBy(desc(notifications.createdAt))
+    .limit(opts.limit ?? 100)
+  return rows.map(toView)
 }
 
 export async function countUnread(userId: string): Promise<number> {

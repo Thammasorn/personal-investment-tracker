@@ -157,7 +157,23 @@ export const theme = createTheme({
     // Tabs are a row of pills; the selected one is filled with the action colour.
     MuiTabs: {
       defaultProps: { variant: 'scrollable', scrollButtons: 'auto', allowScrollButtonsMobile: true },
-      styleOverrides: { root: { minHeight: 44 }, indicator: { display: 'none' }, list: { gap: 6, alignItems: 'center' } },
+      styleOverrides: {
+        root: {
+          minHeight: 44,
+          // a scrollable pill row on a phone: the right edge fades out so a cut-off tab reads as
+          // "more this way" (also where a page turns the scroll buttons off). The row ends with the
+          // same padding, so the last pill is fully visible once scrolled to the end.
+          '@media (max-width: 899.95px)': {
+            '& .MuiTabs-scrollableX': {
+              maskImage: 'linear-gradient(to right, black calc(100% - 32px), transparent)',
+              WebkitMaskImage: 'linear-gradient(to right, black calc(100% - 32px), transparent)',
+            },
+            '& .MuiTabs-scrollableX > .MuiTabs-list': { paddingRight: 32 },
+          },
+        },
+        indicator: { display: 'none' },
+        list: { gap: 6, alignItems: 'center' },
+      },
     },
     MuiTab: {
       styleOverrides: {

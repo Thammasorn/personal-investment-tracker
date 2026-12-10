@@ -257,9 +257,12 @@ export function TreePanel({ onNavigate }: { onNavigate?: () => void }) {
         <Typography component={Link} href={routes.notes()} onClick={onNavigate} sx={{ flex: 1, fontWeight: 700, fontSize: '1rem', color: 'text.primary', textDecoration: 'none' }}>
           <Glyph icon="📒" /> {t.title}
         </Typography>
-        <Button size="small" variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => newPage()} data-testid="notes-new-page">
-          {t.newPage}
-        </Button>
+        {/* the notebook home has its own "หน้าใหม่" in the page header — one button per screen */}
+        {pathname !== routes.notes() && (
+          <Button size="small" variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => newPage()} data-testid="notes-new-page">
+            {t.newPage}
+          </Button>
+        )}
       </Stack>
       <Box sx={{ px: 1.5, pb: 0.5 }}>
         <ButtonBase

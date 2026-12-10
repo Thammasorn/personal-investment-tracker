@@ -280,7 +280,7 @@ export async function getDashboard(userId: string): Promise<DashboardData> {
       mtd: valuation.total.mtd,
       ytd: valuation.total.ytd,
     },
-    priceAsOf: valuation.priceAsOf,
+    priceAsOf: valuation.dataAsOf,
     staleSymbols: [...new Set(valuation.staleHoldings.map((h) => h.symbol))],
     usdThb: valuation.usdThb,
     chart,

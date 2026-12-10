@@ -63,6 +63,10 @@ export function HoldingsTable({ portfolio, aiActions }: { portfolio: PortfolioVi
     search: (h) => [h.symbol, h.name],
   })
   const rows = view.rows
+  // one as-of day for the table — the portfolio's `dataAsOf`, same as its value card — said once in the
+  // caption; only a row whose price is from another (Bangkok) day carries its own date
+  const commonDate = portfolio.dataAsOf
+  const offDate = (h: HoldingView) => !h.dataAsOf || h.dataAsOf !== commonDate
   // the cash line is not a holding: it stays last, and steps aside while searching
   const showCash = portfolio.trackCash && !view.q.trim()
 
@@ -94,9 +98,11 @@ export function HoldingsTable({ portfolio, aiActions }: { portfolio: PortfolioVi
       <Box component="span" className="tnum">
         {formatMoney(h.price, { currency: h.currency, dp: priceDp(h.price) })}
       </Box>
-      <Typography variant="caption" color={h.stale ? 'var(--pt-butter-fg)' : 'text.secondary'} sx={{ display: 'block' }}>
-        {h.priceDate ? formatDate(h.priceDate, locale, 'dayMonth') : t.noPrice}
-      </Typography>
+      {offDate(h) && (
+        <Typography variant="caption" color={h.stale ? 'var(--pt-butter-fg)' : 'text.secondary'} sx={{ display: 'block' }}>
+          {h.dataAsOf ? t.priceOlder(formatDate(h.dataAsOf, locale, 'dayMonth')) : t.noPrice}
+        </Typography>
+      )}
     </>
   )
   const small = { display: 'block', fontSize: '0.75rem', color: 'text.secondary' } as const
@@ -142,6 +148,11 @@ export function HoldingsTable({ portfolio, aiActions }: { portfolio: PortfolioVi
           { key: 'drawdown', label: t.hDrawdown },
         ]}
       />
+      {commonDate && rows.length > 0 && (
+        <Typography variant="caption" color="text.secondary" component="div" sx={{ px: 2.5, pb: 1 }}>
+          {t.pricesClose(formatDate(commonDate, locale))}
+        </Typography>
+      )}
       {rows.length === 0 && !showCash && <NoMatch view={view} />}
 
       {/* desktop */}
@@ -263,7 +274,10 @@ export function HoldingsTable({ portfolio, aiActions }: { portfolio: PortfolioVi
                 [
                   [t.hQty, formatQty(h.quantity)],
                   [t.hAvgCost, formatMoney(h.avgCost, { currency: h.currency, dp: priceDp(h.avgCost) })],
-                  [`${t.hPrice}${h.priceDate ? ` · ${formatDate(h.priceDate, locale, 'dayMonth')}` : ''}`, formatMoney(h.price, { currency: h.currency, dp: priceDp(h.price) })],
+                  [
+                    offDate(h) && h.dataAsOf ? `${t.hPrice} · ${formatDate(h.dataAsOf, locale, 'dayMonth')}` : t.hPrice,
+                    formatMoney(h.price, { currency: h.currency, dp: priceDp(h.price) }),
+                  ],
                   [t.hWeight, formatPct(h.weightPct, { dp: 1 })],
                   [t.hDay, <Pct key="d" value={h.dayChangePct} />],
                   [t.hDrawdown, <Pct key="dd" value={h.drawdownPct} sign={false} colored={h.drawdownPct <= -10} dp={1} />],

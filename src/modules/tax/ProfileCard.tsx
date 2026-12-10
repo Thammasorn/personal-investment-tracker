@@ -19,7 +19,7 @@ import { formatPct } from '@/lib/format'
 import type { TaxPlannerView } from '@/server/tax'
 import { saveTaxProfileAction } from '@/server/tax/actions'
 import { EmptyState, FormDialog, KeyValue, Money, NumberField, PastelChip, SectionCard } from '@/ui'
-import { DEDUCTION_PRESETS, fromDisplayYear, groupLabel, presetLabel } from './labels'
+import { DEDUCTION_PRESETS, fromDisplayYear, groupLabel, presetLabel, withCommas } from './labels'
 import { taxMessages } from './messages'
 
 type Row = { id: number; key: string; label: string; amount: string; groupCapKey: string }
@@ -197,7 +197,7 @@ function ProfileDialog({
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
         <NumberField
           label={t.income}
-          value={income}
+          value={withCommas(income)}
           onValueChange={setIncome}
           unit="฿"
           unitPosition="start"
@@ -229,7 +229,7 @@ function ProfileDialog({
         <Stack key={r.id} direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 2.5, sm: 1.5 }} sx={{ alignItems: { sm: 'center' } }}>
           <TextField label={t.deductionLabel} value={r.label} onChange={(e) => patch(r.id, { label: e.target.value })} size="small" sx={{ flex: 2 }} />
           <Stack direction="row" spacing={1} sx={{ flex: 3, alignItems: 'center' }}>
-            <NumberField label={t.deductionAmount} value={r.amount} onValueChange={(v) => patch(r.id, { amount: v })} unit="฿" unitPosition="start" size="small" sx={{ flex: 1 }} />
+            <NumberField label={t.deductionAmount} value={withCommas(r.amount)} onValueChange={(v) => patch(r.id, { amount: v })} unit="฿" unitPosition="start" size="small" sx={{ flex: 1 }} />
             {groupCapKeys.length > 0 && (
               <TextField
                 select

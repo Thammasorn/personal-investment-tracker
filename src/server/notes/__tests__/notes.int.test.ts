@@ -11,6 +11,7 @@ import { makeInstrument, makePortfolio } from '../../../../tests/helpers/factori
 import { useTestDb } from '../../../../tests/helpers/db'
 import { classifyUpload, openDownload, removeStored, storeUpload } from '../files'
 import {
+  addIdeaCard,
   appendMarkdownToPage,
   createNotePage,
   ensureSystemFolder,
@@ -24,6 +25,7 @@ import {
   applyTemplate,
   createPage,
   duplicatePage,
+  fixGeneratedTitleEra,
   getPageRow,
   getPageView,
   listIdeas,
@@ -545,3 +547,46 @@ describe('folders', () => {
     expect((await listTree(u)).find((n) => n.id === b.id)).toMatchObject({ parentId: folder.id, depth: 1 })
   })
 })
+
+describe('addIdeaCard', () => {
+  it('NOTE-06 / IDEA-07: puts an idea on the board from outside notes, once per instrument', async () => {
+    const u = await t.user()
+    const inst = await makeInstrument()
+    const a = await addIdeaCard(u, { title: `ไอเดีย: ${inst.symbol}`, instrumentId: inst.id, source: 'STOCK_IDEAS', conviction: 3 })
+    expect(a.created).toBe(true)
+    const [row] = await db.select().from(notePages).where(eq(notePages.id, a.id))
+    expect(row).toMatchObject({ type: 'IDEA', lastEditedBy: 'SYSTEM' })
+    expect(row!.props).toMatchObject({ status: 'NEW', symbols: [inst.symbol], conviction: 3, tags: ['จากไอเดียหุ้น'] })
+    expect(row!.contentText.length).toBeGreaterThan(0) // IDEA template
+    const links = await db.select().from(noteLinks).where(eq(noteLinks.pageId, a.id))
+    expect(links.map((l) => [l.entityType, l.entityId])).toEqual([['INSTRUMENT', inst.id]])
+
+    const again = await addIdeaCard(u, { title: 'อีกครั้ง', instrumentId: inst.id, source: 'STOCK_IDEAS' })
+    expect(again).toEqual({ id: a.id, created: false })
+    const free = await addIdeaCard(u, { title: 'ธีม AI infra', source: 'USER', markdown: 'จดไว้ก่อน' })
+    expect(free.created).toBe(true)
+    await expect(addIdeaCard(u, { title: '  ', source: 'USER' })).rejects.toThrow()
+  })
+})
+
+describe('calendar era of generated titles', () => {
+  it('NOTE-14: AI / system titles are written in ค.ศ.; the one-off fix converts old ones and leaves user titles', async () => {
+    const u = await t.user()
+    const ai = await createNotePage(u, { title: 'ไอเดียหุ้นประจำสัปดาห์ 9 ธ.ค. 2569', type: 'AI_RESEARCH', lastEditedBy: 'AI' })
+    expect((await getPageRow(u, ai.id)).title).toBe('ไอเดียหุ้นประจำสัปดาห์ 9 ธ.ค. 2026')
+    const mine = await createNotePage(u, { title: 'จดเอง 9 ธ.ค. 2569' })
+    expect((await getPageRow(u, mine.id)).title).toBe('จดเอง 9 ธ.ค. 2569')
+
+    // rows written before the rule
+    const old = await createNotePage(u, { title: 'placeholder', type: 'REVIEW', lastEditedBy: 'SYSTEM' })
+    await db.update(notePages).set({ title: 'ทบทวนประจำเดือน พ.ย. 2569' }).where(eq(notePages.id, old.id))
+    const before = (await getPageRow(u, old.id)).updatedAt
+    expect(await fixGeneratedTitleEra(u)).toBe(1)
+    const after = await getPageRow(u, old.id)
+    expect(after.title).toBe('ทบทวนประจำเดือน พ.ย. 2026')
+    expect(after.updatedAt.getTime()).toBe(before.getTime())
+    expect((await getPageRow(u, mine.id)).title).toBe('จดเอง 9 ธ.ค. 2569')
+    expect(await fixGeneratedTitleEra(u)).toBe(0)
+  })
+})
+

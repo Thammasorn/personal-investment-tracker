@@ -215,8 +215,15 @@ export type BucketDetail = {
   recent: BucketTxView[]
   goal: { id: string; name: string; icon: string | null } | null
   goalOptions: { id: string; name: string; icon: string | null }[]
-  /** TAX-03 link: this year's planned tax-fund purchases, when a tax profile exists */
-  taxPlan: { year: number; planned: number | null } | null
+  /**
+   * TAX-03 link. `plan` is null when the year has no plan targets. When the plan is linked to this
+   * bucket, `gap` is the same number /tax shows (projection at due − still to buy); `inSync` = the
+   * bucket's target / due date already follow the plan.
+   */
+  taxPlan: {
+    year: number
+    plan: { totalTarget: number; bought: number; remaining: number; endDate: ISODate; linkedHere: boolean; inSync: boolean; gap: number | null } | null
+  } | null
   /** other portfolio already archived / removed */
   portfolioMissing: boolean
 }

@@ -18,7 +18,7 @@ import { routes } from '@/lib/routes'
 import type { TaxConfigView } from '@/server/tax/config'
 import { createTaxYearAction, setConfigVerifiedAction, updateYearConfigAction } from '@/server/tax/actions'
 import { FormDialog, NumberField, SectionCard } from '@/ui'
-import { groupLabel } from './labels'
+import { groupLabel, nextGroupKey, withCommas } from './labels'
 import { taxMessages } from './messages'
 
 let seq = 0
@@ -112,7 +112,7 @@ export function GeneralRulesCard({ view }: { view: TaxConfigView }) {
                 <NumberField
                   size="small"
                   label={t.cfgBracketUpTo}
-                  value={b.upTo}
+                  value={withCommas(b.upTo)}
                   onValueChange={(v) => setBracket(b.id, { upTo: v })}
                   placeholder={t.cfgBracketRest}
                   helperText={b.upTo === '' ? t.cfgBracketRest : undefined}
@@ -153,10 +153,10 @@ export function GeneralRulesCard({ view }: { view: TaxConfigView }) {
             <NumberField fullWidth size="small" label={t.cfgExpensePct} unit="%" value={form.expensePct} onValueChange={(v) => patch({ expensePct: v })} />
           </Grid>
           <Grid size={{ xs: 12, sm: 4 }}>
-            <NumberField fullWidth size="small" label={t.cfgExpenseCap} unit="฿" unitPosition="start" value={form.expenseCap} onValueChange={(v) => patch({ expenseCap: v })} />
+            <NumberField fullWidth size="small" label={t.cfgExpenseCap} unit="฿" unitPosition="start" value={withCommas(form.expenseCap)} onValueChange={(v) => patch({ expenseCap: v })} />
           </Grid>
           <Grid size={{ xs: 12, sm: 4 }}>
-            <NumberField fullWidth size="small" label={t.cfgPersonal} unit="฿" unitPosition="start" value={form.personal} onValueChange={(v) => patch({ personal: v })} />
+            <NumberField fullWidth size="small" label={t.cfgPersonal} unit="฿" unitPosition="start" value={withCommas(form.personal)} onValueChange={(v) => patch({ personal: v })} />
           </Grid>
         </Grid>
 
@@ -168,22 +168,15 @@ export function GeneralRulesCard({ view }: { view: TaxConfigView }) {
           <Stack spacing={2.5}>
             {form.groups.map((g) => (
               <Stack key={g.id} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-                <TextField
-                  size="small"
-                  label={t.cfgGroupKey}
-                  value={g.key}
-                  onChange={(e) => setGroup(g.id, { key: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '') })}
-                  helperText={g.key ? groupLabel(g.key, t) : undefined}
-                  sx={{ flex: 1, minWidth: 0 }}
-                />
-                <NumberField size="small" label={t.cfgGroupCap} unit="฿" unitPosition="start" value={g.cap} onValueChange={(v) => setGroup(g.id, { cap: v })} sx={{ flex: 1, minWidth: 0 }} />
+                <TextField size="small" label={t.cfgGroupKey} value={groupLabel(g.key, t)} disabled sx={{ flex: 1, minWidth: 0 }} />
+                <NumberField size="small" label={t.cfgGroupCap} unit="฿" unitPosition="start" value={withCommas(g.cap)} onValueChange={(v) => setGroup(g.id, { cap: v })} sx={{ flex: 1, minWidth: 0 }} />
                 <IconButton aria-label={t.remove} size="small" sx={{ mt: 0.75 }} onClick={() => patch({ groups: form.groups.filter((x) => x.id !== g.id) })}>
                   <DeleteOutlineOutlinedIcon fontSize="small" />
                 </IconButton>
               </Stack>
             ))}
           </Stack>
-          <Button size="small" startIcon={<AddOutlinedIcon />} sx={{ mt: 1 }} onClick={() => patch({ groups: [...form.groups, { id: nextId(), key: '', cap: '' }] })}>
+          <Button size="small" startIcon={<AddOutlinedIcon />} sx={{ mt: 1 }} onClick={() => patch({ groups: [...form.groups, { id: nextId(), key: nextGroupKey(form.groups.map((x) => x.key)), cap: '' }] })}>
             {t.cfgGroupAdd}
           </Button>
         </Box>

@@ -6,10 +6,12 @@ import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
+import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
+import Switch from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
@@ -18,7 +20,8 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useLocale, useT } from '@/i18n/client'
-import { formatDate } from '@/lib/format'
+import type { Locale } from '@/domain/enums'
+import { formatDate, intlLocale } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { addJournalAction, deleteJournalAction, expandJournalAction } from '@/server/review/actions'
 import type { JournalEntryView, JournalFilters } from '@/server/review/journal'
@@ -43,8 +46,8 @@ const KIND_TONE: Record<string, PastelName> = {
 }
 const MOOD_EMOJI: Record<string, string> = { CALM: '😌', CONFIDENT: '💪', ANXIOUS: '😟', FOMO: '😵‍💫', UNSURE: '🤔' }
 
-const timeOf = (iso: string, locale: string) =>
-  new Intl.DateTimeFormat(locale === 'th' ? 'th-TH' : 'en-US', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+const timeOf = (iso: string, locale: Locale) =>
+  new Intl.DateTimeFormat(intlLocale(locale), { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 
 type Props = {
   entries: JournalEntryView[]
@@ -62,6 +65,7 @@ export function JournalView({ entries, filters, instruments, portfolios }: Props
   const [adding, setAdding] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const filtered = !!(filters.kind || filters.mood || filters.instrumentId)
+  const showSystem = filters.show === 'all' || !!filters.kind
 
   const setFilter = (patch: Partial<JournalFilters>) => router.push(routes.journal({ ...filters, ...patch }))
 
@@ -139,6 +143,23 @@ export function JournalView({ entries, filters, instruments, portfolios }: Props
             </MenuItem>
           ))}
         </TextField>
+        <FormControlLabel
+          sx={{ ml: 0.5 }}
+          control={
+            <Switch
+              size="small"
+              checked={showSystem}
+              disabled={!!filters.kind}
+              onChange={(e) => setFilter({ show: e.target.checked ? 'all' : undefined })}
+              slotProps={{ input: { 'aria-describedby': 'journal-system-help' } }}
+              data-testid="journal-show-system"
+            />
+          }
+          label={<Typography variant="body2">{t.jShowSystem}</Typography>}
+        />
+        <Typography id="journal-system-help" variant="caption" color="text.secondary" sx={{ alignSelf: 'center', flexBasis: { xs: '100%', md: 'auto' } }}>
+          {t.jShowSystemHelp}
+        </Typography>
         {filtered && (
           <Button onClick={() => router.push(routes.journal())} size="small">
             {t.jClear}
@@ -176,6 +197,16 @@ export function JournalView({ entries, filters, instruments, portfolios }: Props
                       <PastelChip tone={KIND_TONE[e.kind] ?? 'grey'} size="small">
                         {t.kinds[e.kind] ?? e.kind}
                       </PastelChip>
+                      {e.auto && (
+                        <PastelChip tone="grey" size="small" data-testid="journal-auto">
+                          {t.jAuto}
+                        </PastelChip>
+                      )}
+                      {e.repeats > 0 && (
+                        <Typography variant="caption" color="text.secondary">
+                          {t.jRepeats(e.repeats + 1)}
+                        </Typography>
+                      )}
                       {e.mood && (
                         <Typography variant="caption" color="text.secondary">
                           <Glyph icon={MOOD_EMOJI[e.mood]} /> {t.moods[e.mood] ?? e.mood}

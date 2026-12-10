@@ -12,7 +12,7 @@
  *                                         AI-15 daily asset research (./research), follow-ups (./followups)
  *   getAiViewsFor(userId, items)          newest AI action per instrument for rule-flag pages (./views)
  *
- * Action items raised: `ai:rec:<recommendationId>` (AI_RECOMMENDATION | SWITCH_FUND, source AI),
+ * Action items raised: `ai:rec:<subject>` (one card per subject, see ./subject; HOLD / info advice makes none) (AI_RECOMMENDATION | SWITCH_FUND, source AI),
  * `ai:stale:<type>:<last report date|none>` (AI_STALE, from ./rules).
  */
 export { buildSnapshot } from './snapshot'

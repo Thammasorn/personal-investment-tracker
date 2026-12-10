@@ -13,12 +13,12 @@ import Typography from '@mui/material/Typography'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMemo, useState } from 'react'
-import type { Severity } from '@/domain/enums'
+import { todayBkk } from '@/domain/dates'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { ActionView, InboxData } from '@/server/dashboard/inbox'
-import { SEVERITY_TONE } from '@/theme/tokens'
+import { SEVERITY_TONE, pastel } from '@/theme/tokens'
 import { EmptyState, PageHeader, PastelIcon } from '@/ui/Cards'
 import { PastelChip, SeverityChip } from '@/ui/Chips'
 import { kindLabel, kindMeta } from '../kinds'
@@ -26,10 +26,18 @@ import { useMaskAmounts } from '../privacy'
 import { dashboardMessages } from '../messages'
 import { ActionDetail, StatusPill } from './ActionDetail'
 import { Glyph } from '@/ui/Glyph'
+import { aiViewOf } from './ai-view'
+import { inboxMessages } from './messages'
+import { GROUP_VISIBLE, bodyPreview, prioritise, type PriorityGroup } from './priority'
 
 export type InboxTab = 'todo' | 'snoozed' | 'decided'
 const TABS: InboxTab[] = ['todo', 'snoozed', 'decided']
-const SEVERITY_ORDER: Severity[] = ['CRITICAL', 'NORMAL', 'INFO']
+const GROUP_DOT: Record<PriorityGroup, string> = {
+  urgent: SEVERITY_TONE.CRITICAL.main,
+  soon: pastel.peach.main,
+  consider: SEVERITY_TONE.NORMAL.main,
+  info: SEVERITY_TONE.INFO.main,
+}
 
 const clamp = (lines: number) => ({ display: '-webkit-box', WebkitLineClamp: lines, WebkitBoxOrient: 'vertical' as const, overflow: 'hidden' })
 
@@ -38,7 +46,10 @@ function InboxCard({ item, onOpen }: { item: ActionView; onOpen: (id: string) =>
   const locale = useLocale()
   const meta = kindMeta(item.kind)
   const mask = useMaskAmounts()
+  const ti = useT(inboxMessages)
   const decided = item.status === 'DONE' || item.status === 'REJECTED' || item.status === 'EXPIRED'
+  const preview = bodyPreview(item.body)
+  const aiView = aiViewOf(item)
   return (
     <Paper variant="outlined" sx={{ overflow: 'hidden', opacity: decided ? 0.92 : 1 }}>
       <ButtonBase
@@ -52,9 +63,14 @@ function InboxCard({ item, onOpen }: { item: ActionView; onOpen: (id: string) =>
         </PastelIcon>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography sx={{ fontWeight: 600, fontSize: '0.95rem', lineHeight: 1.4, ...clamp(2) }}>{mask(item.title)}</Typography>
-          {item.body && (
+          {preview && (
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, ...clamp(2) }}>
-              {mask(item.body)}
+              {mask(preview)}
+            </Typography>
+          )}
+          {aiView && (
+            <Typography variant="caption" sx={{ mt: 0.5, color: pastel.lilac.fg, ...clamp(1) }} data-testid="inbox-ai-view">
+              <Glyph icon="✨" /> {ti.aiAgrees}: {mask(aiView.summary ?? aiView.title)}
             </Typography>
           )}
           <Stack direction="row" sx={{ mt: 1, alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5 }}>
@@ -84,9 +100,36 @@ function InboxCard({ item, onOpen }: { item: ActionView; onOpen: (id: string) =>
   )
 }
 
-function Group({ title, hint, dot, count, children }: { title: string; hint?: string; dot?: string; count: number; children: React.ReactNode }) {
+/** One priority group: the first `visible` cards, the rest behind "ดูอีก N รายการ". */
+function FoldedGroup({ group, items, onOpen }: { group: PriorityGroup; items: ActionView[]; onOpen: (id: string) => void }) {
+  const ti = useT(inboxMessages)
+  const [all, setAll] = useState(false)
+  const limit = GROUP_VISIBLE[group]
+  // never fold a single leftover card
+  const shown = all || items.length <= limit + 1 ? items : items.slice(0, limit)
+  const hidden = items.length - shown.length
   return (
-    <Box component="section">
+    <Group title={ti.group[group]} hint={ti.groupHint[group] || undefined} dot={GROUP_DOT[group]} count={items.length} testId={`inbox-group-${group}`}>
+      {shown.map((a) => (
+        <InboxCard key={a.id} item={a} onOpen={onOpen} />
+      ))}
+      {hidden > 0 && (
+        <Button onClick={() => setAll(true)} color="inherit" sx={{ alignSelf: 'flex-start', color: 'text.secondary' }} data-testid={`inbox-more-${group}`}>
+          {ti.showMore(hidden)}
+        </Button>
+      )}
+      {all && items.length > limit + 1 && (
+        <Button onClick={() => setAll(false)} color="inherit" sx={{ alignSelf: 'flex-start', color: 'text.secondary' }}>
+          {ti.showLess}
+        </Button>
+      )}
+    </Group>
+  )
+}
+
+function Group({ title, hint, dot, count, children, testId }: { title: string; hint?: string; dot?: string; count: number; children: React.ReactNode; testId?: string }) {
+  return (
+    <Box component="section" data-testid={testId}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1, px: 0.5 }}>
         {dot && <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: dot }} />}
         <Typography variant="subtitle2" component="h2" sx={{ fontWeight: 600 }}>
@@ -148,7 +191,7 @@ export function InboxView({ data, linked, missing }: { data: InboxData; linked: 
   const open = (id: string) => go(tab, id)
   const close = () => go(tab, undefined, 'replace')
 
-  const bySeverity = (sev: Severity) => data.open.filter((a) => a.severity === sev)
+  const groups = useMemo(() => prioritise(data.open, todayBkk()), [data.open])
   // the badge counts what still needs a decision — same number as the nav badge and the dashboard
   // (INFO items are listed under "แจ้งให้ทราบ" but are not counted as to-dos)
   const counts: Record<InboxTab, number> = {
@@ -213,17 +256,9 @@ export function InboxView({ data, linked, missing }: { data: InboxData; linked: 
                   <Typography sx={{ fontWeight: 600, color: 'var(--pt-mint-fg)' }}>{t.inbox.emptyTodo}</Typography>
                 </Paper>
               )}
-              {SEVERITY_ORDER.map((sev) => {
-                const items = bySeverity(sev)
-                if (items.length === 0) return null
-                return (
-                  <Group key={sev} title={t.inbox.group[sev]} dot={SEVERITY_TONE[sev].main} count={items.length}>
-                    {items.map((a) => (
-                      <InboxCard key={a.id} item={a} onOpen={open} />
-                    ))}
-                  </Group>
-                )
-              })}
+              {groups.map((g) => (
+                <FoldedGroup key={g.group} group={g.group} items={g.items} onOpen={open} />
+              ))}
               {data.accepted.length > 0 && (
                 <Group title={t.inbox.acceptedGroup} hint={t.inbox.acceptedHint} dot="var(--pt-sky)" count={data.accepted.length}>
                   {data.accepted.map((a) => (

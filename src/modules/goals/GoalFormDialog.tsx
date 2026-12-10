@@ -1,6 +1,6 @@
 'use client'
 import Box from '@mui/material/Box'
-import ButtonBase from '@mui/material/ButtonBase'
+import Checkbox from '@mui/material/Checkbox'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
@@ -12,12 +12,14 @@ import { addYears, todayBkk } from '@/domain/dates'
 import { useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
 import { createGoalAction, updateGoalAction } from '@/server/goals/actions'
-import type { GoalSummary } from '@/server/goals/goals'
-import { pastel } from '@/theme/tokens'
+import type { GoalSummary, LinkCandidate } from '@/server/goals/goals'
+import { formatMoney, formatPct } from '@/lib/format'
+import { PastelChip } from '@/ui/Chips'
 import { DateField } from '@/ui/DateField'
 import { FormDialog } from '@/ui/FormDialog'
 import { NumberField } from '@/ui/NumberField'
 import { CATEGORY_ICON } from './GoalBits'
+import { IconPicker } from './IconPicker'
 import { goalsMessages } from './messages'
 import { Glyph } from '@/ui/Glyph'
 
@@ -49,12 +51,19 @@ const toDraft = (g?: GoalSummary): Draft => ({
 })
 
 /** GOAL-01: create / edit a goal. */
-export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose: () => void; goal?: GoalSummary }) {
+const keyOf = (c: Pick<LinkCandidate, 'kind' | 'id'>) => `${c.kind}:${c.id}`
+
+/**
+ * GOAL-01: create / edit a goal. When creating, the money for it (portfolios — the share no other
+ * goal owns, GOAL-08 — and savings buckets) can be linked in the same step.
+ */
+export function GoalFormDialog({ open, onClose, goal, candidates = [] }: { open: boolean; onClose: () => void; goal?: GoalSummary; candidates?: LinkCandidate[] }) {
   const t = useT(goalsMessages)
   const router = useRouter()
   const [d, setD] = useState<Draft>(() => toDraft(goal))
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [links, setLinks] = useState<string[]>([])
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((cur) => ({ ...cur, [k]: v }))
 
   const submit = async () => {
@@ -70,18 +79,28 @@ export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose
       monthlyContribution: Number(d.monthlyContribution || 0),
       note: d.note || null,
     }
-    const res = goal ? await updateGoalAction({ id: goal.id, ...input }) : await createGoalAction(input)
+    const res = goal
+      ? await updateGoalAction({ id: goal.id, ...input })
+      : await createGoalAction({
+          ...input,
+          links: links.map((k) => {
+            const [kind, id] = k.split(':') as ['PORTFOLIO' | 'BUCKET', string]
+            return { kind, id }
+          }),
+        })
     setBusy(false)
     if (!res.ok) {
       setErrors(res.fieldErrors ?? {})
       toast.error(res.error)
       return
     }
-    toast.success(t.saved)
+    if (!goal && 'linkFailed' in res.data && Number(res.data.linkFailed) > 0) toast.warning(t.form.linkSomeFailed)
+    else toast.success(t.saved)
     setErrors({})
     onClose()
     if (!goal) {
       setD(toDraft())
+      setLinks([])
       router.push(routes.goal(res.data.id))
     } else router.refresh()
   }
@@ -103,7 +122,8 @@ export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose
         <TextField select label={t.form.category} value={d.category} onChange={(e) => set('category', e.target.value)} fullWidth>
           {CATEGORIES.map((c) => (
             <MenuItem key={c} value={c}>
-              {CATEGORY_ICON[c]} {t.category[c]}
+              <Glyph icon={CATEGORY_ICON[c]} sx={{ mr: 1 }} />
+              {t.category[c]}
             </MenuItem>
           ))}
         </TextField>
@@ -115,26 +135,7 @@ export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose
           ))}
         </TextField>
       </Stack>
-      <Box>
-        <Typography variant="caption" color="text.secondary">
-          {t.form.icon}
-        </Typography>
-        <Stack useFlexGap direction="row" spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5, mt: 0.5 }}>
-          {ICONS.map((i) => {
-            const active = (d.icon || CATEGORY_ICON[d.category]) === i
-            return (
-              <ButtonBase
-                key={i}
-                onClick={() => set('icon', i)}
-                aria-pressed={active}
-                sx={{ width: 40, height: 40, borderRadius: 2, fontSize: 20, bgcolor: active ? pastel.accent.bg : 'transparent', border: '1px solid', borderColor: active ? pastel.accent.main : 'divider', color: active ? pastel.accent.fg : 'text.primary' }}
-              >
-                <Glyph icon={i} />
-              </ButtonBase>
-            )
-          })}
-        </Stack>
-      </Box>
+      <IconPicker label={t.form.icon} icons={ICONS} value={d.icon || CATEGORY_ICON[d.category] || ''} onChange={(i) => set('icon', i)} />
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 3, sm: 2 }}>
         <NumberField
           label={t.form.targetAmount}
@@ -168,6 +169,50 @@ export function GoalFormDialog({ open, onClose, goal }: { open: boolean; onClose
           fullWidth
         />
       </Stack>
+      {!goal && candidates.length > 0 && (
+        <TextField
+          select
+          label={t.form.links}
+          value={links}
+          onChange={(e) => setLinks(typeof e.target.value === 'string' ? e.target.value.split(',') : (e.target.value as string[]))}
+          helperText={t.form.linksHelp}
+          fullWidth
+          slotProps={{
+            select: {
+              multiple: true,
+              renderValue: (sel) => (
+                <Stack direction="row" useFlexGap spacing={0.5} sx={{ flexWrap: 'wrap', rowGap: 0.5 }}>
+                  {(sel as string[]).map((k) => (
+                    <PastelChip key={k} tone="grey">
+                      {candidates.find((c) => keyOf(c) === k)?.name ?? ''}
+                    </PastelChip>
+                  ))}
+                </Stack>
+              ),
+            },
+          }}
+        >
+          {candidates.map((c) => {
+            const k = keyOf(c)
+            const full = c.kind === 'PORTFOLIO' && c.freePct <= 0
+            return (
+              <MenuItem key={k} value={k} disabled={full}>
+                <Checkbox size="small" checked={links.includes(k)} sx={{ p: 0, mr: 1 }} />
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="body2">{c.name}</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {c.kind === 'BUCKET' ? t.form.linkBucket : t.form.linkPortfolio}
+                    {' · '}
+                    {formatMoney(c.valueThb, { dp: 0 })}
+                    {c.kind === 'PORTFOLIO' && c.freePct < 100 && ` · ${full ? t.form.linkFull : t.form.linkFree(formatPct(c.freePct, { dp: 0 }))}`}
+                    {c.kind === 'BUCKET' && c.goalName && ` · ${t.form.linkMoves(c.goalName)}`}
+                  </Typography>
+                </Box>
+              </MenuItem>
+            )
+          })}
+        </TextField>
+      )}
       <TextField label={t.form.note} value={d.note} onChange={(e) => set('note', e.target.value)} multiline minRows={2} fullWidth />
     </FormDialog>
   )

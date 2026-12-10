@@ -22,7 +22,7 @@ import { getSettings } from '@/server/core/settings'
 import { computeValuation, type Valuation } from '@/server/core/valuation'
 import { getGoalSummaries, type GoalSummary } from './goals'
 import { getCurrentPolicies } from './policy'
-import { assumptionsOf, getGoalRiskModels, goalChance, type GoalChance, type GoalRiskModel } from './risk'
+import { assumptionsOf, getGoalRiskModels, goalChance, returnOffset, type GoalChance, type GoalRiskModel } from './risk'
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 
@@ -319,10 +319,13 @@ export async function getGoalAiReview(userId: string, goal: GoalSummary, model: 
   let before: GoalAiReview['before'] | null = null
   let after: GoalAiReview['after'] = null
   if (model) {
-    before = { ...goalChance(goal, model, today), volPct: model.volPct, returnPct: model.returnPct }
+    // one return assumption: the goal's own; a proposed mix moves it by what the model says the mix changes
+    const offset = returnOffset(goal, model)
+    before = { ...goalChance(goal, model, today), volPct: model.volPct, returnPct: goal.expectedReturnPct }
     const changes = proposedMix?.length || review.monthly_contribution_thb != null || review.target_date || review.target_thb != null
     if (changes) {
-      const moments = proposedMix?.length ? portfolioMoments(proposedMix, assumptionsOf(model.groups)) : { returnPct: model.returnPct, volPct: model.volPct }
+      const raw = proposedMix?.length ? portfolioMoments(proposedMix, assumptionsOf(model.groups)) : { returnPct: model.returnPct, volPct: model.volPct }
+      const moments = { returnPct: raw.returnPct + offset, volPct: raw.volPct }
       const proposed = {
         ...goal,
         targetDate: review.target_date && review.target_date > today ? review.target_date : goal.targetDate,

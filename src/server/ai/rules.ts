@@ -23,6 +23,7 @@ import { AI_REPORT_TYPES, type AiReportType } from '@/domain/enums'
 import { routes } from '@/lib/routes'
 import { resolveActions, upsertAction } from '@/server/core/inbox'
 import type { RuleContext } from '@/server/core/rules'
+import { reconcileAiActions } from './dedupe'
 import { expireFollowUps } from './followups'
 import { expireQuestions } from './questions'
 import { listAiRuns } from './status'
@@ -36,6 +37,8 @@ export async function evaluate(ctx: RuleContext): Promise<void> {
   const { userId, today } = ctx
   await expireFollowUps(userId, today)
   await expireQuestions(userId, today)
+  // one open card per AI subject; rule cards (evaluated before this module) absorb AI duplicates
+  await reconcileAiActions(userId)
   const [tok] = await db
     .select({ first: min(apiTokens.createdAt), active: sql<number>`count(*) filter (where ${apiTokens.revokedAt} is null and (${apiTokens.expiresAt} is null or ${apiTokens.expiresAt} > now()))::int` })
     .from(apiTokens)

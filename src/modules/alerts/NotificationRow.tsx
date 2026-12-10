@@ -21,8 +21,13 @@ export function timeAgo(iso: string, t: AlertsMessages, locale: Locale, now: num
   return formatDate(iso, locale, 'dayMonth')
 }
 
-/** One notification: unread dot, kind icon, title, text, age. Tapping opens its deep link (ALERT-06). */
-export function NotificationRow({ n, onOpen, dense }: { n: NotificationView; onOpen: (n: NotificationView) => void; dense?: boolean }) {
+/**
+ * One notification: kind icon, title, text, age. Unread = a small ink dot + bold title on the
+ * normal background (no fill — a page of unread rows must not turn into a wall of colour).
+ * `repeats` > 1 when the same alert came several times and the list collapsed them.
+ * Tapping opens its deep link (ALERT-06).
+ */
+export function NotificationRow({ n, onOpen, dense, repeats = 1 }: { n: NotificationView; onOpen: (n: NotificationView) => void; dense?: boolean; repeats?: number }) {
   const t = useT(alertsMessages)
   const td = useT(dashboardMessages)
   const mask = useMaskAmounts()
@@ -41,19 +46,19 @@ export function NotificationRow({ n, onOpen, dense }: { n: NotificationView; onO
         gap: 1.5,
         px: dense ? 2 : 2.5,
         py: dense ? 1.25 : 1.5,
-        bgcolor: n.read ? 'transparent' : 'var(--pt-accent-bg)',
-        '&:hover': { bgcolor: n.read ? 'action.hover' : 'var(--pt-accent-bg)' },
+        bgcolor: 'transparent',
+        '&:hover': { bgcolor: 'action.hover' },
       }}
     >
-      <PastelIcon tone={meta.tone} size={dense ? 34 : 38} sx={n.read ? undefined : { bgcolor: 'background.paper' }}>
+      <PastelIcon tone={meta.tone} size={dense ? 34 : 38}>
         {meta.icon}
       </PastelIcon>
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <Typography sx={{ fontWeight: n.read ? 500 : 700, fontSize: '0.9rem', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+          <Typography sx={{ fontWeight: n.read ? 500 : 700, color: n.read ? 'text.secondary' : 'text.primary', fontSize: '0.9rem', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
             {mask(n.title)}
           </Typography>
-          {!n.read && <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main', flexShrink: 0, alignSelf: 'center' }} />}
+          {!n.read && <Box aria-label={t.list.unreadDot} sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'var(--pt-solid)', flexShrink: 0, alignSelf: 'center' }} />}
         </Stack>
         {n.body && (
           <Typography
@@ -66,6 +71,7 @@ export function NotificationRow({ n, onOpen, dense }: { n: NotificationView; onO
         )}
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }} suppressHydrationWarning>
           <span suppressHydrationWarning>{kindLabel(td, n.kind)} · {timeAgo(n.createdAt, t, locale)}</span>
+          {repeats > 1 ? ` · ${t.list.repeats(repeats)}` : ''}
           {n.pushed ? ` · ${t.list.pushed}` : ''}
         </Typography>
       </Box>

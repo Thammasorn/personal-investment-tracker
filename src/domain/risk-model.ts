@@ -193,6 +193,15 @@ export function portfolioMoments(
 }
 
 /** GOAL-09: the highest yearly volatility (%) that is "not too risky" for this goal. */
+/**
+ * GOAL-02 ↔ GOAL-09: the user's expected return is the one assumption of a goal. To compare other
+ * mixes under that view, every group's return moves by the same `offset` (user − model), so the
+ * current mix reproduces the user's return and the differences between mixes stay the model's.
+ */
+export function shiftAssumptions<K extends string>(groups: Record<K, Assumption>, offset: number): Record<K, Assumption> {
+  return Object.fromEntries(Object.entries<Assumption>(groups).map(([k, a]) => [k, { ...a, returnPct: a.returnPct + offset }])) as Record<K, Assumption>
+}
+
 export function riskCapPct(riskLevel: number | null | undefined, monthsLeft: number): number {
   const level = riskLevel && riskLevel >= 1 && riskLevel <= 5 ? Math.round(riskLevel) : 3
   const profile = GOAL_RISK_CAPS.byProfile[level] ?? GOAL_RISK_CAPS.byProfile[3]!

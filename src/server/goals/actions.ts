@@ -46,17 +46,43 @@ function refreshGoalPages(goalId?: string) {
   revalidatePath(routes.home())
 }
 
-export const createGoalAction = action(goalInput, async (input, { userId }) => {
-  const row = await createGoal(userId, input)
-  refreshGoalPages()
-  return { id: row.id }
-})
+/**
+ * GOAL-01 + GOAL-02/08: create a goal and, optionally, link the money for it in the same step —
+ * a portfolio gets the share no other goal owns yet, a bucket moves to this goal. A link that
+ * cannot be made (e.g. the portfolio is already split 100 %) is skipped and counted.
+ */
+export const createGoalAction = action(
+  goalInput.extend({
+    links: z
+      .array(z.object({ kind: z.enum(['PORTFOLIO', 'BUCKET']), id: z.uuid() }))
+      .max(30)
+      .optional(),
+  }),
+  async ({ links, ...input }, { userId }) => {
+    const row = await createGoal(userId, input)
+    let linkFailed = 0
+    for (const l of links ?? []) {
+      try {
+        if (l.kind === 'BUCKET') await linkBucketToGoal(userId, l.id, row.id)
+        else await linkPortfolioToGoal(userId, l.id, row.id)
+      } catch {
+        linkFailed++
+      }
+    }
+    refreshGoalPages()
+    if (links?.length) refreshSplitPages()
+    return { id: row.id, linkFailed }
+  },
+)
 
-export const updateGoalAction = action(goalInput.extend({ id: z.uuid() }), async ({ id, ...input }, { userId }) => {
-  await updateGoal(userId, id, input)
-  refreshGoalPages(id)
-  return { id }
-})
+export const updateGoalAction = action(
+  goalInput.extend({ id: z.uuid() }),
+  async ({ id, ...input }, { userId }) => {
+    await updateGoal(userId, id, input)
+    refreshGoalPages(id)
+    return { id }
+  },
+)
 
 export const updateGoalAssumptionsAction = action(
   z.object({
@@ -97,17 +123,23 @@ async function refreshGoalEvents(userId: string, goalId: string) {
 }
 
 /** GOAL-07: add / edit one planned event of a goal. */
-export const saveGoalEventAction = action(goalEventInput, async ({ goalId, ...input }, { userId }) => {
-  const event = await saveGoalEvent(userId, goalId, input)
-  await refreshGoalEvents(userId, goalId)
-  return { id: event.id }
-})
+export const saveGoalEventAction = action(
+  goalEventInput,
+  async ({ goalId, ...input }, { userId }) => {
+    const event = await saveGoalEvent(userId, goalId, input)
+    await refreshGoalEvents(userId, goalId)
+    return { id: event.id }
+  },
+)
 
-export const deleteGoalEventAction = action(z.object({ goalId: z.uuid(), id: z.uuid() }), async ({ goalId, id }, { userId }) => {
-  await deleteGoalEvent(userId, goalId, id)
-  await refreshGoalEvents(userId, goalId)
-  return { id }
-})
+export const deleteGoalEventAction = action(
+  z.object({ goalId: z.uuid(), id: z.uuid() }),
+  async ({ goalId, id }, { userId }) => {
+    await deleteGoalEvent(userId, goalId, id)
+    await refreshGoalEvents(userId, goalId)
+    return { id }
+  },
+)
 
 export const deleteGoalAction = action(z.object({ id: z.uuid() }), async ({ id }, { userId }) => {
   await deleteGoal(userId, id)
@@ -128,7 +160,12 @@ function refreshSplitPages(portfolioId?: string) {
  * no other goal owns yet; unlinking takes only this goal's share out.
  */
 export const linkToGoalAction = action(
-  z.object({ kind: z.enum(['PORTFOLIO', 'BUCKET']), id: z.uuid(), goalId: z.uuid(), linked: z.boolean() }),
+  z.object({
+    kind: z.enum(['PORTFOLIO', 'BUCKET']),
+    id: z.uuid(),
+    goalId: z.uuid(),
+    linked: z.boolean(),
+  }),
   async ({ kind, id, goalId, linked }, { userId }) => {
     if (kind === 'BUCKET') await linkBucketToGoal(userId, id, linked ? goalId : null)
     else if (linked) await linkPortfolioToGoal(userId, id, goalId)
@@ -142,7 +179,11 @@ export const linkToGoalAction = action(
 export const setPortfolioSplitAction = action(
   z.object({
     portfolioId: z.uuid(),
-    shares: z.array(z.object({ goalId: z.uuid(), sharePct: z.number().positive('สัดส่วนต้องมากกว่า 0').max(100) })).max(30),
+    shares: z
+      .array(
+        z.object({ goalId: z.uuid(), sharePct: z.number().positive('สัดส่วนต้องมากกว่า 0').max(100) }),
+      )
+      .max(30),
   }),
   async ({ portfolioId, shares }, { userId }) => {
     const res = await setPortfolioSplit(userId, portfolioId, shares)
@@ -172,37 +213,66 @@ const policyInput = z.object({
       }),
     )
     .max(60)
-    .refine((list) => list.every((t) => t.kind !== 'ASSET_CLASS' || (ASSET_CLASSES as readonly string[]).includes(t.key)), 'ประเภทสินทรัพย์ไม่ถูกต้อง')
-    .refine((list) => list.reduce((a, t) => a + t.targetPct, 0) <= 100.0001, 'สัดส่วนเป้าหมายรวมกันต้องไม่เกิน 100%'),
+    .refine(
+      (list) =>
+        list.every(
+          (t) => t.kind !== 'ASSET_CLASS' || (ASSET_CLASSES as readonly string[]).includes(t.key),
+        ),
+      'ประเภทสินทรัพย์ไม่ถูกต้อง',
+    )
+    .refine(
+      (list) => list.reduce((a, t) => a + t.targetPct, 0) <= 100.0001,
+      'สัดส่วนเป้าหมายรวมกันต้องไม่เกิน 100%',
+    ),
   changeReason: z.string().max(500).nullable().optional(),
 })
 
 /** GOAL-03/06 + ALERT-05: saves a new IPS version, syncs default alerts and re-checks drift at once. */
-export const savePolicyAction = action(policyInput, async ({ portfolioId, ...input }, { userId }) => {
-  const policy = await savePolicy(userId, portfolioId, input)
-  try {
-    await runGoalRules(userId)
-  } catch (err) {
-    console.error('[goals] rule refresh after IPS save failed', err)
-  }
-  revalidatePath(routes.strategy(portfolioId))
-  revalidatePath(routes.portfolio(portfolioId))
-  revalidatePath(routes.goals())
-  revalidatePath(routes.inbox())
-  revalidatePath(routes.home())
-  return { id: policy.id, version: policy.version }
-})
+export const savePolicyAction = action(
+  policyInput,
+  async ({ portfolioId, ...input }, { userId }) => {
+    const policy = await savePolicy(userId, portfolioId, input)
+    try {
+      await runGoalRules(userId)
+    } catch (err) {
+      console.error('[goals] rule refresh after IPS save failed', err)
+    }
+    revalidatePath(routes.strategy(portfolioId))
+    revalidatePath(routes.portfolio(portfolioId))
+    revalidatePath(routes.goals())
+    revalidatePath(routes.inbox())
+    revalidatePath(routes.home())
+    return { id: policy.id, version: policy.version }
+  },
+)
 
 /**
  * GOAL-05 / BR-08: "ร่างรายการตามแผนนี้" on the strategy page — the plan's instrument rows become
  * drafts to confirm after trading. Tied to the portfolio's REBALANCE action item when there is
  * one, so confirming the drafts also finishes that item.
  */
-export const draftRebalanceAction = action(z.object({ portfolioId: z.uuid(), dcaFirst: z.boolean().optional() }), async ({ portfolioId, dcaFirst }, { userId }) => {
-  const [item] = await listActions(userId, { status: ['OPEN', 'SNOOZED', 'ACCEPTED'], kinds: ['REBALANCE'], portfolioId, limit: 1 })
-  const res = await draftRebalance(userId, portfolioId, { actionItemId: item?.id, dcaFirst })
-  if (item && item.status !== 'ACCEPTED' && res.draftTransactionIds.length) await decideAction(userId, item.id, 'ACCEPT')
-  // drafts show on the transactions / portfolio pages and the inbox badge changes
-  revalidatePath('/', 'layout')
-  return { drafts: res.draftTransactionIds.length, skipped: res.skipped }
-})
+export const draftRebalanceAction = action(
+  z.object({
+    portfolioId: z.uuid(),
+    dcaFirst: z.boolean().optional(),
+    mode: z.enum(['BAND', 'TARGET']).optional(),
+  }),
+  async ({ portfolioId, dcaFirst, mode }, { userId }) => {
+    const [item] = await listActions(userId, {
+      status: ['OPEN', 'SNOOZED', 'ACCEPTED'],
+      kinds: ['REBALANCE'],
+      portfolioId,
+      limit: 1,
+    })
+    const res = await draftRebalance(userId, portfolioId, {
+      actionItemId: item?.id,
+      dcaFirst,
+      mode,
+    })
+    if (item && item.status !== 'ACCEPTED' && res.draftTransactionIds.length)
+      await decideAction(userId, item.id, 'ACCEPT')
+    // drafts show on the transactions / portfolio pages and the inbox badge changes
+    revalidatePath('/', 'layout')
+    return { drafts: res.draftTransactionIds.length, skipped: res.skipped }
+  },
+)

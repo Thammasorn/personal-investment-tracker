@@ -9,6 +9,7 @@ import { getLocale, getT } from '@/i18n/server'
 import { formatDate } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { JournalEntryView } from '@/server/review/journal'
+import { periodFromKey } from '@/server/review/periods'
 import type { ReviewHistoryItem, ReviewStatus, ReviewStatusItem } from '@/server/review/sessions'
 import type { PastelName } from '@/theme/tokens'
 import { EmptyState, LinkButton, PageHeader, PastelChip, PastelIcon, SectionCard } from '@/ui'
@@ -16,6 +17,15 @@ import { reviewMessages } from './messages'
 import { Glyph } from '@/ui/Glyph'
 
 type T = (typeof reviewMessages)['th']
+
+/** '2026-W49' → "สัปดาห์ 30 พ.ย.–6 ธ.ค." · '2026-11' → "พ.ย. 2026" (never the raw key). */
+export function historyLabel(h: Pick<ReviewHistoryItem, 'kind' | 'periodKey'>, t: T, locale: Locale): string {
+  const kind = h.kind === 'MONTHLY' ? 'MONTHLY' : 'WEEKLY'
+  const p = periodFromKey(kind, h.periodKey)
+  if (!p) return h.periodKey
+  if (kind === 'WEEKLY') return t.periodWeekShort(formatDate(p.start, locale, 'dayMonth'), formatDate(p.end, locale, 'dayMonth'))
+  return formatDate(p.start, locale, 'monthYear')
+}
 
 const TIMING_TONE: Record<ReviewStatusItem['timing'], PastelName> = { DONE: 'mint', DUE: 'butter', OVERDUE: 'coral', UPCOMING: 'grey' }
 
@@ -150,7 +160,7 @@ export async function ReviewHub({
                       </PastelChip>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                          {h.periodKey}
+                          {historyLabel(h, t, locale)}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
                           {t.doneOn(formatDate(h.completedAt, locale, 'medium'))}

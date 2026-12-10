@@ -66,6 +66,26 @@ export function groupOf(kind: string): NotificationGroup {
   return KIND_GROUP[kind] ?? 'SYSTEM'
 }
 
+/** Filter chips of the notification history: a few plain categories + everything else. */
+export const NOTIFICATION_FILTERS = ['ALL', 'PRICE', 'DIVIDEND', 'DIGEST', 'AI', 'OTHER'] as const
+export type NotificationFilter = (typeof NOTIFICATION_FILTERS)[number]
+const NAMED_FILTER_GROUPS = ['PRICE', 'DIVIDEND', 'DIGEST', 'AI'] as const satisfies readonly NotificationGroup[]
+
+/** Known kinds that belong to a named filter (OTHER = every kind not listed by the named filters). */
+export function kindsOfFilter(filter: Exclude<NotificationFilter, 'ALL' | 'OTHER'>): string[] {
+  return Object.keys(KIND_GROUP).filter((k) => KIND_GROUP[k] === filter)
+}
+
+/** All kinds covered by the named filters — the complement is "อื่น ๆ". */
+export function namedFilterKinds(): string[] {
+  return NAMED_FILTER_GROUPS.flatMap((g) => kindsOfFilter(g))
+}
+
+export function filterOfKind(kind: string): NotificationFilter {
+  const g = groupOf(kind)
+  return (NAMED_FILTER_GROUPS as readonly string[]).includes(g) ? (g as NotificationFilter) : 'OTHER'
+}
+
 /** Key under which a group's channels are stored in `notificationPrefs.channels`. */
 export const groupKey = (g: NotificationGroup) => `G_${g}`
 

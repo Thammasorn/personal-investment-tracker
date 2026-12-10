@@ -27,10 +27,10 @@ export const bucketRuleTexts = defineMessages({
       `ถึงกำหนดจ่ายแล้ว แต่ยังมีสินทรัพย์ที่ราคาผันผวนอยู่ (${symbols}) — ควรขายเพื่อเตรียมจ่าย`,
     glideNormalTitle: (name: string, amount: number) => `“${name}” ถือสินทรัพย์เสี่ยงเกินเกณฑ์ ${baht(amount)} บาท`,
     glideNormalBody: (p: { pct: number; cap: number; months: number }) =>
-      `ตอนนี้สินทรัพย์ที่ราคาผันผวนคิดเป็น ${p.pct}% ของ bucket แต่ช่วงนี้ (เหลือ ${p.months} เดือนก่อนจ่าย) ตั้งเกณฑ์ไว้ไม่เกิน ${p.cap}% — ทยอยย้ายส่วนเกินไปเงินฝากหรือกองทุนตลาดเงิน`,
+      `ตอนนี้สินทรัพย์ที่ราคาผันผวนคิดเป็น ${p.pct}% ของเงินพักนี้ แต่ช่วงนี้ (เหลือ ${p.months} เดือนก่อนจ่าย) ตั้งเกณฑ์ไว้ไม่เกิน ${p.cap}% — ทยอยย้ายส่วนเกินไปเงินฝากหรือกองทุนตลาดเงิน`,
     glideSoonTitle: (name: string, amount: number) => `เตรียมทยอยย้ายเงิน ${baht(amount)} บาทใน “${name}”`,
     glideSoonBody: (p: { days: number; date: string; cap: number }) =>
-      `อีก ${p.days} วัน (${p.date}) bucket นี้จะเข้าช่วงที่${p.cap > 0 ? `ถือสินทรัพย์เสี่ยงได้ไม่เกิน ${p.cap}%` : 'ไม่ควรมีสินทรัพย์ที่ราคาผันผวนเลย'} — เริ่มทยอยขายตั้งแต่ตอนนี้จะไม่ต้องรีบขายตอนราคาไม่ดี`,
+      `อีก ${p.days} วัน (${p.date}) เงินพักนี้จะเข้าช่วงที่${p.cap > 0 ? `ถือสินทรัพย์เสี่ยงได้ไม่เกิน ${p.cap}%` : 'ไม่ควรมีสินทรัพย์ที่ราคาผันผวนเลย'} — เริ่มทยอยขายตั้งแต่ตอนนี้จะไม่ต้องรีบขายตอนราคาไม่ดี`,
 
     dueTitle: (name: string, days: number, amount: number) =>
       days <= 0 ? `วันนี้ถึงกำหนดจ่าย “${name}” ${baht(amount)} บาท` : `อีก ${days} วันต้องจ่าย “${name}” — เตรียม ${baht(amount)} บาท`,
@@ -48,7 +48,7 @@ export const bucketRuleTexts = defineMessages({
 
     placementTitle: (name: string, amount: number) => `เงิน ${baht(amount)} บาทใน “${name}” ยังนอนอยู่เฉย ๆ`,
     placementBody: (p: { months: number; classes: string; extra: number; volatile: boolean; cap: number }) =>
-      `ยังเหลืออีก ${p.months} เดือนก่อนต้องใช้ — พักใน${p.classes}ได้ตามขั้นบันไดของ bucket นี้${p.volatile ? ` (สินทรัพย์ที่ราคาผันผวนไม่เกิน ${p.cap}%)` : ''} คาดว่าได้เพิ่มราว ${baht(p.extra)} บาทเมื่อเทียบกับปล่อยไว้ในออมทรัพย์ · เป็นข้อเสนอแนะ คุณเป็นคนตัดสินใจ`,
+      `ยังเหลืออีก ${p.months} เดือนก่อนต้องใช้ — พักใน${p.classes}ได้ตามขั้นบันไดของเงินพักนี้${p.volatile ? ` (สินทรัพย์ที่ราคาผันผวนไม่เกิน ${p.cap}%)` : ''} คาดว่าได้เพิ่มราว ${baht(p.extra)} บาทเมื่อเทียบกับปล่อยไว้ในออมทรัพย์ · เป็นข้อเสนอแนะ คุณเป็นคนตัดสินใจ`,
   },
   en: {
     contributionTitle: (amount: number, name: string) => `Has the ${baht(amount)} THB reached “${name}” yet?`,

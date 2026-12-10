@@ -24,6 +24,7 @@ describe('NOTE-14: review summary markdown', () => {
         { id: 'a', status: 'OPEN' } as WeeklyReviewData['inbox'][number],
         { id: 'b', status: 'OPEN' } as WeeklyReviewData['inbox'][number],
       ],
+      openCount: 2,
       ai: { id: 'r', type: 'WEEKLY_PORTFOLIO_REVIEW', periodEnd: null, receivedAt: '', summary: ['ตลาดผันผวน'], notePageId: null },
     }
     const md = weeklyMarkdown(data, { step: 4, note: 'ไม่ขายตามอารมณ์', decided: [{ id: 'a', title: 'Rebalance', decision: 'ACCEPT' }] })
@@ -77,7 +78,7 @@ describe('NOTE-14: review summary markdown', () => {
     expect(md).toContain('ปี 2026')
     expect(md).toContain('ยังขาดจากแผน')
     expect(md).toContain('อาจขาด')
-    expect(md).toContain('ต้องปรับ IPS')
+    expect(md).toContain('ต้องปรับแนวทางการลงทุน')
     expect(reviewTitle(data.period)).toContain('ทบทวนประจำเดือน')
 
     const bare = monthlyMarkdown({ ...data, goals: [], drift: [], hygiene: null, tax: { ...data.tax!, hasConfig: false }, buckets: [] }, { step: 0 })
@@ -85,6 +86,6 @@ describe('NOTE-14: review summary markdown', () => {
     expect(bare).toContain('ยังไม่มีพอร์ตที่ตั้งสัดส่วน')
     expect(bare).toContain('ไม่มีตัวที่ถูกตั้งข้อสังเกต')
     expect(bare).toContain('ยังไม่มีกฎภาษี')
-    expect(bare).toContain('ยังไม่ต้องปรับ IPS')
+    expect(bare).toContain('ยังไม่ต้องปรับแนวทางการลงทุน')
   })
 })

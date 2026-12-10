@@ -45,7 +45,8 @@ function noteSection(state: ReviewState): string[] {
 export function weeklyMarkdown(data: WeeklyReviewData, state: ReviewState): string {
   const decided = state.decided ?? []
   const decidedIds = new Set(decided.map((d) => d.id))
-  const stillOpen = data.inbox.filter((i) => i.status === 'OPEN' && !decidedIds.has(i.id))
+  // counted like the inbox badge: open items that need a decision (INFO = FYI only)
+  const stillOpen = data.inbox.filter((i) => i.status === 'OPEN' && i.severity !== 'INFO' && !decidedIds.has(i.id))
   const lines: string[] = ['## ผลสัปดาห์นี้', ...resultLines(data.result), '', '## Action Inbox']
   if (decided.length === 0) lines.push('- ไม่ได้ตัดสินใจรายการใดระหว่างทบทวน')
   for (const d of decided) lines.push(`- ${INBOX_DECISION_TH[d.decision] ?? d.decision}: ${d.title}`)
@@ -67,9 +68,9 @@ export function monthlyMarkdown(data: MonthlyReviewData, state: ReviewState): st
     lines.push(`- ${g.name}: ${formatPct(g.progressPct, { dp: 0 })} ของ ${thb(g.targetAmount)} · ${VERDICT_TH[g.verdict] ?? g.verdict}${extra}`)
   }
 
-  lines.push('', '## Drift / Rebalance')
+  lines.push('', '## สัดส่วนพอร์ตเทียบเป้า')
   const checked = (data.drift ?? []).filter((d) => d.hasTargets)
-  if (checked.length === 0) lines.push('- ยังไม่มีพอร์ตที่ตั้งสัดส่วนเป้าหมายใน IPS')
+  if (checked.length === 0) lines.push('- ยังไม่มีพอร์ตที่ตั้งสัดส่วนเป้าหมายในแนวทางการลงทุน')
   for (const d of checked) {
     lines.push(
       d.outOfBand
@@ -78,7 +79,7 @@ export function monthlyMarkdown(data: MonthlyReviewData, state: ReviewState): st
     )
   }
 
-  lines.push('', '## Hygiene หุ้นรายตัว')
+  lines.push('', '## หุ้นรายตัวที่ควรตัดสินใจ')
   const decisions = state.hygiene ?? []
   if (decisions.length === 0) lines.push(data.hygiene?.length ? '- ไม่ได้ตัดสินใจรายตัว' : '- ไม่มีตัวที่ถูกตั้งข้อสังเกต')
   for (const h of decisions) lines.push(`- ${h.symbol}: ${HYGIENE_DECISION_TH[h.decision]}${h.note ? ` — ${h.note}` : ''}`)
@@ -99,7 +100,7 @@ export function monthlyMarkdown(data: MonthlyReviewData, state: ReviewState): st
     lines.push(`- ${b.name}: ${thb(b.balance)} / ${thb(b.targetAmount)} · ครบกำหนด ${formatDate(b.dueDate, 'th', 'medium')} · ${status}`)
   }
 
-  lines.push('', '## IPS', state.ipsChange ? '- ต้องปรับ IPS — ไปแก้ในหน้ากลยุทธ์' : '- ยังไม่ต้องปรับ IPS')
+  lines.push('', '## แนวทางการลงทุน (IPS)', state.ipsChange ? '- ต้องปรับแนวทางการลงทุน — ไปแก้ในหน้ากลยุทธ์' : '- ยังไม่ต้องปรับแนวทางการลงทุน')
   lines.push('', ...noteSection(state))
   return lines.join('\n')
 }

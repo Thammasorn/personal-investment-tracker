@@ -228,7 +228,7 @@ export async function getPerformanceReport(userId: string): Promise<PerformanceR
   return {
     today,
     asOf: totalSeries[totalSeries.length - 1]?.date ?? null,
-    priceAsOf: valuation.priceAsOf,
+    priceAsOf: valuation.dataAsOf,
     total: total.row,
     portfolios: rows,
     charts,

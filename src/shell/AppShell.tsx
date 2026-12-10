@@ -29,8 +29,8 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useColorScheme } from '@mui/material/styles'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
-import { useState, useTransition, type ReactNode } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { Suspense, useEffect, useState, useTransition, type ReactNode } from 'react'
 import { useLocale, useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
 import { NotificationBell } from '@/modules/alerts/NotificationBell'
@@ -38,6 +38,7 @@ import { QuickAddDialog } from '@/modules/portfolio/QuickAddDialog'
 import { ACCENT, SOLID } from '@/theme/tokens'
 import { usePrivacy } from '@/ui/PrivacyProvider'
 import { setLocaleAction, setThemeAction, signOutAction } from './actions'
+import { FabProvider, fabHiddenOn } from './fab'
 import { shellMessages } from './messages'
 import { BOTTOM_NAV_KEYS, NAV_GROUPS, isActive, navItem, type NavKey } from './nav'
 
@@ -138,8 +139,9 @@ function NavList({ openActions, onNavigate, exclude = [] }: { openActions: numbe
                         placeItems: 'center',
                         fontSize: '0.72rem',
                         fontWeight: 700,
-                        bgcolor: active ? 'var(--pt-solid-2)' : SOLID.bg,
-                        color: active ? 'var(--pt-solid-2-fg)' : SOLID.fg,
+                        // the one red attention counter of the app (the bell's unread count stays neutral)
+                        bgcolor: 'error.main',
+                        color: 'error.contrastText',
                       }}
                     >
                       {openActions}
@@ -177,6 +179,37 @@ function BottomIcon({ active, children }: { active: boolean; children: ReactNode
   )
 }
 
+/** Mobile quick-add FAB (above the bottom bar); hidden where the page's own bottom controls live. */
+function QuickAddFab({ label, hiddenByPage, onClick }: { label: string; hiddenByPage: boolean; onClick: () => void }) {
+  const pathname = usePathname()
+  const search = useSearchParams()
+  if (hiddenByPage || fabHiddenOn(pathname, search)) return null
+  return <FabButton label={label} onClick={onClick} />
+}
+
+function FabButton({ label, onClick }: { label: string; onClick: () => void }) {
+  // while the FAB is on screen, phone layouts keep their trailing controls clear of it
+  // (`--pt-fab-gutter`, read by e.g. the TableToolbar of @/ui)
+  useEffect(() => {
+    document.documentElement.style.setProperty('--pt-fab-gutter', '64px')
+    return () => {
+      document.documentElement.style.removeProperty('--pt-fab-gutter')
+    }
+  }, [])
+  return (
+    <Fab
+      color="primary"
+      aria-label={label}
+      className="no-print"
+      onClick={onClick}
+      data-testid="quick-add-fab"
+      sx={{ display: { xs: 'flex', md: 'none' }, position: 'fixed', right: 16, bottom: 'calc(92px + env(safe-area-inset-bottom))', zIndex: 1200 }}
+    >
+      <AddOutlinedIcon />
+    </Fab>
+  )
+}
+
 function TopActions({ user }: { user: { name: string; email: string } }) {
   const t = useT(shellMessages)
   const locale = useLocale()
@@ -206,7 +239,10 @@ function TopActions({ user }: { user: { name: string; email: string } }) {
           {dark ? <LightModeOutlinedIcon /> : <DarkModeOutlinedIcon />}
         </IconButton>
       </Tooltip>
-      <NotificationBell />
+      {/* unread notifications are news, not to-dos: a neutral count, so the inbox badge is the only red one */}
+      <Box sx={{ display: 'contents', '& .MuiBadge-badge': { bgcolor: 'var(--pt-grey-bg)', color: 'var(--pt-grey-fg)', boxShadow: '0 0 0 2px var(--pt-surface)' } }}>
+        <NotificationBell />
+      </Box>
       <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label={user.name} sx={{ p: 0 }}>
         <Avatar sx={{ width: 42, height: 42, fontSize: 16, fontWeight: 600, bgcolor: ACCENT.bg, color: ACCENT.fg }}>
           {user.name.trim().charAt(0).toUpperCase() || 'U'}
@@ -265,10 +301,14 @@ export function AppShell({
   const router = useRouter()
   const [drawer, setDrawer] = useState(false)
   const [quickAdd, setQuickAdd] = useState(false)
+  const [fabHiddenByPage, setFabHiddenByPage] = useState(false)
 
   const bottomValue = BOTTOM_NAV_KEYS.find((k) => isActive(navItem(k), pathname)) ?? 'more'
+  // the first-run tour is chrome-free on phones: no bottom bar (and no FAB, see ./fab)
+  const chromeless = pathname === '/onboarding' || pathname.startsWith('/onboarding/')
 
   return (
+    <FabProvider onHiddenChange={setFabHiddenByPage}>
     <Box sx={{ display: 'flex', minHeight: '100dvh', bgcolor: 'background.default' }}>
       {/* desktop sidebar */}
       <Box
@@ -331,26 +371,20 @@ export function AppShell({
           <TopActions user={user} />
         </Box>
 
-        <Box component="main" sx={{ flex: 1, px: { xs: 2, md: 4 }, pl: { md: 1 }, pt: { xs: 1, md: 0.5 }, pb: { xs: 14, md: 6 }, width: '100%', maxWidth: 1400, mx: 'auto' }}>
+        <Box component="main" sx={{ flex: 1, px: { xs: 2, md: 4 }, pl: { md: 1 }, pt: { xs: 1, md: 0.5 }, pb: { xs: chromeless ? 'calc(24px + env(safe-area-inset-bottom))' : 'calc(168px + env(safe-area-inset-bottom))', md: 6 }, width: '100%', maxWidth: 1400, mx: 'auto' }}>
           {children}
         </Box>
       </Box>
 
       {/* mobile: quick-add FAB + bottom navigation + "more" drawer */}
-      <Fab
-        color="primary"
-        aria-label={t.quickAdd}
-        className="no-print"
-        onClick={() => setQuickAdd(true)}
-        sx={{ display: { xs: 'flex', md: 'none' }, position: 'fixed', right: 16, bottom: 'calc(92px + env(safe-area-inset-bottom))', zIndex: 1200 }}
-      >
-        <AddOutlinedIcon />
-      </Fab>
+      <Suspense fallback={null}>
+        <QuickAddFab label={t.quickAdd} hiddenByPage={fabHiddenByPage} onClick={() => setQuickAdd(true)} />
+      </Suspense>
       <Paper
         className="no-print"
         elevation={0}
         sx={{
-          display: { xs: 'block', md: 'none' },
+          display: { xs: chromeless ? 'none' : 'block', md: 'none' },
           position: 'fixed',
           left: 12,
           right: 12,
@@ -416,5 +450,6 @@ export function AppShell({
 
       <QuickAddDialog open={quickAdd} onClose={() => setQuickAdd(false)} />
     </Box>
+    </FabProvider>
   )
 }

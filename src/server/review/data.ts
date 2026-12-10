@@ -11,7 +11,7 @@ import type { AiReportType, PortfolioType } from '@/domain/enums'
 import type { HygieneFlagType, LText } from '@/domain/health'
 import { toNum } from '@/domain/money'
 import { aggregateSeries, changeSince } from '@/domain/snapshots'
-import { listActions } from '@/server/core/inbox'
+import { countOpenActions, listActions } from '@/server/core/inbox'
 import { getSnapshotSeries } from '@/server/core/snapshots'
 import { getValuation, type Valuation } from '@/server/core/valuation'
 import type { AiView } from '@/server/ai'
@@ -125,7 +125,7 @@ async function base(userId: string, kind: WizardKind, periodKey?: string | null)
     session,
     timing: timingOf(period, !!session?.completedAt, valuation.today),
     today: valuation.today,
-    priceAsOf: valuation.priceAsOf,
+    priceAsOf: valuation.dataAsOf,
     valuation,
   }
 }
@@ -134,19 +134,22 @@ async function base(userId: string, kind: WizardKind, periodKey?: string | null)
 
 export type WeeklyReviewData = Base & {
   result: PeriodResult | null
-  /** open + snoozed action items to clear inline */
+  /** open + snoozed action items to clear inline (severity first, then due date) */
   inbox: ActionView[]
+  /** open items that need a decision — the same number as the inbox badge (INFO excluded) */
+  openCount: number
   ai: AiSummaryView | null
 }
 
 export async function getWeeklyReviewData(userId: string, periodKey?: string | null): Promise<WeeklyReviewData> {
   const { valuation, ...b } = await base(userId, 'WEEKLY', periodKey)
-  const [result, items, ai] = await Promise.all([
+  const [result, items, counts, ai] = await Promise.all([
     safe('week result', () => periodResult(valuation, b.period)),
-    listActions(userId, { status: ['OPEN', 'SNOOZED'], limit: 100 }),
+    listActions(userId, { status: ['OPEN', 'SNOOZED'], limit: 200 }),
+    countOpenActions(userId),
     safe('ai report', () => latestAiReport(userId, WEEKLY_AI_TYPES)),
   ])
-  return { ...b, result, inbox: items.map((a) => toActionView(a)), ai }
+  return { ...b, result, inbox: items.map((a) => toActionView(a)), openCount: counts.total, ai }
 }
 
 /* ───────────────────────────── monthly (REV-02) ───────────────────────────── */

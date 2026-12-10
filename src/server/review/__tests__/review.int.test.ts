@@ -8,7 +8,8 @@ import type { RuleContext } from '@/server/core/rules'
 import { useTestDb } from '../../../../tests/helpers/db'
 import { makeInstrument, makePortfolio } from '../../../../tests/helpers/factories'
 import { finishReview, REVIEW_FOLDER } from '../finish'
-import { createJournalEntry, expandJournalToNote, listJournalView, removeJournalEntry } from '../journal'
+import { addJournalEntry, JOURNAL_MERGE_WINDOW_MS, shouldMergeJournal } from '@/server/core/journal'
+import { createJournalEntry, expandJournalToNote, foldJournalRepeats, listJournalView, removeJournalEntry } from '../journal'
 import { periodFor } from '../periods'
 import { evaluate } from '../rules'
 import { getReviewStatus, getSession, listReviewHistory, saveProgress } from '../sessions'
@@ -183,3 +184,59 @@ describe('REVIEW_DUE rule', () => {
     expect((await reviewActions(u)).find((a) => a.dedupeKey === `review:weekly:${p.periodKey}`)?.status).toBe('DONE')
   })
 })
+
+describe('REV-04: journal noise — app-written entries merge, user history is kept', () => {
+  it('REV-04: shouldMergeJournal — same kind + subject inside the window; user text must match', () => {
+    const now = Date.parse('2026-12-10T05:00:00Z')
+    const at = (msAgo: number) => new Date(now - msAgo)
+    const split = { kind: 'GOAL_SPLIT', note: 'แบ่งใหม่ A', ref: { portfolioId: 'p1' } }
+    expect(shouldMergeJournal({ ...split, createdAt: at(60_000) }, { ...split, note: 'แบ่งใหม่ B' }, now)).toBe(true)
+    expect(shouldMergeJournal({ ...split, createdAt: at(JOURNAL_MERGE_WINDOW_MS + 1) }, split, now)).toBe(false)
+    expect(shouldMergeJournal({ ...split, createdAt: at(1000) }, { ...split, ref: { portfolioId: 'p2' } }, now)).toBe(false)
+    const reject = { kind: 'REJECT', note: 'ไม่ย้ายเงิน — ยังไม่จำเป็น', ref: { actionItemId: 'a1' } }
+    expect(shouldMergeJournal({ ...reject, createdAt: at(1000) }, reject, now)).toBe(true)
+    expect(shouldMergeJournal({ ...reject, createdAt: at(1000) }, { ...reject, note: 'เหตุผลใหม่' }, now)).toBe(false)
+  })
+
+  it('REV-04: five goal-split saves in a row leave one "ระบบบันทึก" entry; the timeline hides it by default', async () => {
+    const u = await t.user()
+    const pf = await makePortfolio(u)
+    for (let i = 1; i <= 5; i++) await addJournalEntry(u, { kind: 'GOAL_SPLIT', note: `แบ่งเงินรอบที่ ${i}`, ref: { portfolioId: pf.id } })
+    await addJournalEntry(u, { kind: 'IPS_CHANGE', note: 'ปรับแผนฉบับที่ 2', ref: { portfolioId: pf.id } })
+    await addJournalEntry(u, { kind: 'REJECT', note: 'ไม่เอา — ยังไม่จำเป็น', ref: { actionItemId: '00000000-0000-4000-8000-000000000001' } })
+    await addJournalEntry(u, { kind: 'REJECT', note: 'ไม่เอา — ยังไม่จำเป็น', ref: { actionItemId: '00000000-0000-4000-8000-000000000001' } })
+    await addJournalEntry(u, { kind: 'NOTE', note: 'คิดเรื่อง A' })
+    await addJournalEntry(u, { kind: 'NOTE', note: 'คิดเรื่อง B' })
+
+    const rows = await db.select().from(journalEntries).where(eq(journalEntries.userId, u))
+    expect(rows.filter((r) => r.kind === 'GOAL_SPLIT').map((r) => r.note)).toEqual(['แบ่งเงินรอบที่ 5'])
+    expect(rows.filter((r) => r.kind === 'REJECT')).toHaveLength(1) // exact repeat
+    expect(rows.filter((r) => r.kind === 'NOTE')).toHaveLength(2) // different user text is never merged
+
+    const mine = await listJournalView(u)
+    expect(mine.map((e) => e.kind).sort()).toEqual(['NOTE', 'NOTE', 'REJECT'])
+    expect(mine.every((e) => !e.auto)).toBe(true)
+    const all = await listJournalView(u, { show: 'all' })
+    expect(all.filter((e) => e.auto).map((e) => e.kind).sort()).toEqual(['GOAL_SPLIT', 'IPS_CHANGE'])
+    expect((await listJournalView(u, { kind: 'IPS_CHANGE' })).map((e) => e.note)).toEqual(['ปรับแผนฉบับที่ 2'])
+  })
+
+  it('REV-04: repeats written before the merge rule are folded on display', () => {
+    const base = Date.parse('2026-12-09T03:00:00Z')
+    const row = (kind: string, note: string, minAgo: number, ref = { portfolioId: 'p1' }) => ({ kind, note, ref, createdAt: new Date(base - minAgo * 60_000) })
+    const folded = foldJournalRepeats([
+      row('GOAL_SPLIT', 'e', 0),
+      row('GOAL_SPLIT', 'd', 0.5),
+      row('GOAL_SPLIT', 'c', 1),
+      row('NOTE', 'x', 1.5),
+      row('GOAL_SPLIT', 'b', 1.7),
+      row('GOAL_SPLIT', 'a', 60),
+    ])
+    expect(folded.map((f) => [f.row.note, f.repeats])).toEqual([
+      ['e', 3],
+      ['x', 0],
+      ['a', 0],
+    ])
+  })
+})
+

@@ -85,14 +85,19 @@ describe('GOAL-05 drift → REBALANCE action', () => {
     expect(action!.ref.portfolioId).toBe(pf.id)
     expect(action!.ref.href).toContain(`/strategy/${pf.id}`)
     expect(action!.title).toContain('A')
-    expect(action!.body).toContain('ขาย A ประมาณ ฿6,000')
+    // GOAL-05 default: only what is needed to get back inside the band (A to 34 %, the band edge less a cushion)
+    expect(action!.body).toContain('ขาย A ประมาณ ฿2,000')
     const payload = action!.payload as { outOfBand: { label: string; actualPct: number; amountToTargetThb: number }[]; plan: PlanView }
     const over = payload.outOfBand.find((i) => i.label === 'A')!
     expect(over.actualPct).toBe(36)
     expect(over.amountToTargetThb).toBe(-6000) // 6 % of 100,000 must go to be back at 30 %
     const sell = payload.plan.trades.find((x) => x.action === 'SELL')!
-    expect(sell).toMatchObject({ label: 'A', amountThb: 6000, units: 60, afterPct: 30 })
-    expect(payload.plan.trades.find((x) => x.action === 'BUY')).toMatchObject({ label: 'B', amountThb: 6000, units: 60 })
+    expect(sell).toMatchObject({ label: 'A', amountThb: 2000, units: 20, afterPct: 34 })
+    expect(payload.plan.trades.find((x) => x.action === 'BUY')).toMatchObject({ label: 'B', amountThb: 2000, units: 20 })
+    expect(payload.plan.mode).toBe('BAND')
+    // the full-target alternative still says "sell 6,000 of A"
+    const full = (await getDriftReport(userId, pf.id, (await ctxFor(userId)).valuation))!.planFull.sellFirst
+    expect(full.trades.find((x) => x.action === 'SELL')).toMatchObject({ label: 'A', amountThb: 6000, units: 60, afterPct: 30 })
 
     // BR-05: drift beyond the band turns the portfolio yellow
     const statuses = await getPortfolioStatuses(userId, (await ctxFor(userId)).valuation)
@@ -131,8 +136,8 @@ describe('GOAL-05 drift → REBALANCE action', () => {
     expect(res.item.drafts).toHaveLength(2)
     const drafts = await db.select().from(transactions).where(eq(transactions.actionItemId, action!.id))
     expect(drafts.every((d) => d.status === 'PENDING_CONFIRM' && d.source === 'SYSTEM' && d.portfolioId === pf.id)).toBe(true)
-    expect(drafts.find((d) => d.type === 'SELL')).toMatchObject({ instrumentId: a.id, quantity: '60.00000000', price: '100.000000' })
-    expect(drafts.find((d) => d.type === 'BUY')).toMatchObject({ instrumentId: b.id, quantity: '60.00000000', price: '100.000000' })
+    expect(drafts.find((d) => d.type === 'SELL')).toMatchObject({ instrumentId: a.id, quantity: '20.00000000', price: '100.000000' })
+    expect(drafts.find((d) => d.type === 'BUY')).toMatchObject({ instrumentId: b.id, quantity: '20.00000000', price: '100.000000' })
     // nothing moved yet (BR-08) and asking again does not draft twice
     expect((await getDriftReport(userId, pf.id))!.outOfBand).toBe(true)
     expect((await draftRebalance(userId, pf.id, { actionItemId: action!.id })).draftTransactionIds.sort()).toEqual(drafts.map((d) => d.id).sort())
@@ -183,8 +188,9 @@ describe('GOAL-05 drift → REBALANCE action', () => {
     expect(report.plan.dcaOnly).toBe(true)
     expect(report.plan.trades).toHaveLength(1)
     expect(report.plan.trades[0]).toMatchObject({ label: 'B', action: 'BUY', amountThb: 5000, fromDcaThb: 5000 })
-    // the toggle on the strategy page: sell-first variant still says "sell 6,000 of A"
-    expect(report.planSellFirst.trades.find((x) => x.action === 'SELL')).toMatchObject({ label: 'A', amountThb: 6000 })
+    // the toggles on the strategy page: sell-first back inside the band sells 2,000 of A; all the way to target 6,000
+    expect(report.planSellFirst.trades.find((x) => x.action === 'SELL')).toMatchObject({ label: 'A', amountThb: 2000 })
+    expect(report.planFull.sellFirst.trades.find((x) => x.action === 'SELL')).toMatchObject({ label: 'A', amountThb: 6000 })
 
     await run(userId)
     const [action] = await actionsOf(userId, 'REBALANCE')

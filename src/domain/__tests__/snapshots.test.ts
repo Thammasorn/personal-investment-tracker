@@ -3,9 +3,13 @@ import { D, Decimal } from '../money'
 import {
   ForwardFill,
   aggregateSeries,
+  bkkDayOfClose,
   buildSnapshotSeries,
   changeSince,
+  closeDateFor,
   dailyReturn,
+  rewriteFrom,
+  sameSnapshot,
   summarizeSeries,
 } from '../snapshots'
 import { tx } from '../testing'
@@ -168,5 +172,37 @@ describe('aggregate + period summaries (DASH-01)', () => {
     expect(sum.drawdownPct.toNumber()).toBe(-10)
     expect(sum.peakDate).toBe('2026-01-31')
     expect(summarizeSeries([]).asOf).toBeNull()
+  })
+})
+
+describe('Bangkok-day convention and partial-rebuild guard', () => {
+  it('MKT-07 / NFR-01: a US close dated D is known in Bangkok on D+1; other markets on D', () => {
+    expect(bkkDayOfClose('2026-12-09', 'US')).toBe('2026-12-10')
+    expect(bkkDayOfClose('2026-12-08', 'TH_FUND')).toBe('2026-12-08')
+    expect(bkkDayOfClose('2026-12-31', 'US')).toBe('2027-01-01')
+    expect(closeDateFor('2026-12-10', 'US')).toBe('2026-12-09')
+    expect(closeDateFor('2026-12-10', 'SET')).toBe('2026-12-10')
+    expect(closeDateFor(bkkDayOfClose('2026-02-28', 'US'), 'US')).toBe('2026-02-28')
+  })
+
+  it('NFR-01: sameSnapshot tolerates DB rounding but catches any change in value or chained TWR', () => {
+    const p = { date: '2026-11-28', valueThb: D('1755241.41823'), costThb: D('1486511.6237'), netFlowThb: D(0), twrIndex: D('127.858688123') }
+    expect(sameSnapshot(p, { ...p, valueThb: D('1755241.4182'), twrIndex: D('127.85868812') })).toBe(true)
+    expect(sameSnapshot(p, { ...p, valueThb: D('2418721.3008') })).toBe(false)
+    expect(sameSnapshot(p, { ...p, twrIndex: D('127.8587') })).toBe(false)
+    expect(sameSnapshot(p, { ...p, costThb: D('1486000') })).toBe(false)
+    expect(sameSnapshot(p, { ...p, date: '2026-11-29' })).toBe(false)
+  })
+
+  it('NFR-01: rewriteFrom restarts at the first stale stored row, keeps matching history, drops rows before the series', () => {
+    const pt = (date: string, v: number, twr = 100) => ({ date, valueThb: D(v), costThb: D(1000), netFlowThb: D(0), twrIndex: D(twr) })
+    const fresh = [pt('2026-11-27', 1000), pt('2026-11-28', 2000, 200), pt('2026-11-29', 2000, 200), pt('2026-11-30', 2100, 210)]
+    // an earlier splice: 27–28 stale, 29 already fresh — a single boundary check would miss it
+    const spliced = [pt('2026-11-27', 1000), pt('2026-11-28', 1500, 150), pt('2026-11-29', 2000, 200)]
+    expect(rewriteFrom(spliced, fresh, '2026-11-30')).toBe('2026-11-28')
+    expect(rewriteFrom(fresh.slice(0, 3), fresh, '2026-11-30')).toBe('2026-11-30')
+    expect(rewriteFrom(fresh.slice(0, 1), fresh, '2026-11-30')).toBe('2026-11-28') // missing row
+    expect(rewriteFrom([pt('2026-11-20', 5), ...fresh], fresh, '2026-11-30')).toBeNull()
+    expect(rewriteFrom([], [], '2026-11-30')).toBeNull()
   })
 })

@@ -55,7 +55,15 @@ export function GoalDetail({
     <>
       <LinkBox
         href={routes.goals()}
-        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 1, color: 'text.secondary', textDecoration: 'none', fontSize: '0.85rem' }}
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 0.5,
+          mb: 1,
+          color: 'text.secondary',
+          textDecoration: 'none',
+          fontSize: '0.85rem',
+        }}
       >
         <ArrowBackOutlinedIcon sx={{ fontSize: 16 }} />
         {t.back}
@@ -68,32 +76,6 @@ export function GoalDetail({
       />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <SectionCard title={t.progress} action={<VerdictChip verdict={g.verdict} t={t} />} sx={{ height: '100%' }}>
-            <Stack spacing={2} sx={{ alignItems: 'center', pt: 1 }}>
-              <GoalRing pct={g.progressPct} tone={tone} size={148} thickness={4.5} />
-              <Box sx={{ textAlign: 'center' }} data-testid="goal-current">
-                <Money value={g.currentValueThb} dp={0} component="div" sx={{ fontSize: '1.6rem', fontWeight: 700, lineHeight: 1.2 }} />
-                <Typography variant="body2" color="text.secondary" component="div">
-                  {t.of} <Money value={g.targetAmount} dp={0} />
-                </Typography>
-              </Box>
-            </Stack>
-            <Divider sx={{ my: 2 }} />
-            <Stack spacing={1}>
-              <KeyValue label={t.remaining} value={<Money value={g.remainingThb} dp={0} />} />
-              <KeyValue label={t.targetDate} value={`${formatDate(g.targetDate, locale)} · ${t.monthsLeft(g.monthsLeft)}`} />
-              <KeyValue label={t.form.monthly} value={<Money value={g.monthlyContribution} dp={0} />} />
-              {g.monthlyNow !== g.monthlyContribution && <KeyValue label={t.monthlyNow} value={<Money value={g.monthlyNow} dp={0} />} />}
-              <KeyValue label={t.form.expectedReturn} value={<span className="tnum">{g.expectedReturnPct.toFixed(1)}%</span>} />
-            </Stack>
-            {g.note && (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 2, whiteSpace: 'pre-wrap', bgcolor: 'var(--pt-surface-2)', borderRadius: 2, p: 1.5 }}>
-                {g.note}
-              </Typography>
-            )}
-          </SectionCard>
-        </Grid>
         {/* the key holds the saved assumptions only, so adding an event keeps what the user is trying out */}
         <GoalPlanBoard
           key={`${g.expectedReturnPct}:${g.monthlyContribution}:${g.plan.contributionGrowthPct}:${g.plan.inflationPct}:${g.currentValueThb}`}
@@ -110,12 +92,69 @@ export function GoalDetail({
           birthYear={birthYear}
           risk={risk}
           priceAsOf={priceAsOf}
+          links={g.links}
+          progressCard={
+            <SectionCard
+              title={t.progress}
+              action={<VerdictChip verdict={g.verdict} t={t} />}
+              sx={{ height: '100%' }}
+            >
+              <Stack spacing={2} sx={{ alignItems: 'center', pt: 1 }}>
+                <GoalRing pct={g.progressPct} tone={tone} size={148} thickness={4.5} />
+                <Box sx={{ textAlign: 'center' }} data-testid="goal-current">
+                  <Money
+                    value={g.currentValueThb}
+                    dp={0}
+                    component="div"
+                    sx={{ fontSize: '1.6rem', fontWeight: 700, lineHeight: 1.2 }}
+                  />
+                  <Typography variant="body2" color="text.secondary" component="div">
+                    {t.of} <Money value={g.targetAmount} dp={0} />
+                  </Typography>
+                </Box>
+              </Stack>
+              <Divider sx={{ my: 2 }} />
+              <Stack spacing={1}>
+                <KeyValue label={t.remaining} value={<Money value={g.remainingThb} dp={0} />} />
+                <KeyValue
+                  label={t.targetDate}
+                  value={`${formatDate(g.targetDate, locale)} · ${t.monthsLeft(g.monthsLeft)}`}
+                />
+                <KeyValue
+                  label={t.form.monthly}
+                  value={<Money value={g.monthlyContribution} dp={0} />}
+                />
+                {g.monthlyNow !== g.monthlyContribution && (
+                  <KeyValue label={t.monthlyNow} value={<Money value={g.monthlyNow} dp={0} />} />
+                )}
+                <KeyValue
+                  label={t.form.expectedReturn}
+                  value={<span className="tnum">{g.expectedReturnPct.toFixed(1)}%</span>}
+                />
+              </Stack>
+              {g.note && (
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{
+                    mt: 2,
+                    whiteSpace: 'pre-wrap',
+                    bgcolor: 'var(--pt-surface-2)',
+                    borderRadius: 2,
+                    p: 1.5,
+                  }}
+                >
+                  {g.note}
+                </Typography>
+              )}
+            </SectionCard>
+          }
+          linksCard={
+            <GoalLinks goalId={g.id} links={g.links} candidates={candidates} goals={goals} />
+          }
         />
         {aiCard && <Grid size={{ xs: 12 }}>{aiCard}</Grid>}
-        <Grid size={{ xs: 12, md: 6 }} id="links">
-          <GoalLinks goalId={g.id} links={g.links} candidates={candidates} goals={goals} />
-        </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
+        <Grid size={{ xs: 12 }}>
           <RelatedNotes entityType="GOAL" entityId={g.id} />
         </Grid>
       </Grid>

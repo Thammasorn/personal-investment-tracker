@@ -152,7 +152,7 @@ export function DataPanel({ email }: { email: string }) {
         </Stack>
       </SectionCard>
 
-      <SectionCard title={d.deleteTitle} subtitle={d.deleteSubtitle} sx={{ borderColor: pastel.coral.main }}>
+      <SectionCard title={d.deleteTitle} subtitle={d.deleteSubtitle}>
         <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
           {d.deleteWhat}
         </Typography>

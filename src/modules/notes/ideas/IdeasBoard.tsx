@@ -14,8 +14,11 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core'
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import MoreHorizOutlinedIcon from '@mui/icons-material/MoreHorizOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
@@ -133,7 +136,7 @@ function DraggableCard({ idea }: { idea: IdeaCard }) {
         direction="row"
         sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 1.25 }}
       >
-        <ConvictionDots value={idea.conviction} size={8} />
+        <ConvictionDots value={idea.conviction} size={8} showLabel />
         <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
           <span suppressHydrationWarning>{timeAgo(idea.updatedAt, locale)}</span>
         </Typography>
@@ -189,6 +192,42 @@ function Column({ status, ideas }: { status: IdeaStatus; ideas: IdeaCard[] }) {
   )
 }
 
+/** Phones: no drag — "ย้ายไป…" on each card opens the other statuses. */
+function MoveToMenu({ idea, onStatus }: { idea: IdeaCard; onStatus: (id: string, s: IdeaStatus) => void }) {
+  const t = useT(notesMessages)
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const title = idea.title || t.untitled
+  return (
+    <>
+      <Button
+        size="small"
+        endIcon={<MoreHorizOutlinedIcon />}
+        aria-haspopup="menu"
+        aria-label={t.ideas.moveMenu(title)}
+        onClick={(e) => setAnchor(e.currentTarget)}
+        data-testid="idea-move"
+        sx={{ flexShrink: 0 }}
+      >
+        {t.ideas.moveTo}
+      </Button>
+      <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
+        {IDEA_STATUSES.filter((s) => s !== idea.status).map((s) => (
+          <MenuItem
+            key={s}
+            onClick={() => {
+              setAnchor(null)
+              onStatus(idea.id, s)
+            }}
+          >
+            <Box component="span" sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: pastel[IDEA_STATUS_TONE[s]].main, mr: 1.25 }} />
+            {t.ideaStatus[s]}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  )
+}
+
 function IdeasTable({
   ideas,
   onStatus,
@@ -236,8 +275,11 @@ function IdeasTable({
               direction="row"
               sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 1.25, gap: 1 }}
             >
-              <StatusPicker status={i.status} onChange={(s) => onStatus(i.id, s)} />
-              <ConvictionDots value={i.conviction} size={8} />
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
+                <PastelChip tone={IDEA_STATUS_TONE[i.status]}>{t.ideaStatus[i.status]}</PastelChip>
+                <ConvictionDots value={i.conviction} size={8} showLabel />
+              </Stack>
+              <MoveToMenu idea={i} onStatus={onStatus} />
             </Stack>
           </Paper>
         ))}
@@ -351,7 +393,22 @@ export function IdeasBoard({ initial }: { initial: IdeaCard[] }) {
       <NotesMobileNav />
       <PageHeader
         title={`💡 ${t.ideas.title}`}
-        subtitle={t.ideas.subtitle}
+        subtitle={
+          <>
+            {t.ideas.subtitle}
+            {ideas.length > 0 && (
+              <Box component="span" sx={{ display: 'block', mt: 0.25 }}>
+                {/* the hint follows what is on screen: drag on the board, "ย้ายไป…" on phone cards */}
+                <Box component="span" sx={{ display: view === 'table' ? 'none' : view === 'board' ? 'inline' : { xs: 'none', md: 'inline' } }}>
+                  {t.ideas.dragHint}
+                </Box>
+                <Box component="span" sx={{ display: view === 'board' ? 'none' : view === 'table' ? { xs: 'inline', sm: 'none' } : { xs: 'inline', sm: 'none' } }}>
+                  {t.ideas.menuHint}
+                </Box>
+              </Box>
+            )}
+          </>
+        }
         actions={
           <>
             {ideas.length > 0 && (

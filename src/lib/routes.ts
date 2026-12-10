@@ -69,7 +69,7 @@ export const routes = {
   reviewSession: (kind: 'weekly' | 'monthly', periodKey?: string) =>
     `/review/${kind}${periodKey ? `?period=${periodKey}` : ''}`,
   /** REV-04 decision journal, optionally filtered */
-  journal: (q?: { kind?: string; mood?: string; instrumentId?: string }) => {
+  journal: (q?: { kind?: string; mood?: string; instrumentId?: string; show?: 'all' }) => {
     const p = new URLSearchParams(Object.entries(q ?? {}).filter(([, v]) => v) as [string, string][])
     return `/review/journal${p.size ? `?${p}` : ''}`
   },

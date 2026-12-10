@@ -61,7 +61,7 @@ function parse<T>(schema: { safeParse: (v: unknown) => { success: true; data: T 
 
 async function getBucketRow(userId: string, id: string): Promise<BucketRow> {
   const [row] = await db.select().from(buckets).where(and(eq(buckets.userId, userId), eq(buckets.id, id)))
-  if (!row) throw notFound('ไม่พบ bucket นี้')
+  if (!row) throw notFound('ไม่พบเงินพักนี้')
   return row
 }
 
@@ -287,7 +287,7 @@ export async function confirmContribution(userId: string, raw: ConfirmContributi
   const today = opts.today ?? todayBkk()
   const bucket = await getBucketRow(userId, input.id)
   if (bucket.archivedAt) throw invalid('bucket นี้ถูกเก็บเข้าคลังแล้ว')
-  if (!bucket.portfolioId) throw invalid('bucket นี้ไม่มีบัญชีเงินพักแล้ว — สร้าง bucket ใหม่เพื่อบันทึกเงินเข้า')
+  if (!bucket.portfolioId) throw invalid('เงินพักนี้ไม่มีบัญชีแล้ว — สร้างเงินพักใหม่เพื่อบันทึกเงินเข้า')
   if (input.date > today) throw invalid('วันที่เงินเข้าอยู่ในอนาคต', { date: 'ต้องไม่เกินวันนี้' })
 
   const tx = await createTransaction(userId, {
@@ -306,7 +306,7 @@ export async function confirmContribution(userId: string, raw: ConfirmContributi
 
   const states = await refreshActions(userId, today)
   const state = states.find((s) => s.bucket.id === bucket.id)
-  if (!state) throw notFound('ไม่พบ bucket นี้')
+  if (!state) throw notFound('ไม่พบเงินพักนี้')
   return { transactionId: tx.id, summary: toSummary(state), plan: planFor(state, D(input.amount), 'CONTRIBUTION', true) }
 }
 
@@ -332,8 +332,8 @@ export async function payBucket(userId: string, raw: PayBucketInput, opts: { tod
   const cash = D(valuation.portfolios.find((p) => p.id === bucket.portfolioId)?.cashThb ?? 0)
   if (D(input.amount).gt(cash.plus('0.005'))) {
     throw invalid(
-      `เงินสดใน bucket มี ${toNum(cash, 2).toLocaleString('en-US')} บาท ไม่พอจ่าย ${input.amount.toLocaleString('en-US')} บาท — ถ้าขายกองทุน/หุ้นใน bucket แล้ว ให้บันทึกรายการขายก่อน หรือใส่ยอดที่จ่ายจาก bucket นี้จริง`,
-      { amount: 'มากกว่าเงินสดที่มีใน bucket' },
+      `เงินสดในเงินพักมี ${toNum(cash, 2).toLocaleString('en-US')} บาท ไม่พอจ่าย ${input.amount.toLocaleString('en-US')} บาท — ถ้าขายกองทุน/หุ้นในเงินพักแล้ว ให้บันทึกรายการขายก่อน หรือใส่ยอดที่จ่ายจากเงินพักนี้จริง`,
+      { amount: 'มากกว่าเงินสดที่มีในเงินพัก' },
     )
   }
 

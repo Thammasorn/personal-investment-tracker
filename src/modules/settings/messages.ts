@@ -32,6 +32,17 @@ type SettingsDict = {
     riskNone: string
     costMethod: (method: string) => string
     opensElsewhere: string
+    editProfile: string
+    attention: {
+      title: string
+      subtitle: (n: number) => string
+      allGood: string
+      risk: { title: string; body: string }
+      tokenExpiring: (name: string, date: string) => { title: string; body: string }
+      pricesStale: (n: number) => { title: string; body: string }
+      pushOff: { title: string; body: string }
+      emailOff: { title: string; body: string }
+    }
   }
   profile: {
     accountTitle: string
@@ -86,7 +97,20 @@ type SettingsDict = {
     integerError: string
     fixErrors: string
     nothingChanged: string
+    unsaved: string
+    discard: string
     perPortfolioNote: string
+  }
+  tokens: {
+    subtitle: string
+    revokedFold: (n: number) => string
+    auditSummary: (when: string, total: number) => string
+    auditNone: string
+    auditShow: string
+    auditHide: string
+    page: (from: number, to: number, total: number) => string
+    prev: string
+    next: string
   }
   security: {
     passwordTitle: string
@@ -114,6 +138,16 @@ type SettingsDict = {
     signOutAllConfirmTitle: string
     signOutAllConfirmBody: string
     signedOutAll: string
+    lastActive: (when: string) => string
+    signOut: string
+    signedOut: string
+    signOutOthers: string
+    signOutOthersConfirmTitle: string
+    signOutOthersConfirmBody: string
+    signedOutOthers: string
+    showAll: (n: number) => string
+    showLess: string
+    showMore: string
     lockTitle: string
     lockItems: string[]
     neverTitle: string
@@ -197,7 +231,9 @@ type SettingsDict = {
     finish: string
     welcomeTitle: (name: string) => string
     welcomeBody: string
-    pains: { icon: string; pain: string; fix: string }[]
+    /** benefit = the headline; pain = a small prefix naming the problem it solves */
+    pains: { icon: string; pain: string; benefit: string; fix: string }[]
+    painPrefix: string
     riskTitle: string
     riskBody: string
     riskSkip: string
@@ -226,7 +262,7 @@ const th: SettingsDict = {
     thresholds: { title: 'เกณฑ์เตือนเริ่มต้น', description: 'ตัวเลขที่ระบบใช้ตัดสินว่า “อะไรควรดู”' },
     security: { title: 'ความปลอดภัย', description: 'รหัสผ่าน อุปกรณ์ที่เข้าสู่ระบบ และสิ่งที่แอปไม่เก็บ' },
     data: { title: 'ข้อมูลของคุณ', description: 'ส่งออกข้อมูลทั้งหมด หรือลบบัญชีถาวร' },
-    tokens: { title: 'AI tokens', description: 'กุญแจให้ Claude ส่งรายงานเข้ามา' },
+    tokens: { title: 'กุญแจเชื่อม AI (API token)', description: 'กุญแจที่ให้ Claude อ่านพอร์ตและส่งรายงานเข้ามา' },
     system: { title: 'ข้อมูลตลาด & ระบบ', description: 'สถานะราคา อัตราแลกเปลี่ยน และงานประจำวัน' },
     taxConfig: { title: 'กฎภาษีรายปี', description: 'ขั้นบันไดภาษีและเพดานลดหย่อนที่แก้ไขได้' },
     alerts: { title: 'การแจ้งเตือน', description: 'กฎเตือน ช่องทาง ช่วงเวลาเงียบ และสรุปรายวัน' },
@@ -242,6 +278,17 @@ const th: SettingsDict = {
     riskNone: 'ยังไม่ได้ประเมินความเสี่ยง',
     costMethod: (method) => `ต้นทุนแบบ ${method}`,
     opensElsewhere: 'เปิดในหน้าอื่น',
+    editProfile: 'แก้ไขโปรไฟล์',
+    attention: {
+      title: 'ต้องดู',
+      subtitle: (n) => `${n} เรื่องในการตั้งค่าที่ควรจัดการ`,
+      allGood: 'การตั้งค่าเรียบร้อยดี ไม่มีอะไรต้องจัดการตอนนี้',
+      risk: { title: 'ยังไม่ได้ประเมินความเสี่ยง', body: 'ตอบ 10 ข้อ (ราว 3 นาที) เพื่อให้คำแนะนำสัดส่วนการลงทุนเหมาะกับคุณ' },
+      tokenExpiring: (name, date) => ({ title: `กุญแจเชื่อม AI “${name}” จะหมดอายุ ${date}`, body: 'สร้างกุญแจใหม่ก่อนหมดอายุ ไม่อย่างนั้น Claude จะส่งรายงานเข้ามาไม่ได้' }),
+      pricesStale: (n) => ({ title: `ราคา ${n} ตัวไม่อัปเดต`, body: 'มูลค่าพอร์ตอาจคลาดเคลื่อน — ดูว่าตัวไหนค้างและกดอัปเดตหรือใส่ราคาเอง' }),
+      pushOff: { title: 'แจ้งเตือนเด้งบนเครื่องยังไม่ได้ตั้งค่า', body: 'ตอนนี้เห็นการแจ้งเตือนเฉพาะตอนเปิดแอป (กระดิ่งมุมขวาบน)' },
+      emailOff: { title: 'ระบบอีเมลยังไม่ได้ตั้งค่า', body: 'สรุปประจำวันจะยังไม่ถูกส่งทางอีเมล' },
+    },
   },
   profile: {
     accountTitle: 'บัญชี',
@@ -287,8 +334,8 @@ const th: SettingsDict = {
       'ตัวเลขเหล่านี้คือ “เส้น” ที่ระบบใช้ตัดสินว่าเรื่องไหนควรขึ้นในสิ่งที่ต้องทำ ถ้าได้รับการเตือนถี่หรือน้อยเกินไป ปรับได้ที่นี่',
     groups: {
       watch: { title: 'ติดตามหุ้น', description: 'ใช้ตอนตรวจสุขภาพพอร์ตหุ้นรายตัว' },
-      portfolio: { title: 'พอร์ตลงทุน', description: 'ใช้เมื่อพอร์ตยังไม่ได้กำหนดค่าเองในกลยุทธ์ (IPS)' },
-      goal: { title: 'เป้าหมาย', description: 'ใช้ตอนจำลองโอกาสถึงเป้าหมาย (Monte Carlo)' },
+      portfolio: { title: 'พอร์ตลงทุน', description: 'ใช้เมื่อพอร์ตยังไม่ได้กำหนดค่าเองในแนวทางการลงทุน (IPS — แผนที่เขียนไว้ว่าพอร์ตนี้ลงทุนอย่างไร)' },
+      goal: { title: 'เป้าหมาย', description: 'ใช้ตอนจำลองโอกาสถึงเป้าหมาย (Monte Carlo — สุ่มสถานการณ์ตลาดหลายพันแบบแล้วนับว่าถึงเป้ากี่ครั้ง)' },
       tax: { title: 'กองทุนลดหย่อนภาษี', description: 'เมื่อไรควรพิจารณาสับเปลี่ยนกอง' },
       ai: { title: 'AI Research', description: 'เมื่อรายงานจาก Claude มาช้ากว่ากำหนด' },
     },
@@ -298,7 +345,7 @@ const th: SettingsDict = {
         helper: 'หุ้นที่มีสัดส่วนในพอร์ตน้อยกว่านี้จะถูกถามว่า “เพิ่มหรือขายออก” เพราะเล็กเกินจะมีผลกับพอร์ต',
       },
       thesisStaleDays: {
-        label: 'เหตุผลการถือ (thesis) เก่าเกิน',
+        label: 'ไม่ได้ทบทวนเหตุผลที่ถือ (thesis) นานเกิน',
         helper: 'ถ้าไม่ได้ทบทวนเหตุผลที่ถือหุ้นตัวหนึ่งนานกว่านี้ ระบบจะเตือนให้กลับมาอ่านและยืนยัน',
       },
       maxSingleNamePct: {
@@ -318,12 +365,12 @@ const th: SettingsDict = {
         helper: 'ค่าเงินบาทไม่นับ — ถ้าถือ USD มากเกินนี้ บาทแข็งค่าจะทำให้พอร์ตลดลงพร้อมกันหมด',
       },
       defaultDrawdownPct: {
-        label: 'เตือนเมื่อพอร์ตลดลงจากจุดสูงสุด',
+        label: 'เตือนเมื่อพอร์ตลดลงจากจุดสูงสุด (drawdown)',
         helper: 'พอร์ตที่มูลค่าลดลงจากจุดสูงสุดเกินนี้จะขึ้นสถานะแดง ให้ตัดสินใจว่าจะทำอย่างไร',
       },
       defaultRebalanceBandPct: {
-        label: 'ระยะเบี่ยงจากสัดส่วนเป้าหมาย',
-        helper: 'ถ้าสัดส่วนจริงห่างจากเป้าหมายเกินนี้ ระบบจะแนะนำให้ปรับสมดุล (rebalance)',
+        label: 'ระยะเบี่ยงที่ยอมได้ (band)',
+        helper: 'สัดส่วนจริงห่างจากสัดส่วนเป้าหมายได้ไม่เกินนี้ — ถ้าเกิน ระบบจะแนะนำให้ปรับสมดุล (rebalance = ขายส่วนที่เกิน ซื้อส่วนที่ขาด)',
       },
       sharedOutflowReviewPct: {
         label: 'เงินออกจากพอร์ตที่ใช้ร่วมหลายเป้าหมาย',
@@ -362,8 +409,21 @@ const th: SettingsDict = {
     integerError: 'ใส่เป็นจำนวนเต็ม',
     fixErrors: 'ยังมีช่องที่ค่าไม่ถูกต้อง',
     nothingChanged: 'ยังไม่มีอะไรเปลี่ยน',
+    unsaved: 'ยังไม่ได้บันทึก',
+    discard: 'ยกเลิก',
     perPortfolioNote:
-      'ค่าของพอร์ตลงทุนเป็นค่าตั้งต้นเท่านั้น — พอร์ตที่กำหนด drawdown หรือ band ไว้ในกลยุทธ์ของตัวเองจะใช้ค่านั้นก่อน',
+      'ค่าของพอร์ตลงทุนเป็นค่าตั้งต้นเท่านั้น — พอร์ตที่กำหนดเพดานการลดลงหรือระยะเบี่ยงไว้ในแนวทางการลงทุน (IPS) ของตัวเองจะใช้ค่านั้นก่อน',
+  },
+  tokens: {
+    subtitle: 'กุญแจที่ให้ Claude อ่านภาพรวมพอร์ต ส่งรายงาน และจดโน้ตเข้ามาได้ — ระบบเก็บไว้แบบเข้ารหัส อ่านกลับไม่ได้',
+    revokedFold: (n) => `ยกเลิกแล้ว (${n})`,
+    auditSummary: (when, total) => `เรียกล่าสุด ${when} · ทั้งหมด ${total.toLocaleString('en-US')} ครั้ง`,
+    auditNone: 'ยังไม่เคยมีการเรียกใช้',
+    auditShow: 'ดูประวัติ',
+    auditHide: 'ซ่อนประวัติ',
+    page: (from, to, total) => `${from}–${to} จาก ${total}`,
+    prev: 'ก่อนหน้า',
+    next: 'ถัดไป',
   },
   security: {
     passwordTitle: 'เปลี่ยนรหัสผ่าน',
@@ -380,7 +440,7 @@ const th: SettingsDict = {
     changePassword: 'เปลี่ยนรหัสผ่าน',
     passwordChanged: 'เปลี่ยนรหัสผ่านแล้ว',
     sessionsTitle: 'อุปกรณ์ที่เข้าสู่ระบบอยู่',
-    sessionsSubtitle: 'ถ้าเห็นอุปกรณ์ที่ไม่รู้จัก ให้ออกจากระบบทุกอุปกรณ์แล้วเปลี่ยนรหัสผ่าน',
+    sessionsSubtitle: 'ถ้าเห็นอุปกรณ์ที่ไม่รู้จัก ให้กดออกจากระบบเครื่องนั้น แล้วเปลี่ยนรหัสผ่าน',
     thisDevice: 'เครื่องนี้',
     signedInOn: (date) => `เข้าสู่ระบบ ${date}`,
     expiresOn: (date) => `หมดอายุ ${date}`,
@@ -392,6 +452,16 @@ const th: SettingsDict = {
     signOutAllConfirmTitle: 'ออกจากระบบทุกอุปกรณ์?',
     signOutAllConfirmBody: 'ทุกเครื่องรวมถึงเครื่องนี้จะต้องเข้าสู่ระบบใหม่ และข้อมูลที่เก็บไว้ดูออฟไลน์บนเครื่องนี้จะถูกล้าง',
     signedOutAll: 'ออกจากระบบทุกอุปกรณ์แล้ว',
+    lastActive: (when) => `ใช้ล่าสุด ${when}`,
+    signOut: 'ออกจากระบบ',
+    signedOut: 'ออกจากระบบเครื่องนั้นแล้ว',
+    signOutOthers: 'ออกจากระบบเครื่องอื่นทั้งหมด',
+    signOutOthersConfirmTitle: 'ออกจากระบบเครื่องอื่นทั้งหมด?',
+    signOutOthersConfirmBody: 'ทุกเครื่องยกเว้นเครื่องนี้จะต้องเข้าสู่ระบบใหม่ — เครื่องนี้ยังใช้งานต่อได้ตามปกติ',
+    signedOutOthers: 'ออกจากระบบเครื่องอื่นทั้งหมดแล้ว',
+    showAll: (n) => `ดูทั้งหมด (${n})`,
+    showLess: 'ย่อรายการ',
+    showMore: 'แสดงเพิ่ม',
     lockTitle: 'แอปป้องกันข้อมูลคุณอย่างไร',
     lockItems: [
       'เข้าสู่ระบบด้วยอีเมลและรหัสผ่าน มีเจ้าของได้บัญชีเดียว',
@@ -530,11 +600,12 @@ const th: SettingsDict = {
     welcomeTitle: (name) => `ยินดีต้อนรับ${name ? ` คุณ${name.replace(/^คุณ\s*/, '')}` : ''}`,
     welcomeBody: 'Portracker ช่วยให้การลงทุนหลายที่ของคุณกลับมาอยู่ในที่เดียว และบอกคุณเฉพาะเรื่องที่ควรดู — ใช้เวลาวันละราว 1 นาที',
     pains: [
-      { icon: '🧩', pain: 'พอร์ตกระจัดกระจาย', fix: 'รวมหุ้น US หุ้นไทย กองทุน และเงินพัก ไว้ในภาพรวมหน้าเดียว' },
-      { icon: '🎯', pain: 'ไม่มีเป้าหมาย', fix: 'ผูกทุกพอร์ตกับเป้าหมายและกติกาที่คุณเขียนเอง แล้วเตือนเมื่อเบี่ยงจากแผน' },
-      { icon: '🔎', pain: 'ติดตามไม่ทัน', fix: 'ระบบไล่ดูให้ทุกวัน แล้วบอกเฉพาะ “สิ่งที่ต้องทำ” ไม่ต้องเปิดดูทีละตัว' },
-      { icon: '🐷', pain: 'เงินพักนิ่ง', fix: 'วางแผนให้เงินที่รอจ่ายปลายปีได้ผลตอบแทน โดยไม่เสี่ยงใกล้วันต้องใช้' },
+      { icon: '🧩', pain: 'พอร์ตกระจัดกระจาย', benefit: 'เห็นทุกพอร์ตในหน้าเดียว', fix: 'รวมหุ้น US หุ้นไทย กองทุน และเงินพัก ไว้ในภาพรวมหน้าเดียว' },
+      { icon: '🎯', pain: 'ไม่มีเป้าหมาย', benefit: 'ทุกพอร์ตมีเป้าหมายและแผนชัด', fix: 'ผูกทุกพอร์ตกับเป้าหมายและกติกาที่คุณเขียนเอง แล้วเตือนเมื่อเบี่ยงจากแผน' },
+      { icon: '🔎', pain: 'ติดตามไม่ทัน', benefit: 'บอกเฉพาะเรื่องที่ต้องทำ', fix: 'ระบบไล่ดูให้ทุกวัน แล้วบอกเฉพาะ “สิ่งที่ต้องทำ” ไม่ต้องเปิดดูทีละตัว' },
+      { icon: '🐷', pain: 'เงินพักนิ่ง', benefit: 'เงินพักรอจ่ายก็ได้ผลตอบแทน', fix: 'วางแผนให้เงินที่รอจ่ายปลายปีได้ผลตอบแทน โดยไม่เสี่ยงใกล้วันต้องใช้' },
     ],
+    painPrefix: 'แก้ปัญหา',
     riskTitle: 'คุณรับความเสี่ยงได้แค่ไหน',
     riskBody: 'ไม่บังคับ — แต่ช่วยให้คำแนะนำสัดส่วนพอร์ตและรายงาน AI เหมาะกับคุณ ทำทีหลังได้ในตั้งค่า',
     riskSkip: 'ทำทีหลัง',
@@ -572,7 +643,7 @@ const en: SettingsDict = {
     thresholds: { title: 'Default thresholds', description: 'The numbers that decide what needs attention' },
     security: { title: 'Security', description: 'Password, signed-in devices and what is never stored' },
     data: { title: 'Your data', description: 'Export everything or delete the account for good' },
-    tokens: { title: 'AI tokens', description: 'Keys that let Claude send reports in' },
+    tokens: { title: 'AI connection keys (API tokens)', description: 'Keys that let Claude send reports in' },
     system: { title: 'Market data & system', description: 'Price status, FX rates and daily jobs' },
     taxConfig: { title: 'Yearly tax rules', description: 'Editable tax brackets and deduction caps' },
     alerts: { title: 'Alerts', description: 'Alert rules, channels, quiet hours and the daily digest' },
@@ -588,6 +659,17 @@ const en: SettingsDict = {
     riskNone: 'No risk assessment yet',
     costMethod: (method) => `${method} cost basis`,
     opensElsewhere: 'Opens another page',
+    editProfile: 'Edit profile',
+    attention: {
+      title: 'Needs a look',
+      subtitle: (n) => `${n} setting${n === 1 ? '' : 's'} worth sorting out`,
+      allGood: 'Your settings look fine — nothing to sort out right now',
+      risk: { title: 'Risk profile not assessed yet', body: 'Answer 10 questions (about 3 minutes) so allocation suggestions fit you' },
+      tokenExpiring: (name, date) => ({ title: `AI connection key “${name}” expires ${date}`, body: 'Create a new key before then, or Claude can no longer send reports in' }),
+      pricesStale: (n) => ({ title: `${n} price${n === 1 ? ' is' : 's are'} out of date`, body: 'Portfolio values may be off — see which ones and refresh or enter them by hand' }),
+      pushOff: { title: 'Phone notifications are not set up', body: 'For now you only see alerts when you open the app (the bell, top right)' },
+      emailOff: { title: 'Email is not set up', body: 'The daily summary is not emailed yet' },
+    },
   },
   profile: {
     accountTitle: 'Account',
@@ -708,8 +790,21 @@ const en: SettingsDict = {
     integerError: 'Enter a whole number',
     fixErrors: 'Some fields still have invalid values',
     nothingChanged: 'Nothing has changed yet',
+    unsaved: 'Unsaved changes',
+    discard: 'Discard',
     perPortfolioNote:
       'Portfolio values are only fallbacks — a portfolio with its own drawdown limit or band in its strategy uses that first.',
+  },
+  tokens: {
+    subtitle: 'Keys that let Claude read your portfolio snapshot, send reports and write notes — stored hashed, never readable again',
+    revokedFold: (n) => `Revoked (${n})`,
+    auditSummary: (when, total) => `Last call ${when} · ${total.toLocaleString('en-US')} in total`,
+    auditNone: 'No calls yet',
+    auditShow: 'Show history',
+    auditHide: 'Hide history',
+    page: (from, to, total) => `${from}–${to} of ${total}`,
+    prev: 'Previous',
+    next: 'Next',
   },
   security: {
     passwordTitle: 'Change password',
@@ -726,7 +821,7 @@ const en: SettingsDict = {
     changePassword: 'Change password',
     passwordChanged: 'Password changed',
     sessionsTitle: 'Signed-in devices',
-    sessionsSubtitle: 'If you see a device you do not recognise, sign out everywhere and change your password',
+    sessionsSubtitle: 'If you see a device you do not recognise, sign it out and change your password',
     thisDevice: 'This device',
     signedInOn: (date) => `Signed in ${date}`,
     expiresOn: (date) => `Expires ${date}`,
@@ -737,6 +832,16 @@ const en: SettingsDict = {
     signOutAllConfirmTitle: 'Sign out of all devices?',
     signOutAllConfirmBody: 'Every device including this one must sign in again, and the offline copy kept on this device is cleared.',
     signedOutAll: 'Signed out of all devices',
+    lastActive: (when) => `Last active ${when}`,
+    signOut: 'Sign out',
+    signedOut: 'That device is signed out',
+    signOutOthers: 'Sign out all other devices',
+    signOutOthersConfirmTitle: 'Sign out all other devices?',
+    signOutOthersConfirmBody: 'Every device except this one must sign in again — this device stays signed in.',
+    signedOutOthers: 'Signed out all other devices',
+    showAll: (n) => `Show all (${n})`,
+    showLess: 'Show less',
+    showMore: 'Show more',
     lockTitle: 'How the app protects your data',
     lockItems: [
       'Sign-in with email and password; only one owner account can exist',
@@ -874,11 +979,12 @@ const en: SettingsDict = {
     welcomeTitle: (name) => `Welcome${name ? `, ${name}` : ''}`,
     welcomeBody: 'Portracker brings your scattered investments back into one place and tells you only what needs attention — about a minute a day.',
     pains: [
-      { icon: '🧩', pain: 'Scattered portfolios', fix: 'US stocks, Thai stocks, funds and waiting cash on a single overview' },
-      { icon: '🎯', pain: 'No goals', fix: 'Tie each portfolio to a goal and rules you write, and get warned on drift' },
-      { icon: '🔎', pain: 'Hard to keep track', fix: 'The app checks daily and shows only the to-dos — no more going through each holding' },
-      { icon: '🐷', pain: 'Idle cash', fix: 'Plan a return on money waiting for year-end bills, without risk near the due date' },
+      { icon: '🧩', pain: 'Scattered portfolios', benefit: 'Every portfolio on one page', fix: 'US stocks, Thai stocks, funds and waiting cash on a single overview' },
+      { icon: '🎯', pain: 'No goals', benefit: 'Every portfolio has a goal and a plan', fix: 'Tie each portfolio to a goal and rules you write, and get warned on drift' },
+      { icon: '🔎', pain: 'Hard to keep track', benefit: 'Only the things you need to do', fix: 'The app checks daily and shows only the to-dos — no more going through each holding' },
+      { icon: '🐷', pain: 'Idle cash', benefit: 'Waiting cash that still earns', fix: 'Plan a return on money waiting for year-end bills, without risk near the due date' },
     ],
+    painPrefix: 'Solves',
     riskTitle: 'How much risk are you comfortable with?',
     riskBody: 'Optional — but it helps allocation suggestions and AI reports fit you. You can do it later in Settings.',
     riskSkip: 'Do it later',

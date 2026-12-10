@@ -38,6 +38,12 @@ export type ActionDraft = {
 
 export type UpsertResult = { id: string; created: boolean }
 
+function keepAiView(old: Record<string, unknown> | null, next: Record<string, unknown> | undefined): Record<string, unknown> {
+  const payload = next ?? {}
+  if (old && old.aiView && !('aiView' in payload)) return { ...payload, aiView: old.aiView }
+  return payload
+}
+
 /**
  * Creates the action, or refreshes title/body/payload/severity of an existing OPEN/SNOOZED
  * one. Decided items are left untouched.
@@ -56,7 +62,8 @@ export async function upsertAction(userId: string, draft: ActionDraft): Promise<
           title: draft.title,
           body: draft.body ?? null,
           ref: draft.ref ?? {},
-          payload: draft.payload ?? {},
+          // the AI's view attached to a rule card (src/server/ai/dedupe) survives the rule's refresh
+          payload: keepAiView(existing.payload, draft.payload),
           dueDate: draft.dueDate ?? null,
           // an expired situation that is true again comes back
           status: existing.status === 'EXPIRED' ? 'OPEN' : existing.status,

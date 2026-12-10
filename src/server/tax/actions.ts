@@ -14,6 +14,7 @@ import {
   updateYearConfig,
   upsertFundRule,
 } from './config'
+import { syncBucketToTaxPlan } from './bucket-link'
 import { addFundPeer, removeFundPeer } from './monitor'
 import { saveTaxChecklist, saveTaxPlan, saveTaxProfile } from './profile'
 import { evaluate } from './rules'
@@ -67,6 +68,15 @@ export const updateYearConfigAction = action(
     return { taxYear: year }
   },
 )
+
+/** TAX-03: set the linked bucket's target / due date from the plan (one tap on /tax or /buckets/[id]). */
+export const syncTaxBucketAction = action(z.object({ taxYear, bucketId: z.string().uuid() }), async (input, { userId }) => {
+  const res = await syncBucketToTaxPlan(userId, input.taxYear, input.bucketId)
+  await refresh(userId)
+  revalidatePath(routes.buckets())
+  revalidatePath(routes.bucket(input.bucketId))
+  return res
+})
 
 export const setConfigVerifiedAction = action(z.object({ taxYear, verified: z.boolean() }), async (input, { userId }) => {
   await setConfigVerified(userId, input.taxYear, input.verified)

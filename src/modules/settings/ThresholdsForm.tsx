@@ -4,18 +4,18 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Grid from '@mui/material/Grid'
 import IconButton from '@mui/material/IconButton'
-import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { DEFAULT_THRESHOLDS, type ThresholdValues } from '@/domain/defaults'
 import { useT } from '@/i18n/client'
 import { resetThresholdsAction, updateThresholdsAction } from '@/server/settings/actions'
 import { NumberField, PastelChip, SectionCard, useConfirm } from '@/ui'
 import { settingsMessages } from './messages'
+import { SaveBar, SaveBarSpacer } from './SaveBar'
 import { THRESHOLD_FIELDS, THRESHOLD_GROUPS, THRESHOLD_KEYS, type ThresholdField, type ThresholdKey } from './thresholdFields'
 
 type Draft = Record<ThresholdKey, string>
@@ -44,6 +44,14 @@ export function ThresholdsForm({ initial }: { initial: ThresholdValues }) {
   const hasErrors = THRESHOLD_FIELDS.some((f) => errors[f.key])
   const dirty = THRESHOLD_KEYS.some((k) => Number(draft[k]) !== saved[k] || draft[k] === '')
   const allDefault = THRESHOLD_KEYS.every((k) => saved[k] === DEFAULT_THRESHOLDS[k]) && !dirty
+
+  // leaving with unsaved changes asks first
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
 
   async function save() {
     if (hasErrors) return void toast.error(m.fixErrors)
@@ -79,9 +87,24 @@ export function ThresholdsForm({ initial }: { initial: ThresholdValues }) {
         void save()
       }}
     >
-      <Typography variant="body2" color="text.secondary">
-        {m.intro}
-      </Typography>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+        <Typography variant="body2" color="text.secondary">
+          {m.intro}
+        </Typography>
+        <Button
+          type="button"
+          color="inherit"
+          size="small"
+          startIcon={<RestartAltOutlinedIcon />}
+          onClick={() => void resetAll()}
+          loading={busy === 'reset'}
+          disabled={allDefault || busy === 'save'}
+          data-testid="thresholds-reset"
+          sx={{ flexShrink: 0, alignSelf: { xs: 'flex-start', sm: 'center' } }}
+        >
+          {m.resetAll}
+        </Button>
+      </Stack>
 
       {THRESHOLD_GROUPS.map((group) => (
         <SectionCard key={group.key} title={m.groups[group.key].title} subtitle={m.groups[group.key].description}>
@@ -112,7 +135,7 @@ export function ThresholdsForm({ initial }: { initial: ThresholdValues }) {
                         onValueChange={(v) => setDraft((d) => ({ ...d, [f.key]: v }))}
                         unit={unit}
                         error={!!errors[f.key]}
-                        helperText={errors[f.key] ?? m.defaultValue(`${def} ${unit}`)}
+                        helperText={errors[f.key] ?? (custom ? m.defaultValue(`${def} ${unit}`) : undefined)}
                         sx={{ width: { xs: '100%', sm: 168 } }}
                         slotProps={{
                           htmlInput: { inputMode: f.integer ? 'numeric' : 'decimal', 'data-testid': `threshold-${f.key}`, style: { textAlign: 'right' } },
@@ -147,38 +170,15 @@ export function ThresholdsForm({ initial }: { initial: ThresholdValues }) {
         </SectionCard>
       ))}
 
-      <Paper
-        variant="outlined"
-        className="no-print"
-        sx={{
-          position: 'sticky',
-          bottom: { xs: 'calc(68px + env(safe-area-inset-bottom))', md: 16 },
-          zIndex: 5,
-          p: 1.25,
-          pl: 2,
-          pr: { xs: 9, md: 1.25 }, // clear the floating quick-add button on phones
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1,
-          boxShadow: 'var(--pt-shadow)',
-        }}
-      >
-        <Button
-          type="button"
-          color="inherit"
-          startIcon={<RestartAltOutlinedIcon />}
-          onClick={() => void resetAll()}
-          loading={busy === 'reset'}
-          disabled={allDefault || busy === 'save'}
-          data-testid="thresholds-reset"
-        >
-          {m.resetAll}
+      <SaveBarSpacer show={dirty} />
+      <SaveBar show={dirty} message={m.unsaved}>
+        <Button type="button" color="inherit" onClick={() => setDraft(toDraft(saved))} disabled={!!busy} data-testid="thresholds-discard">
+          {m.discard}
         </Button>
-        <Button type="submit" variant="contained" loading={busy === 'save'} disabled={!dirty || busy === 'reset'} data-testid="thresholds-save">
+        <Button type="submit" variant="contained" loading={busy === 'save'} disabled={busy === 'reset'} data-testid="thresholds-save">
           {t.save}
         </Button>
-      </Paper>
+      </SaveBar>
     </Stack>
   )
 }

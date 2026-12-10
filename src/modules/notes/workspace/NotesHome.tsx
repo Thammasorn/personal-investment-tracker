@@ -1,6 +1,7 @@
 'use client'
-/** /notes — the notebook home (NOTE-04 / 06 / 11 / 16): start a page from a template, pinned + recent pages and
- *  the idea pipeline at a glance. On phones the page tree opens as a drawer from here. */
+/** /notes — the notebook home (NOTE-04 / 06 / 11 / 16): recent + pinned pages and the idea pipeline first, then
+ *  (desktop) the templates to start a page from. On phones the page tree opens as a drawer from here and the
+ *  templates are in the "หน้าใหม่" dialog. */
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined'
 import Box from '@mui/material/Box'
@@ -54,20 +55,6 @@ export function NotesHome({ recent, ideaCounts }: { recent: HomeRecent[]; ideaCo
             {t.home.allPages} · {t.home.pagesCount(pageCount)}
           </Button>
         </Grid>
-        <Grid size={12}>
-          <SectionCard title={t.home.startWith} subtitle={t.templates.newHint}>
-            <TypeCards
-              compact
-              busy={busy}
-              types={USER_NOTE_TYPES}
-              onPick={async (type) => {
-                setBusy(true)
-                await create({ type })
-                setBusy(false)
-              }}
-            />
-          </SectionCard>
-        </Grid>
         <Grid size={{ xs: 12, md: 7 }}>
           <SectionCard title={t.home.recent} dense>
             {recent.length === 0 ? (
@@ -115,6 +102,21 @@ export function NotesHome({ recent, ideaCounts }: { recent: HomeRecent[]; ideaCo
               </SectionCard>
             )}
           </Stack>
+        </Grid>
+        {/* desktop: templates one click away; phones: recent first, templates live in the "หน้าใหม่" dialog */}
+        <Grid size={12} sx={{ display: { xs: 'none', md: 'block' } }}>
+          <SectionCard title={t.home.startWith} subtitle={t.templates.newHint}>
+            <TypeCards
+              compact
+              busy={busy}
+              types={USER_NOTE_TYPES}
+              onPick={async (type) => {
+                setBusy(true)
+                await create({ type })
+                setBusy(false)
+              }}
+            />
+          </SectionCard>
         </Grid>
       </Grid>
     </Box>

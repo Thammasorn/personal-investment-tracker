@@ -7,7 +7,7 @@ const isoDate = z.string().refine(isValidISODate, 'วันที่ไม่�
 const id = z.string().uuid()
 
 const bucketFields = {
-  name: z.string().trim().min(1, 'กรุณาตั้งชื่อ bucket').max(80, 'ชื่อยาวเกินไป'),
+  name: z.string().trim().min(1, 'กรุณาตั้งชื่อเงินพัก').max(80, 'ชื่อยาวเกินไป'),
   icon: z.string().max(16).nullish(),
   purpose: z.enum(BUCKET_PURPOSES),
   targetAmount: z.number('กรุณาใส่ยอดเป้าหมาย').positive('ยอดเป้าหมายต้องมากกว่า 0'),

@@ -57,6 +57,8 @@ export async function runDividendRefresh() {
 export async function runSnapshots() {
   return recordJob('snapshots', async () => {
     const users = await db.select({ id: user.id }).from(user)
+    // rewrites the last 10 days; older rows are rewritten too whenever they no longer match the
+    // recomputed series (back-filled / replaced prices, FX corrections) — see rebuildSnapshots
     const from = addDays(todayBkk(), -10)
     let rows = 0
     for (const u of users) rows += (await rebuildSnapshots(u.id, { from })).rows

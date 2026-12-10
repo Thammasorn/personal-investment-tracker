@@ -2,10 +2,10 @@
 import { and, asc, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { actionItems, aiFollowUps, aiQuestions, aiRecommendations, aiReports, instruments } from '@/db/schema'
-import { actionableCount, collectSources, normaliseConfidence, parseAiReport, portfolioRefs, safeSources, type AiReportInput } from '@/domain/ai-report'
+import { actionableCount, collectSources, normaliseConfidence, parseAiReport, portfolioRefs, recTitle, safeSources, type AiReportInput, type AiTarget } from '@/domain/ai-report'
 import { parseAllocationReview, rotationToFollowUp, type AllocationReviewInput } from '@/domain/ai-research'
 import { todayBkk, type ISODate } from '@/domain/dates'
-import type { ActionStatus, AiQuestionScope, AiRecommendationKind, AiReportType, AssetAction, PortfolioStatus, ResearchDepth, Severity } from '@/domain/enums'
+import type { ActionSource, ActionStatus, AiQuestionScope, AiRecommendationKind, AiReportType, AssetAction, PortfolioStatus, ResearchDepth, Severity } from '@/domain/enums'
 import { getValuation } from '@/server/core/valuation'
 import { notFound } from '../errors'
 
@@ -23,6 +23,8 @@ export type ReportListItem = {
   openActions: number
   unread: boolean
   notePageId: string | null
+  /** a newer report of the same type says exactly the same (identical summary) — the list shows the newer one first */
+  supersededBy: string | null
 }
 
 export async function listReports(userId: string, opts: { limit?: number; type?: AiReportType } = {}): Promise<ReportListItem[]> {
@@ -32,7 +34,16 @@ export async function listReports(userId: string, opts: { limit?: number; type?:
     .where(and(eq(aiReports.userId, userId), opts.type ? eq(aiReports.type, opts.type) : undefined))
     .orderBy(desc(aiReports.receivedAt))
     .limit(opts.limit ?? 100)
-  return enrich(rows)
+  const list = await enrich(rows)
+  // rows are newest first: an older report with the same type + summary as a newer one is a repeat
+  const seen = new Map<string, string>()
+  for (const r of list) {
+    const key = `${r.type}|${JSON.stringify(rows.find((x) => x.id === r.id)!.summary)}`
+    const newer = seen.get(key)
+    if (newer) r.supersededBy = newer
+    else seen.set(key, r.id)
+  }
+  return list
 }
 
 async function enrich(rows: (typeof aiReports.$inferSelect)[]): Promise<ReportListItem[]> {
@@ -60,6 +71,7 @@ async function enrich(rows: (typeof aiReports.$inferSelect)[]): Promise<ReportLi
       openActions: list.filter((x) => x.status === 'OPEN' || x.status === 'SNOOZED').length,
       unread: !r.readAt,
       notePageId: r.notePageId,
+      supersededBy: null,
     }
   })
 }
@@ -78,7 +90,17 @@ export type RecommendationView = {
   instrumentId: string | null
   symbol: string | null
   priceAtRec: number | null
-  action: { id: string; status: ActionStatus; decidedAt: string | null; decisionNote: string | null } | null
+  /** the inbox card of this recommendation — shared with newer reports on the same subject, or a rule card that covers it */
+  action: {
+    id: string
+    status: ActionStatus
+    source: ActionSource
+    kind: string
+    decidedAt: string | null
+    decisionNote: string | null
+    /** the card now carries a newer report's advice on the same subject */
+    newerReportId: string | null
+  } | null
 }
 
 export type ReportDetail = ReportListItem & {
@@ -86,6 +108,7 @@ export type ReportDetail = ReportListItem & {
   marketContext: string | null
   bodyMarkdown: string | null
   disclaimer: string | null
+  /** `label` is null when the portfolio no longer exists (the screen says so — never the raw ref / UUID) */
   portfolioFindings: { ref: string | null; portfolioId: string | null; label: string | null; status: PortfolioStatus | null; finding: string; metrics: Record<string, unknown> }[]
   holdingFindings: { symbol: string; market: string | null; signal: string | null; finding: string; sources: string[]; instrumentId: string | null }[]
   recommendations: RecommendationView[]
@@ -151,7 +174,7 @@ export async function getReportDetail(userId: string, id: string): Promise<Repor
     disclaimer: report?.disclaimer ?? null,
     portfolioFindings: (report?.portfolio_findings ?? []).map((f) => {
       const p = f.portfolio_ref ? byRef.get(f.portfolio_ref) : undefined
-      return { ref: f.portfolio_ref ?? null, portfolioId: p?.id ?? null, label: p?.name ?? f.portfolio_ref ?? null, status: f.status ?? null, finding: f.finding, metrics: f.metrics ?? {} }
+      return { ref: f.portfolio_ref ?? null, portfolioId: p?.id ?? null, label: p?.name ?? null, status: f.status ?? null, finding: f.finding, metrics: f.metrics ?? {} }
     }),
     holdingFindings: (report?.holding_findings ?? []).map((h) => ({
       symbol: h.symbol,
@@ -166,7 +189,7 @@ export async function getReportDetail(userId: string, id: string): Promise<Repor
       position: rec.position,
       kind: rec.kind as AiRecommendationKind,
       severity: rec.severity,
-      title: action?.title ?? rec.kind,
+      title: action && action.source === 'AI' ? action.title : recTitle({ kind: rec.kind as AiRecommendationKind, target: rec.target as AiTarget }, { symbol }),
       target: rec.target,
       rationale: rec.rationale,
       risks: rec.risks,
@@ -176,7 +199,15 @@ export async function getReportDetail(userId: string, id: string): Promise<Repor
       symbol,
       priceAtRec: rec.priceAtRec === null ? null : Number(rec.priceAtRec),
       action: action
-        ? { id: action.id, status: action.status, decidedAt: action.decidedAt?.toISOString() ?? null, decisionNote: action.decisionNote }
+        ? {
+            id: action.id,
+            status: action.status,
+            source: action.source,
+            kind: action.kind,
+            decidedAt: action.decidedAt?.toISOString() ?? null,
+            decisionNote: action.decisionNote,
+            newerReportId: action.source === 'AI' && action.ref.aiReportId && action.ref.aiReportId !== row.id ? action.ref.aiReportId : null,
+          }
         : null,
     })),
     watchlistSignals: (report?.watchlist_signals ?? []).map((w) => ({

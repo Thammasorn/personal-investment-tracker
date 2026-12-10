@@ -239,7 +239,8 @@ export function PendingSection({ drafts, today, onEdit }: { drafts: TxView[]; to
   return (
     <SectionCard
       id="pending"
-      tone="butter"
+      // the one thing on the page that needs the user's action → the dark attention card
+      inverted
       title={
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <span><Glyph icon="⏳" /> {t.pendingTitle}</span>

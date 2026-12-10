@@ -10,14 +10,16 @@ import MuiLink from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import type { ReactNode } from 'react'
+import ButtonBase from '@mui/material/ButtonBase'
+import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { RecommendationView, ReportDetail as Detail } from '@/server/ai/reports'
 import { AiDisclaimer, EmptyState, KeyValue, LinkButton, PageHeader, PastelChip, ReadableText, SectionCard, SeverityChip, StatusChip } from '@/ui'
-import { KIND_TONE, STATUS_TONE, TYPE_ICON, TYPE_TONE, kindLabel, typeLabel } from './labels'
+import { KIND_TONE, STATUS_TONE, TYPE_ICON, TYPE_TONE, kindLabel, marketLabel, metricText, signalLabel, typeLabel } from './labels'
+import { RecDecision } from './RecDecision'
 import { askMessages } from './ask-messages'
 import { MarkdownView } from './MarkdownView'
 import { aiMessages } from './messages'
@@ -34,24 +36,37 @@ function hostOf(url: string): string {
   }
 }
 
-function SourceLinks({ urls }: { urls: string[] }) {
+function SourceLinks({ urls, max, mt = 1 }: { urls: string[]; /** show this many, then "+N แหล่ง" */ max?: number; mt?: number }) {
+  const t = useT(aiMessages)
+  const [all, setAll] = useState(false)
   if (urls.length === 0) return null
+  const shown = all || !max || urls.length <= max ? urls : urls.slice(0, max)
   return (
-    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 1 }}>
-      {urls.map((u) => (
-        <MuiLink key={u} href={u} target="_blank" rel="noopener noreferrer" underline="none">
+    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt }}>
+      {shown.map((u) => (
+        <MuiLink key={u} href={u} target="_blank" rel="noopener noreferrer" underline="none" title={u}>
           <PastelChip tone="sky" icon={<LaunchOutlinedIcon />}>
             {hostOf(u)}
           </PastelChip>
         </MuiLink>
       ))}
+      {shown.length < urls.length && (
+        <ButtonBase onClick={() => setAll(true)} sx={{ borderRadius: 999 }}>
+          <PastelChip tone="grey">{t.moreSources(urls.length - shown.length)}</PastelChip>
+        </ButtonBase>
+      )}
     </Stack>
   )
 }
 
+/** AI confidence 0–1 as "มั่นใจ n/5" — in words too, not only the bar's colour. */
+export const confidenceOutOf5 = (value: number) => Math.min(5, Math.max(1, Math.round(value * 5)))
+
 function Confidence({ value, label }: { value: number | null; label: string }) {
+  const t = useT(aiMessages)
   if (value === null) return null
   const pct = Math.round(value * 100)
+  const n = confidenceOutOf5(value)
   return (
     <Box sx={{ mt: 1.5 }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
@@ -59,13 +74,13 @@ function Confidence({ value, label }: { value: number | null; label: string }) {
           {label}
         </Typography>
         <Typography variant="caption" className="tnum" sx={{ fontWeight: 600 }}>
-          {pct}%
+          {t.confidenceOf(n)} · {pct}%
         </Typography>
       </Stack>
       <LinearProgress
         variant="determinate"
         value={pct}
-        aria-label={label}
+        aria-label={t.confidenceAria(pct, n)}
         sx={{ height: 8, borderRadius: 99, bgcolor: 'var(--pt-grey-bg)', '& .MuiLinearProgress-bar': { borderRadius: 99, bgcolor: pct >= 70 ? 'var(--pt-mint)' : pct >= 40 ? 'var(--pt-butter)' : 'var(--pt-coral)' } }}
       />
     </Box>
@@ -78,7 +93,7 @@ function targetLine(r: RecommendationView): string | null {
   if (t.from && t.to) parts.push(`${t.from} → ${t.to}`)
   else if (t.symbol) parts.push(t.symbol)
   if (typeof t.amount_thb === 'number') parts.push(`≈ ${formatNumber(t.amount_thb, 0)} บาท`)
-  if (typeof t.units === 'number') parts.push(`${formatNumber(t.units, 4)} units`)
+  if (typeof t.units === 'number') parts.push(`${formatNumber(t.units, 4)} หน่วย`)
   if (typeof t.pct === 'number') parts.push(`${formatNumber(t.pct, 1)}%`)
   return parts.length ? parts.join(' · ') : null
 }
@@ -120,22 +135,17 @@ function RecCard({ r, index }: { r: RecommendationView; index: number }) {
       )}
       <Confidence value={r.confidence} label={t.confidence} />
       <SourceLinks urls={r.sources} />
-      {(r.action || (r.symbol && r.priceAtRec !== null)) && (
-        <Stack direction="row" sx={{ mt: 1.5, alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-          {r.symbol && r.priceAtRec !== null ? (
-            <Typography variant="caption" color="text.secondary" className="tnum">
-              {t.priceAtRec}: {r.instrumentId ? <Link href={routes.instrument(r.instrumentId)}>{r.symbol}</Link> : r.symbol} {formatNumber(r.priceAtRec, r.priceAtRec < 10 ? 4 : 2)}
-            </Typography>
-          ) : (
-            <span />
-          )}
-          {r.action && (
-            <LinkButton href={routes.inbox(r.action.id)} size="small" variant={r.action.status === 'OPEN' ? 'contained' : 'outlined'}>
-              {t.openAction}
-            </LinkButton>
-          )}
-        </Stack>
-      )}
+      <Stack direction="row" sx={{ mt: 1.5, alignItems: 'flex-end', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+        {r.symbol && r.priceAtRec !== null ? (
+          <Typography variant="caption" color="text.secondary" className="tnum">
+            {t.priceAtRec}: {r.instrumentId ? <Link href={routes.instrument(r.instrumentId)}>{r.symbol}</Link> : r.symbol} {formatNumber(r.priceAtRec, r.priceAtRec < 10 ? 4 : 2)}
+          </Typography>
+        ) : (
+          <span />
+        )}
+        {/* AI-05: decide right here — same decision as the inbox card */}
+        <RecDecision r={r} />
+      </Stack>
     </Paper>
   )
 }
@@ -229,7 +239,13 @@ export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the
                       <Box key={i}>
                         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
                           <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                            {f.portfolioId ? <Link href={routes.portfolio(f.portfolioId)}>{f.label}</Link> : (f.label ?? '—')}
+                            {f.portfolioId ? (
+                              <Link href={routes.portfolio(f.portfolioId)}>{f.label}</Link>
+                            ) : (
+                              <Box component="span" title={t.portfolioGoneHint} sx={{ color: 'text.secondary' }}>
+                                {t.portfolioGone}
+                              </Box>
+                            )}
                           </Typography>
                           {f.status && <StatusChip status={f.status} locale={locale} />}
                         </Stack>
@@ -240,9 +256,7 @@ export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the
                           <Stack direction="row" sx={{ mt: 0.75, flexWrap: 'wrap', gap: 0.75 }}>
                             {Object.entries(f.metrics).map(([k, v]) => (
                               <PastelChip key={k} tone="grey">
-                                <span className="tnum">
-                                  {k}: {typeof v === 'number' ? formatNumber(v, 2) : String(v)}
-                                </span>
+                                <span className="tnum">{metricText(k, v, locale)}</span>
                               </PastelChip>
                             ))}
                           </Stack>
@@ -262,8 +276,8 @@ export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the
                           <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                             {h.instrumentId ? <Link href={routes.instrument(h.instrumentId)}>{h.symbol}</Link> : h.symbol}
                           </Typography>
-                          {h.market && <PastelChip tone="grey">{h.market}</PastelChip>}
-                          {h.signal && <PastelChip tone="butter">{h.signal}</PastelChip>}
+                          {h.market && <PastelChip tone="grey">{marketLabel(h.market, locale)}</PastelChip>}
+                          {h.signal && <PastelChip tone="butter">{signalLabel(h.signal, locale)}</PastelChip>}
                         </Stack>
                         <Box sx={{ mt: 0.5 }}>
                           <ReadableText text={h.finding} />
@@ -321,7 +335,7 @@ export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the
                       <Stack key={i} direction="row" spacing={1} sx={{ alignItems: 'baseline', flexWrap: 'wrap', rowGap: 0.5 }}>
                         {l.verdict && <StatusChip status={l.verdict} locale={locale} />}
                         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                          {l.level === 'TOTAL' ? tr.levelTotal : (r.portfolioFindings.find((f) => f.ref === l.portfolio_ref)?.label ?? l.portfolio_ref)}
+                          {l.level === 'TOTAL' ? tr.levelTotal : (r.portfolioFindings.find((f) => f.ref === l.portfolio_ref)?.label ?? t.portfolioGone)}
                         </Typography>
                         <Typography variant="body2">{l.headline}</Typography>
                       </Stack>
@@ -333,7 +347,7 @@ export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the
                         </Typography>
                         {r.allocationReview.rotation_plan!.map((x, i) => (
                           <Typography key={i} variant="body2">
-                            • <b>{x.from?.symbol ?? x.from?.label ?? x.from?.portfolio_ref ?? '?'} → {x.to?.symbol ?? x.to?.category ?? x.to?.label ?? '?'}</b> ({x.priority === 'NOW' ? tr.rotationNow : tr.rotationPrepare}) — {x.reason}
+                            • <b>{x.from?.symbol ?? x.from?.label ?? (x.from?.portfolio_ref ? (r.portfolioFindings.find((f) => f.ref === x.from?.portfolio_ref)?.label ?? t.portfolioGone) : '?')} → {x.to?.symbol ?? x.to?.category ?? x.to?.label ?? '?'}</b> ({x.priority === 'NOW' ? tr.rotationNow : tr.rotationPrepare}) — {x.reason}
                           </Typography>
                         ))}
                       </Box>
@@ -406,13 +420,7 @@ export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the
               )}
               <SectionCard title={t.sources}>
                 {r.sources.length ? (
-                  <Stack spacing={0.75}>
-                    {r.sources.map((u) => (
-                      <MuiLink key={u} href={u} target="_blank" rel="noopener noreferrer" variant="body2" sx={{ wordBreak: 'break-all' }}>
-                        {u}
-                      </MuiLink>
-                    ))}
-                  </Stack>
+                  <SourceLinks urls={r.sources} max={8} mt={0} />
                 ) : (
                   <Typography variant="body2" color="text.secondary">
                     {t.noSources}
@@ -423,7 +431,6 @@ export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the
                 <KeyValue label={t.received} value={formatDateTime(r.receivedAt, locale)} />
                 {r.generatedAt && <KeyValue label={t.generated} value={formatDateTime(r.generatedAt, locale)} />}
                 {r.periodStart && <KeyValue label={t.period} value={periodText(r, locale)} />}
-                <KeyValue label={t.reportId} value={<span style={{ wordBreak: 'break-all' }}>{r.reportId}</span>} />
                 {r.notePageId && (
                   <>
                     <Divider sx={{ my: 1.5 }} />
@@ -436,11 +443,6 @@ export function ReportDetail({ report, askAi }: { report: Detail; /** AI-18: the
                   </>
                 )}
               </SectionCard>
-              {r.disclaimer && (
-                <Typography variant="caption" color="text.secondary">
-                  {formatDate(r.received, locale)} · {r.disclaimer}
-                </Typography>
-              )}
             </Stack>
           </Grid>
         </Grid>

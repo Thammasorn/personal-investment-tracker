@@ -16,15 +16,15 @@ import Typography from '@mui/material/Typography'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { useLocale, useT } from '@/i18n/client'
-import { formatDate } from '@/lib/format'
+import { formatDateTime } from '@/lib/format'
 import { routes } from '@/lib/routes'
-import { changePasswordAction, signOutEverywhereAction } from '@/server/settings/actions'
+import { changePasswordAction, revokeOtherSessionsAction, revokeSessionAction, signOutEverywhereAction } from '@/server/settings/actions'
 import type { PastelName } from '@/theme/tokens'
 import { PastelChip, PastelIcon, SectionCard, useConfirm } from '@/ui'
 import { settingsMessages } from './messages'
 import { clearOfflineCache } from './swClient'
 
-export type SessionItem = { id: string; current: boolean; userAgent: string | null; createdAt: string; expiresAt: string }
+export type SessionItem = { id: string; current: boolean; userAgent: string | null; ipAddress: string | null; createdAt: string; lastActiveAt: string; expiresAt: string }
 
 const MIN_PASSWORD = 8
 /** rows shown before the rest is summarised in one line */
@@ -167,20 +167,72 @@ function ChangePasswordCard() {
   )
 }
 
-function SessionsCard({ sessions }: { sessions: SessionItem[] }) {
+function SessionRow({ session, onRevoke, busy }: { session: SessionItem; onRevoke: () => void; busy: boolean }) {
   const t = useT(settingsMessages)
   const s = t.security
   const locale = useLocale()
+  const device = describeDevice(session.userAgent)
+  const meta = [s.lastActive(formatDateTime(session.lastActiveAt, locale)), session.ipAddress ? `IP ${session.ipAddress}` : null].filter(Boolean).join(' · ')
+  return (
+    <Stack component="li" direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 2.5, py: 1.25, borderTop: '1px solid var(--pt-border)' }} data-testid="session-row">
+      <PastelIcon tone={session.current ? 'mint' : 'grey'} size={36}>
+        {device.mobile ? <PhoneIphoneOutlinedIcon /> : <ComputerOutlinedIcon />}
+      </PastelIcon>
+      <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>
+          {device.label ?? s.unknownDevice}
+        </Typography>
+        <Typography variant="caption" color="text.secondary" component="div" className="tnum" sx={{ overflowWrap: 'anywhere' }}>
+          {meta}
+        </Typography>
+      </Box>
+      {session.current ? (
+        <PastelChip tone="mint">{s.thisDevice}</PastelChip>
+      ) : (
+        <Button size="small" color="inherit" onClick={onRevoke} disabled={busy} sx={{ flexShrink: 0 }} data-testid="session-revoke">
+          {s.signOut}
+        </Button>
+      )}
+    </Stack>
+  )
+}
+
+function SessionsCard({ sessions: initial }: { sessions: SessionItem[] }) {
+  const t = useT(settingsMessages)
+  const s = t.security
   const confirm = useConfirm()
-  const [busy, setBusy] = useState(false)
+  const [sessions, setSessions] = useState(initial)
+  const [shown, setShown] = useState(MAX_SESSIONS_SHOWN)
+  const [busy, setBusy] = useState<string | null>(null)
+  const others = sessions.filter((x) => !x.current).length
+
+  async function revoke(id: string) {
+    setBusy(id)
+    const res = await revokeSessionAction({ id })
+    setBusy(null)
+    if (!res.ok) return void toast.error(res.error)
+    setSessions((list) => list.filter((x) => x.id !== id))
+    toast.success(s.signedOut)
+  }
+
+  async function signOutOthers() {
+    const ok = await confirm({ title: s.signOutOthersConfirmTitle, message: s.signOutOthersConfirmBody, confirmLabel: s.signOutOthers, cancelLabel: t.cancel })
+    if (!ok) return
+    setBusy('others')
+    const res = await revokeOtherSessionsAction()
+    setBusy(null)
+    if (!res.ok) return void toast.error(res.error)
+    setSessions((list) => list.filter((x) => x.current))
+    toast.success(s.signedOutOthers)
+  }
 
   async function signOutAll() {
     const ok = await confirm({ title: s.signOutAllConfirmTitle, message: s.signOutAllConfirmBody, confirmLabel: s.signOutAll, cancelLabel: t.cancel, destructive: true })
     if (!ok) return
-    setBusy(true)
+    setBusy('all')
     const res = await signOutEverywhereAction()
     if (!res.ok) {
-      setBusy(false)
+      setBusy(null)
       toast.error(res.error)
       return
     }
@@ -192,46 +244,36 @@ function SessionsCard({ sessions }: { sessions: SessionItem[] }) {
   return (
     <SectionCard title={s.sessionsTitle} subtitle={s.sessionsSubtitle} dense>
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }} data-testid="session-list">
-        {sessions.slice(0, MAX_SESSIONS_SHOWN).map((session) => {
-          const device = describeDevice(session.userAgent)
-          return (
-            <Stack
-              key={session.id}
-              component="li"
-              direction="row"
-              spacing={1.5}
-              sx={{ alignItems: 'center', px: 2.5, py: 1.25, borderTop: '1px solid var(--pt-border)' }}
-            >
-              <PastelIcon tone={session.current ? 'mint' : 'grey'} size={36}>
-                {device.mobile ? <PhoneIphoneOutlinedIcon /> : <ComputerOutlinedIcon />}
-              </PastelIcon>
-              <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>
-                  {device.label ?? s.unknownDevice}
-                </Typography>
-                <Typography variant="caption" color="text.secondary" component="div" className="tnum">
-                  {s.signedInOn(formatDate(session.createdAt, locale))} · {s.expiresOn(formatDate(session.expiresAt, locale))}
-                </Typography>
-              </Box>
-              {session.current && <PastelChip tone="mint">{s.thisDevice}</PastelChip>}
-            </Stack>
-          )
-        })}
-        {sessions.length > MAX_SESSIONS_SHOWN && (
-          <Typography component="li" variant="caption" color="text.secondary" className="tnum" sx={{ display: 'block', px: 2.5, py: 1.25, borderTop: '1px solid var(--pt-border)' }} data-testid="session-more">
-            {s.moreSessions(sessions.length - MAX_SESSIONS_SHOWN)}
-          </Typography>
-        )}
+        {sessions.slice(0, shown).map((session) => (
+          <SessionRow key={session.id} session={session} busy={busy !== null} onRevoke={() => void revoke(session.id)} />
+        ))}
       </Box>
+      {sessions.length > MAX_SESSIONS_SHOWN && (
+        <Stack direction="row" spacing={1} sx={{ px: 2, py: 1, borderTop: '1px solid var(--pt-border)' }} data-testid="session-more">
+          {shown < sessions.length && (
+            <Button size="small" onClick={() => setShown((n) => (n === MAX_SESSIONS_SHOWN ? Math.min(sessions.length, 50) : n + 50))}>
+              {shown === MAX_SESSIONS_SHOWN ? s.showAll(sessions.length) : s.showMore}
+            </Button>
+          )}
+          {shown > MAX_SESSIONS_SHOWN && (
+            <Button size="small" color="inherit" onClick={() => setShown(MAX_SESSIONS_SHOWN)}>
+              {s.showLess}
+            </Button>
+          )}
+        </Stack>
+      )}
       <Stack spacing={1.5} sx={{ p: 2.5, borderTop: '1px solid var(--pt-border)' }}>
         <Typography variant="caption" color="text.secondary">
           {s.sessionInfo}
         </Typography>
-        <Box>
-          <Button variant="outlined" color="error" startIcon={<LogoutOutlinedIcon />} onClick={() => void signOutAll()} loading={busy} data-testid="signout-all">
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
+          <Button variant="outlined" startIcon={<LogoutOutlinedIcon />} onClick={() => void signOutOthers()} loading={busy === 'others'} disabled={others === 0 || (busy !== null && busy !== 'others')} data-testid="signout-others">
+            {s.signOutOthers}
+          </Button>
+          <Button color="error" onClick={() => void signOutAll()} loading={busy === 'all'} disabled={busy !== null && busy !== 'all'} data-testid="signout-all">
             {s.signOutAll}
           </Button>
-        </Box>
+        </Stack>
       </Stack>
     </SectionCard>
   )

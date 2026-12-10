@@ -430,7 +430,8 @@ export function useWaitingPoll(waiting: boolean, tick: () => void) {
 
 /* ───────────────────────────── one place ───────────────────────────── */
 
-export function AskAiPanel({ initial }: { initial: AskPanelData }) {
+/** `disclaimer={false}` where the screen already shows its one `<AiDisclaimer />` (AI-08: once per screen). */
+export function AskAiPanel({ initial, disclaimer = true }: { initial: AskPanelData; disclaimer?: boolean }) {
   const t = useT(askMessages)
   const locale = useLocale()
   const router = useRouter()
@@ -471,7 +472,7 @@ export function AskAiPanel({ initial }: { initial: AskPanelData }) {
           {t.more(data.hidden)}
         </LinkButton>
       )}
-      {data.threads.some((th) => th.items.some((q) => q.status === 'ANSWERED')) && <AiDisclaimer dense locale={locale} />}
+      {disclaimer && data.threads.some((th) => th.items.some((q) => q.status === 'ANSWERED')) && <AiDisclaimer dense locale={locale} />}
     </Stack>
   )
 }
@@ -480,7 +481,7 @@ export function AskAiPanel({ initial }: { initial: AskPanelData }) {
  * For client-only screens (the inbox drawer): loads the panel of a place when it mounts. Stays a
  * single button until the owner wants to ask — unless that place already has a thread.
  */
-export function AskAiLazy({ scope, label }: { scope: QuestionScopeRef; label: string }) {
+export function AskAiLazy({ scope, label, disclaimer = true }: { scope: QuestionScopeRef; label: string; disclaimer?: boolean }) {
   const [data, setData] = useState<AskPanelData | null>(null)
   const [open, setOpen] = useState(false)
   const { type, id } = scope
@@ -501,7 +502,7 @@ export function AskAiLazy({ scope, label }: { scope: QuestionScopeRef; label: st
       <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
         {label}
       </Typography>
-      <AskAiPanel initial={data} />
+      <AskAiPanel initial={data} disclaimer={disclaimer} />
     </Box>
   )
 }

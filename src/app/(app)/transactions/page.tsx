@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { instruments } from '@/db/schema'
 import { TransactionsView } from '@/modules/portfolio/TransactionsView'
-import { getQuickAddData, listPendingTransactions, listTransactions, parseTxFilters, parseTxSort } from '@/server/portfolio/transactions'
+import { getMonthlyNet, getQuickAddData, listPendingTransactions, listTransactions, parseTxFilters, parseTxSort } from '@/server/portfolio/transactions'
 import { requireUser } from '@/server/session'
 
 export const metadata = { title: 'รายการซื้อขาย' }
@@ -23,6 +23,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   ])
   // … so keep them out of the main list
   const rows = page.rows.filter((r) => r.status !== 'PENDING_CONFIRM')
+  // month group headers only make sense while the ledger is in date order
+  const monthTotals = !sort || sort.key === 'date' ? await getMonthlyNet(user.id, filters, rows.map((r) => r.tradeDate.slice(0, 7))) : undefined
   return (
     <TransactionsView
       page={{ ...page, rows }}
@@ -33,6 +35,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       holdings={quick.holdings}
       today={quick.today}
       instrumentLabel={inst[0]?.symbol ?? null}
+      monthTotals={monthTotals}
     />
   )
 }

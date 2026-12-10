@@ -7,13 +7,15 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { db } from '@/db'
 import { notePages } from '@/db/schema'
 import { createNotePage } from '@/server/notes'
-import { createPage, updateMeta } from '@/server/notes/pages'
+import { createPage, fixGeneratedTitleEra, updateMeta } from '@/server/notes/pages'
 import type { SeedContext } from '../seed-demo'
 
 const GUIDE_TITLE = 'วิธีใช้สมุดโน้ต'
 
 export async function seed(ctx: SeedContext) {
   const { userId } = ctx
+  // one-off, idempotent: generated titles from before the ค.ศ. switch ("9 ธ.ค. 2569" → "9 ธ.ค. 2026")
+  await fixGeneratedTitleEra(userId)
   const [done] = await db
     .select({ id: notePages.id })
     .from(notePages)
@@ -44,7 +46,7 @@ export async function seed(ctx: SeedContext) {
       '- [ ] ลองกด **Ctrl K** (หรือ ⌘K) เพื่อค้นหาทั้งสมุด',
       '',
       '## ไอเดียลงทุน',
-      'โน้ตประเภท *ไอเดีย* มีสถานะ ความมั่นใจ และสัญลักษณ์ที่เกี่ยวข้อง — ดูภาพรวมได้ที่ **บอร์ดไอเดีย**',
+      'โน้ตประเภท *ไอเดีย* มีสถานะ ความมั่นใจ และสัญลักษณ์ที่เกี่ยวข้อง — ดูภาพรวมได้ที่ **ไอเดียที่กำลังศึกษา**',
       '',
       '## ส่งออก',
       'ทุกหน้าคัดลอกหรือดาวน์โหลดเป็น Markdown ได้จากเมนู ⋯ ของหน้า',

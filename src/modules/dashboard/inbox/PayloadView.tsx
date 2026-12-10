@@ -20,7 +20,7 @@ import { dashboardMessages, type DashboardMessages } from '../messages'
 const TRADE_KEYS = ['trades', 'suggestedTrades', 'orders', 'drafts', 'legs', 'suggestions']
 const LONG_TEXT_KEYS = ['rationale', 'risks', 'reason', 'explanation', 'summary', 'note']
 /** bookkeeping keys that mean nothing to the user */
-const HIDDEN = /^_|^(ruleId|ruleType|currency|kind|type|source|version)$|Ids?$/
+const HIDDEN = /^_|^(ruleId|ruleType|currency|kind|type|source|version|aiView)$|Ids?$/
 
 type Obj = Record<string, unknown>
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)

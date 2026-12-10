@@ -125,7 +125,7 @@ function Card({ card, onEdit }: { card: PortfolioCard; onEdit: () => void }) {
             {p.hasTransactions ? t.holdingsCount(p.holdings.length) : t.noHoldingsYet}
             {card.goalName ? iconize(` · ${card.goalName}`) : ''}
           </Typography>
-          {p.holdings.some((h) => h.stale) && <DataAsOf date={p.priceAsOf} locale={locale} stale />}
+          {p.holdings.some((h) => h.stale) && <DataAsOf date={p.dataAsOf} locale={locale} stale />}
         </Stack>
       </Stack>
     </Paper>
@@ -213,7 +213,7 @@ export function PortfolioList({ data, insights }: { data: PortfolioListData; ins
                     <span>
                       {t.cost} <Money value={v.total.costThb} dp={0} />
                     </span>
-                    <DataAsOf date={v.priceAsOf} locale={locale} stale={v.staleHoldings.length > 0} />
+                    <DataAsOf date={v.dataAsOf} locale={locale} stale={v.staleHoldings.length > 0} />
                   </Stack>
                 }
               />

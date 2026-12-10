@@ -10,6 +10,7 @@ import { getT } from '@/i18n/server'
 import { settingsMessages } from '@/modules/settings/messages'
 import { RISK_QUESTION_IDS } from '@/modules/settings/riskProfile'
 import { THRESHOLD_KEYS } from '@/modules/settings/thresholdFields'
+import { routes } from '@/lib/routes'
 import { action, actionNoInput } from '@/server/action'
 import { auth } from '@/server/auth'
 import { AppError, invalid } from '@/server/errors'
@@ -19,6 +20,7 @@ import {
   deleteAccount,
   resetThresholds,
   saveRiskAssessment,
+  sessionTokenOf,
   updateProfile,
   updateThresholds,
 } from './service'
@@ -135,6 +137,25 @@ export const signOutEverywhereAction = actionNoInput(async ({ userId }) => {
   const revoked = await db.delete(sessionTable).where(eq(sessionTable.userId, userId)).returning({ id: sessionTable.id })
   await clearAuthCookies()
   return { revoked: revoked.length }
+})
+
+/** "ออกจากระบบ" on one other device (Better Auth `revokeSession`). */
+export const revokeSessionAction = action(z.object({ id: z.string().min(1).max(200) }), async ({ id }, { userId }) => {
+  const token = await sessionTokenOf(userId, id)
+  if (!token) throw new AppError('NOT_FOUND', 'ไม่พบอุปกรณ์นี้ — อาจออกจากระบบไปแล้ว')
+  const hdrs = await headers()
+  const current = await auth.api.getSession({ headers: hdrs })
+  if (current?.session.id === id) throw invalid('อุปกรณ์นี้คือเครื่องที่ใช้อยู่ — ใช้ "ออกจากระบบ" ที่เมนูบัญชีแทน')
+  await auth.api.revokeSession({ body: { token }, headers: hdrs })
+  revalidatePath(routes.settingsSecurity())
+  return { revoked: true }
+})
+
+/** "ออกจากระบบเครื่องอื่นทั้งหมด": keeps this device signed in (Better Auth `revokeOtherSessions`). */
+export const revokeOtherSessionsAction = actionNoInput(async () => {
+  await auth.api.revokeOtherSessions({ headers: await headers() })
+  revalidatePath(routes.settingsSecurity())
+  return { ok: true }
 })
 
 /* ───────────────────────────── delete account (SET-03) ───────────────────────────── */

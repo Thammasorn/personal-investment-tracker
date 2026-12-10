@@ -83,7 +83,8 @@ export function ChecklistCard({
       id="checklist"
       title={t.checklistTitle}
       subtitle={subtitle}
-      sx={{ height: '100%', ...(emphasised ? { borderColor: 'var(--pt-butter)', borderWidth: 2 } : {}) }}
+      inverted={emphasised}
+      sx={{ height: '100%' }}
     >
       <Box sx={{ '& > * + *': { borderTop: '1px solid', borderColor: 'divider' } }}>
         {items.map((i) => {
@@ -105,14 +106,6 @@ export function ChecklistCard({
               >
                 <Typography variant="caption" color="text.secondary" component="div">
                   {t.ckBoughtOfGoal} <Money value={i.bought} dp={0} /> {t.ckOfGoal} <Money value={i.goal} dp={0} />
-                  {i.missing > 0 && i.status !== 'MISSED' && i.saving > 0 && (
-                    <>
-                      {' · '}
-                      <Box component="span" sx={{ color: 'var(--pt-gain)' }}>
-                        {t.ckSavingIfDone} <Money value={i.saving} dp={0} />
-                      </Box>
-                    </>
-                  )}
                 </Typography>
               </Row>
             )

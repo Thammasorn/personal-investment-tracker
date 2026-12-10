@@ -200,7 +200,7 @@ function HealthTableRow({ row, t, ai }: RowProps) {
           <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
             {row.deductions.map((d) => (
               <PastelChip key={d.code} tone="coral" sx={{ whiteSpace: 'nowrap' }}>
-                {t.health.factor[d.factor]} −{d.points}
+                {t.health.code[d.code] ?? t.health.factor[d.factor]} −{d.points}
               </PastelChip>
             ))}
           </Box>
@@ -247,7 +247,7 @@ function HealthCard({ row, t, ai }: RowProps) {
           </Name>
           {row.deductions.length > 0 && (
             <Typography variant="caption" sx={{ display: 'block', color: pastel.coral.fg }} noWrap>
-              {row.deductions.map((d) => t.health.factor[d.factor]).join(' · ')}
+              {row.deductions.map((d) => t.health.code[d.code] ?? t.health.factor[d.factor]).join(' · ')}
             </Typography>
           )}
         </Box>

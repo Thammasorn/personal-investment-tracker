@@ -68,7 +68,7 @@ function rebalanceDraft(r: DriftReportView) {
   const more = flagged.length > 4 ? ` และอีก ${flagged.length - 4} รายการ` : ''
   const body = [
     `${why}${more} — เกินกรอบ ±${formatPct(r.bandPct, { dp: 0 })} ที่ตั้งไว้ในแผน ถ้าปล่อยไว้ความเสี่ยงของพอร์ตจะไม่ตรงกับที่ตั้งใจ`,
-    `แนะนำ: ${describePlan(r.plan)}`,
+    `แนะนำ (ซื้อขายเท่าที่จำเป็นให้กลับเข้ากรอบ): ${describePlan(r.plan)}`,
     'ระบบไม่ส่งคำสั่งซื้อขายให้ — ทำรายการที่โบรกเกอร์แล้วกลับมาบันทึก',
   ].join('\n')
   return {

@@ -148,10 +148,20 @@ function toView(r: Joined): TxView {
   }
 }
 
+/** Quick type chips above the ledger: a few groups a non-expert thinks in (not the 13 raw types). */
+export const TX_KINDS = {
+  trade: ['BUY', 'SELL', 'SWITCH_IN', 'SWITCH_OUT'],
+  income: ['DIVIDEND', 'INTEREST'],
+  cash: ['DEPOSIT', 'WITHDRAW'],
+} as const satisfies Record<string, readonly TransactionType[]>
+export type TxKind = keyof typeof TX_KINDS
+
 export type TxFilters = {
   portfolioId?: string
   instrumentId?: string
   type?: TransactionType
+  /** a group of types (chips); ignored when `type` is set */
+  kind?: TxKind
   status?: TransactionStatus
   from?: ISODate
   to?: ISODate
@@ -178,10 +188,12 @@ export function parseTxFilters(sp: Record<string, string | string[] | undefined>
   }
   const type = one('type') as TransactionType | undefined
   const status = one('status') as TransactionStatus | undefined
+  const kind = one('kind') as TxKind | undefined
   return {
     portfolioId: uuid('portfolioId'),
     instrumentId: uuid('instrumentId'),
     type: type && TRANSACTION_TYPES.includes(type) ? type : undefined,
+    kind: kind && Object.hasOwn(TX_KINDS, kind) ? kind : undefined,
     status: status && TRANSACTION_STATUSES.includes(status) ? status : undefined,
     from: date('from'),
     to: date('to'),
@@ -196,7 +208,7 @@ function whereOf(userId: string, f: TxFilters): SQL | undefined {
     eq(transactions.userId, userId),
     f.portfolioId ? eq(transactions.portfolioId, f.portfolioId) : undefined,
     f.instrumentId ? eq(transactions.instrumentId, f.instrumentId) : undefined,
-    f.type ? eq(transactions.type, f.type) : undefined,
+    f.type ? eq(transactions.type, f.type) : f.kind ? inArray(transactions.type, [...TX_KINDS[f.kind]]) : undefined,
     f.status ? eq(transactions.status, f.status) : undefined,
     f.from ? gte(transactions.tradeDate, f.from) : undefined,
     f.to ? lte(transactions.tradeDate, f.to) : undefined,
@@ -280,6 +292,38 @@ export async function listTransactions(
       .where(where),
   ])
   return { rows: rows.map(toView), total: n?.n ?? 0, page, pageSize }
+}
+
+export type MonthNet = { currency: Currency; net: string }
+
+/**
+ * Net cash flow per month ('YYYY-MM') of the filtered ledger — the same signed amounts as the list's
+ * amount column, summed per currency (a USD portfolio's rows stay in USD). Drafts and cancelled rows
+ * don't move money, so only confirmed rows count unless a status filter says otherwise.
+ */
+export async function getMonthlyNet(userId: string, filters: TxFilters, months: string[]): Promise<Record<string, MonthNet[]>> {
+  const wanted = [...new Set(months)].filter((m) => /^\d{4}-\d{2}$/.test(m))
+  if (!wanted.length) return {}
+  const month = sql<string>`to_char(${transactions.tradeDate}, 'YYYY-MM')`
+  const rows = await db
+    .select({ month, currency: transactions.currency, net: sql<string | null>`sum(${cashEffectSql})::text` })
+    .from(transactions)
+    .leftJoin(instruments, eq(instruments.id, transactions.instrumentId))
+    .where(
+      and(
+        whereOf(userId, filters),
+        filters.status ? undefined : eq(transactions.status, 'CONFIRMED'),
+        inArray(month, wanted),
+      ),
+    )
+    .groupBy(month, transactions.currency)
+    .orderBy(month, transactions.currency)
+  const out: Record<string, MonthNet[]> = {}
+  for (const r of rows) {
+    if (r.net === null) continue
+    ;(out[r.month] ??= []).push({ currency: r.currency, net: D(r.net).toString() })
+  }
+  return out
 }
 
 /** BR-08: drafts waiting for the user to confirm that the trade really happened (oldest first). */
@@ -524,6 +568,8 @@ export type QuickAddData = {
   /** current holdings, most recently traded first */
   holdings: QuickHolding[]
   portfolios: { id: string; name: string; currency: Currency }[]
+  /** the fee of the latest confirmed BUY / SELL per portfolio (prefills quick add); missing → 0 */
+  lastFees: Record<string, { BUY?: string; SELL?: string }>
 }
 
 export async function getQuickAddData(userId: string): Promise<QuickAddData> {
@@ -542,6 +588,29 @@ export async function getQuickAddData(userId: string): Promise<QuickAddData> {
       .where(and(eq(transactions.userId, userId), inArray(transactions.portfolioId, ids), eq(transactions.status, 'CONFIRMED')))
       .groupBy(transactions.portfolioId, transactions.instrumentId)
     for (const r of rows) if (r.instrumentId) lastActivity.set(`${r.portfolioId}:${r.instrumentId}`, r.last)
+  }
+  const lastFees: QuickAddData['lastFees'] = {}
+  if (ids.length) {
+    const feeRows = await db
+      .selectDistinctOn([transactions.portfolioId, transactions.type], {
+        portfolioId: transactions.portfolioId,
+        type: transactions.type,
+        fee: transactions.fee,
+      })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          inArray(transactions.portfolioId, ids),
+          eq(transactions.status, 'CONFIRMED'),
+          inArray(transactions.type, ['BUY', 'SELL']),
+        ),
+      )
+      .orderBy(transactions.portfolioId, transactions.type, desc(transactions.tradeDate), desc(transactions.createdAt))
+    for (const r of feeRows) {
+      if (r.type !== 'BUY' && r.type !== 'SELL') continue
+      lastFees[r.portfolioId] = { ...lastFees[r.portfolioId], [r.type]: D(r.fee).toString() }
+    }
   }
   const holdings: QuickHolding[] = v.portfolios.flatMap((p) =>
     p.holdings.map((h) => ({
@@ -565,6 +634,7 @@ export async function getQuickAddData(userId: string): Promise<QuickAddData> {
     usdThb: v.usdThb,
     holdings,
     portfolios: v.portfolios.map((p) => ({ id: p.id, name: p.name, currency: p.currency })),
+    lastFees,
   }
 }
 

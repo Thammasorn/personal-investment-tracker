@@ -2,11 +2,11 @@
  * Decision journal (REV-04, NOTE-14): timeline with filters, add / delete, and "ขยายเป็นโน้ต"
  * → a JOURNAL note page linked to the entry's instrument / portfolio.
  */
-import { and, desc, eq, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, notInArray, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { instruments, journalEntries, portfolios } from '@/db/schema'
 import type { NoteLinkEntity } from '@/domain/enums'
-import { addJournalEntry, deleteJournalEntry } from '@/server/core/journal'
+import { AUTO_JOURNAL_KINDS, addJournalEntry, deleteJournalEntry, isAutoJournalKind, shouldMergeJournal } from '@/server/core/journal'
 import { formatDate } from '@/lib/format'
 import { notFound } from '@/server/errors'
 
@@ -23,7 +23,7 @@ export const JOURNAL_KIND_TH: Record<string, string> = {
   ACCEPT: 'รับคำแนะนำ',
   REJECT: 'ปฏิเสธคำแนะนำ',
   SNOOZE: 'เลื่อน',
-  IPS_CHANGE: 'ปรับ IPS',
+  IPS_CHANGE: 'ปรับแนวทางการลงทุน',
   GOAL_SPLIT: 'แบ่งเงินตามเป้าหมาย',
   REVIEW: 'ทบทวน',
   NOTE: 'บันทึก',
@@ -39,7 +39,11 @@ export const MOOD_TH: Record<string, string> = {
 
 export const JOURNAL_FOLDER = { systemKey: 'JOURNAL_ROOT', title: 'บันทึกการตัดสินใจ', icon: '📓' } as const
 
-export type JournalFilters = { kind?: string; mood?: string; instrumentId?: string }
+/**
+ * `show`: by default the timeline lists the user's own decisions; `'all'` adds the entries the app
+ * wrote by itself ("ระบบบันทึก": goal split saved, IPS version). Filtering by an app-only kind shows them too.
+ */
+export type JournalFilters = { kind?: string; mood?: string; instrumentId?: string; show?: 'all' }
 
 export type JournalEntryView = {
   id: string
@@ -52,6 +56,29 @@ export type JournalEntryView = {
   notePageId: string | null
   transactionId: string | null
   actionItemId: string | null
+  /** written by the app itself ("ระบบบันทึก"), not typed by the user */
+  auto: boolean
+  /** older repeats folded into this entry (same subject within a few minutes) */
+  repeats: number
+}
+
+type Row = typeof journalEntries.$inferSelect
+
+/**
+ * Pure: folds repeats that were written before the merge-on-write rule existed — an older row that
+ * would have been merged into a newer one (same kind + subject within the window, text equal for user
+ * entries) is dropped and counted on the newer one. Rows must be newest first.
+ */
+export function foldJournalRepeats<R extends Pick<Row, 'kind' | 'note' | 'ref' | 'createdAt'>>(rows: R[]): { row: R; repeats: number }[] {
+  const out: { row: R; repeats: number; oldest: R }[] = []
+  for (const r of rows) {
+    const into = out.find((k) => shouldMergeJournal(r, k.row, k.oldest.createdAt.getTime()))
+    if (into) {
+      into.repeats++
+      into.oldest = r
+    } else out.push({ row: r, repeats: 0, oldest: r })
+  }
+  return out.map(({ row, repeats }) => ({ row, repeats }))
 }
 
 export async function listJournalView(userId: string, filters: JournalFilters = {}, limit = 300): Promise<JournalEntryView[]> {
@@ -64,6 +91,7 @@ export async function listJournalView(userId: string, filters: JournalFilters = 
         filters.kind ? eq(journalEntries.kind, filters.kind) : undefined,
         filters.mood ? eq(journalEntries.mood, filters.mood) : undefined,
         filters.instrumentId ? sql`${journalEntries.ref}->>'instrumentId' = ${filters.instrumentId}` : undefined,
+        filters.show === 'all' || filters.kind ? undefined : notInArray(journalEntries.kind, [...AUTO_JOURNAL_KINDS]),
       ),
     )
     .orderBy(desc(journalEntries.createdAt))
@@ -85,7 +113,7 @@ export async function listJournalView(userId: string, filters: JournalFilters = 
   const instBy = new Map(insts.map((i) => [i.id, i]))
   const pfBy = new Map(pfs.map((p) => [p.id, p]))
 
-  return rows.map((r) => ({
+  return foldJournalRepeats(rows).map(({ row: r, repeats }) => ({
     id: r.id,
     kind: r.kind,
     note: r.note,
@@ -96,6 +124,8 @@ export async function listJournalView(userId: string, filters: JournalFilters = 
     notePageId: r.notePageId,
     transactionId: r.ref?.transactionId ?? null,
     actionItemId: r.ref?.actionItemId ?? null,
+    auto: isAutoJournalKind(r.kind),
+    repeats,
   }))
 }
 

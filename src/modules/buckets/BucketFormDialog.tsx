@@ -24,6 +24,7 @@ import { DateField, FormDialog, NumberField } from '@/ui'
 import { baht0, defaultIcon } from './helpers'
 import { bucketMessages } from './messages'
 import { Glyph } from '@/ui/Glyph'
+import { IconPicker } from '@/modules/goals/IconPicker'
 
 const ICONS = ['🌿', '🛡️', '🪣', '🏥', '🚗', '🏠', '🎓', '✈️', '🎁', '💼', '🧾', '💍']
 
@@ -165,41 +166,7 @@ export function BucketFormDialog({
         autoFocus={!editing}
         fullWidth
       />
-      <Box>
-        <Typography variant="caption" color="text.secondary">
-          {t.fIcon}
-        </Typography>
-        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75, mt: 0.5 }}>
-          {ICONS.map((i) => {
-            const selected = (v.icon || defaultIcon(v.purpose)) === i
-            return (
-              <Box
-                key={i}
-                component="button"
-                type="button"
-                aria-label={i}
-                aria-pressed={selected}
-                onClick={() => set('icon', i)}
-                sx={{
-                  width: 40,
-                  height: 40,
-                  fontSize: 20,
-                  borderRadius: 3,
-                  cursor: 'pointer',
-                  border: '2px solid',
-                  borderColor: selected ? pastel.accent.main : 'transparent',
-                  bgcolor: selected ? pastel.accent.bg : pastel.grey.bg,
-                  color: selected ? pastel.accent.fg : 'text.primary',
-                  display: 'grid',
-                  placeItems: 'center',
-                }}
-              >
-                <Glyph icon={i} />
-              </Box>
-            )
-          })}
-        </Stack>
-      </Box>
+      <IconPicker label={t.fIcon} icons={ICONS} value={v.icon || defaultIcon(v.purpose)} onChange={(i) => set('icon', i)} />
       <TextField select label={t.fPurpose} value={v.purpose} onChange={(e) => set('purpose', e.target.value as BucketPurpose)} fullWidth>
         {BUCKET_PURPOSES.map((p) => (
           <MenuItem key={p} value={p}>
@@ -303,7 +270,7 @@ export function BucketFormDialog({
                 <MenuItem value="">{t.none}</MenuItem>
                 {goalOptions.map((g) => (
                   <MenuItem key={g.id} value={g.id}>
-                    {g.icon ? `${g.icon} ` : ''}
+                    {g.icon ? <Glyph icon={g.icon} sx={{ mr: 0.75 }} /> : null}
                     {g.name}
                   </MenuItem>
                 ))}

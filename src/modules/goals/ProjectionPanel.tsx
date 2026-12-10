@@ -1,4 +1,5 @@
 'use client'
+import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import FormControlLabel from '@mui/material/FormControlLabel'
@@ -44,6 +45,8 @@ export function ProjectionPanel({ goal, progress, whatIf: w }: { goal: PlanGoal;
   const router = useRouter()
   const { hidden } = usePrivacy()
   const [busy, setBusy] = useState(false)
+  const [showAssumptions, setShowAssumptions] = useState(false)
+  const assumptionsOpen = showAssumptions || w.dirty
 
   const points = planSeries(progress, 180)
   const n = progress.monthsLeft
@@ -171,7 +174,17 @@ export function ProjectionPanel({ goal, progress, whatIf: w }: { goal: PlanGoal;
         </Grid>
       </Grid>
 
-      <Box sx={{ mt: 2.5, p: 2, borderRadius: 3, bgcolor: 'var(--pt-surface-2)', border: '1px solid', borderColor: 'divider' }}>
+      {/* phones: the assumptions open on demand (they stay open while being changed) */}
+      <Button
+        size="small"
+        color="inherit"
+        onClick={() => setShowAssumptions((v) => !v)}
+        endIcon={<ExpandMoreOutlinedIcon sx={{ transform: assumptionsOpen ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }} />}
+        sx={{ display: { xs: 'inline-flex', md: 'none' }, mt: 2 }}
+      >
+        {t.projection.assumptions}
+      </Button>
+      <Box sx={{ display: { xs: assumptionsOpen ? 'block' : 'none', md: 'block' }, mt: { xs: 1, md: 2.5 }, p: 2, borderRadius: 3, bgcolor: 'var(--pt-surface-2)' }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
           {t.projection.assumptions}
         </Typography>

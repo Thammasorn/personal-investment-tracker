@@ -24,6 +24,7 @@ import {
   type TaxLot,
   type TaxSeason,
 } from '@/domain/tax'
+import { loadBucketStates } from '@/server/buckets/state'
 import type { Valuation } from '@/server/core/valuation'
 import { getTaxConfig, listTaxYears, loadHoldingRules, toEngineConfig } from './config'
 import { boughtIn, type TaxFacts, type TaxPurchase } from './facts'
@@ -93,6 +94,14 @@ export type PlanBucketView = {
   targetAmount: number
   monthlyContribution: number
   dueDate: ISODate
+  /** what the bucket is expected to hold on its due date (balance + contributions still to come) */
+  projectedAtDue: number
+  /**
+   * The bucket's own target / due date match the plan (target = what is still to buy, due no later
+   * than the plan's last day). Only then do /buckets and /tax show the same shortfall; otherwise
+   * both pages offer the one-tap sync.
+   */
+  inSync: boolean
 }
 
 export type PlanView = {
@@ -117,7 +126,7 @@ export type PlanView = {
   bucket: PlanBucketView | null
   /** buckets tied to this tax year the user can link */
   bucketOptions: { id: string; name: string }[]
-  /** bucket balance − remaining (negative = not enough saved yet) */
+  /** bucket projection at its due date − remaining (negative = the bucket will be short by that much) */
   bucketGap: number | null
 }
 
@@ -163,6 +172,15 @@ export type TaxPlannerView = {
   purchases: TaxPurchase[]
   lots: TaxLotView[]
   lotsSummary: LotsSummary & { lockedValueThb: number; sellableValueThb: number }
+}
+
+/**
+ * TAX-03 ↔ SINK-08: the linked bucket should hold what the plan still has to buy, by the plan's
+ * last day. Nothing left to buy → nothing to sync.
+ */
+export function bucketInSync(b: { targetAmount: string | number; dueDate: ISODate }, remaining: Decimal, endDate: ISODate): boolean {
+  if (remaining.lte(0)) return true
+  return D(b.targetAmount).minus(remaining).abs().lt(1) && b.dueDate <= endDate
 }
 
 const n = (v: Decimal | null, dp = 2) => (v === null ? null : toNum(v, dp))
@@ -343,16 +361,21 @@ export async function buildTaxPlanner(userId: string, taxYear: number, deps: Pla
     .where(and(eq(buckets.userId, userId), eq(buckets.linkedTaxYear, taxYear), isNull(buckets.archivedAt)))
   // TAX-03 "ผูกอัตโนมัติ": the stored link wins; otherwise the bucket tied to this tax year
   const linked = bucketRows.find((b) => b.id === profile.plan.bucketId) ?? bucketRows[0] ?? null
+  // the bucket's own projection, so /tax and /buckets talk about the same number (TAX-03 ↔ SINK-02)
+  const [bucketState] = linked ? await loadBucketStates(userId, { ids: [linked.id], valuation: deps.valuation, today }) : []
   const bucketPf = linked?.portfolioId ? deps.valuation.portfolios.find((p) => p.id === linked.portfolioId) : undefined
+  const projected = bucketState ? bucketState.schedule.projectedAtDue : D(bucketPf?.valueThb ?? 0)
   const bucket: PlanBucketView | null = linked
     ? {
         id: linked.id,
         name: linked.name,
         icon: linked.icon,
-        balance: bucketPf?.valueThb ?? 0,
+        balance: bucketState ? toNum(bucketState.split.total, 2) : (bucketPf?.valueThb ?? 0),
         targetAmount: D(linked.targetAmount).toNumber(),
         monthlyContribution: D(linked.monthlyContribution).toNumber(),
         dueDate: linked.dueDate,
+        projectedAtDue: toNum(projected, 2),
+        inSync: bucketInSync({ targetAmount: linked.targetAmount, dueDate: linked.dueDate }, follow.extra, endDate),
       }
     : null
 
@@ -371,7 +394,7 @@ export async function buildTaxPlanner(userId: string, taxYear: number, deps: Pla
     lumpSum: toNum(schedule.lumpSum, 2),
     bucket,
     bucketOptions: bucketRows.map((b) => ({ id: b.id, name: b.name })),
-    bucketGap: bucket ? toNum(D(bucket.balance).minus(follow.extra), 2) : null,
+    bucketGap: bucket ? toNum(projected.minus(follow.extra), 2) : null,
   }
 
   const position: TaxPositionView = {

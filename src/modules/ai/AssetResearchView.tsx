@@ -10,10 +10,13 @@ import ChangeCircleOutlinedIcon from '@mui/icons-material/ChangeCircleOutlined'
 import EventRepeatOutlinedIcon from '@mui/icons-material/EventRepeatOutlined'
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
 import TouchAppOutlinedIcon from '@mui/icons-material/TouchAppOutlined'
+import ExpandLessOutlinedIcon from '@mui/icons-material/ExpandLessOutlined'
+import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
 import Box from '@mui/material/Box'
 import CardActionArea from '@mui/material/CardActionArea'
 import Chip from '@mui/material/Chip'
 import Grid from '@mui/material/Grid'
+import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
@@ -24,7 +27,7 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { ACTIONABLE_ASSET_ACTIONS } from '@/domain/ai-research'
 import { ASSET_ACTIONS, FUND_FLOWS, INDUSTRY_STAGES, PEER_POSITIONS, RISK_LEVELS, VALUATION_VS_PEERS } from '@/domain/enums'
 import { useLocale, useT } from '@/i18n/client'
@@ -38,7 +41,7 @@ import { ActionChip, Dash, FlowChip, PositionChip, RiskChip, StageChip, Valuatio
 import { researchMessages, type ResearchMessages } from './research-messages'
 import { Glyph } from '@/ui/Glyph'
 
-type Filter = 'all' | 'changed' | 'act' | 'watch'
+type Filter = 'analysed' | 'all' | 'changed' | 'act' | 'watch'
 
 const isAct = (r: AssetRow) => !!r.latest && ACTIONABLE_ASSET_ACTIONS.includes(r.latest.action)
 
@@ -94,8 +97,52 @@ const rank = <V extends string>(list: readonly V[], v: V | null | undefined) => 
 /** Stocks carry an enum, funds a free text in the same column: stocks first in enum order, then funds A→Z. */
 const rankOrText = <V extends string>(list: readonly V[], v: V | null | undefined, text: string | null | undefined) => (text ? `9 ${text}` : rank(list, v))
 
+/** The top-down chips (industry, money flows, place in group, price vs peers) with their labels — in a row expansion. */
+function TopDownDetails({ r, t }: { r: AssetRow; t: ResearchMessages }) {
+  const { td, fund } = topDownOf(r)
+  if (!td && !fund) {
+    return (
+      <Typography variant="caption" color="text.secondary">
+        {t.noTopDown}
+      </Typography>
+    )
+  }
+  const item = (label: string, node: React.ReactNode) => (
+    <Box key={label} sx={{ minWidth: 150 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.25 }}>
+        {label}
+      </Typography>
+      {node}
+    </Box>
+  )
+  return (
+    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2.5 }}>
+      {fund
+        ? [
+            item(t.fundCategory, <Typography variant="body2">{fund.category ?? '—'}</Typography>),
+            item(t.colFlow, <FlowChip value={fund.aum_trend} />),
+            item(t.fundRank, <Typography variant="body2">{fund.peer_rank ?? '—'}</Typography>),
+          ]
+        : [
+            item(t.colStage, <StageChip value={td?.stage} />),
+            item(t.colFlow, <FlowChip value={td?.flow} />),
+            item(t.colPosition, <PositionChip value={td?.position} />),
+            item(t.colValuation, <ValuationChip value={td?.valuation_vs_peers} />),
+          ]}
+    </Stack>
+  )
+}
+
 function DesktopTable({ rows, view, t, locale }: { rows: AssetRow[]; view: SortControl<SortKey>; t: ResearchMessages; locale: 'th' | 'en' }) {
   const router = useRouter()
+  const [open, setOpen] = useState<Set<string>>(() => new Set())
+  const toggle = (id: string) =>
+    setOpen((cur) => {
+      const next = new Set(cur)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
   return (
     <Box sx={{ overflowX: 'auto' }}>
       <Table size="small" sx={{ '& td': { verticalAlign: 'top', py: 1.25 }, '& th': { whiteSpace: 'nowrap', color: 'text.secondary', fontWeight: 600 } }}>
@@ -110,71 +157,76 @@ function DesktopTable({ rows, view, t, locale }: { rows: AssetRow[]; view: SortC
             <SortCell view={view} col="action">
               {t.colAction}
             </SortCell>
-            <TableCell sx={{ minWidth: 260 }}>{t.colToday}</TableCell>
-            <SortCell view={view} col="stage">
-              {t.colStage}
-            </SortCell>
-            <SortCell view={view} col="flow">
-              {t.colFlow}
-            </SortCell>
-            <SortCell view={view} col="position">
-              {t.colPosition}
-            </SortCell>
-            <SortCell view={view} col="valuation">
-              {t.colValuation}
-            </SortCell>
+            <TableCell sx={{ width: '45%' }}>{t.colToday}</TableCell>
             <SortCell view={view} col="risk">
               {t.colRisk}
             </SortCell>
             <SortCell view={view} col="asOf" align="right">
               {t.colAsOf}
             </SortCell>
+            <TableCell sx={{ width: 48 }} />
           </TableRow>
         </TableHead>
         <TableBody>
           {rows.map((r) => {
-            const { td, fund } = topDownOf(r)
+            const expanded = open.has(r.instrumentId)
             return (
-              <TableRow
-                key={r.instrumentId}
-                hover
-                onClick={() => router.push(routes.instrument(r.instrumentId))}
-                sx={{ cursor: 'pointer', bgcolor: r.changed ? 'action.hover' : undefined }}
-                data-testid="asset-row"
-              >
-                <TableCell>
-                  <Link href={routes.instrument(r.instrumentId)} style={{ color: 'inherit', textDecoration: 'none' }} onClick={(e) => e.stopPropagation()}>
-                    <AssetName r={r} t={t} />
-                  </Link>
-                </TableCell>
-                <TableCell align="right" className="tnum">
-                  {r.source === 'HOLDING' ? formatPct(r.weightOfTotalPct, { dp: 1 }) : <Dash />}
-                </TableCell>
-                <TableCell>
-                  <Advice r={r} t={t} />
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2" sx={{ lineHeight: 1.45 }}>
-                    {r.latest?.headline ?? <Dash />}
-                  </Typography>
-                </TableCell>
-                <TableCell>{fund ? <Typography variant="caption">{fund.category ?? '—'}</Typography> : <StageChip value={td?.stage} />}</TableCell>
-                <TableCell>
-                  <FlowChip value={td?.flow ?? fund?.aum_trend} />
-                </TableCell>
-                <TableCell>{fund ? <Typography variant="caption">{fund.peer_rank ?? '—'}</Typography> : <PositionChip value={td?.position} />}</TableCell>
-                <TableCell>
-                  <ValuationChip value={td?.valuation_vs_peers} />
-                </TableCell>
-                <TableCell>
-                  <RiskChip value={r.latest?.riskLevel} />
-                </TableCell>
-                <TableCell align="right" className="tnum" sx={{ whiteSpace: 'nowrap' }}>
-                  <Typography variant="caption" color="text.secondary">
-                    {r.latest ? formatDate(r.latest.asOf, locale, 'dayMonth') : '—'}
-                  </Typography>
-                </TableCell>
-              </TableRow>
+              <Fragment key={r.instrumentId}>
+                <TableRow
+                  hover
+                  onClick={() => router.push(routes.instrument(r.instrumentId))}
+                  sx={{ cursor: 'pointer', bgcolor: r.changed ? 'action.hover' : undefined, '& > td': expanded ? { borderBottom: 0 } : undefined }}
+                  data-testid="asset-row"
+                >
+                  <TableCell>
+                    <Link href={routes.instrument(r.instrumentId)} style={{ color: 'inherit', textDecoration: 'none' }} onClick={(e) => e.stopPropagation()}>
+                      <AssetName r={r} t={t} />
+                    </Link>
+                  </TableCell>
+                  <TableCell align="right" className="tnum">
+                    {r.source === 'HOLDING' ? formatPct(r.weightOfTotalPct, { dp: 1 }) : <Dash />}
+                  </TableCell>
+                  <TableCell>
+                    <Advice r={r} t={t} />
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2" sx={{ lineHeight: 1.45 }}>
+                      {r.latest?.headline ?? <Dash />}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                    <RiskChip value={r.latest?.riskLevel} />
+                  </TableCell>
+                  <TableCell align="right" className="tnum" sx={{ whiteSpace: 'nowrap' }}>
+                    <Typography variant="caption" color="text.secondary">
+                      {r.latest ? formatDate(r.latest.asOf, locale, 'dayMonth') : '—'}
+                    </Typography>
+                  </TableCell>
+                  <TableCell padding="none" sx={{ verticalAlign: 'middle !important' }}>
+                    {r.latest && (
+                      <IconButton
+                        size="small"
+                        aria-label={expanded ? t.detailsHide : t.details}
+                        aria-expanded={expanded}
+                        title={expanded ? t.detailsHide : t.details}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          toggle(r.instrumentId)
+                        }}
+                      >
+                        {expanded ? <ExpandLessOutlinedIcon fontSize="small" /> : <ExpandMoreOutlinedIcon fontSize="small" />}
+                      </IconButton>
+                    )}
+                  </TableCell>
+                </TableRow>
+                {expanded && (
+                  <TableRow>
+                    <TableCell colSpan={7} sx={{ pt: 0, pb: 2, pl: 2 }}>
+                      <TopDownDetails r={r} t={t} />
+                    </TableCell>
+                  </TableRow>
+                )}
+              </Fragment>
             )
           })}
         </TableBody>
@@ -234,7 +286,8 @@ function MobileCards({ rows, t, locale }: { rows: AssetRow[]; t: ResearchMessage
 export function AssetResearchView({ rows, asOf, followUps }: { rows: AssetRow[]; asOf: string | null; followUps: FollowUpView[] }) {
   const t = useT(researchMessages)
   const locale = useLocale()
-  const [filter, setFilter] = useState<Filter>('all')
+  // rows without any result are noise by default — "ทั้งหมด" shows them
+  const [filter, setFilter] = useState<Filter>('analysed')
   const analysed = rows.filter((r) => r.latest && r.latest.asOf === asOf).length
   const changed = rows.filter((r) => r.changed && r.latest?.asOf === asOf)
   const toAct = rows.filter(isAct)
@@ -242,6 +295,7 @@ export function AssetResearchView({ rows, asOf, followUps }: { rows: AssetRow[];
     if (filter === 'changed') return changed
     if (filter === 'act') return toAct
     if (filter === 'watch') return rows.filter((r) => r.source !== 'HOLDING')
+    if (filter === 'analysed') return rows.filter((r) => r.latest)
     return rows
   }, [filter, rows, changed, toAct])
   const view = useTableView<AssetRow, SortKey>(shown, {
@@ -312,6 +366,7 @@ export function AssetResearchView({ rows, asOf, followUps }: { rows: AssetRow[];
               <Stack direction="row" sx={{ px: 2, pt: 1.5, pb: 1, gap: 1, flexWrap: 'wrap' }}>
                 {(
                   [
+                    ['analysed', t.filterAnalysed, rows.filter((r) => r.latest).length],
                     ['all', t.filterAll, rows.length],
                     ['changed', t.filterChanged, changed.length],
                     ['act', t.filterAct, toAct.length],

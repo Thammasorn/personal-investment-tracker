@@ -34,6 +34,54 @@ export class ForwardFill {
 }
 
 /**
+ * Bangkok-day convention (NFR-01, MKT-07): a US close dated D is known in Thailand on the
+ * morning of D+1; every other market's close is known on its own date. Snapshots value Thai
+ * date T with closes whose Bangkok day is ≤ T, and "ข้อมูล ณ วันที่" uses the same day so the
+ * as-of label, the last-move date and the chart's last point always agree.
+ */
+export function bkkDayOfClose(closeDate: ISODate, market: string): ISODate {
+  return market === 'US' ? addDays(closeDate, 1) : closeDate
+}
+
+/** Latest close date usable on Bangkok day `date` (inverse of `bkkDayOfClose`). */
+export function closeDateFor(date: ISODate, market: string): ISODate {
+  return market === 'US' ? addDays(date, -1) : date
+}
+
+/**
+ * True when a stored snapshot row equals a freshly computed one (within the DB's rounding:
+ * amounts are stored with 4 dp, the TWR index with 8 dp).
+ */
+export function sameSnapshot(a: SnapshotPoint, b: SnapshotPoint): boolean {
+  const close = (x: Decimal, y: Decimal, tol: string) => x.minus(y).abs().lte(tol)
+  return (
+    a.date === b.date &&
+    close(a.valueThb, b.valueThb, '0.01') &&
+    close(a.costThb, b.costThb, '0.01') &&
+    close(a.netFlowThb, b.netFlowThb, '0.01') &&
+    close(a.twrIndex, b.twrIndex, '0.000001')
+  )
+}
+
+/**
+ * Where a partial snapshot rebuild has to start writing so the stored series ends up equal to
+ * the freshly computed one (NFR-01): `from` while every stored row before it still matches,
+ * otherwise the first date that differs or is missing. null = rewrite everything (stored rows
+ * older than the series' first day must be dropped).
+ */
+export function rewriteFrom(stored: SnapshotPoint[], fresh: SnapshotPoint[], from: ISODate): ISODate | null {
+  const first = fresh[0]
+  if (!first || stored.some((p) => p.date < first.date)) return null
+  const byDate = new Map(stored.map((p) => [p.date, p]))
+  for (const p of fresh) {
+    if (p.date >= from) break
+    const s = byDate.get(p.date)
+    if (!s || !sameSnapshot(s, p)) return p.date
+  }
+  return from
+}
+
+/**
  * Daily return with intraday flow timing that keeps the index sane:
  *  inflow  (F ≥ 0) is assumed invested at the start of the day → r = (V − V₀ − F) / (V₀ + F)
  *  outflow (F < 0) is assumed taken at the end of the day      → r = (V − V₀ − F) / V₀

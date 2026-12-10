@@ -5,7 +5,7 @@
  */
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { and, desc, eq, getTableColumns, getTableName, gt, is } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, getTableName, gt, is, lt } from 'drizzle-orm'
 import { PgTable } from 'drizzle-orm/pg-core'
 import { db, schema } from '@/db'
 import { files, riskAssessments, session as sessionTable, user, userSettings, verification } from '@/db/schema'
@@ -177,26 +177,61 @@ export type SessionView = {
   id: string
   current: boolean
   userAgent: string | null
+  ipAddress: string | null
   createdAt: string
+  /** last time the session was refreshed (Better Auth bumps `updatedAt` as it is used) */
+  lastActiveAt: string
   expiresAt: string
 }
 
-/** Active sign-ins of the owner, current device first. Never exposes session tokens. */
-export async function listSessionsForUser(userId: string, currentSessionId: string | null): Promise<SessionView[]> {
+/** Deletes the owner's expired sessions (Better Auth leaves them behind). Returns how many. */
+export async function pruneExpiredSessions(userId: string, now: Date = new Date()): Promise<number> {
   const rows = await db
-    .select({ id: sessionTable.id, userAgent: sessionTable.userAgent, createdAt: sessionTable.createdAt, expiresAt: sessionTable.expiresAt })
+    .delete(sessionTable)
+    .where(and(eq(sessionTable.userId, userId), lt(sessionTable.expiresAt, now)))
+    .returning({ id: sessionTable.id })
+  return rows.length
+}
+
+/**
+ * Active sign-ins of the owner, current device first, then most recently active. Expired rows
+ * are pruned on the way. Never exposes session tokens.
+ */
+export async function listSessionsForUser(userId: string, currentSessionId: string | null): Promise<SessionView[]> {
+  const now = new Date()
+  await pruneExpiredSessions(userId, now)
+  const rows = await db
+    .select({
+      id: sessionTable.id,
+      userAgent: sessionTable.userAgent,
+      ipAddress: sessionTable.ipAddress,
+      createdAt: sessionTable.createdAt,
+      updatedAt: sessionTable.updatedAt,
+      expiresAt: sessionTable.expiresAt,
+    })
     .from(sessionTable)
-    .where(and(eq(sessionTable.userId, userId), gt(sessionTable.expiresAt, new Date())))
-    .orderBy(desc(sessionTable.createdAt))
+    .where(and(eq(sessionTable.userId, userId), gt(sessionTable.expiresAt, now)))
+    .orderBy(desc(sessionTable.updatedAt))
   return rows
     .map((r) => ({
       id: r.id,
       current: r.id === currentSessionId,
       userAgent: r.userAgent,
+      ipAddress: r.ipAddress,
       createdAt: r.createdAt.toISOString(),
+      lastActiveAt: r.updatedAt.toISOString(),
       expiresAt: r.expiresAt.toISOString(),
     }))
     .sort((a, b) => Number(b.current) - Number(a.current))
+}
+
+/** Token of one of the owner's sessions (server-side only — for Better Auth's revokeSession). */
+export async function sessionTokenOf(userId: string, sessionId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ token: sessionTable.token })
+    .from(sessionTable)
+    .where(and(eq(sessionTable.userId, userId), eq(sessionTable.id, sessionId)))
+  return row?.token ?? null
 }
 
 /* ───────────────────────────── delete account (SET-03, PDPA) ───────────────────────────── */

@@ -6,15 +6,18 @@ import { addTx, makeInstrument, makePortfolio, setPrice } from '../../../../test
 import { db } from '@/db'
 import { actionItems, buckets, fundPeers, userSettings } from '@/db/schema'
 import type { ISODate } from '@/domain/dates'
+import { D } from '@/domain/money'
+import { getBucketSummaries } from '@/server/buckets/state'
 import { decideAction } from '@/server/core/inbox'
 import { getSettings } from '@/server/core/settings'
 import { computeValuation } from '@/server/core/valuation'
 import type { PerfStats } from '@/server/market/stats'
+import { syncBucketToTaxPlan } from '../bucket-link'
 import { createTaxYear, getTaxConfig, setConfigVerified, updateYearConfig, upsertFundRule } from '../config'
 import { loadTaxFacts } from '../facts'
 import { checkSellWarning, summarizeTaxPlanner } from '../index'
 import { buildFundMonitor } from '../monitor'
-import { buildTaxPlanner } from '../planner'
+import { bucketInSync, buildTaxPlanner } from '../planner'
 import { getTaxProfile, saveTaxChecklist, saveTaxPlan, saveTaxProfile } from '../profile'
 import { evaluate } from '../rules'
 
@@ -239,7 +242,7 @@ describe('TAX-03 / TAX-07 plan and checklist', () => {
     await addTx(userId, bucketPf.id, 'DEPOSIT', '2026-01-25', { amount: 100_000 })
     const [bucket] = await db
       .insert(buckets)
-      .values({ userId, portfolioId: bucketPf.id, name: 'ลดหย่อนปลายปี', targetAmount: '216000', dueDate: '2026-12-20', linkedTaxYear: 2026, monthlyContribution: '18000' })
+      .values({ userId, portfolioId: bucketPf.id, name: 'ลดหย่อนปลายปี', targetAmount: '216000', dueDate: '2026-12-20', startDate: '2026-01-01', linkedTaxYear: 2026, monthlyContribution: '18000' })
       .returning()
 
     await saveTaxPlan(userId, 2026, { method: 'MIXED', targets: { RMF: 150_000, THAIESG: 120_000, GONE: 0 }, dcaSharePct: 50 })
@@ -249,8 +252,9 @@ describe('TAX-03 / TAX-07 plan and checklist', () => {
     expect(plan).toMatchObject({ method: 'MIXED', totalTarget: 270_000, boughtTowardTarget: 30_000, remaining: 240_000, monthsLeft: 6, monthly: 20_000, lumpSum: 120_000, endDate: '2026-12-26' })
     expect(plan.remainingSaving).toBeGreaterThan(0)
     // the bucket tied to this tax year is linked automatically (SINK-08)
-    expect(plan.bucket).toMatchObject({ id: bucket!.id, balance: 100_000, targetAmount: 216_000 })
-    expect(plan.bucketGap).toBe(-140_000)
+    // projection = 100,000 now + 5 transfers of 18,000 (25 Jul … 25 Nov) before the 20 Dec due date
+    expect(plan.bucket).toMatchObject({ id: bucket!.id, balance: 100_000, targetAmount: 216_000, projectedAtDue: 190_000, inSync: false })
+    expect(plan.bucketGap).toBe(-50_000)
     // the checklist write did not wipe the plan, and vice versa
     const stored = (await getTaxProfile(userId, 2026)).plan
     expect(stored).toMatchObject({ method: 'MIXED', targets: { RMF: 150_000, THAIESG: 120_000 }, cutoffDate: '2026-12-26', dcaSharePct: 50 })
@@ -259,6 +263,36 @@ describe('TAX-03 / TAX-07 plan and checklist', () => {
     const again = (await getTaxProfile(userId, 2026)).plan
     expect(again).toMatchObject({ method: 'DCA', bucketId: bucket!.id, cutoffDate: '2026-12-26' })
     expect(again.dcaSharePct).toBeUndefined()
+  })
+
+  it('TAX-03: one tap sets the linked bucket to the plan, so /tax and /buckets show the same shortfall', async () => {
+    const userId = await t.user()
+    await setupYear(userId, 2026)
+    await saveTaxProfile(userId, 2026, { estIncome: 1_080_000, otherDeductions: [] })
+    const bucketPf = await makePortfolio(userId, { type: 'SINKING_FUND', trackCash: true })
+    await addTx(userId, bucketPf.id, 'DEPOSIT', '2026-01-25', { amount: 100_000 })
+    const [bucket] = await db
+      .insert(buckets)
+      .values({ userId, portfolioId: bucketPf.id, name: 'ลดหย่อน', targetAmount: '216000', dueDate: '2026-12-30', startDate: '2026-01-01', linkedTaxYear: 2026, monthlyContribution: '18000' })
+      .returning()
+    await saveTaxPlan(userId, 2026, { method: 'LUMP_SUM', targets: { RMF: 150_000, THAIESG: 120_000 } })
+    await saveTaxChecklist(userId, 2026, { cutoffDate: '2026-12-26' })
+
+    const today = '2026-07-10'
+    const res = await syncBucketToTaxPlan(userId, 2026, bucket!.id, { today })
+    // target = what is still to buy; due date pulled in to the plan's cut-off
+    expect(res).toEqual({ bucketId: bucket!.id, targetAmount: 270_000, dueDate: '2026-12-26' })
+    const plan = (await planner(userId, 2026, today)).plan!
+    expect(plan.bucket).toMatchObject({ targetAmount: 270_000, dueDate: '2026-12-26', inSync: true })
+    const [summary] = await getBucketSummaries(userId, { today, ids: [bucket!.id] })
+    expect(summary!.projectedShortfall).toBe(-plan.bucketGap!)
+  })
+
+  it('TAX-03: bucketInSync — target must equal what is still to buy and be due by the plan end', () => {
+    expect(bucketInSync({ targetAmount: '240000', dueDate: '2026-12-20' }, D(240_000), '2026-12-26')).toBe(true)
+    expect(bucketInSync({ targetAmount: '216000', dueDate: '2026-12-20' }, D(240_000), '2026-12-26')).toBe(false)
+    expect(bucketInSync({ targetAmount: '240000', dueDate: '2026-12-31' }, D(240_000), '2026-12-26')).toBe(false)
+    expect(bucketInSync({ targetAmount: '1', dueDate: '2027-01-31' }, D(0), '2026-12-26')).toBe(true)
   })
 
   it('TAX-07: missing amount per type, cut-off and certificate tick', async () => {

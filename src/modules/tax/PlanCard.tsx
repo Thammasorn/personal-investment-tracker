@@ -16,11 +16,12 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import type { PlanMethod } from '@/domain/tax'
 import { useLocale, useT } from '@/i18n/client'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatMoney } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import type { PlanView, RoomView } from '@/server/tax'
-import { saveTaxPlanAction } from '@/server/tax/actions'
+import { saveTaxPlanAction, syncTaxBucketAction } from '@/server/tax/actions'
 import { EmptyState, FormDialog, KeyValue, Money, NumberField, PastelChip, SectionCard } from '@/ui'
+import { withCommas } from './labels'
 import { taxMessages } from './messages'
 import { Glyph } from '@/ui/Glyph'
 
@@ -33,7 +34,20 @@ export function PlanCard({ taxYear, plan, rooms, canEdit }: { taxYear: number; p
   const [open, setOpen] = useState(false)
   const pct = plan.totalTarget > 0 ? Math.min(100, (plan.boughtTowardTarget / plan.totalTarget) * 100) : 0
   const bucket = plan.bucket
-  const bucketPct = bucket && plan.remaining > 0 ? Math.min(100, (bucket.balance / plan.remaining) * 100) : 100
+  const bucketPct = bucket && plan.remaining > 0 ? Math.min(100, (bucket.projectedAtDue / plan.remaining) * 100) : 100
+  const enough = plan.bucketGap !== null && plan.bucketGap >= 0
+  const router = useRouter()
+  const [syncing, setSyncing] = useState(false)
+  const baht = (v: number) => formatMoney(v, { dp: 0 })
+  const sync = async () => {
+    if (!bucket) return
+    setSyncing(true)
+    const res = await syncTaxBucketAction({ taxYear, bucketId: bucket.id })
+    setSyncing(false)
+    if (!res.ok) return void toast.error(res.error)
+    toast.success(t.planBucketSynced)
+    router.refresh()
+  }
 
   return (
     <SectionCard
@@ -135,7 +149,7 @@ export function PlanCard({ taxYear, plan, rooms, canEdit }: { taxYear: number; p
                     <Glyph icon={bucket.icon ?? '💰'} /> {bucket.name}
                   </Typography>
                   {plan.remaining > 0 &&
-                    (plan.bucketGap !== null && plan.bucketGap >= 0 ? (
+                    (enough ? (
                       <PastelChip tone="mint">{t.planBucketEnough}</PastelChip>
                     ) : (
                       <PastelChip tone="butter">
@@ -143,12 +157,22 @@ export function PlanCard({ taxYear, plan, rooms, canEdit }: { taxYear: number; p
                       </PastelChip>
                     ))}
                 </Stack>
-                <LinearProgress
-                  variant="determinate"
-                  color={plan.bucketGap !== null && plan.bucketGap >= 0 ? 'success' : 'warning'}
-                  value={bucketPct}
-                  sx={{ height: 8, borderRadius: 999, my: 1 }}
-                />
+                <LinearProgress variant="determinate" color={enough ? 'success' : 'warning'} value={bucketPct} sx={{ height: 8, borderRadius: 999, my: 1 }} />
+                {plan.remaining > 0 && (
+                  <Typography variant="caption" color="text.secondary" component="p" sx={{ mb: 0.5 }} data-private>
+                    {t.planBucketProjection(baht(bucket.projectedAtDue), formatDate(bucket.dueDate, locale), baht(plan.remaining))}
+                  </Typography>
+                )}
+                {!bucket.inSync && canEdit && (
+                  <Box sx={{ p: 1.25, borderRadius: 3, bgcolor: 'var(--pt-grey-bg)', my: 1 }}>
+                    <Typography variant="caption" component="p" sx={{ mb: 1 }} data-private>
+                      {t.planBucketOutOfSync(baht(bucket.targetAmount))}
+                    </Typography>
+                    <Button size="small" variant="contained" onClick={sync} loading={syncing}>
+                      {t.planBucketSync}
+                    </Button>
+                  </Box>
+                )}
                 <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
                   <Typography variant="caption" color="text.secondary">
                     {t.planBucketBalance} <Money value={bucket.balance} dp={0} />
@@ -245,7 +269,7 @@ function PlanDialog({ taxYear, plan, rooms, onClose }: { taxYear: number; plan: 
           <Stack key={r.fundType} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
             <NumberField
               label={r.label}
-              value={targets[r.fundType] ?? ''}
+              value={withCommas(targets[r.fundType] ?? '')}
               onValueChange={(v) => setTargets((s) => ({ ...s, [r.fundType]: v }))}
               unit="฿"
               unitPosition="start"

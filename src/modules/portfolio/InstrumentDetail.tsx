@@ -31,7 +31,9 @@ import { DateField, DeltaChip, EmptyState, FormDialog, type InstrumentOption, Mo
 import { portfolioMessages } from './messages'
 import { rangeStart, thin, type RangeKey } from './meta'
 import { RangeToggle } from './RangeToggle'
-import { TransactionFormDialog, type TxFormPortfolio } from './TransactionFormDialog'
+import { QuickAddDialog } from './QuickAddDialog'
+import type { TxFormPortfolio } from './TransactionFormDialog'
+import { Glyph } from '@/ui/Glyph'
 import { Term } from '@/ui/Term'
 
 const tableSx = { '& td, & th': { py: 1 }, '& tr:last-child td': { borderBottom: 0 } } as const
@@ -41,11 +43,11 @@ const hideXs = { display: { xs: 'none', sm: 'table-cell' } } as const
 export function InstrumentActions({
   data,
   portfolios,
-  holdings,
 }: {
   data: InstrumentPageData
   portfolios: TxFormPortfolio[]
-  holdings: QuickHolding[]
+  /** kept for callers; quick add loads its own holdings */
+  holdings?: QuickHolding[]
 }) {
   const t = useT(portfolioMessages)
   const router = useRouter()
@@ -95,15 +97,8 @@ export function InstrumentActions({
           {t.insManualPrice}
         </Button>
       )}
-      <TransactionFormDialog
-        open={dialog === 'tx'}
-        onClose={() => setDialog(null)}
-        portfolios={portfolios}
-        holdings={holdings}
-        today={data.today}
-        defaults={{ portfolioId: pf, type: 'BUY', instrument: option }}
-        onSaved={() => router.refresh()}
-      />
+      {/* quick add, already on this instrument; "กรอกแบบละเอียด" inside it opens the full form */}
+      <QuickAddDialog open={dialog === 'tx'} onClose={() => setDialog(null)} portfolioId={pf} instrument={option} />
       <FormDialog
         open={dialog === 'price'}
         onClose={() => setDialog(null)}
@@ -446,15 +441,19 @@ export function InstrumentBody({ data }: { data: InstrumentPageData }) {
         </Grid>
       </Grid>
 
+      {/* nothing received yet → one quiet line instead of a full-width empty card */}
+      {data.dividends.length === 0 ? (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, px: 1 }} data-testid="ins-no-dividends">
+          <Glyph icon="💸" /> {t.insNoDividends}
+        </Typography>
+      ) : (
       <SectionCard
         title={t.insDividends}
         action={tot && tot.dividendsNetThb > 0 ? <Money value={tot.dividendsNetThb} dp={0} sx={{ fontWeight: 600 }} /> : undefined}
         dense
         sx={{ mb: 2 }}
       >
-        {data.dividends.length === 0 ? (
-          <EmptyState compact icon="💸" title={t.divEmptyTitle} description={t.divEmptyDesc} />
-        ) : (
+        {(
           <TableContainer>
             <Table size="small" sx={tableSx}>
               <TableHead>
@@ -500,6 +499,7 @@ export function InstrumentBody({ data }: { data: InstrumentPageData }) {
           </TableContainer>
         )}
       </SectionCard>
+      )}
     </>
   )
 }

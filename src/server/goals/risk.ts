@@ -208,7 +208,18 @@ export async function getGoalRiskModel(userId: string, goal: GoalSummary, valuat
 }
 
 /**
- * The goal's chance with its saved plan and a mix's numbers (default: the model's own mix).
+ * One return assumption per goal (GOAL-02 ↔ GOAL-09): the user's own expected return drives both
+ * the projection and the Monte Carlo; the mix only sets the volatility. Comparing other mixes
+ * keeps the user's view by shifting every group's return by the same amount, so the "current"
+ * row equals the headline and the differences between mixes stay what the model says.
+ */
+export function returnOffset(goal: Pick<GoalSummary, 'expectedReturnPct'>, model: Pick<GoalRiskModel, 'returnPct'>): number {
+  return goal.expectedReturnPct - model.returnPct
+}
+
+/**
+ * The goal's chance with its saved plan: the goal's expected return and the mix's volatility
+ * (`opts.mix` overrides both, e.g. a proposed mix already shifted by `returnOffset`).
  * Same seed as the page, so the numbers agree with what the user sees.
  */
 export function goalChance(
@@ -217,7 +228,7 @@ export function goalChance(
   today: ISODate,
   opts: { mix?: Assumption; monthlyContribution?: number; paths?: number } = {},
 ): GoalChance {
-  const m = opts.mix ?? { returnPct: model.returnPct, volPct: model.volPct }
+  const m = opts.mix ?? { returnPct: goal.expectedReturnPct, volPct: model.volPct }
   const base = opts.monthlyContribution ?? goal.monthlyContribution
   const flows = planCashFlows({
     currentValue: goal.currentValueThb,

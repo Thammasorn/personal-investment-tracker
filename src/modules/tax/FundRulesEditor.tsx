@@ -21,7 +21,7 @@ import { formatNumber } from '@/lib/format'
 import type { TaxConfigView } from '@/server/tax/config'
 import { deleteFundRuleAction, upsertFundRuleAction } from '@/server/tax/actions'
 import { EmptyState, FormDialog, NumberField, PastelChip, SectionCard, useConfirm } from '@/ui'
-import { fundTypeTone, groupLabel, holdingRuleText } from './labels'
+import { fundTypeTone, groupLabel, holdingRuleText, withCommas } from './labels'
 import { taxMessages, type TaxMessages } from './messages'
 
 type Rule = TaxConfigView['rules'][number]
@@ -208,7 +208,7 @@ export function FundRulesEditor({ view }: { view: TaxConfigView }) {
             <NumberField fullWidth label={t.cfgRulePct} unit="%" value={form.pctCap} onValueChange={(v) => patch({ pctCap: v })} helperText={t.cfgRuleEmptyNoCap} />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
-            <NumberField fullWidth label={t.cfgRuleThb} unit="฿" unitPosition="start" value={form.thbCap} onValueChange={(v) => patch({ thbCap: v })} helperText={t.cfgRuleEmptyNoCap} />
+            <NumberField fullWidth label={t.cfgRuleThb} unit="฿" unitPosition="start" value={withCommas(form.thbCap)} onValueChange={(v) => patch({ thbCap: v })} helperText={t.cfgRuleEmptyNoCap} />
           </Grid>
           <Grid size={12}>
             <TextField select fullWidth label={t.cfgRuleGroup} value={form.groupCapKey} onChange={(e) => patch({ groupCapKey: e.target.value })}>

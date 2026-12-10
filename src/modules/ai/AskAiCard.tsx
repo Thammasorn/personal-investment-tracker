@@ -11,12 +11,25 @@ import { askMessages } from './ask-messages'
  * shows AI output; `scope` (+ `scopeId` for a single instrument / portfolio / goal / bucket / report)
  * decides which facts Claude gets with the question. Notifications link to `#ask-ai`.
  */
-export default async function AskAiCard({ scope, scopeId = null, title, subtitle }: { scope: AiQuestionScope; scopeId?: string | null; title?: string; subtitle?: string }) {
+export default async function AskAiCard({
+  scope,
+  scopeId = null,
+  title,
+  subtitle,
+  disclaimer = true,
+}: {
+  scope: AiQuestionScope
+  scopeId?: string | null
+  title?: string
+  subtitle?: string
+  /** false where the page already shows its one `<AiDisclaimer />` */
+  disclaimer?: boolean
+}) {
   const user = await requireUser()
   const [t, data] = await Promise.all([getT(askMessages), getAskPanel(user.id, { type: scope, id: scopeId })])
   return (
     <SectionCard id="ask-ai" title={title ?? t.title} subtitle={subtitle ?? t.subtitle} sx={{ scrollMarginTop: 80 }}>
-      <AskAiPanel initial={data} />
+      <AskAiPanel initial={data} disclaimer={disclaimer} />
     </SectionCard>
   )
 }

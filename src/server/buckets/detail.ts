@@ -1,7 +1,7 @@
 /** Everything the bucket page shows (SINK-02 … SINK-08), computed from one `BucketState`. */
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lt } from 'drizzle-orm'
 import { db } from '@/db'
-import { buckets, dividendEvents, goals, instruments, taxProfiles, transactions, watchlistItems } from '@/db/schema'
+import { buckets, dividendEvents, goals, instruments, transactions, watchlistItems } from '@/db/schema'
 import { diffDays, yearOf, type ISODate } from '@/domain/dates'
 import { D, ZERO, sum, toNum } from '@/domain/money'
 import { DEFAULT_LADDER } from '@/domain/defaults'
@@ -9,7 +9,9 @@ import { DEFAULT_DIVIDEND_WHT_PCT, dividendCapture, isVolatile, normalizeLadder,
 import { notFound } from '@/server/errors'
 import { getLatestPrices } from '@/server/core/prices'
 import { getSnapshotSeries } from '@/server/core/snapshots'
-import { getValuation } from '@/server/core/valuation'
+import { computeValuation, getValuation } from '@/server/core/valuation'
+import { getTaxFacts } from '@/server/tax/facts'
+import { buildTaxPlanner } from '@/server/tax/planner'
 import { loadBucketStates, planFor, rungView, toSummary, type BucketState, type StateOptions } from './state'
 import type { BucketDetail, BucketTxView, DividendRowView, GlideView, YearSummaryView } from './types'
 
@@ -179,9 +181,18 @@ async function recentTransactions(userId: string, portfolioId: string | null): P
   }))
 }
 
+/** TAX-03: the tax plan this bucket saves for (the plan is the source of truth for the amount). */
+async function linkedTaxPlan(userId: string, taxYear: number, opts: StateOptions) {
+  const [valuation, facts] = await Promise.all([
+    opts.valuation ?? (opts.today ? computeValuation(userId, { today: opts.today }) : getValuation(userId)),
+    getTaxFacts(userId),
+  ])
+  return buildTaxPlanner(userId, taxYear, { valuation, facts, today: opts.today })
+}
+
 export async function getBucketDetail(userId: string, id: string, opts: StateOptions = {}): Promise<BucketDetail> {
   const [s] = await loadBucketStates(userId, { ...opts, ids: [id], includeArchived: true })
-  if (!s) throw notFound('ไม่พบ bucket นี้')
+  if (!s) throw notFound('ไม่พบเงินพักนี้')
   const { bucket: b } = s
   const summary = toSummary(s)
   const monthly = D(b.monthlyContribution)
@@ -194,12 +205,7 @@ export async function getBucketDetail(userId: string, id: string, opts: StateOpt
       .select({ id: goals.id, name: goals.name, icon: goals.icon })
       .from(goals)
       .where(and(eq(goals.userId, userId), isNull(goals.archivedAt))),
-    b.linkedTaxYear
-      ? db
-          .select({ plan: taxProfiles.plan })
-          .from(taxProfiles)
-          .where(and(eq(taxProfiles.userId, userId), eq(taxProfiles.taxYear, b.linkedTaxYear)))
-      : Promise.resolve([]),
+    b.linkedTaxYear ? linkedTaxPlan(userId, b.linkedTaxYear, opts) : Promise.resolve(null),
   ])
 
   const holdingTotal = s.split.total
@@ -246,7 +252,18 @@ export async function getBucketDetail(userId: string, id: string, opts: StateOpt
     taxPlan: b.linkedTaxYear
       ? {
           year: b.linkedTaxYear,
-          planned: taxRows[0] ? toNum(sum(Object.values(taxRows[0].plan?.targets ?? {})), 2) : null,
+          plan:
+            taxRows?.plan && taxRows.plan.hasTargets
+              ? {
+                  totalTarget: taxRows.plan.totalTarget,
+                  bought: taxRows.plan.boughtTowardTarget,
+                  remaining: taxRows.plan.remaining,
+                  endDate: taxRows.plan.endDate,
+                  linkedHere: taxRows.plan.bucket?.id === b.id,
+                  inSync: taxRows.plan.bucket?.id === b.id ? taxRows.plan.bucket.inSync : true,
+                  gap: taxRows.plan.bucket?.id === b.id ? taxRows.plan.bucketGap : null,
+                }
+              : null,
         }
       : null,
     portfolioMissing: s.pf === null,

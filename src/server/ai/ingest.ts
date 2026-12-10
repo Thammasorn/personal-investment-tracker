@@ -3,7 +3,9 @@
  *
  * One validated §11 report becomes
  *   1. an `ai_reports` row (raw payload kept as received + parsed columns), idempotent on report_id
- *   2. one `ai_recommendations` row + one Action Inbox item per recommendation (source AI)
+ *   2. one `ai_recommendations` row per recommendation + one Action Inbox card per *subject* (source AI,
+ *      ./subject): a newer report refreshes the open card; HOLD / info advice makes no card; a rule card on
+ *      the same subject gets the AI's view attached instead of a second card (./dedupe)
  *   3. a NOTE-08 note page "งานวิจัยจาก Claude / <YYYY-MM>" linked to the instruments / portfolios
  *   4. a notification "รายงานใหม่พร้อมแล้ว: N เรื่องควรพิจารณา"
  *   5. AI-15: `asset_analyses` → ai_asset_analyses (an action change → one more recommendation),
@@ -43,12 +45,14 @@ import { rotationToFollowUp, rotationToRecommendation, type FollowUpInput } from
 import { todayBkk, type ISODate } from '@/domain/dates'
 import type { NoteLinkEntity } from '@/domain/enums'
 import { routes } from '@/lib/routes'
-import { upsertAction } from '@/server/core/inbox'
+import { resolveActions } from '@/server/core/inbox'
 import { notify } from '@/server/core/notify'
 import { getLatestPrices } from '@/server/core/prices'
 import { computeValuation, type Valuation } from '@/server/core/valuation'
 import { applyAiWatchlistSignals } from '@/server/watch/ai-contract'
+import { aiViewOf, attachAiView, findRuleTwin, reconcileAiActions, upsertAiRecAction } from './dedupe'
 import { applyFollowUps, type ApplyFollowUpsResult } from './followups'
+import { AI_REC_PREFIX, recDedupeKey, recNeedsCard, type RecSubjectInput } from './subject'
 import { applyQuestionAnswers, notifyAnswers, type ApplyAnswersResult } from './questions'
 import { reportTitle } from './report-title'
 import { prepareAssetAnalyses, storeAssetAnalyses, type PreparedAnalysis } from './research'
@@ -396,7 +400,36 @@ export async function ingestReport(
     })
     recTitles.push(title)
     const goalId = rec.target?.goal_ref ? goalIdOf.get(rec.target.goal_ref) : undefined
-    const action = await upsertAction(userId, {
+    const href = goalId ? `${routes.goal(goalId)}#ai` : isDaily && x.instrument ? routes.instrument(x.instrument.id) : `${routes.aiReport(inserted.id)}#rec-${i + 1}`
+    const subject: RecSubjectInput = {
+      kind: rec.kind,
+      instrumentId: x.instrument?.id ?? null,
+      symbol: primarySymbol(rec),
+      fromSymbol: x.from?.symbol ?? rec.target?.from ?? null,
+      toSymbol: x.to?.symbol ?? rec.target?.to ?? null,
+      portfolioId: x.portfolioId,
+      bucketId: x.bucket?.id ?? null,
+      goalId: goalId ?? null,
+    }
+
+    // HOLD / information only: stays in the report, no to-do card. A newer "hold" retires an
+    // older open "trim / add" card on the same instrument.
+    if (!recNeedsCard(rec.kind, severityFor(rec))) {
+      if (rec.kind === 'HOLD' && x.instrument) await resolveActions(userId, `${AI_REC_PREFIX}trade:${x.instrument.id}`, [])
+      continue
+    }
+
+    // a rule card already covers this subject → attach the AI's view to it instead of a second card
+    const twin = await findRuleTwin(userId, subject)
+    if (twin) {
+      await attachAiView(userId, twin.id, aiViewOf({ id: recRow!.id, kind: rec.kind, rationale: rec.rationale ?? null }, title, inserted.id, href))
+      await db.update(aiRecommendations).set({ actionItemId: twin.id }).where(eq(aiRecommendations.id, recRow!.id))
+      actionItemIds.push(twin.id)
+      continue
+    }
+
+    // one card per subject: a newer report refreshes the open card (history stays in the reports)
+    const action = await upsertAiRecAction(userId, {
       source: 'AI',
       kind: actionKindFor(rec.kind),
       severity: severityFor(rec),
@@ -409,15 +442,17 @@ export async function ingestReport(
         portfolioId: x.portfolioId ?? undefined,
         bucketId: x.bucket?.id,
         goalId,
-        href: goalId ? `${routes.goal(goalId)}#ai` : isDaily && x.instrument ? routes.instrument(x.instrument.id) : `${routes.aiReport(inserted.id)}#rec-${i + 1}`,
+        href,
       },
       payload: payloadFor(x, recRow!.id, inserted.id),
-      dedupeKey: `ai:rec:${recRow!.id}`,
+      dedupeKey: recDedupeKey(subject, recRow!.id),
       notify: false,
     })
     await db.update(aiRecommendations).set({ actionItemId: action.id }).where(eq(aiRecommendations.id, recRow!.id))
     actionItemIds.push(action.id)
   }
+  // clean up duplicates left by earlier versions (idempotent)
+  await reconcileAiActions(userId)
 
   if (assets.items.length) {
     await storeAssetAnalyses(

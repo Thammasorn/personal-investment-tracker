@@ -2,17 +2,19 @@
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import MoreHorizOutlinedIcon from '@mui/icons-material/MoreHorizOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import IconButton from '@mui/material/IconButton'
+import ListItemIcon from '@mui/material/ListItemIcon'
+import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import Switch from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
-import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -75,6 +77,7 @@ function describe(rule: AlertRuleView, t: AlertsMessages): string {
 function RuleRow({ rule, locale, onEdit, onDelete, onToggle }: { rule: AlertRuleView; locale: Locale; onEdit?: () => void; onDelete?: () => void; onToggle: (enabled: boolean) => void }) {
   const t = useT(alertsMessages)
   const meta = TYPE_META[rule.type] ?? { icon: '🔔', tone: 'lavender' as PastelName }
+  const [menu, setMenu] = useState<HTMLElement | null>(null)
   return (
     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', px: 2.5, py: 1.5, opacity: rule.enabled ? 1 : 0.6 }} data-testid="alert-rule" data-origin={rule.origin}>
       <PastelIcon tone={meta.tone} size={38}>
@@ -83,26 +86,51 @@ function RuleRow({ rule, locale, onEdit, onDelete, onToggle }: { rule: AlertRule
       <Box sx={{ minWidth: 0, flex: 1 }}>
         <Typography sx={{ fontWeight: 600, fontSize: '0.92rem', lineHeight: 1.4 }}>{describe(rule, t)}</Typography>
         <Stack direction="row" sx={{ mt: 0.5, alignItems: 'center', flexWrap: 'wrap', columnGap: 1, rowGap: 0.5 }}>
-          <PastelChip tone={rule.urgent ? 'coral' : 'grey'}>{rule.urgent ? `⚡ ${t.rules.urgent}` : t.rules.inDigest}</PastelChip>
+          {/* default = goes into the daily summary; only the exception is worth a chip */}
+          {rule.urgent && <PastelChip tone="coral">{`⚡ ${t.rules.urgent}`}</PastelChip>}
           <Typography variant="caption" color="text.secondary">
             {rule.waitingToRearm ? t.rules.waiting : rule.lastTriggeredAt ? t.rules.lastTriggered(formatDateTime(rule.lastTriggeredAt, locale)) : t.rules.neverTriggered}
           </Typography>
         </Stack>
       </Box>
       <Stack direction="row" sx={{ alignItems: 'center', flexShrink: 0 }}>
-        {onEdit && (
-          <Tooltip title={t.rules.edit}>
-            <IconButton size="small" onClick={onEdit} aria-label={t.rules.edit} data-testid="rule-edit">
-              <EditOutlinedIcon fontSize="small" />
+        {(onEdit || onDelete) && (
+          <>
+            <IconButton size="small" onClick={(e) => setMenu(e.currentTarget)} aria-label={t.rules.more} aria-haspopup="menu" data-testid="rule-menu">
+              <MoreHorizOutlinedIcon fontSize="small" />
             </IconButton>
-          </Tooltip>
-        )}
-        {onDelete && (
-          <Tooltip title={t.rules.delete}>
-            <IconButton size="small" onClick={onDelete} aria-label={t.rules.delete} data-testid="rule-delete">
-              <DeleteOutlineOutlinedIcon fontSize="small" />
-            </IconButton>
-          </Tooltip>
+            <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
+              {onEdit && (
+                <MenuItem
+                  onClick={() => {
+                    setMenu(null)
+                    onEdit()
+                  }}
+                  data-testid="rule-edit"
+                >
+                  <ListItemIcon>
+                    <EditOutlinedIcon fontSize="small" />
+                  </ListItemIcon>
+                  {t.rules.edit}
+                </MenuItem>
+              )}
+              {onDelete && (
+                <MenuItem
+                  onClick={() => {
+                    setMenu(null)
+                    onDelete()
+                  }}
+                  data-testid="rule-delete"
+                  sx={{ color: 'error.main' }}
+                >
+                  <ListItemIcon sx={{ color: 'inherit' }}>
+                    <DeleteOutlineOutlinedIcon fontSize="small" />
+                  </ListItemIcon>
+                  {t.rules.delete}
+                </MenuItem>
+              )}
+            </Menu>
+          </>
         )}
         <Switch checked={rule.enabled} onChange={(e) => onToggle(e.target.checked)} slotProps={{ input: { 'aria-label': t.rules.enabled } }} data-testid="rule-toggle" />
       </Stack>
@@ -206,6 +234,7 @@ export function RulesTab({ rules, portfolios }: { rules: AlertRuleView[]; portfo
       <SectionCard
         dense
         title={t.rules.mine}
+        subtitle={t.rules.mineHint}
         action={
           <Button variant="contained" size="small" startIcon={<AddOutlinedIcon />} onClick={() => (setErrors({}), setForm(emptyForm()))} data-testid="rule-add">
             {t.rules.add}

@@ -99,3 +99,28 @@ export function signOf(n: number | null | undefined): 'gain' | 'loss' | 'flat' {
   if (!n || Math.abs(n) < 1e-9) return 'flat'
   return n > 0 ? 'gain' : 'loss'
 }
+
+/** "พ.ย. 2026" / "Nov 2026" — a month label from 'YYYY-MM' or any 'YYYY-MM-DD' in it (ค.ศ.). */
+export function formatMonthLabel(value: string | null | undefined, locale: Locale = 'th', style: 'short' | 'long' = 'short'): string {
+  if (!value || !/^\d{4}-\d{2}/.test(value)) return '–'
+  const d = new Date(`${value.slice(0, 7)}-01T00:00:00+07:00`)
+  if (Number.isNaN(d.getTime())) return '–'
+  return new Intl.DateTimeFormat(intl(locale), { timeZone: 'Asia/Bangkok', month: style, year: 'numeric' }).format(d)
+}
+
+/**
+ * A week as people say it — "สัปดาห์ 30 พ.ย.–6 ธ.ค." / "Week of Nov 30 – Dec 6" — never an ISO week
+ * code ("2026-W49"). `end` defaults to start + 6 days; the year is added only when the week spans two.
+ * `prefix: false` gives just the range ("30 พ.ย.–6 ธ.ค.").
+ */
+export function formatWeekLabel(start: string, locale: Locale = 'th', opts: { end?: string; prefix?: boolean } = {}): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return '–'
+  const s = new Date(`${start}T00:00:00Z`)
+  if (Number.isNaN(s.getTime())) return '–'
+  const end = opts.end && /^\d{4}-\d{2}-\d{2}$/.test(opts.end) ? opts.end : new Date(s.getTime() + 6 * 86_400_000).toISOString().slice(0, 10)
+  const twoYears = start.slice(0, 4) !== end.slice(0, 4)
+  const style = twoYears ? 'medium' : 'dayMonth'
+  const range = locale === 'th' ? `${formatDate(start, locale, style)}–${formatDate(end, locale, style)}` : `${formatDate(start, locale, style)} – ${formatDate(end, locale, style)}`
+  if (opts.prefix === false) return range
+  return locale === 'th' ? `สัปดาห์ ${range}` : `Week of ${range}`
+}

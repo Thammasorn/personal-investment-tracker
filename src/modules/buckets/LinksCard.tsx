@@ -102,7 +102,7 @@ export function LinksCard({ detail, onEditLinks }: { detail: BucketDetail; onEdi
   const total = toNum(sum(b.policies.map((p) => p.premium)), 2)
   const showPolicies = b.purpose === 'INSURANCE' || b.policies.length > 0
   const diff = total - b.targetAmount
-  const taxDiff = detail.taxPlan?.planned != null ? detail.taxPlan.planned - b.targetAmount : 0
+  const tp = detail.taxPlan?.plan ?? null
   return (
     <SectionCard
       title={t.linksTitle}
@@ -124,13 +124,15 @@ export function LinksCard({ detail, onEditLinks }: { detail: BucketDetail; onEdi
                 {t.taxLinkOpen}
               </Button>
             </Stack>
-            {detail.taxPlan.planned !== null ? (
+            {tp ? (
               <>
-                <KeyValue label={t.taxLinkPlanned} value={<Money value={detail.taxPlan.planned} dp={0} />} />
-                <KeyValue label={`${t.target} (bucket)`} value={<Money value={b.targetAmount} dp={0} />} />
-                {Math.abs(taxDiff) >= 1 && (
-                  <Typography variant="caption" color="text.secondary" data-private>
-                    {t.taxLinkDiff(baht0(Math.abs(taxDiff)), taxDiff > 0)}
+                <KeyValue label={t.taxLinkPlanned} value={<Money value={tp.totalTarget} dp={0} />} />
+                <KeyValue label={t.taxLinkBought} value={<Money value={tp.bought} dp={0} />} />
+                <KeyValue label={t.taxLinkRemaining} value={<Money value={tp.remaining} dp={0} sx={{ fontWeight: 700 }} />} />
+                <KeyValue label={t.taxLinkBucketTarget} value={<Money value={b.targetAmount} dp={0} />} />
+                {!tp.linkedHere && (
+                  <Typography variant="caption" color="text.secondary">
+                    {t.taxLinkOther}
                   </Typography>
                 )}
               </>

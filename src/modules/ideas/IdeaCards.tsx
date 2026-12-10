@@ -1,5 +1,7 @@
 'use client'
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
+import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined'
+import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Collapse from '@mui/material/Collapse'
@@ -156,7 +158,7 @@ function IdeaCard({ idea, t }: { idea: IdeaView; t: IdeasMessages }) {
                 {t.ai.openNote}
               </LinkButton>
             ) : (
-              <Button size="small" loading={busy === 'note'} data-testid="idea-note" onClick={() => run('note', () => saveIdeaNoteAction({ id: idea.id }), t.ai.noted)}>
+              <Button size="small" startIcon={<BookmarkAddOutlinedIcon />} loading={busy === 'note'} data-testid="idea-note" onClick={() => run('note', () => saveIdeaNoteAction({ id: idea.id }), t.ai.noted)}>
                 {t.ai.note}
               </Button>
             )}
@@ -184,7 +186,16 @@ export function IdeasPanel({ ideas }: { ideas: IdeaView[] }) {
   const fresh = ideas.filter((i) => i.status === 'NEW')
   const decided = ideas.filter((i) => i.status !== 'NEW')
   return (
-    <SectionCard title={t.ai.title} subtitle={t.ai.subtitle} id="claude-ideas">
+    <SectionCard
+      title={t.ai.title}
+      subtitle={t.ai.subtitle}
+      id="claude-ideas"
+      action={
+        <LinkButton size="small" href={routes.noteIdeas()} endIcon={<ArrowForwardOutlinedIcon sx={{ fontSize: 16 }} />} title={t.ai.boardHint} data-testid="ideas-board-link">
+          {t.ai.board}
+        </LinkButton>
+      }
+    >
       <Stack spacing={1.5}>
         {ideas.length === 0 ? (
           <EmptyState icon="💡" title={t.ai.empty} description={t.ai.emptyHint} action={<LinkButton href={routes.aiPrompts()} variant="contained">{t.ai.emptyCta}</LinkButton>} compact />

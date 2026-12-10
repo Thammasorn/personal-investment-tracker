@@ -1,6 +1,7 @@
 'use client'
 import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
 import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined'
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Collapse from '@mui/material/Collapse'
@@ -9,8 +10,8 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
+import Checkbox from '@mui/material/Checkbox'
+import FormControlLabel from '@mui/material/FormControlLabel'
 import Typography from '@mui/material/Typography'
 import NextLink from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -25,6 +26,7 @@ import { AiViewChip, type AiViewData } from '@/modules/ai/ResearchChips'
 import { refreshFundamentalsAction, saveIdeaStylesAction } from '@/server/ideas/actions'
 import type { LensRow } from '@/server/ideas/lenses'
 import { EmptyState, SectionCard } from '@/ui/Cards'
+import { FormDialog } from '@/ui/FormDialog'
 import { PastelChip } from '@/ui/Chips'
 import { LinkButton } from '@/ui/LinkButton'
 import { CheckDots, FIT_TONE, LENS_TONE, LensChecklist } from './LensChecklist'
@@ -140,8 +142,63 @@ function Explainer({ lens, t }: { lens: Lens; t: IdeasMessages }) {
   )
 }
 
+/** "ตั้งค่าสไตล์": pick up to MAX_STYLES lenses, saved on ตกลง (not on every tap). */
+function StyleDialog({ open, onClose, mine, onSave, t }: { open: boolean; onClose: () => void; mine: Lens[]; onSave: (next: Lens[]) => Promise<boolean>; t: IdeasMessages }) {
+  const [draft, setDraft] = useState<Lens[]>(mine)
+  const [busy, setBusy] = useState(false)
+  const toggle = (l: Lens) =>
+    setDraft((d) => {
+      if (d.includes(l)) return d.filter((x) => x !== l)
+      if (d.length >= MAX_STYLES) {
+        toast.error(t.styles.max(MAX_STYLES))
+        return d
+      }
+      return [...d, l]
+    })
+  return (
+    <FormDialog
+      open={open}
+      onClose={onClose}
+      title={t.styles.open}
+      submitLabel={t.styles.save}
+      cancelLabel={t.styles.cancel}
+      busy={busy}
+      maxWidth="xs"
+      onSubmit={async () => {
+        setBusy(true)
+        const ok = await onSave(draft)
+        setBusy(false)
+        if (ok) onClose()
+      }}
+    >
+      <Typography variant="body2" color="text.secondary">
+        {t.styles.dialogHint}
+      </Typography>
+      <Stack data-testid="style-picker">
+        {LENSES.map((l) => (
+          <FormControlLabel
+            key={l}
+            data-testid={`style-${l}`}
+            control={<Checkbox checked={draft.includes(l)} onChange={() => toggle(l)} />}
+            label={
+              <Box sx={{ py: 0.5 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {t.lens.name[l]}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {t.lens.tagline[l]}
+                </Typography>
+              </Box>
+            }
+          />
+        ))}
+      </Stack>
+    </FormDialog>
+  )
+}
+
 /**
- * IDEA-01 / IDEA-03 / IDEA-05: "my styles" + one tab per lens (`?lens=`) with the owner's stocks
+ * IDEA-01 / IDEA-03 / IDEA-05: "my styles" (a dialog) + one tab per lens (`?lens=`) with the owner's stocks
  * ranked by how many checks pass. Facts only — Claude's view sits next to them as a chip.
  */
 export function LensBoard({ rows, styles, aiViews }: { rows: LensRow[]; styles: Lens[]; aiViews: Record<string, AiViewData> }) {
@@ -153,40 +210,37 @@ export function LensBoard({ rows, styles, aiViews }: { rows: LensRow[]; styles: 
   const fallback = mine[0] ?? 'MOMENTUM'
   const lens: Lens = (LENSES as readonly string[]).includes(raw ?? '') ? (raw as Lens) : fallback
   const ranked = rankRows(rows, lens)
+  const [styleOpen, setStyleOpen] = useState(false)
 
-  const saveStyles = async (next: Lens[]) => {
-    if (next.length > MAX_STYLES) return void toast.error(t.styles.max(MAX_STYLES))
-    const before = mine
-    setMine(next)
+  const saveStyles = async (next: Lens[]): Promise<boolean> => {
+    if (next.length > MAX_STYLES) {
+      toast.error(t.styles.max(MAX_STYLES))
+      return false
+    }
     const res = await saveIdeaStylesAction({ styles: next })
     if (!res.ok) {
-      setMine(before)
-      return void toast.error(res.error)
+      toast.error(res.error)
+      return false
     }
+    setMine(next)
     toast.success(t.styles.saved)
     router.refresh()
+    return true
   }
 
   return (
-    <SectionCard title={t.lens.title} subtitle={t.lens.subtitle} id="lenses">
+    <SectionCard
+      title={t.lens.title}
+      subtitle={t.lens.subtitle}
+      id="lenses"
+      action={
+        <Button size="small" variant="outlined" color="inherit" startIcon={<TuneOutlinedIcon />} onClick={() => setStyleOpen(true)} data-testid="style-open">
+          {t.styles.open}
+        </Button>
+      }
+    >
       <Stack spacing={2}>
-        <Box>
-          <Typography variant="body2" sx={{ fontWeight: 700 }}>
-            {t.styles.title}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1 }}>
-            {t.styles.hint}
-          </Typography>
-          <Box sx={{ overflowX: 'auto', mx: -0.5, px: 0.5 }}>
-            <ToggleButtonGroup size="small" value={mine} onChange={(_e, v: Lens[]) => void saveStyles(v)} aria-label={t.styles.title} data-testid="style-picker">
-              {LENSES.map((l) => (
-                <ToggleButton key={l} value={l} data-testid={`style-${l}`} sx={{ whiteSpace: 'nowrap' }}>
-                  {t.lens.name[l]}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>
-          </Box>
-        </Box>
+        <StyleDialog key={String(styleOpen)} open={styleOpen} onClose={() => setStyleOpen(false)} mine={mine} onSave={saveStyles} t={t} />
 
         <Tabs value={lens} onChange={(_e, v: Lens) => window.history.replaceState(null, '', routes.ideas(v))} variant="scrollable" scrollButtons={false}>
           {LENSES.map((l) => (
@@ -195,9 +249,14 @@ export function LensBoard({ rows, styles, aiViews }: { rows: LensRow[]; styles: 
               value={l}
               data-testid={`lens-tab-${l}`}
               label={
-                <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
-                  <span>{t.lens.name[l]}</span>
-                  {mine.includes(l) && <StarBorderOutlinedIcon sx={{ fontSize: 14 }} titleAccess={t.styles.mine} />}
+                <Stack spacing={0} sx={{ alignItems: 'flex-start', textAlign: 'left', lineHeight: 1.2 }}>
+                  <Stack direction="row" spacing={0.5} component="span" sx={{ alignItems: 'center' }}>
+                    <span>{t.lens.name[l]}</span>
+                    {mine.includes(l) && <StarBorderOutlinedIcon sx={{ fontSize: 14 }} titleAccess={t.styles.mine} />}
+                  </Stack>
+                  <Box component="span" sx={{ fontSize: '0.7rem', fontWeight: 400, opacity: 0.75 }}>
+                    {t.lens.sub[l]}
+                  </Box>
                 </Stack>
               }
             />
@@ -213,10 +272,11 @@ export function LensBoard({ rows, styles, aiViews }: { rows: LensRow[]; styles: 
             {t.lens.notApplicable}
           </Typography>
         ) : (
-          <Stack spacing={1.25} data-testid="lens-rows">
+          // two columns from md, tighter rows — a row is a name, a fit chip and the dots
+          <Box data-testid="lens-rows" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 1.25, alignItems: 'start' }}>
             {ranked.map(({ row, result }) => (
-              <Paper key={`${lens}:${row.instrumentId}`} variant="outlined" sx={{ p: 2 }} data-testid="lens-row" data-symbol={row.symbol} data-fit={result.fit}>
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
+              <Paper key={`${lens}:${row.instrumentId}`} variant="outlined" sx={{ px: 2, py: 1.5 }} data-testid="lens-row" data-symbol={row.symbol} data-fit={result.fit}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', justifyContent: 'space-between', mb: 0.75 }}>
                   <Box sx={{ minWidth: 0 }}>
                     <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
                       <Link component={NextLink} href={routes.instrument(row.instrumentId)} underline="hover" color="inherit" sx={{ fontWeight: 700, fontSize: '1.05rem' }}>
@@ -234,7 +294,7 @@ export function LensBoard({ rows, styles, aiViews }: { rows: LensRow[]; styles: 
                 <LensResultBlock row={row} result={result} t={t} />
               </Paper>
             ))}
-          </Stack>
+          </Box>
         )}
       </Stack>
     </SectionCard>

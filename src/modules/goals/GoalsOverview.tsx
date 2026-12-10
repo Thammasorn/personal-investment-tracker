@@ -9,7 +9,7 @@ import { routes } from '@/lib/routes'
 import { PORTFOLIO_EMOJI, portfolioTone } from '@/modules/portfolio/meta'
 import type { GoalChoice, PortfolioSplit } from '@/server/goals/allocations'
 import type { DriftReportView } from '@/server/goals/drift'
-import type { GoalSummary } from '@/server/goals/goals'
+import type { GoalSummary, LinkCandidate } from '@/server/goals/goals'
 import type { PolicyView } from '@/server/goals/policy'
 import type { PortfolioView } from '@/server/core/valuation'
 import { EmptyState, PageHeader, PastelIcon, SectionCard, StatCard } from '@/ui/Cards'
@@ -41,6 +41,7 @@ export function GoalsOverview({
   strategies,
   unassigned,
   goalChoices,
+  candidates,
   t,
   locale,
 }: {
@@ -49,6 +50,8 @@ export function GoalsOverview({
   /** ordinary portfolios with money that no goal owns yet */
   unassigned: PortfolioSplit[]
   goalChoices: GoalChoice[]
+  /** portfolios / buckets the new-goal dialog can link right away */
+  candidates?: LinkCandidate[]
   t: GoalsMessages
   locale: Locale
 }) {
@@ -58,11 +61,11 @@ export function GoalsOverview({
   const onTrack = goals.filter((g) => g.verdict === 'ACHIEVED' || g.verdict === 'ON_TRACK').length
   return (
     <>
-      <PageHeader title={t.title} subtitle={t.subtitle} actions={goals.length > 0 ? <AddGoalButton /> : undefined} />
+      <PageHeader title={t.title} subtitle={t.subtitle} actions={goals.length > 0 ? <AddGoalButton candidates={candidates} /> : undefined} />
 
       {goals.length === 0 ? (
         <SectionCard sx={{ mb: 2 }}>
-          <EmptyState icon="🎯" title={t.emptyTitle} description={t.emptyBody} action={<AddGoalButton />} />
+          <EmptyState icon="🎯" title={t.emptyTitle} description={t.emptyBody} action={<AddGoalButton candidates={candidates} />} />
         </SectionCard>
       ) : (
         <>
@@ -89,8 +92,14 @@ export function GoalsOverview({
                 icon="🎯"
               />
             </Grid>
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 12, md: 4 }} sx={{ display: { xs: 'none', md: 'block' } }}>
               <StatCard label={t.verdict.ON_TRACK} value={<span className="tnum">{`${onTrack} / ${goals.length}`}</span>} footer={t.goalsSection} tone="sky" icon="🧭" />
+            </Grid>
+            {/* phones: the on-track count is a one-line chip instead of a third full-width card */}
+            <Grid size={12} sx={{ display: { xs: 'block', md: 'none' }, mt: -0.5 }}>
+              <PastelChip tone="sky" size="medium">
+                {t.onTrackLine(onTrack, goals.length)}
+              </PastelChip>
             </Grid>
           </Grid>
           <Grid container spacing={2} sx={{ mb: 3 }}>
@@ -171,9 +180,12 @@ function StrategyLine({ row: { portfolio: p, policy, drift }, t }: { row: Strate
           {PORTFOLIO_EMOJI[p.type]}
         </PastelIcon>
         <Box sx={{ minWidth: 0, flex: 1 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
-            {p.name}
-          </Typography>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, minWidth: 0 }} noWrap>
+              {p.name}
+            </Typography>
+            <Money value={p.valueThb} dp={0} sx={{ fontWeight: 600, display: { xs: 'inline', sm: 'none' }, flexShrink: 0, fontSize: '0.875rem' }} />
+          </Stack>
           <Stack useFlexGap direction="row" spacing={0.75} sx={{ mt: 0.5, flexWrap: 'wrap', rowGap: 0.5 }}>
             <PastelChip tone={chip.tone}>{chip.text}</PastelChip>
             {policy && <PastelChip tone="grey">{t.strategy.version(policy.version)}</PastelChip>}

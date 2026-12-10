@@ -9,13 +9,13 @@ import { toast } from 'sonner'
 import { useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
 import { deleteGoalAction } from '@/server/goals/actions'
-import type { GoalSummary } from '@/server/goals/goals'
+import type { GoalSummary, LinkCandidate } from '@/server/goals/goals'
 import { useConfirm } from '@/ui/ConfirmDialog'
 import { GoalFormDialog } from './GoalFormDialog'
 import { goalsMessages } from './messages'
 
 /** "เพิ่มเป้าหมาย" button + dialog (goals page header and empty state). */
-export function AddGoalButton({ variant = 'contained' }: { variant?: 'contained' | 'outlined' }) {
+export function AddGoalButton({ variant = 'contained', candidates }: { variant?: 'contained' | 'outlined'; candidates?: LinkCandidate[] }) {
   const t = useT(goalsMessages)
   const [open, setOpen] = useState(false)
   return (
@@ -23,7 +23,7 @@ export function AddGoalButton({ variant = 'contained' }: { variant?: 'contained'
       <Button variant={variant} startIcon={<AddOutlinedIcon />} onClick={() => setOpen(true)} data-testid="add-goal">
         {t.addGoal}
       </Button>
-      <GoalFormDialog open={open} onClose={() => setOpen(false)} />
+      <GoalFormDialog open={open} onClose={() => setOpen(false)} candidates={candidates} />
     </>
   )
 }

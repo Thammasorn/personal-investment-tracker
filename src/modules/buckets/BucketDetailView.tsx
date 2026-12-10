@@ -10,7 +10,6 @@ import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
-import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import Link from 'next/link'
@@ -21,6 +20,7 @@ import { useLocale, useT } from '@/i18n/client'
 import { formatDate } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { archiveBucketAction, restoreBucketAction } from '@/server/buckets/actions'
+import { syncTaxBucketAction } from '@/server/tax/actions'
 import type { BucketDetail } from '@/server/buckets/types'
 import { pastel } from '@/theme/tokens'
 import { Money, PageHeader, PastelChip, PastelIcon, SectionCard, StatusChip, useConfirm } from '@/ui'
@@ -82,6 +82,17 @@ export function BucketDetailView({
   const st = statusOf(t, b)
   const tone = purposeTone(b.purpose)
   const glideActive = detail.glide.severity !== 'NONE'
+  const taxPlan = detail.taxPlan?.plan ?? null
+  const [syncing, setSyncing] = useState(false)
+  const syncTax = async () => {
+    if (!detail.taxPlan) return
+    setSyncing(true)
+    const res = await syncTaxBucketAction({ taxYear: detail.taxPlan.year, bucketId: b.id })
+    setSyncing(false)
+    if (!res.ok) return void toast.error(res.error)
+    toast.success(t.taxSynced)
+    router.refresh()
+  }
 
   const archive = async () => {
     setMenu(null)
@@ -164,7 +175,7 @@ export function BucketDetailView({
 
         {/* how much is there · is it enough */}
         <Grid size={{ xs: 12, lg: glideActive ? 7 : 12 }}>
-          <Paper variant="outlined" sx={{ p: { xs: 2.5, md: 3 }, height: '100%' }}>
+          <SectionCard sx={{ height: '100%' }}>
             <Stack spacing={2.5}>
               <Box>
                 <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 1 }}>
@@ -190,39 +201,50 @@ export function BucketDetailView({
                   sx={{ mt: 1.25, height: 10, borderRadius: 999, bgcolor: pastel[tone].bg, '& .MuiLinearProgress-bar': { bgcolor: pastel[tone].main, borderRadius: 999 } }}
                 />
               </Box>
-              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', md: glideActive ? '1fr 1fr' : 'repeat(4, 1fr)' } }}>
+              {/* one verdict: the projection on the due date (SINK-02) — "vs schedule" lives under the timeline */}
+              <Box>
+                <Typography variant="h6" component="p" sx={{ fontWeight: 700, color: b.onTrack ? 'var(--pt-gain)' : 'var(--pt-loss)' }} data-private>
+                  {b.onTrack
+                    ? b.projectedSurplus >= 1
+                      ? t.verdictEnoughSpare(baht0(b.projectedAtDue), baht0(b.projectedSurplus))
+                      : t.verdictEnough(baht0(b.projectedAtDue))
+                    : t.verdictShort(baht0(b.projectedShortfall))}
+                </Typography>
+                {!b.onTrack && (
+                  <Typography variant="body2" color="text.secondary" data-private>
+                    {b.remainingContributions > 0 ? t.shortFix(baht0(b.extraPerContribution), b.remainingContributions) : t.shortFixNoTransfers}
+                  </Typography>
+                )}
+              </Box>
+              {taxPlan && taxPlan.linkedHere && taxPlan.remaining > 0 && (
+                taxPlan.inSync ? (
+                  <Typography variant="caption" color="text.secondary">
+                    {t.taxFollows(detail.taxPlan!.year, formatDate(taxPlan.endDate, locale))}
+                  </Typography>
+                ) : (
+                  <Box sx={{ p: 1.5, borderRadius: 3, bgcolor: 'var(--pt-grey-bg)' }}>
+                    <Typography variant="body2" sx={{ mb: 1 }} data-private>
+                      {t.taxOutOfSync(detail.taxPlan!.year, baht0(taxPlan.remaining), baht0(b.targetAmount))}
+                    </Typography>
+                    {!b.archived && (
+                      <Button size="small" variant="contained" onClick={syncTax} loading={syncing}>
+                        {t.taxSync}
+                      </Button>
+                    )}
+                  </Box>
+                )
+              )}
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', md: glideActive ? '1fr 1fr 1fr' : 'repeat(3, 1fr)' } }}>
                 <Fact label={t.due} value={formatDate(b.dueDate, locale)} hint={dueIn(t, b)} tone={b.overdue ? 'bad' : undefined} />
                 <Fact
                   label={t.fMonthly}
                   value={b.monthlyContribution > 0 ? <Money value={b.monthlyContribution} dp={0} /> : '–'}
                   hint={b.monthlyContribution > 0 ? `${t.monthlyLine(b.contributionDay)} · ${t.remainingTransfers(b.remainingContributions)}` : t.noMonthly}
                 />
-                <Fact
-                  label={t.expectedNow}
-                  value={<Money value={b.expectedNow} dp={0} />}
-                  hint={
-                    <span data-private>{Math.abs(b.gapNow) < 1 ? t.onPlan : b.gapNow > 0 ? t.aheadBy(baht0(b.gapNow)) : t.behindBy(baht0(-b.gapNow))}</span>
-                  }
-                  tone={b.gapNow < -1 ? 'bad' : b.gapNow > 1 ? 'good' : undefined}
-                />
-                <Fact
-                  label={t.projected}
-                  value={<Money value={b.projectedAtDue} dp={0} />}
-                  hint={
-                    <span data-private>
-                      {b.onTrack ? (b.projectedSurplus >= 1 ? `${t.onTrack} · ${t.surplus(baht0(b.projectedSurplus))}` : t.onTrack) : t.short(baht0(b.projectedShortfall))}
-                    </span>
-                  }
-                  tone={b.onTrack ? 'good' : 'bad'}
-                />
+                <Fact label={t.projected} value={<Money value={b.projectedAtDue} dp={0} />} hint={t.projectedHint} />
               </Box>
-              {!b.onTrack && (
-                <Typography variant="body2" sx={{ p: 1.5, borderRadius: 3, bgcolor: pastel.butter.bg, color: pastel.butter.fg }} data-private>
-                  {b.remainingContributions > 0 ? t.shortFix(baht0(b.extraPerContribution), b.remainingContributions) : t.shortFixNoTransfers}
-                </Typography>
-              )}
             </Stack>
-          </Paper>
+          </SectionCard>
         </Grid>
 
         {/* what could go wrong — shown beside the hero only when something has to move */}
@@ -243,6 +265,9 @@ export function BucketDetailView({
         <Grid size={{ xs: 12, lg: 7 }}>
           <SectionCard title={t.timelineTitle} subtitle={t.timelineSub} sx={{ height: '100%' }}>
             <TimelineChart points={detail.timeline} target={b.targetAmount} />
+            <Typography variant="caption" color="text.secondary" component="p" data-private>
+              {t.scheduleNow(baht0(b.expectedNow), Math.abs(b.gapNow) < 1 ? t.onPlan : b.gapNow > 0 ? t.aheadBy(baht0(b.gapNow)) : t.behindBy(baht0(-b.gapNow)))}
+            </Typography>
             <Typography variant="caption" color="text.secondary">
               {t.projectedHint}
             </Typography>

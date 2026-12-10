@@ -1,4 +1,5 @@
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
+import Box from '@mui/material/Box'
 import { getT } from '@/i18n/server'
 import { routes } from '@/lib/routes'
 import { ImportWizard } from '@/modules/portfolio/ImportWizard'
@@ -33,7 +34,18 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
       >
         {defaultPortfolioId ? portfolios.find((p) => p.id === defaultPortfolioId)?.name : t.txTitle}
       </LinkButton>
-      <PageHeader icon={<PastelIcon tone="sky" size={44}>📥</PastelIcon>} title={t.impTitle} subtitle={t.impSubtitle} />
+      {/* the icon sits on the title line (PageHeader centres `icon` against title + a three-line subtitle on phones) */}
+      <PageHeader
+        title={
+          <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1.5 }}>
+            <PastelIcon tone="sky" size={40}>
+              📥
+            </PastelIcon>
+            {t.impTitle}
+          </Box>
+        }
+        subtitle={t.impSubtitle}
+      />
       <ImportWizard portfolios={portfolios} mappings={mappings} batches={batches} defaultPortfolioId={defaultPortfolioId} />
     </>
   )

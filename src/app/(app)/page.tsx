@@ -16,7 +16,8 @@ import { EmptyDashboard } from '@/modules/dashboard/EmptyDashboard'
 import { GettingStartedCard } from '@/modules/dashboard/GettingStartedCard'
 import { HeroCard } from '@/modules/dashboard/HeroCard'
 import { dashboardMessages } from '@/modules/dashboard/messages'
-import { MoversCard, PortfolioGrid, TodoCard, UpcomingCard } from '@/modules/dashboard/Sections'
+import { MoreSection } from '@/modules/dashboard/MoreSection'
+import { MoversCard, PortfoliosCard, TodoCard, UpcomingCard } from '@/modules/dashboard/Sections'
 import { SlotBoundary } from '@/modules/dashboard/SlotBoundary'
 import { START_HIDDEN_COOKIE } from '@/modules/dashboard/start-cookie'
 import GoalsCard from '@/modules/goals/DashboardCard'
@@ -30,10 +31,17 @@ import { UPCOMING_DAYS, getDashboard } from '@/server/dashboard'
 import { getStartChecklist } from '@/server/dashboard/start'
 import { requireUser } from '@/server/session'
 import { PastelChip } from '@/ui/Chips'
-import { DataAsOf } from '@/ui/Notices'
+import { AiDisclaimer, DataAsOf } from '@/ui/Notices'
 import { Glyph } from '@/ui/Glyph'
 
 export const dynamic = 'force-dynamic'
+
+const SLOT_GRID = {
+  display: 'grid',
+  gap: { xs: 2, md: 2.5 },
+  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
+  '&:empty': { display: 'none' },
+} as const
 
 function Slot({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -43,7 +51,10 @@ function Slot({ name, children }: { name: string; children: ReactNode }) {
   )
 }
 
-/** Daily dashboard (Flow A): how much do I have, what changed, is every portfolio OK, what must I do today. */
+/**
+ * Daily dashboard (Flow A). First screen answers three things: how much do I have, what must I do today,
+ * what's coming in the next 14 days — then a compact row of module summaries, then "ดูเพิ่ม" for the rest.
+ */
 export default async function DashboardPage() {
   const user = await requireUser()
   const settings = await getSettings(user.id)
@@ -93,7 +104,7 @@ export default async function DashboardPage() {
           {/* first weeks only: what is still worth setting up */}
           {showStart && <GettingStartedCard checklist={start} />}
 
-          {/* 2 + 3 — net worth (DASH-01) and today's to-dos (DASH-03) */}
+          {/* the three questions first: how much (DASH-01) · what to do today (DASH-03) */}
           <Grid container spacing={{ xs: 2, md: 2.5 }}>
             <Grid size={{ xs: 12, md: 7, lg: 8 }}>
               <HeroCard total={data.total} chart={data.chart} today={data.today} />
@@ -103,32 +114,18 @@ export default async function DashboardPage() {
             </Grid>
           </Grid>
 
-          {/* 4 — one card per portfolio with its traffic light (DASH-02, BR-05) */}
-          <PortfolioGrid portfolios={data.portfolios} />
-
-          {/* 5 · 6 · 7 — movers, upcoming, allocation */}
+          {/* … what's coming (DASH-05) · every portfolio's traffic light, compact (DASH-02, BR-05) */}
           <Grid container spacing={{ xs: 2, md: 2.5 }}>
-            <Grid size={{ xs: 12, md: 6, lg: 4 }}>
-              <MoversCard movers={data.movers} />
-            </Grid>
-            <Grid size={{ xs: 12, md: 6, lg: 4 }}>
+            <Grid size={{ xs: 12, md: 5, lg: 4 }}>
               <UpcomingCard events={data.upcoming} days={UPCOMING_DAYS} />
             </Grid>
-            <Grid size={{ xs: 12, md: 12, lg: 4 }}>
-              <AllocationCard view={data.allocation} />
+            <Grid size={{ xs: 12, md: 7, lg: 8 }}>
+              <PortfoliosCard portfolios={data.portfolios} />
             </Grid>
           </Grid>
 
-          {/* 8 — summary cards owned by the other modules (render nothing until they have something to say) */}
-          <Box
-            data-testid="dashboard-slots"
-            sx={{
-              display: 'grid',
-              gap: { xs: 2, md: 2.5 },
-              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
-              '&:empty': { display: 'none' },
-            }}
-          >
+          {/* module summaries — render nothing until they have something to say */}
+          <Box data-testid="dashboard-slots" sx={SLOT_GRID}>
             <Slot name="buckets">
               <BucketsCard userId={user.id} />
             </Slot>
@@ -138,16 +135,27 @@ export default async function DashboardPage() {
             <Slot name="goals">
               <GoalsCard userId={user.id} />
             </Slot>
-            <Slot name="buy-plans">
-              <BuyPlansCard userId={user.id} />
-            </Slot>
-            <Slot name="ai">
-              <AiCard userId={user.id} />
-            </Slot>
-            <Slot name="notes">
-              <NotesCard userId={user.id} />
-            </Slot>
           </Box>
+
+          {/* everything else stays one tap away (DASH-04, allocation, buy plans, AI, notes) */}
+          <MoreSection>
+            <Box sx={SLOT_GRID}>
+              <MoversCard movers={data.movers} />
+              <AllocationCard view={data.allocation} />
+              <Slot name="buy-plans">
+                <BuyPlansCard userId={user.id} />
+              </Slot>
+              <Slot name="ai">
+                <AiCard userId={user.id} />
+              </Slot>
+              <Slot name="notes">
+                <NotesCard userId={user.id} />
+              </Slot>
+            </Box>
+          </MoreSection>
+
+          {/* AI-08 — once per page: Claude's macro / earnings rows above and the AI research card */}
+          <AiDisclaimer dense locale={locale} />
         </>
       )}
     </Stack>

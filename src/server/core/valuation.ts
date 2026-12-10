@@ -14,6 +14,7 @@ import { D, Decimal, ZERO, pctOf, safeDiv, toNum } from '@/domain/money'
 import { atNativeFx, buildLedger, drawdownPct, valuePosition, type LedgerWarning, type Lot } from '@/domain/positions'
 import {
   aggregateSeries,
+  bkkDayOfClose,
   dailyReturn,
   summarizeSeries,
   type PeriodChange,
@@ -81,6 +82,11 @@ export type HoldingView = {
   price: number
   /** date of the price used (MKT-07) — null when no market price exists (valued at cost) */
   priceDate: ISODate | null
+  /**
+   * Bangkok day the price used became known (a US close dated D → D+1), capped at today —
+   * the same day convention as snapshots and `lastMove.date`. null when valued at cost.
+   */
+  dataAsOf: ISODate | null
   prevClose: number | null
   dayChangePct: number
   dayChangeThb: number
@@ -144,7 +150,14 @@ export type PortfolioView = {
   drawdownPct: number
   /** % of the user's total value */
   weightOfTotalPct: number
-  /** oldest price date among market-priced holdings — "ข้อมูล ณ วันที่" */
+  /**
+   * "ข้อมูล ณ วันที่" for this portfolio (MKT-07): the latest Bangkok day among the prices of its
+   * market-priced holdings (see `HoldingView.dataAsOf`). Same day convention as the snapshot
+   * series and `lastMove.date`, so the label, the last move and the chart agree. null when no
+   * holding has a market price (cash-only / manual). Staleness is flagged per holding (`stale`).
+   */
+  dataAsOf: ISODate | null
+  /** oldest raw close date among market-priced holdings — prefer `dataAsOf` for labels */
   priceAsOf: ISODate | null
   hasTransactions: boolean
   /** null for THB portfolios */
@@ -168,13 +181,21 @@ export type Valuation = {
     mtd: PeriodView
     ytd: PeriodView
   }
-  /** oldest price date across all market-priced holdings (MKT-07) */
+  /**
+   * The one "ข้อมูล ณ วันที่" for account-wide screens (MKT-07): the latest `dataAsOf` across
+   * portfolios (= across all held, market-priced instruments, in Bangkok days). Pair it with
+   * `staleHoldings` for the warning state.
+   */
+  dataAsOf: ISODate | null
+  /** oldest raw close date across all market-priced holdings — prefer `dataAsOf` for labels */
   priceAsOf: ISODate | null
   staleHoldings: { instrumentId: string; symbol: string; priceDate: ISODate | null }[]
   warnings: LedgerWarning[]
 }
 
 const STALE_DAYS = 5
+
+const minDate = (a: ISODate, b: ISODate): ISODate => (a < b ? a : b)
 
 const periodView = (p: PeriodChange): PeriodView => ({
   pnlThb: toNum(p.pnlThb, 2),
@@ -265,6 +286,7 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
     let valueNative = cash
     let costNative = cash
     let priceAsOf: ISODate | null = null
+    let dataAsOf: ISODate | null = null
     const partial: (Omit<HoldingView, 'weightPct' | 'weightOfTotalPct'> & { _value: Decimal })[] = []
 
     for (const p of ledger.openPositions(pf.id)) {
@@ -284,6 +306,8 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
       const stale = marketPriced && (!quote || diffDays(quote.date, today) > STALE_DAYS)
       if (stale) staleHoldings.push({ instrumentId: inst.id, symbol: inst.symbol, priceDate: quote?.date ?? null })
       if (marketPriced && quote && (!priceAsOf || quote.date < priceAsOf)) priceAsOf = quote.date
+      const knownOn = quote ? minDate(bkkDayOfClose(quote.date, inst.market), today) : null
+      if (marketPriced && knownOn && (!dataAsOf || knownOn > dataAsOf)) dataAsOf = knownOn
 
       value = value.plus(v.valueThb)
       cost = cost.plus(p.costThb)
@@ -307,6 +331,7 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
         costThb: toNum(p.costThb),
         price: toNum(price, 6),
         priceDate: quote?.date ?? null,
+        dataAsOf: knownOn,
         prevClose: prevClose ? toNum(prevClose, 6) : null,
         dayChangePct: toNum(dayPct),
         dayChangeThb: toNum(dayThb, 2),
@@ -436,6 +461,7 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
       ytd: periodView(summary.ytd),
       drawdownPct: toNum(pfDrawdown),
       weightOfTotalPct: 0,
+      dataAsOf,
       priceAsOf,
       hasTransactions: hasTx,
       native,
@@ -450,6 +476,7 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
   }
   const totalSummary = summarizeSeries(aggregateSeries(liveSeries))
   const allAsOf = views.map((v) => v.priceAsOf).filter((d): d is string => !!d)
+  const allDataAsOf = views.map((v) => v.dataAsOf).filter((d): d is string => !!d)
 
   return {
     today,
@@ -468,6 +495,7 @@ export async function computeValuation(userId: string, opts: ValuationOptions = 
       mtd: periodView(totalSummary.mtd),
       ytd: periodView(totalSummary.ytd),
     },
+    dataAsOf: allDataAsOf.length ? allDataAsOf.reduce((a, b) => (a > b ? a : b)) : null,
     priceAsOf: allAsOf.length ? allAsOf.reduce((a, b) => (a < b ? a : b)) : null,
     staleHoldings,
     warnings: ledger.warnings,

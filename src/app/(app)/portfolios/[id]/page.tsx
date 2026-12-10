@@ -121,7 +121,8 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
       />
 
       <Grid container spacing={2} sx={{ mb: 2 }}>
-        <Grid size={{ xs: 12, sm: 6, lg: 3.6 }}>
+        {/* phone: value full width, then pairs (no 110 px slivers under the FAB); desktop: five equal columns */}
+        <Grid size={{ xs: 12, sm: 6, lg: 2.4 }}>
           <StatCard
             label={t.value}
             tone={tone}
@@ -133,12 +134,17 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
                     ≈ <Money value={p.valueThb} dp={0} /> · {t.usdThb(formatNumber(valuation.usdThb, 2))}
                   </span>
                 )}
-                <DataAsOf date={p.priceAsOf} locale={locale} stale={p.holdings.some((h) => h.stale)} />
+                {(n?.drawdownPct ?? p.drawdownPct) < 0 && (
+                  <span title={t.drawdownHelp}>
+                    {t.drawdown} <Pct value={n?.drawdownPct ?? p.drawdownPct} dp={1} />
+                  </span>
+                )}
+                <DataAsOf date={p.dataAsOf} locale={locale} stale={p.holdings.some((h) => h.stale)} />
               </Stack>
             }
           />
         </Grid>
-        <Grid size={{ xs: 12, sm: 6, lg: 3.6 }}>
+        <Grid size={{ xs: 6, sm: 6, lg: 2.4 }}>
           <StatCard
             label={t.unrealized}
             value={
@@ -154,49 +160,30 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
             }
           />
         </Grid>
-        <Grid size={{ xs: 4, sm: 4, lg: 1.6 }}>
-          <StatCard
-            label={t.latestMove}
-            value={<Pct value={lastMove.pct} sx={{ fontSize: { xs: '1.15rem', sm: 'inherit' } }} />}
-            footer={
-              <>
-                <Money value={lastMove.pnlThb} currency={ccy} sign colored dp={0} />
-                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                  {lastMove.date ? ` · ${formatDate(lastMove.date, locale, 'dayMonth')}` : ''}
-                </Box>
-              </>
-            }
-          />
+        <Grid size={{ xs: 6, sm: 4, lg: 2.4 }}>
+          {/* the as-of date lives once, on the value card (DataAsOf) — no second date here */}
+          <StatCard label={t.latestMove} value={<Pct value={lastMove.pct} />} footer={<Money value={lastMove.pnlThb} currency={ccy} sign colored dp={0} />} />
         </Grid>
-        <Grid size={{ xs: 4, sm: 4, lg: 1.6 }}>
-          <StatCard label={t.mtd} value={<Pct value={mtd.pct} sx={{ fontSize: { xs: '1.15rem', sm: 'inherit' } }} />} footer={<Money value={mtd.pnlThb} currency={ccy} sign colored dp={0} />} />
+        <Grid size={{ xs: 6, sm: 4, lg: 2.4 }}>
+          <StatCard label={t.mtd} value={<Pct value={mtd.pct} />} footer={<Money value={mtd.pnlThb} currency={ccy} sign colored dp={0} />} />
         </Grid>
-        <Grid size={{ xs: 4, sm: 4, lg: 1.6 }}>
-          <StatCard label={t.ytd} value={<Pct value={ytd.pct} sx={{ fontSize: { xs: '1.15rem', sm: 'inherit' } }} />} footer={<Money value={ytd.pnlThb} currency={ccy} sign colored dp={0} />} />
+        <Grid size={{ xs: 6, sm: 4, lg: 2.4 }}>
+          <StatCard label={t.ytd} value={<Pct value={ytd.pct} />} footer={<Money value={ytd.pnlThb} currency={ccy} sign colored dp={0} />} />
         </Grid>
       </Grid>
 
-      {n && (
-        <SectionCard title={t.thbViewTitle} subtitle={t.thbViewHelp} sx={{ mb: 2 }}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
-            {thbItems.map(([label, value, help]) => (
-              <Box key={label} sx={{ minWidth: 0 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                  {label}
-                </Typography>
-                <Typography variant="subtitle1" component="div" sx={{ fontWeight: 700 }}>
-                  {value}
-                </Typography>
-                {help && (
-                  <Typography variant="caption" color="text.secondary" component="div" className="tnum">
-                    {help}
-                  </Typography>
-                )}
-              </Box>
-            ))}
-          </Box>
-        </SectionCard>
-      )}
+      {/* what needs action (pending drafts) and the holdings come right after the headline numbers */}
+      <PortfolioTabs
+        portfolio={p}
+        transactions={txPage.rows}
+        transactionTotal={txPage.total}
+        pending={pending}
+        income={income}
+        portfolios={quick.portfolios}
+        holdings={quick.holdings}
+        today={valuation.today}
+        aiActions={Object.fromEntries([...aiActions].map(([id, a]) => [id, { action: a.action, changed: a.changed }]))}
+      />
 
       <Grid container spacing={2} sx={{ mb: 2 }}>
         <Grid size={{ xs: 12, md: 8 }}>
@@ -217,13 +204,6 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
               <StatCard
                 label={t.dividendsReceived}
                 value={<Money value={n ? n.dividendsNet + n.interestNet : p.dividendsNetThb + p.interestNetThb} currency={ccy} dp={0} sx={{ fontSize: '1.05rem' }} />}
-                footer={
-                  (n?.drawdownPct ?? p.drawdownPct) < 0 ? (
-                    <Typography variant="caption" title={t.drawdownHelp}>
-                      {t.drawdown} <Pct value={n?.drawdownPct ?? p.drawdownPct} dp={1} />
-                    </Typography>
-                  ) : undefined
-                }
               />
             </Box>
           </Stack>
@@ -246,17 +226,27 @@ export default async function PortfolioPage({ params }: { params: Promise<{ id: 
         </Grid>
       )}
 
-      <PortfolioTabs
-        portfolio={p}
-        transactions={txPage.rows}
-        transactionTotal={txPage.total}
-        pending={pending}
-        income={income}
-        portfolios={quick.portfolios}
-        holdings={quick.holdings}
-        today={valuation.today}
-        aiActions={Object.fromEntries([...aiActions].map(([id, a]) => [id, { action: a.action, changed: a.changed }]))}
-      />
+      {n && (
+        <SectionCard title={t.thbViewTitle} subtitle={t.thbViewHelp}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 2 }}>
+            {thbItems.map(([label, value, help]) => (
+              <Box key={label} sx={{ minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                  {label}
+                </Typography>
+                <Typography variant="subtitle1" component="div" sx={{ fontWeight: 700 }}>
+                  {value}
+                </Typography>
+                {help && (
+                  <Typography variant="caption" color="text.secondary" component="div" className="tnum">
+                    {help}
+                  </Typography>
+                )}
+              </Box>
+            ))}
+          </Box>
+        </SectionCard>
+      )}
 
       <Box sx={{ mt: 2 }}>
         <RelatedNotes entityType="PORTFOLIO" entityId={p.id} />

@@ -32,6 +32,12 @@ export type TxFormDefaults = {
   portfolioId?: string
   type?: FormType
   instrument?: InstrumentOption | null
+  /** values already typed elsewhere (quick add → "กรอกแบบละเอียด") */
+  date?: ISODate
+  quantity?: string
+  price?: string
+  amount?: string
+  fee?: string
 }
 
 const TRADE: FormType[] = ['BUY', 'SELL', 'SWITCH_IN', 'SWITCH_OUT']
@@ -152,15 +158,15 @@ export function TransactionFormDialog({
       setSplitRatio(edit.splitRatio ? String(edit.splitRatio) : '')
       setNote(edit.note ?? '')
     } else {
-      touched.current = { price: false, fx: false, toPrice: false }
+      touched.current = { price: !!defaults?.price, fx: false, toPrice: false }
       setPortfolioId(defaults?.portfolioId ?? portfolios[0]?.id ?? '')
       setType(defaults?.type ?? 'BUY')
-      setDate(today)
+      setDate(defaults?.date ?? today)
       setInstrument(defaults?.instrument ?? null)
-      setQuantity('')
-      setPrice('')
-      setAmount('')
-      setFee('')
+      setQuantity(defaults?.quantity ?? '')
+      setPrice(defaults?.price ?? '')
+      setAmount(defaults?.amount ?? '')
+      setFee(defaults?.fee ?? '')
       setTax('')
       setFxRate('')
       setSplitRatio('')

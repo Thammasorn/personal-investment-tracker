@@ -5,7 +5,24 @@ import type { PastelName } from '@/theme/tokens'
 import type { TaxMessages } from './messages'
 
 export function groupLabel(key: string, t: TaxMessages): string {
-  return key === 'RETIREMENT' ? t.groupRETIREMENT : t.groupOther(key)
+  if (key === 'RETIREMENT') return t.groupRETIREMENT
+  const auto = /^GROUP_(\d+)$/.exec(key)
+  return auto ? t.groupAuto(Number(auto[1])) : t.groupOther(key)
+}
+
+/** Next internal key for a new shared-cap group — the user never sees or types it. */
+export function nextGroupKey(existing: string[]): string {
+  let n = 1
+  while (existing.includes(`GROUP_${n}`)) n++
+  return `GROUP_${n}`
+}
+
+/** "1234567.5" → "1,234,567.5" for a NumberField value (the field strips commas on input). */
+export function withCommas(v: string): string {
+  if (!v) return v
+  const [int = '', dec] = v.split('.')
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return dec === undefined ? grouped : `${grouped}.${dec}`
 }
 
 export function holdingRuleText(rule: HoldingRule, t: TaxMessages): string {

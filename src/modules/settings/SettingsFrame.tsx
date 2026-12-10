@@ -14,7 +14,7 @@ import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { useT } from '@/i18n/client'
 import { routes } from '@/lib/routes'
-import { pastel } from '@/theme/tokens'
+import { SOLID, pastel } from '@/theme/tokens'
 import { settingsMessages } from './messages'
 import { SETTINGS_GROUPS, SETTINGS_SECTIONS } from './sections'
 
@@ -56,7 +56,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
                       px: 1,
                       mb: 0.25,
                       borderRadius: '12px',
-                      '&.Mui-selected': { bgcolor: pastel[s.tone].bg, '&:hover': { bgcolor: pastel[s.tone].bg } },
+                      '&.Mui-selected': { bgcolor: SOLID.bg, '&:hover': { bgcolor: SOLID.bg } },
                     }}
                   >
                     <ListItemIcon
@@ -68,8 +68,8 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
                         borderRadius: '9px',
                         display: 'grid',
                         placeItems: 'center',
-                        bgcolor: active ? 'var(--pt-surface)' : pastel[s.tone].bg,
-                        color: pastel[s.tone].fg,
+                        bgcolor: active ? 'var(--pt-solid-2)' : pastel[s.tone].bg,
+                        color: active ? 'var(--pt-solid-2-fg)' : pastel[s.tone].fg,
                         '& svg': { fontSize: 17 },
                       }}
                     >
@@ -78,7 +78,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
                     <ListItemText
                       primary={t.sections[s.key].title}
                       slotProps={{
-                        primary: { sx: { fontSize: '0.875rem', fontWeight: active ? 600 : 500, color: active ? pastel[s.tone].fg : 'text.primary' } },
+                        primary: { sx: { fontSize: '0.875rem', fontWeight: active ? 600 : 500, color: active ? SOLID.fg : 'text.primary' } },
                       }}
                     />
                     {s.external && <NorthEastOutlinedIcon aria-label={t.hub.opensElsewhere} sx={{ fontSize: 14, color: 'text.disabled' }} />}

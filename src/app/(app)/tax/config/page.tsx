@@ -25,6 +25,9 @@ export default async function TaxConfigPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
+      <LinkButton href={routes.tax(year)} size="small" color="inherit" startIcon={<ArrowBackOutlinedIcon />} sx={{ mb: 1, color: 'text.secondary' }} className="no-print">
+        {t.backToPlanner}
+      </LinkButton>
       <PageHeader
         title={t.cfgTitle(year)}
         subtitle={t.cfgSubtitle}
@@ -32,9 +35,6 @@ export default async function TaxConfigPage({ searchParams }: { searchParams: Pr
           <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <YearSwitcher year={year} years={years} currentYear={currentYear} target="config" />
             <AddYearButton suggested={suggested} />
-            <LinkButton href={routes.tax(year)} startIcon={<ArrowBackOutlinedIcon />} sx={{ whiteSpace: 'nowrap' }}>
-              {t.backToPlanner}
-            </LinkButton>
           </Stack>
         }
       />

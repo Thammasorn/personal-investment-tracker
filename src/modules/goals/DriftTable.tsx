@@ -62,7 +62,7 @@ export function DriftTable({ report: r, t }: { report: DriftReportView; t: Goals
           </TableHead>
           <TableBody>
             {r.items.map((i) => (
-              <TableRow key={i.key} sx={i.outOfBand ? { bgcolor: i.status === 'OVER' ? pastel.peach.bg : pastel.sky.bg } : undefined}>
+              <TableRow key={i.key}>
                 <TableCell sx={{ pl: 2.5, maxWidth: 240 }}>
                   <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
                     {driftLabel(t, i)}
@@ -101,7 +101,7 @@ export function DriftTable({ report: r, t }: { report: DriftReportView; t: Goals
         {r.items.map((i) => (
           <Box
             key={i.key}
-            sx={{ p: 1.5, borderRadius: 2, border: '1px solid', borderColor: i.outOfBand ? 'transparent' : 'divider', bgcolor: i.outOfBand ? (i.status === 'OVER' ? pastel.peach.bg : pastel.sky.bg) : undefined }}
+            sx={{ p: 1.5, borderRadius: 3, bgcolor: 'var(--pt-surface-2)' }}
             data-testid="drift-card"
           >
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>

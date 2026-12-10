@@ -21,6 +21,7 @@ import { addTx, makeAllocation, makeInstrument, makePortfolio, setFx, setPrice }
 import { useTestDb } from '../../../../tests/helpers/db'
 import { buildGoalContext, createGoal, getGoalAiReview, getGoalRiskModel, getGoalSummary, updateGoal } from '../index'
 import { evaluateGoalChances } from '../rules'
+import { goalChance } from '../risk'
 
 const t = useTestDb()
 const TODAY: ISODate = '2026-06-10'
@@ -66,6 +67,17 @@ async function setup() {
 }
 
 describe('GOAL-09 (proposed): risk model of a goal', () => {
+  it('GOAL-02/GOAL-09: the chance uses the goal\'s own expected return (one assumption); the mix only sets the swing', async () => {
+    const { userId, retire, valuation } = await setup()
+    const settings = await getSettings(userId)
+    const r = (await getGoalSummary(userId, retire.id, valuation))!
+    const m = (await getGoalRiskModel(userId, r, valuation, settings))!
+    const own = goalChance(r, m, TODAY, { paths: 400 })
+    expect(own).toEqual(goalChance(r, m, TODAY, { paths: 400, mix: { returnPct: r.expectedReturnPct, volPct: m.volPct } }))
+    const lower = goalChance({ ...r, expectedReturnPct: -2 }, m, TODAY, { paths: 400 })
+    expect(lower.successPct).toBeLessThan(own.successPct)
+  })
+
   it('GOAL-09: the mix follows the goal\'s share of each portfolio; history nudges the assumptions; the cap follows profile and time', async () => {
     const { userId, retire, wedding, valuation } = await setup()
     const settings = await getSettings(userId)

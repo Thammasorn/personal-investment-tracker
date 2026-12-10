@@ -267,21 +267,22 @@ export async function saveIdeaAsNote(userId: string, id: string): Promise<{ page
   }
   const [report] = await db.select({ receivedAt: aiReports.receivedAt }).from(aiReports).where(eq(aiReports.id, idea.aiReportId))
   const instrumentId = idea.instrumentId ?? (await findInstrument(idea.symbol, idea.market))?.id ?? null
-  const page = await notes.createNotePage(userId, {
-    type: 'IDEA',
+  // "เก็บเข้าบอร์ด": a card on the notes board "ไอเดียที่กำลังศึกษา" via the notes contract (NOTE-06) — tagged
+  // "จากไอเดียหุ้น", and an instrument already on the board keeps its one live card
+  const page = await notes.addIdeaCard(userId, {
     title: `ไอเดีย: ${idea.symbol}`,
-    icon: '💡',
+    instrumentId,
+    symbols: [idea.symbol],
+    source: 'STOCK_IDEAS',
     markdown: ideaNoteMarkdown({ ...idea, lenses: idea.lenses.filter((l) => LENS_SET.includes(l)) }, todayBkk(report?.receivedAt ?? new Date())),
-    props: { status: 'NEW', symbols: [idea.symbol], ...(idea.conviction ? { conviction: idea.conviction } : {}) },
-    links: instrumentId ? [{ entityType: 'INSTRUMENT', entityId: instrumentId }] : [],
-    lastEditedBy: 'USER',
+    conviction: idea.conviction,
   })
   await db
     .update(stockIdeas)
     .set({ notePageId: page.id, status: idea.status === 'FOLLOWED' ? 'FOLLOWED' : 'NOTED', decidedAt: new Date() })
     .where(eq(stockIdeas.id, id))
   await syncIdeasInbox(userId)
-  return { pageId: page.id, created: true }
+  return { pageId: page.id, created: page.created }
 }
 
 /** "ไม่สนใจ": hides the idea and keeps Claude from proposing the name again for a while. */

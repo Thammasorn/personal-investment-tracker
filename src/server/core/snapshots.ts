@@ -13,7 +13,7 @@ import { addDays, todayBkk, type ISODate } from '@/domain/dates'
 import type { CostMethod, Currency } from '@/domain/enums'
 import { D, ONE, toDb } from '@/domain/money'
 import { atNativeFx, type LedgerTx } from '@/domain/positions'
-import { ForwardFill, buildSnapshotSeries, type SnapshotPoint } from '@/domain/snapshots'
+import { ForwardFill, buildSnapshotSeries, closeDateFor, rewriteFrom, type SnapshotPoint } from '@/domain/snapshots'
 import { loadLedger, type InstrumentRow } from './ledger'
 import { FALLBACK_USDTHB, getFxSeries, getPriceSeries, type PricePoint } from './prices'
 import { getSettings } from './settings'
@@ -26,15 +26,28 @@ function priceLookup(priceSeries: Map<string, PricePoint[]>, instruments: Map<st
   return (instrumentId: string, date: ISODate) => {
     let ff = fills.get(instrumentId)
     if (!ff) fills.set(instrumentId, (ff = new ForwardFill(priceSeries.get(instrumentId) ?? [])))
-    const lag = instruments.get(instrumentId)?.market === 'US' ? -1 : 0
-    return ff.at(addDays(date, lag))
+    return ff.at(closeDateFor(date, instruments.get(instrumentId)?.market ?? ''))
   }
 }
 
 /**
+ * First date a partial rebuild must write from (undefined = rewrite everything). The whole
+ * series is recomputed anyway; the stored rows before `from` are kept only while they still
+ * equal the recomputed ones (see `rewriteFrom`). They stop matching whenever history changed
+ * underneath them — prices back-filled or replaced (live data replacing the demo seed's
+ * placeholder series), a provider correcting old closes, FX re-fetched — and splicing a fresh
+ * tail onto stale rows makes value and TWR jump with no cash flow (NFR-01).
+ */
+async function safeWriteFrom(portfolioId: string, series: SnapshotPoint[], from: ISODate): Promise<ISODate | undefined> {
+  const stored = (await getSnapshotSeries([portfolioId])).get(portfolioId) ?? []
+  return rewriteFrom(stored, series, from) ?? undefined
+}
+
+/**
  * Recomputes snapshots for the user's portfolios through today.
- * `from` limits which rows are rewritten (earlier rows are left as they are); omit it to
- * rebuild everything (and drop rows before the first transaction).
+ * `from` limits which rows are rewritten — earlier rows are kept only while they still match
+ * the recomputed series (see `safeWriteFrom`), otherwise the whole series is rewritten; omit it
+ * to rebuild everything (and drop rows before the first transaction).
  */
 export async function rebuildSnapshots(
   userId: string,
@@ -74,8 +87,9 @@ export async function rebuildSnapshots(
         currency === 'USD' ? (fxFill.at(date) ?? fxSeries[0]?.value ?? FALLBACK_USDTHB) : ONE,
     })
 
+    const from = opts.from ? await safeWriteFrom(pf.id, series, opts.from) : undefined
     const rows = series
-      .filter((p) => !opts.from || p.date >= opts.from)
+      .filter((p) => !from || p.date >= from)
       .map((p) => ({
         portfolioId: pf.id,
         date: p.date,
@@ -86,12 +100,12 @@ export async function rebuildSnapshots(
       }))
 
     await db.transaction(async (tx) => {
-      if (!opts.from) {
+      if (!from) {
         await tx.delete(portfolioSnapshots).where(eq(portfolioSnapshots.portfolioId, pf.id))
       } else {
         await tx
           .delete(portfolioSnapshots)
-          .where(and(eq(portfolioSnapshots.portfolioId, pf.id), gte(portfolioSnapshots.date, opts.from)))
+          .where(and(eq(portfolioSnapshots.portfolioId, pf.id), gte(portfolioSnapshots.date, from)))
       }
       for (let i = 0; i < rows.length; i += 1000) {
         await tx.insert(portfolioSnapshots).values(rows.slice(i, i + 1000))

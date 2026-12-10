@@ -21,6 +21,7 @@ import { evaluate } from '../rules'
 import { applySnapshotUpdate, saveManualPrice } from '../snapshot-update'
 import {
   getPortfolioIncome,
+  getMonthlyNet,
   getPrefill,
   getQuickAddData,
   listPendingTransactions,
@@ -162,6 +163,33 @@ describe('portfolios (PORT-01)', () => {
 })
 
 describe('transactions (PORT-03 / PORT-07 / BR-08 / TAX-08)', () => {
+  it('PORT-03: type chips filter by group and month headers carry the net cash flow per currency', async () => {
+    const userId = await t.user()
+    const th = await makePortfolio(userId, { trackCash: true })
+    const us = await makePortfolio(userId, { type: 'US_STOCK', currency: 'USD', trackCash: true })
+    const a = await makeInstrument()
+    const b = await makeInstrument({ market: 'US', currency: 'USD' })
+    await setFx('2026-01-01', 35)
+    await createTransaction(userId, { portfolioId: th.id, type: 'DEPOSIT', tradeDate: '2026-01-02', amount: 10000 })
+    await createTransaction(userId, { portfolioId: th.id, type: 'BUY', tradeDate: '2026-01-05', instrumentId: a.id, quantity: 100, price: 50, fee: 10 })
+    await createTransaction(userId, { portfolioId: th.id, type: 'DIVIDEND', tradeDate: '2026-02-05', instrumentId: a.id, amount: 200, tax: 20 })
+    await createTransaction(userId, { portfolioId: us.id, type: 'DEPOSIT', tradeDate: '2026-01-03', amount: 500 })
+
+    const trades = await listTransactions(userId, parseTxFilters({ kind: 'trade' }))
+    expect(trades.rows.map((r) => r.type)).toEqual(['BUY'])
+    const cash = await listTransactions(userId, parseTxFilters({ kind: 'cash' }))
+    expect(cash.rows.map((r) => r.type).sort()).toEqual(['DEPOSIT', 'DEPOSIT'])
+    expect(parseTxFilters({ kind: 'nope' }).kind).toBeUndefined()
+
+    const all = await getMonthlyNet(userId, {}, ['2026-01', '2026-02', 'bad'])
+    expect(all['2026-01']).toEqual([
+      { currency: 'THB', net: '4990' },
+      { currency: 'USD', net: '500' },
+    ])
+    expect(all['2026-02']).toEqual([{ currency: 'THB', net: '180' }])
+    expect(await getMonthlyNet(userId, { kind: 'cash', portfolioId: th.id }, ['2026-01'])).toEqual({ '2026-01': [{ currency: 'THB', net: '10000' }] })
+  })
+
   it('PORT-03: a fund switch is one action that writes a linked SWITCH_OUT + SWITCH_IN pair and deletes as a pair', async () => {
     const userId = await t.user()
     const pf = await makePortfolio(userId, { type: 'TAX_FUND' })
@@ -292,6 +320,22 @@ describe('transactions (PORT-03 / PORT-07 / BR-08 / TAX-08)', () => {
     ])
     expect(quick.holdings[0]).toMatchObject({ price: 200, portfolioName: 'US', currency: 'USD' })
     expect(quick.portfolios).toEqual([{ id: pf.id, name: 'US', currency: 'USD' }])
+    // no fee recorded yet on a BUY → 0; no SELL yet → nothing (the dialog falls back to 0)
+    expect(quick.lastFees[pf.id]).toEqual({ BUY: '0' })
+  })
+
+  it('PORT-07: quick add prefills the fee last used in that portfolio, per side', async () => {
+    const userId = await t.user()
+    const pf = await makePortfolio(userId)
+    const other = await makePortfolio(userId)
+    const a = await makeInstrument()
+    await createTransaction(userId, { portfolioId: pf.id, type: 'BUY', tradeDate: '2026-01-05', instrumentId: a.id, quantity: 100, price: 10, fee: 15 })
+    await createTransaction(userId, { portfolioId: pf.id, type: 'BUY', tradeDate: '2026-02-05', instrumentId: a.id, quantity: 100, price: 10, fee: 12.5 })
+    await createTransaction(userId, { portfolioId: pf.id, type: 'SELL', tradeDate: '2026-03-05', instrumentId: a.id, quantity: 50, price: 11, fee: 8 })
+    await createTransaction(userId, { portfolioId: other.id, type: 'BUY', tradeDate: '2026-03-06', instrumentId: a.id, quantity: 1, price: 10, fee: 99 })
+    const quick = await getQuickAddData(userId)
+    expect(quick.lastFees[pf.id]).toEqual({ BUY: '12.5', SELL: '8' })
+    expect(quick.lastFees[other.id]).toEqual({ BUY: '99' })
   })
 })
 

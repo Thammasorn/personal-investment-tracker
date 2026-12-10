@@ -11,6 +11,7 @@ import {
   resolveCma,
   riskCapPct,
   riskGroupOf,
+  shiftAssumptions,
   shiftMix,
   sleeveHistory,
   type SeriesPoint,
@@ -169,5 +170,23 @@ describe('GOAL-09: over the cap', () => {
   it('GOAL-09: a mix within a point of the cap still counts as within it', () => {
     expect(isOverCap(15.3, 15)).toBe(false)
     expect(isOverCap(16.2, 15)).toBe(true)
+  })
+})
+
+describe('GOAL-02/GOAL-09: one return assumption per goal', () => {
+  it('GOAL-09: shifting every group by the same offset moves the mix return by exactly that, volatility unchanged', () => {
+    const groups = resolveCma()
+    const mix = normalizeMix([
+      { group: 'EQUITY_INTL', weightPct: 70 },
+      { group: 'BOND', weightPct: 30 },
+    ])
+    const base = portfolioMoments(mix, groups)
+    const shifted = portfolioMoments(mix, shiftAssumptions(groups, 7 - base.returnPct))
+    expect(shifted.returnPct).toBeCloseTo(7, 6)
+    expect(shifted.volPct).toBeCloseTo(base.volPct, 6)
+    // a different mix keeps the model's difference to the current one
+    const other = normalizeMix([{ group: 'BOND', weightPct: 100 }])
+    const diff = portfolioMoments(other, groups).returnPct - base.returnPct
+    expect(portfolioMoments(other, shiftAssumptions(groups, 7 - base.returnPct)).returnPct - 7).toBeCloseTo(diff, 6)
   })
 })

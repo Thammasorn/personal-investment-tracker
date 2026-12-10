@@ -95,8 +95,9 @@ export function StrategyView({ portfolio: p, policy, versions, drift, holdings, 
                           px: 1.5,
                           py: 1,
                           borderRadius: 2,
-                          bgcolor: drift.outOfBand ? pastel.peach.bg : pastel.mint.bg,
-                          color: drift.outOfBand ? pastel.peach.fg : pastel.mint.fg,
+                          bgcolor: drift.outOfBand ? 'var(--pt-surface-2)' : pastel.mint.bg,
+                          color: drift.outOfBand ? 'text.primary' : pastel.mint.fg,
+                          fontWeight: drift.outOfBand ? 600 : 400,
                         }}
                       >
                         {drift.outOfBand ? t.drift.needs(drift.items.filter((i) => i.outOfBand).length) : t.drift.allGood}
@@ -111,7 +112,7 @@ export function StrategyView({ portfolio: p, policy, versions, drift, holdings, 
           </Grid>
           <Grid size={{ xs: 12, lg: 4 }}>
             <Stack spacing={2}>
-              <PolicyCard policy={policy} drift={drift} t={t} locale={locale} />
+              <PolicyCard policy={policy} drift={drift} holdings={holdings} t={t} locale={locale} />
               <PolicyHistory versions={versions} t={t} locale={locale} />
             </Stack>
           </Grid>
@@ -121,7 +122,19 @@ export function StrategyView({ portfolio: p, policy, versions, drift, holdings, 
   )
 }
 
-function PolicyCard({ policy: pol, drift, t, locale }: { policy: PolicyView; drift: DriftReportView | null; t: GoalsMessages; locale: Locale }) {
+function PolicyCard({
+  policy: pol,
+  drift,
+  holdings,
+  t,
+  locale,
+}: {
+  policy: PolicyView
+  drift: DriftReportView | null
+  holdings: PolicyHolding[]
+  t: GoalsMessages
+  locale: Locale
+}) {
   const tpl = IPS_TEMPLATES.find((x) => x.key === pol.templateKey)
   const notSet = (
     <Typography variant="body2" color="text.secondary" component="span">
@@ -129,6 +142,12 @@ function PolicyCard({ policy: pol, drift, t, locale }: { policy: PolicyView; dri
     </Typography>
   )
   const overMax = pol.maxHoldings !== null && drift !== null && drift.holdingCount > pol.maxHoldings
+  // facts only: the smallest positions — which to merge or cut is the user's (or the AI's) call
+  const smallest = [...holdings]
+    .sort((a, b) => a.weightPct - b.weightPct)
+    .slice(0, Math.min(5, Math.max(3, (drift?.holdingCount ?? 0) - (pol.maxHoldings ?? 0))))
+    .map((h) => `${h.symbol} ${formatPct(h.weightPct, { dp: 1 })}`)
+    .join(', ')
   return (
     <SectionCard title={t.strategy.policyCard} subtitle={`${t.strategy.version(pol.version)} · ${t.strategy.updatedOn(formatDate(pol.createdAt.slice(0, 10), locale))}`}>
       {pol.objective && (
@@ -144,7 +163,7 @@ function PolicyCard({ policy: pol, drift, t, locale }: { policy: PolicyView; dri
           label={t.strategy.maxHoldings}
           value={
             pol.maxHoldings !== null ? (
-              <PastelChip tone={overMax ? 'coral' : 'grey'}>{t.strategy.holdingsOf(drift?.holdingCount ?? 0, pol.maxHoldings)}</PastelChip>
+              <PastelChip tone={overMax ? 'peach' : 'grey'}>{t.strategy.holdingsOf(drift?.holdingCount ?? 0, pol.maxHoldings)}</PastelChip>
             ) : (
               notSet
             )

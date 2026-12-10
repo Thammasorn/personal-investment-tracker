@@ -20,6 +20,7 @@ import {
   stripBlockIds,
 } from '@/modules/notes/lib/content-text'
 import { isBlankContent } from '@/modules/notes/lib/blank'
+import { toCeTitle } from '@/modules/notes/lib/era'
 import { FOLDER_ICON } from '@/modules/notes/lib/icons'
 import { PAGE_TITLE_MAX, isUuid, validateContent, type ContentIssue, type PageContent } from '@/modules/notes/lib/page-content'
 import { NOTE_TYPE_META, templateContent } from '@/modules/notes/lib/templates'
@@ -440,7 +441,8 @@ async function insertPage(tx: Tx, userId: string, input: CreatePage): Promise<Pa
       parentId,
       depth,
       type,
-      title: cleanTitle(input.title ?? ''),
+      // generated titles (AI / system) always carry ค.ศ. years; what the user types is kept as typed
+      title: cleanTitle((input.lastEditedBy ?? 'USER') === 'USER' ? (input.title ?? '') : toCeTitle(input.title ?? '')),
       icon: input.icon ?? (folder ? FOLDER_ICON : type === 'GENERAL' ? null : NOTE_TYPE_META[type].icon),
       content,
       contentText: await deriveText(tx, content),
@@ -950,3 +952,25 @@ export async function resolveRefs(userId: string, pageIds: readonly string[], in
     instruments: Object.fromEntries(ins.map((i) => [i.id, { symbol: i.symbol, name: i.name }])),
   }
 }
+
+/**
+ * One-off, idempotent: rewrites Buddhist-era years in the titles of generated pages (written by Claude or the
+ * app, or of an AI / review type) to ค.ศ. — "9 ธ.ค. 2569" → "9 ธ.ค. 2026". Returns how many titles changed.
+ */
+export async function fixGeneratedTitleEra(userId: string): Promise<number> {
+  const rows = await db
+    .select({ id: notePages.id, title: notePages.title, type: notePages.type, lastEditedBy: notePages.lastEditedBy })
+    .from(notePages)
+    .where(and(eq(notePages.userId, userId), sql`${notePages.title} ~ '25[0-9]{2}'`))
+  let changed = 0
+  for (const r of rows) {
+    if (r.lastEditedBy === 'USER' && r.type !== 'AI_RESEARCH' && r.type !== 'REVIEW') continue
+    const title = toCeTitle(r.title)
+    if (title === r.title) continue
+    // keep updatedAt: a calendar fix is not an edit and must not reorder "แก้ล่าสุด"
+    await db.update(notePages).set({ title, updatedAt: sql`${notePages.updatedAt}` }).where(and(eq(notePages.userId, userId), eq(notePages.id, r.id)))
+    changed++
+  }
+  return changed
+}
+

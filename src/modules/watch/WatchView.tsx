@@ -25,7 +25,8 @@ import { WatchlistTab } from './WatchlistTab'
 export const WATCH_TABS = ['health', 'following', 'hygiene', 'thesis', 'watchlist', 'concentration'] as const
 export type WatchTab = (typeof WATCH_TABS)[number]
 
-function Badge({ n, tone }: { n: number; tone: 'coral' | 'butter' | 'mint' }) {
+/** Tab count: neutral grey for plain counts; a pastel only when the count is something to act on. */
+function Badge({ n, tone }: { n: number; tone: 'coral' | 'butter' | 'grey' }) {
   if (n <= 0) return null
   return (
     <Box
@@ -66,10 +67,11 @@ export function WatchView({
   const tab: WatchTab = WATCH_TABS.includes(raw as WatchTab) ? (raw as WatchTab) : 'health'
   const badges: Record<WatchTab, React.ReactNode> = {
     health: <Badge n={health.counts.WEAK} tone="coral" />,
-    following: <Badge n={follows.length} tone="mint" />,
+    following: <Badge n={follows.length} tone="grey" />,
     hygiene: <Badge n={health.flagCount} tone="butter" />,
     thesis: <Badge n={theses.filter((v) => v.reviewDue || !v.thesis).length} tone="butter" />,
-    watchlist: <Badge n={watchlist.filter((w) => w.hit).length} tone="mint" />,
+    // a plan whose price was reached is a buy to consider → needs action
+    watchlist: <Badge n={watchlist.filter((w) => w.hit).length} tone="butter" />,
     concentration: null,
   }
   const asOf = tab === 'concentration' ? concentration.priceAsOf : tab === 'following' ? (follows.map((f) => f.priceDate).filter((d): d is string => !!d).sort()[0] ?? null) : health.priceAsOf

@@ -1,4 +1,5 @@
 'use client'
+import DoneAllOutlinedIcon from '@mui/icons-material/DoneAllOutlined'
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined'
 import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
@@ -81,7 +82,13 @@ export function NotificationBell() {
     <>
       <Tooltip title={unread > 0 ? t.bell.unread(unread) : t.bell.label}>
         <IconButton aria-label={unread > 0 ? `${t.bell.label} — ${t.bell.unread(unread)}` : t.bell.label} onClick={(e) => setAnchor(e.currentTarget)} data-testid="notification-bell">
-          <Badge badgeContent={unread} color="error" max={99} overlap="circular">
+          {/* neutral count — the red attention badge belongs to the inbox ("สิ่งที่ต้องทำ") only */}
+          <Badge
+            badgeContent={unread}
+            max={99}
+            overlap="circular"
+            sx={{ '& .MuiBadge-badge': { bgcolor: 'var(--pt-grey-bg)', color: 'text.primary', fontWeight: 700, border: '2px solid', borderColor: 'background.paper' } }}
+          >
             <NotificationsNoneOutlinedIcon />
           </Badge>
         </IconButton>
@@ -97,7 +104,7 @@ export function NotificationBell() {
         <Stack direction="row" sx={{ px: 2, py: 1.25, alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--pt-border)' }}>
           <Typography sx={{ fontWeight: 600 }}>{t.bell.label}</Typography>
           {unread > 0 && (
-            <Button size="small" onClick={markAll} data-testid="bell-mark-all">
+            <Button size="small" variant="contained" startIcon={<DoneAllOutlinedIcon />} onClick={markAll} data-testid="bell-mark-all">
               {t.bell.markAll}
             </Button>
           )}

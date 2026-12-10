@@ -1,6 +1,7 @@
 'use client'
 import ChevronRightOutlinedIcon from '@mui/icons-material/ChevronRightOutlined'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
 import Drawer from '@mui/material/Drawer'
 import Grid from '@mui/material/Grid'
@@ -23,6 +24,82 @@ import { ReviewDone, WizardShell } from './WizardShell'
 import { Glyph } from '@/ui/Glyph'
 
 type InboxDecision = 'ACCEPT' | 'REJECT' | 'SNOOZE' | 'DONE'
+
+/** Counted like the inbox badge: open and not just an FYI. */
+const needsDecision = (i: ActionView) => i.status === 'OPEN' && i.severity !== 'INFO'
+
+/** How many items step 2 shows before "ดูทั้งหมด". */
+export const REVIEW_INBOX_TOP = 5
+
+type Urgency = 'urgent' | 'normal' | 'later'
+const urgencyOf = (i: ActionView): Urgency => (!needsDecision(i) ? 'later' : i.severity === 'CRITICAL' ? 'urgent' : 'normal')
+
+/** Step 2 — pending items grouped by urgency; the top 5 first, the rest folded behind "ดูทั้งหมด". */
+function InboxGroups({ items, onOpen }: { items: ActionView[]; onOpen: (id: string) => void }) {
+  const t = useT(reviewMessages)
+  const locale = useLocale()
+  const [all, setAll] = useState(false)
+  const order: Urgency[] = ['urgent', 'normal', 'later']
+  const sorted = order.flatMap((u) => items.filter((i) => urgencyOf(i) === u))
+  // the top 5 come from what needs a decision; FYIs and snoozed items only when unfolded
+  const top = sorted.filter((i) => urgencyOf(i) !== 'later').slice(0, REVIEW_INBOX_TOP)
+  const shown = all ? sorted : top.length > 0 ? top : sorted.slice(0, REVIEW_INBOX_TOP)
+  const hidden = sorted.length - shown.length
+  return (
+    <Stack spacing={2}>
+      {order.map((u) => {
+        const group = shown.filter((i) => urgencyOf(i) === u)
+        if (group.length === 0) return null
+        const total = sorted.filter((i) => urgencyOf(i) === u).length
+        return (
+          <Box key={u} data-testid={`review-inbox-group-${u}`}>
+            <Typography variant="overline" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+              {t.urgency[u]} · {total}
+            </Typography>
+            <Stack spacing={1}>
+              {group.map((i) => {
+                const meta = kindMeta(i.kind)
+                return (
+                  <ButtonBase
+                    key={i.id}
+                    onClick={() => onOpen(i.id)}
+                    sx={{ display: 'flex', justifyContent: 'flex-start', textAlign: 'left', p: 1.25, borderRadius: 3, bgcolor: 'action.hover', gap: 1.5 }}
+                    data-testid="review-inbox-item"
+                  >
+                    <PastelIcon tone={meta.tone} size={36}>
+                      <Glyph icon={meta.icon} />
+                    </PastelIcon>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {i.title}
+                      </Typography>
+                      <Stack direction="row" spacing={1} sx={{ mt: 0.25, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <SeverityChip severity={i.severity} locale={locale} />
+                        {i.status === 'SNOOZED' && i.snoozedUntil && (
+                          <Typography variant="caption" color="text.secondary">
+                            {t.snoozedUntil(formatDate(i.snoozedUntil, locale, 'medium'))}
+                          </Typography>
+                        )}
+                      </Stack>
+                    </Box>
+                    <ChevronRightOutlinedIcon color="action" />
+                  </ButtonBase>
+                )
+              })}
+            </Stack>
+          </Box>
+        )
+      })}
+      {(hidden > 0 || all) && sorted.length > top.length && (
+        <Box>
+          <Button size="small" onClick={() => setAll((v) => !v)} aria-expanded={all} data-testid="review-inbox-all">
+            {all ? t.inboxShowLess : t.inboxShowAll(hidden)}
+          </Button>
+        </Box>
+      )}
+    </Stack>
+  )
+}
 
 /** REV-01 — 5-minute weekly review: result → clear the inbox → AI summary → note → finish. */
 export function WeeklyWizard({ data }: { data: WeeklyReviewData }) {
@@ -58,7 +135,9 @@ export function WeeklyWizard({ data }: { data: WeeklyReviewData }) {
 
   const decided = s.state.decided ?? []
   const pending = items.filter((i) => i.status === 'OPEN' || i.status === 'SNOOZED')
-  const open = items.filter((i) => i.status === 'OPEN')
+  // Same number as the inbox badge (countOpenActions: OPEN, not INFO), minus what was decided here.
+  const clearedHere = data.inbox.filter((i) => needsDecision(i) && !items.some((x) => x.id === i.id && needsDecision(x))).length
+  const openNow = Math.max(0, data.openCount - clearedHere)
 
   function recordDecision(item: ActionView, decision: string) {
     if (!['ACCEPT', 'REJECT', 'SNOOZE', 'DONE'].includes(decision)) return
@@ -78,7 +157,7 @@ export function WeeklyWizard({ data }: { data: WeeklyReviewData }) {
         )
       case 1:
         return (
-          <SectionCard title={t.inboxTitle(open.length)} subtitle={t.inboxHelp}>
+          <SectionCard title={t.inboxTitle(openNow)} subtitle={t.inboxHelp}>
             {decided.length > 0 && (
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                 {t.decidedHere(decided.length)}
@@ -87,37 +166,7 @@ export function WeeklyWizard({ data }: { data: WeeklyReviewData }) {
             {pending.length === 0 ? (
               <EmptyState compact icon="✨" title={t.inboxTitle(0)} />
             ) : (
-              <Stack spacing={1}>
-                {pending.map((i) => {
-                  const meta = kindMeta(i.kind)
-                  return (
-                    <ButtonBase
-                      key={i.id}
-                      onClick={() => setOpenId(i.id)}
-                      sx={{ display: 'flex', justifyContent: 'flex-start', textAlign: 'left', p: 1.25, borderRadius: 2, border: '1px solid', borderColor: 'divider', gap: 1.5 }}
-                      data-testid="review-inbox-item"
-                    >
-                      <PastelIcon tone={meta.tone} size={36}>
-                        <Glyph icon={meta.icon} />
-                      </PastelIcon>
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                          {i.title}
-                        </Typography>
-                        <Stack direction="row" spacing={1} sx={{ mt: 0.25, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <SeverityChip severity={i.severity} locale={locale} />
-                          {i.status === 'SNOOZED' && i.snoozedUntil && (
-                            <Typography variant="caption" color="text.secondary">
-                              {t.snoozedUntil(formatDate(i.snoozedUntil, locale, 'medium'))}
-                            </Typography>
-                          )}
-                        </Stack>
-                      </Box>
-                      <ChevronRightOutlinedIcon color="action" />
-                    </ButtonBase>
-                  )
-                })}
-              </Stack>
+              <InboxGroups items={pending} onOpen={setOpenId} />
             )}
             {decided.length > 0 && (
               <Stack direction="row" useFlexGap spacing={0.75} sx={{ mt: 2, flexWrap: 'wrap', rowGap: 0.75 }}>

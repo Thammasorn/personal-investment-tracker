@@ -13,6 +13,10 @@
  * side of their target, pro-rata to their gap, so nothing ever crosses its target.
  * With `dcaFirst`, this month's new DCA money is placed on the underweights first and only what
  * is still above the band afterwards is sold.
+ *
+ * Two depths (`mode`): TARGET trades each out-of-band item all the way back to its target;
+ * BAND ("กลับเข้ากรอบ") trades only what is needed to bring it back inside its band — to the band
+ * edge less a small cushion, so the item does not fall out again on the next price tick.
  */
 import type { AssetClass, Currency } from './enums'
 import { D, Decimal, HUNDRED, ZERO, pctOf, safeDiv, sum, type Num } from './money'
@@ -220,7 +224,14 @@ export type RebalanceOptions = {
   monthlyDcaThb?: Num
   /** balancing legs smaller than this are folded into the other legs (0 = keep everything) */
   minTradeThb?: Num
+  /** TARGET (default): back to target · BAND: only back inside the band (minimal trades) */
+  mode?: RebalanceMode
 }
+
+export type RebalanceMode = 'TARGET' | 'BAND'
+
+/** BAND mode aims this share of the band away from target (0.8 = 20 % inside the edge). */
+export const BAND_CUSHION = '0.8'
 
 export type RebalanceTrade = {
   kind: DriftItem['kind']
@@ -244,6 +255,7 @@ export type RebalanceTrade = {
 }
 
 export type RebalancePlan = {
+  mode: RebalanceMode
   /** something is outside the band right now */
   needed: boolean
   dcaFirst: boolean
@@ -287,10 +299,12 @@ export function allocateProRata(amount: Num, capacities: Map<string, Decimal>, m
 /** GOAL-05: THB amount and units to buy / sell per item to return to target. */
 export function buildRebalancePlan(report: DriftReport, opts: RebalanceOptions = {}): RebalancePlan {
   const dcaFirst = !!opts.dcaFirst
+  const mode: RebalanceMode = opts.mode ?? 'TARGET'
   const dca = dcaFirst ? Decimal.max(D(opts.monthlyDcaThb), ZERO) : ZERO
   const minLeg = D(opts.minTradeThb)
   const totalAfter = report.totalThb.plus(dca)
   const empty: RebalancePlan = {
+    mode,
     needed: report.outOfBand,
     dcaFirst,
     dcaThb: dca,
@@ -323,7 +337,9 @@ export function buildRebalancePlan(report: DriftReport, opts: RebalanceOptions =
     }
   }
 
-  // step 2 — whatever is still outside the band goes back to target
+  // step 2 — whatever is still outside the band goes back to target (TARGET) or just inside the band (BAND)
+  const edgePct = mode === 'BAND' ? report.bandPct.times(BAND_CUSHION) : ZERO
+  const edgeValue = totalAfter.times(edgePct).div(HUNDRED)
   const over = new Set<string>()
   const under = new Set<string>()
   let sellSum = ZERO
@@ -331,13 +347,13 @@ export function buildRebalancePlan(report: DriftReport, opts: RebalanceOptions =
   for (const i of items) {
     const drift = pctOf(value.get(i.key)!, totalAfter).minus(i.targetPct)
     if (drift.gt(report.bandPct)) {
-      const x = value.get(i.key)!.minus(targetValue(i))
+      const x = value.get(i.key)!.minus(targetValue(i).plus(edgeValue))
       over.add(i.key)
       sell.set(i.key, x)
       sellSum = sellSum.plus(x)
       toTarget.add(i.key)
     } else if (drift.lt(report.bandPct.neg())) {
-      const x = targetValue(i).minus(value.get(i.key)!)
+      const x = targetValue(i).minus(edgeValue).minus(value.get(i.key)!)
       under.add(i.key)
       buy.set(i.key, x)
       buySum = buySum.plus(x)
@@ -381,6 +397,7 @@ export function buildRebalancePlan(report: DriftReport, opts: RebalanceOptions =
   const totalSell = sum(trades.filter((t) => t.action === 'SELL').map((t) => t.amountThb))
   const totalBuy = sum(trades.filter((t) => t.action === 'BUY').map((t) => t.amountThb))
   return {
+    mode,
     needed: report.outOfBand,
     dcaFirst,
     dcaThb: dca,

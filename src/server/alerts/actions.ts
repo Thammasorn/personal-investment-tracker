@@ -4,12 +4,16 @@ import { z } from 'zod'
 import { routes } from '@/lib/routes'
 import { action, actionNoInput } from '@/server/action'
 import { AppError } from '@/server/errors'
+import { NOTIFICATION_FILTERS } from './prefs'
 import { sendPushToUser } from './push'
+
+const PAGE_SIZE = 50
 import {
   alertRuleInput,
   countUnread,
   deleteAlertRule,
   deliverySettingsInput,
+  listNotificationPage,
   listNotifications,
   markNotificationsRead,
   saveAlertRule,
@@ -23,6 +27,15 @@ export const getBellAction = actionNoInput(async ({ userId }): Promise<{ unread:
   const [unread, items] = await Promise.all([countUnread(userId), listNotifications(userId, { limit: 8 })])
   return { unread, items }
 })
+
+/** Next page / another filter of the notification history (ALERT-02). */
+export const listNotificationsAction = action(
+  z.object({
+    filter: z.enum(NOTIFICATION_FILTERS).default('ALL'),
+    before: z.uuid().optional(),
+  }),
+  async (input, { userId }) => listNotificationPage(userId, { filter: input.filter, before: input.before, limit: PAGE_SIZE }),
+)
 
 export const markReadAction = action(z.object({ ids: z.array(z.uuid()).max(200).optional() }), async (input, { userId }) => {
   const n = await markNotificationsRead(userId, input.ids)

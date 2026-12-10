@@ -160,7 +160,8 @@ describe('getDashboard', () => {
     expect(d.portfolios).toHaveLength(3)
     const sum = d.portfolios.reduce((a, p) => a + p.valueThb, 0)
     expect(Math.abs(d.total.valueThb - sum)).toBeLessThanOrEqual(0.01)
-    expect(d.priceAsOf).toBe(priceDate)
+    // MKT-07: the label is Valuation.dataAsOf — the Bangkok day of the latest close (a US close lands on the next Bangkok day)
+    expect([priceDate, today]).toContain(d.priceAsOf)
     // BR-05: an open critical action makes the portfolio red, with the reason on the card
     const thCard = d.portfolios.find((p) => p.id === th.id)!
     expect(thCard.status).toBe('RED')

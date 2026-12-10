@@ -25,7 +25,7 @@ export function GlideCard({ glide, summary, shockPct }: { glide: GlideView; summ
   const tone = critical ? 'coral' : active ? 'butter' : 'mint'
   const loss = (glide.volatile * shockPct) / 100
   return (
-    <SectionCard title={t.glideTitle} tone={active ? tone : undefined} sx={{ height: '100%' }} id="glide">
+    <SectionCard title={t.glideTitle} inverted={active} sx={{ height: '100%' }} id="glide">
       <Stack spacing={1.5}>
         {active ? (
           <>
@@ -68,7 +68,7 @@ export function GlideCard({ glide, summary, shockPct }: { glide: GlideView; summ
                   component={Link}
                   href={routes.transactions({ portfolioId: summary.portfolioId })}
                   variant="contained"
-                  color={critical ? 'error' : 'primary'}
+                  color="primary"
                   size="small"
                   startIcon={<SwapHorizOutlinedIcon />}
                   sx={{ flexShrink: 0 }}

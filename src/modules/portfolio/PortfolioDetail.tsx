@@ -2,10 +2,16 @@
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined'
+import MoreHorizOutlinedIcon from '@mui/icons-material/MoreHorizOutlined'
 import SyncAltOutlinedIcon from '@mui/icons-material/SyncAltOutlined'
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
+import ListItemIcon from '@mui/material/ListItemIcon'
+import ListItemText from '@mui/material/ListItemText'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Table from '@mui/material/Table'
@@ -29,52 +35,73 @@ import { HoldingsTable, type HoldingAiActions } from './HoldingsTable'
 import { portfolioMessages } from './messages'
 import { PendingSection } from './PendingSection'
 import { PortfolioFormDialog, type PortfolioFormValue } from './PortfolioFormDialog'
+import { QuickAddDialog } from './QuickAddDialog'
 import { SnapshotUpdateDialog } from './SnapshotUpdateDialog'
 import { TransactionFormDialog, type TxFormPortfolio } from './TransactionFormDialog'
 import { TransactionList } from './TransactionList'
 
 type TabKey = 'holdings' | 'transactions' | 'dividends'
 
-/** Buttons of the portfolio page header + the dialogs they open. */
+/**
+ * Header of the portfolio page: one primary "บันทึกรายการ" (quick add, scoped to this portfolio — the full
+ * form is one tap away inside it) and a ⋯ menu for the rest, so the row never wraps around a lone button.
+ */
 export function PortfolioActions({
   portfolio,
   form,
   goals,
-  portfolios,
-  holdings,
   today,
 }: {
   portfolio: PortfolioView
   form: PortfolioFormValue
   goals: { id: string; name: string; icon: string | null }[]
-  portfolios: TxFormPortfolio[]
-  holdings: QuickHolding[]
+  /** kept for callers; quick add loads its own data */
+  portfolios?: TxFormPortfolio[]
+  holdings?: QuickHolding[]
   today: ISODate
 }) {
   const t = useT(portfolioMessages)
   const [dialog, setDialog] = useState<'tx' | 'snapshot' | 'edit' | null>(null)
+  const [menu, setMenu] = useState<HTMLElement | null>(null)
+  const pickFromMenu = (d: 'snapshot' | 'edit') => {
+    setMenu(null)
+    setDialog(d)
+  }
   return (
     <>
       <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => setDialog('tx')} data-testid="add-transaction">
         {t.addTx}
       </Button>
-      <Button variant="outlined" color="inherit" startIcon={<SyncAltOutlinedIcon />} onClick={() => setDialog('snapshot')} data-testid="snapshot-update">
-        {t.snapshotUpdate}
-      </Button>
-      <Button component={Link} href={routes.strategy(portfolio.id)} variant="outlined" color="inherit" startIcon={<FlagOutlinedIcon />}>
-        {t.strategy}
-      </Button>
-      <Button variant="outlined" color="inherit" startIcon={<EditOutlinedIcon />} onClick={() => setDialog('edit')} data-testid="edit-portfolio">
-        {t.edit}
-      </Button>
-      <TransactionFormDialog
-        open={dialog === 'tx'}
-        onClose={() => setDialog(null)}
-        portfolios={portfolios}
-        holdings={holdings}
-        today={today}
-        defaults={{ portfolioId: portfolio.id, type: portfolio.trackCash && portfolio.holdings.length === 0 ? 'DEPOSIT' : 'BUY' }}
-      />
+      <IconButton aria-label={t.moreActions} onClick={(e) => setMenu(e.currentTarget)} data-testid="portfolio-more" sx={{ border: '1px solid var(--pt-border)' }}>
+        <MoreHorizOutlinedIcon />
+      </IconButton>
+      <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
+        <MenuItem onClick={() => pickFromMenu('snapshot')} data-testid="snapshot-update">
+          <ListItemIcon>
+            <SyncAltOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t.snapshotUpdate}</ListItemText>
+        </MenuItem>
+        <MenuItem component={Link} href={routes.strategy(portfolio.id)} onClick={() => setMenu(null)}>
+          <ListItemIcon>
+            <FlagOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t.strategy}</ListItemText>
+        </MenuItem>
+        <MenuItem component={Link} href={routes.importCsv(portfolio.id)} onClick={() => setMenu(null)}>
+          <ListItemIcon>
+            <UploadFileOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t.importCsv}</ListItemText>
+        </MenuItem>
+        <MenuItem onClick={() => pickFromMenu('edit')} data-testid="edit-portfolio">
+          <ListItemIcon>
+            <EditOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t.editPortfolio}</ListItemText>
+        </MenuItem>
+      </Menu>
+      <QuickAddDialog open={dialog === 'tx'} onClose={() => setDialog(null)} portfolioId={portfolio.id} />
       <SnapshotUpdateDialog open={dialog === 'snapshot'} onClose={() => setDialog(null)} portfolio={portfolio} today={today} />
       <PortfolioFormDialog open={dialog === 'edit'} onClose={() => setDialog(null)} initial={form} goals={goals} leaveOnRemove />
     </>
@@ -110,6 +137,7 @@ export function PortfolioTabs({
   const [editing, setEditing] = useState<TxView | null>(null)
   // empty states start the first entry right here instead of sending the user to find a button
   const [adding, setAdding] = useState<'BUY' | 'DEPOSIT' | 'DIVIDEND' | 'snapshot' | null>(null)
+  const [quick, setQuick] = useState(false)
   const firstType = portfolio.trackCash && portfolio.holdings.length === 0 ? 'DEPOSIT' : 'BUY'
   // USD portfolios total their income in USD (every transaction is in the portfolio currency)
   const ccy = portfolio.native?.currency ?? 'THB'
@@ -130,7 +158,7 @@ export function PortfolioTabs({
   return (
     <>
       <PendingSection drafts={pending} today={today} onEdit={setEditing} />
-      <SectionCard dense>
+      <SectionCard dense sx={{ mb: 2 }}>
         <Tabs value={tab} onChange={(_e, v: TabKey) => setTab(v)} sx={{ px: 2, pt: 1.5 }}>
           <Tab value="holdings" label={`${t.tabHoldings} (${portfolio.holdings.length})`} />
           <Tab value="transactions" label={`${t.tabTransactions} (${transactionTotal})`} data-testid="tab-transactions" />
@@ -174,7 +202,12 @@ export function PortfolioTabs({
               title={t.txEmptyTitle}
               description={t.txEmptyDesc}
               action={
-                <Button variant="contained" size="small" startIcon={<AddOutlinedIcon />} onClick={() => setAdding(firstType)}>
+                <Button
+                  variant="contained"
+                  size="small"
+                  startIcon={<AddOutlinedIcon />}
+                  onClick={() => (firstType === 'BUY' ? setQuick(true) : setAdding(firstType))}
+                >
                   {t.addTx}
                 </Button>
               }
@@ -310,6 +343,7 @@ export function PortfolioTabs({
         today={today}
         defaults={{ portfolioId: portfolio.id, type: adding && adding !== 'snapshot' ? adding : firstType }}
       />
+      <QuickAddDialog open={quick} onClose={() => setQuick(false)} portfolioId={portfolio.id} />
       <SnapshotUpdateDialog open={adding === 'snapshot'} onClose={() => setAdding(null)} portfolio={portfolio} today={today} />
     </>
   )

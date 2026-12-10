@@ -25,8 +25,12 @@ export function PageHeader({
       spacing={1.5}
       sx={{ mb: { xs: 2.5, md: 3.5 }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between' }}
     >
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-        {icon}
+      {/* the icon sits level with the title, also when the subtitle wraps on a phone */}
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', minWidth: 0 }}>
+        {icon && (
+          // one title line tall (font size × line-height 1.25), so the icon centres on the first line
+          <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, minHeight: { xs: '1.875rem', md: '2.34rem' } }}>{icon}</Box>
+        )}
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h3" component="h1" sx={{ fontSize: { xs: '1.5rem', md: '1.875rem' }, lineHeight: 1.25 }}>
             {iconize(title)}

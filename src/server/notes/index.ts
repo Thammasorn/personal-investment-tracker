@@ -4,7 +4,7 @@
  * explicitly and never touches the request, so it works from token-authenticated API routes and from jobs.
  */
 import type { NoteProps } from '@/db/schema'
-import type { NoteLinkEntity, NoteType } from '@/domain/enums'
+import type { IdeaStatus, NoteLinkEntity, NoteType } from '@/domain/enums'
 import { parseMarkdown, renderMarkdown, splitTitle, type NoteBlock } from '@/domain/markdown'
 import { db } from '@/db'
 import { instruments, notePages } from '@/db/schema'
@@ -182,4 +182,60 @@ export async function linkNoteToEntity(userId: string, pageId: string, link: Not
 export async function findThesisNotes(userId: string, refs: readonly { instrumentId: string; notePageId: string | null }[]): Promise<Map<string, NoteSummary>> {
   const rows = await thesisPages(userId, refs)
   return new Map([...rows].map(([instrumentId, r]) => [instrumentId, toSummary(r)]))
+}
+
+export type IdeaCardSource = 'STOCK_IDEAS' | 'AI_REPORT' | 'USER'
+
+export type IdeaCardInput = {
+  title: string
+  instrumentId?: string | null
+  /** tickers shown on the card (defaults to the instrument's symbol) */
+  symbols?: string[]
+  /** where the idea came from — written as a tag so the card says "จาก …" */
+  source: IdeaCardSource
+  /** body as Markdown; the IDEA template is used when absent */
+  markdown?: string
+  conviction?: number | null
+  status?: IdeaStatus
+}
+
+const IDEA_SOURCE_TAG: Record<IdeaCardSource, string> = { STOCK_IDEAS: 'จากไอเดียหุ้น', AI_REPORT: 'จากรายงาน AI', USER: 'จดเอง' }
+
+/**
+ * NOTE-06: puts an idea on the "ไอเดียที่กำลังศึกษา" board (an IDEA page, status NEW by default) from outside the
+ * notes module — e.g. "เก็บเข้าบอร์ด" on /ideas. Idempotent per instrument: when a live IDEA page linked to the
+ * instrument is still on the board (not ACTED / DROPPED), that page is returned instead of a new one.
+ */
+export async function addIdeaCard(userId: string, input: IdeaCardInput): Promise<{ id: string; created: boolean }> {
+  const title = input.title.trim()
+  if (!title) throw invalid('ต้องมีชื่อไอเดีย')
+  const instrumentId = input.instrumentId && isUuid(input.instrumentId) ? input.instrumentId : null
+  let symbols = input.symbols?.filter(Boolean) ?? []
+  if (instrumentId) {
+    const existing = (await listForEntity(userId, 'INSTRUMENT', instrumentId)).find(
+      (r) => r.type === 'IDEA' && r.props.status !== 'ACTED' && r.props.status !== 'DROPPED',
+    )
+    if (existing) return { id: existing.id, created: false }
+    if (symbols.length === 0) {
+      const [inst] = await db.select({ symbol: instruments.symbol }).from(instruments).where(eq(instruments.id, instrumentId))
+      if (inst) symbols = [inst.symbol]
+    }
+  }
+  const conviction = input.conviction && input.conviction >= 1 && input.conviction <= 5 ? Math.round(input.conviction) : undefined
+  const page = await createNotePage(userId, {
+    type: 'IDEA',
+    title,
+    icon: '💡',
+    markdown: input.markdown,
+    templateKey: input.markdown === undefined ? 'IDEA' : undefined,
+    props: {
+      status: input.status ?? 'NEW',
+      ...(symbols.length ? { symbols } : {}),
+      ...(conviction ? { conviction } : {}),
+      tags: [IDEA_SOURCE_TAG[input.source]],
+    },
+    links: instrumentId ? [{ entityType: 'INSTRUMENT', entityId: instrumentId }] : [],
+    lastEditedBy: input.source === 'USER' ? 'USER' : 'SYSTEM',
+  })
+  return { id: page.id, created: true }
 }

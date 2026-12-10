@@ -18,6 +18,6 @@ export default async function AiPortfolioPage({ searchParams }: { searchParams: 
   const refs = Object.fromEntries(portfolioRefs(valuation.portfolios))
   const selected = pf && overview.portfolios.some((p) => p.id === pf) ? pf : null
   // AI-18: a question here is about every portfolio together, or about the one that is selected
-  const askAi = selected ? <AskAiCard scope="PORTFOLIO" scopeId={selected} /> : <AskAiCard scope="ALLOCATION" />
+  const askAi = selected ? <AskAiCard scope="PORTFOLIO" scopeId={selected} disclaimer={false} /> : <AskAiCard scope="ALLOCATION" disclaimer={false} />
   return <PortfolioLevelsView overview={overview} review={review} selected={selected} refs={refs} askAi={askAi} />
 }

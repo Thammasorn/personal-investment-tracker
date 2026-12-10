@@ -186,6 +186,8 @@ export function TableToolbar<T, K extends string>({
         // gap, not spacing: the controls wrap onto a second line on phones
         gap: 1,
         px: flush ? 0 : { xs: 2, md: 2.5 },
+        // phones: the trailing control stays clear of the quick-add FAB column (the shell sets the gutter while the FAB shows)
+        pr: flush ? { xs: 'var(--pt-fab-gutter, 0px)', md: 0 } : { xs: 'max(16px, var(--pt-fab-gutter, 0px))', md: 2.5 },
         pt: flush ? 0 : 1.25,
         pb: 1.25,
         alignItems: 'center',

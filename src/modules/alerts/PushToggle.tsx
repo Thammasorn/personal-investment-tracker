@@ -151,7 +151,7 @@ export function PushToggle({ configured, publicKey, devices }: { configured: boo
         </Alert>
       )}
       {state === 'ios-install' && (
-        <Alert severity="info" icon={<span>📲</span>}>
+        <Alert severity="info" icon={<Glyph icon="📲" />}>
           <AlertTitle sx={{ fontWeight: 600 }}>{d.iosNeedInstall}</AlertTitle>
           {iosSteps}
         </Alert>

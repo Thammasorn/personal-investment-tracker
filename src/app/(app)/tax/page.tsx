@@ -85,7 +85,7 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
           <>
             {pos && (
               <Grid size={12}>
-                <SummaryStats position={pos} />
+                <SummaryStats position={pos} plan={view.plan} />
               </Grid>
             )}
             {pos && pos.unrecognisedPurchases.length > 0 && (

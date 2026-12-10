@@ -1,12 +1,13 @@
 'use client'
 import Grid from '@mui/material/Grid'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { ISODate } from '@/domain/dates'
 import { planProgress } from '@/domain/goal-plan'
-import type { GoalPlanView } from '@/server/goals/goals'
+import type { GoalLink, GoalPlanView } from '@/server/goals/goals'
 import type { GoalRiskModel } from '@/server/goals/risk'
 import { GoalEventsCard } from './GoalEventsCard'
-import { GoalRiskCard } from './GoalRiskCard'
+import { GoalNextStepCard } from './GoalNextStepCard'
+import { GoalRiskCard, useGoalSim } from './GoalRiskCard'
 import { ProjectionPanel } from './ProjectionPanel'
 import { YearlyTable } from './YearlyTable'
 
@@ -20,7 +21,8 @@ export type PlanGoal = {
   plan: GoalPlanView
 }
 
-const clamp = (text: string, min: number, max: number) => Math.min(max, Math.max(min, Number(text || 0) || 0))
+const clamp = (text: string, min: number, max: number) =>
+  Math.min(max, Math.max(min, Number(text || 0) || 0))
 
 /** The assumptions the user is playing with — nothing is saved until "บันทึกสมมติฐาน". */
 function useWhatIf(goal: PlanGoal) {
@@ -73,12 +75,20 @@ export function GoalPlanBoard({
   birthYear,
   risk,
   priceAsOf,
+  links,
+  progressCard,
+  linksCard,
 }: {
   goal: PlanGoal
   today: ISODate
   birthYear: number | null
   risk: GoalRiskModel | null
   priceAsOf: ISODate | null
+  links: GoalLink[]
+  /** the ring card, shown beside "what to do next" */
+  progressCard: ReactNode
+  /** the linked portfolios / buckets editor, kept near the top */
+  linksCard: ReactNode
 }) {
   const w = useWhatIf(goal)
   const progress = useMemo(
@@ -90,22 +100,39 @@ export function GoalPlanBoard({
         today,
         monthlyContribution: w.monthlyNum,
         annualReturnPct: w.ret,
-        plan: { events: goal.plan.events, contributionGrowthPct: w.growthNum, inflationPct: w.inflationNum },
+        plan: {
+          events: goal.plan.events,
+          contributionGrowthPct: w.growthNum,
+          inflationPct: w.inflationNum,
+        },
       }),
     [goal, today, w.monthlyNum, w.ret, w.growthNum, w.inflationNum],
   )
+  const sim = useGoalSim(goal, risk, w, today)
   return (
     <>
+      <Grid size={{ xs: 12, md: 4 }}>{progressCard}</Grid>
       <Grid size={{ xs: 12, md: 8 }}>
+        <GoalNextStepCard progress={progress} sim={sim} model={risk} whatIf={w} links={links} />
+      </Grid>
+      <Grid size={{ xs: 12, md: 6 }} id="links">
+        {linksCard}
+      </Grid>
+      <Grid size={{ xs: 12, md: 6 }}>
+        <GoalEventsCard
+          goalId={goal.id}
+          events={goal.plan.events}
+          today={today}
+          targetDate={goal.targetDate}
+        />
+      </Grid>
+      <Grid size={{ xs: 12 }}>
         <ProjectionPanel goal={goal} progress={progress} whatIf={w} />
       </Grid>
       <Grid size={{ xs: 12 }}>
-        <GoalRiskCard goal={goal} model={risk} whatIf={w} today={today} priceAsOf={priceAsOf} />
+        <GoalRiskCard goal={goal} model={risk} whatIf={w} sim={sim} priceAsOf={priceAsOf} />
       </Grid>
-      <Grid size={{ xs: 12, md: 5 }}>
-        <GoalEventsCard goalId={goal.id} events={goal.plan.events} today={today} targetDate={goal.targetDate} />
-      </Grid>
-      <Grid size={{ xs: 12, md: 7 }}>
+      <Grid size={{ xs: 12 }}>
         <YearlyTable years={progress.years} real={w.real} birthYear={birthYear} />
       </Grid>
     </>

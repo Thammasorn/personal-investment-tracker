@@ -228,7 +228,9 @@ describe('alert rules evaluator (ALERT-01)', () => {
     expect(rearmed!.params._armed).toBeUndefined()
     expect((await actionsOf(userId, rule!.id))[0]!.status).toBe('EXPIRED')
 
-    // crosses again → a second episode, a second card + notification
+    // crosses again (days later in real time — the same alert is notified at most once per 24 h)
+    // → a second episode, a second card + notification
+    await t.db.update(notifications).set({ createdAt: new Date(Date.now() - 6 * 86_400_000) }).where(eq(notifications.userId, userId))
     await setPrice(inst.id, '2026-06-09', 100.5)
     await evaluate(await ctxFor(userId, '2026-06-09'))
     items = await actionsOf(userId, rule!.id)
@@ -278,5 +280,36 @@ describe('alert rules evaluator (ALERT-01)', () => {
     await evaluate(await ctxFor(userId, '2026-06-02'))
     const open = await t.db.select().from(actionItems).where(and(eq(actionItems.userId, userId), eq(actionItems.status, 'OPEN')))
     expect(open).toHaveLength(0)
+  })
+})
+
+describe('notification history (ALERT-02)', () => {
+  it('ALERT-02: the same alert (kind + title) is stored once per 24 h — a repeat returns the earlier id', async () => {
+    const { notify } = await import('@/server/core/notify')
+    const userId = await t.user()
+    const a = await notify(userId, { kind: 'PRICE_ALERT', title: 'AAPL ขึ้นถึง $181.00 แล้ว' }, { now: bkk('09:00') })
+    const b = await notify(userId, { kind: 'PRICE_ALERT', title: 'AAPL ขึ้นถึง $181.00 แล้ว' })
+    const other = await notify(userId, { kind: 'PRICE_ALERT', title: 'NVDA ลงถึง $188.00 แล้ว' })
+    expect(b).toBe(a)
+    expect(other).not.toBe(a)
+    const rows = await t.db.select().from(notifications).where(eq(notifications.userId, userId))
+    expect(rows).toHaveLength(2)
+  })
+
+  it('ALERT-02: pages newest first with a cursor and filters by category', async () => {
+    const { listNotificationPage } = await import('../service')
+    const userId = await t.user()
+    for (let i = 0; i < 5; i++) {
+      await t.db.insert(notifications).values({ userId, kind: i % 2 ? 'DIVIDEND' : 'PRICE_ALERT', title: `n${i}`, createdAt: new Date(Date.UTC(2026, 11, 1, i)) })
+    }
+    await t.db.insert(notifications).values({ userId, kind: 'BUCKET_DUE', title: 'bucket', createdAt: new Date(Date.UTC(2026, 10, 1)) })
+    const p1 = await listNotificationPage(userId, { limit: 2 })
+    expect(p1.items.map((n) => n.title)).toEqual(['n4', 'n3'])
+    expect(p1.hasMore).toBe(true)
+    const p2 = await listNotificationPage(userId, { limit: 10, before: p1.items[1]!.id })
+    expect(p2.items.map((n) => n.title)).toEqual(['n2', 'n1', 'n0', 'bucket'])
+    expect(p2.hasMore).toBe(false)
+    expect((await listNotificationPage(userId, { filter: 'DIVIDEND' })).items.map((n) => n.title)).toEqual(['n3', 'n1'])
+    expect((await listNotificationPage(userId, { filter: 'OTHER' })).items.map((n) => n.title)).toEqual(['bucket'])
   })
 })

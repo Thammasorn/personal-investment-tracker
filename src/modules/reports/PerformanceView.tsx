@@ -16,6 +16,7 @@ import { formatDate, formatNumber, formatPct } from '@/lib/format'
 import type { PerformanceReport, PerformanceRow, PeriodKey, PeriodStats } from '@/server/reports/performance'
 import { CHART_COLORS } from '@/theme/tokens'
 import { DataAsOf, Money, PageHeader, Pct, SectionCard, SortCell, StatCard, TableToolbar, useTableView } from '@/ui'
+import { Term } from '@/ui/Term'
 import { reportsMessages } from './messages'
 import { PeriodToggle } from './PeriodToggle'
 
@@ -87,7 +88,11 @@ export function PerformanceView({ report }: { report: PerformanceReport }) {
 
           <Grid size={{ xs: 12, sm: 4 }}>
             <StatCard
-              label={`${t.twr} · ${twrH.annual ? t.perYear : t.overPeriod}`}
+              label={
+                <>
+                  <Term k="twr">{t.twrLong}</Term> · {twrH.annual ? t.perYear : t.overPeriod}
+                </>
+              }
               value={<Pct value={twrH.v} sign colored />}
               footer={
                 <>
@@ -103,7 +108,11 @@ export function PerformanceView({ report }: { report: PerformanceReport }) {
           </Grid>
           <Grid size={{ xs: 12, sm: 4 }}>
             <StatCard
-              label={`${t.mwr} · ${mwrH.annual ? t.perYear : t.overPeriod}`}
+              label={
+                <>
+                  <Term k="xirr">{t.mwrLong}</Term> · {mwrH.annual ? t.perYear : t.overPeriod}
+                </>
+              }
               value={<Pct value={mwrH.v} sign colored />}
               footer={
                 <Typography variant="caption" component="div" color="text.secondary">
@@ -134,8 +143,16 @@ export function PerformanceView({ report }: { report: PerformanceReport }) {
             />
           </Grid>
 
+          {twrH.v !== null && mwrH.v !== null && (
+            <Grid size={12}>
+              <Typography variant="body2" color="text.secondary" sx={{ px: 0.5 }} data-testid="twr-vs-xirr">
+                {t.twrVsXirr}
+              </Typography>
+            </Grid>
+          )}
+
           <Grid size={12}>
-            <SectionCard title={t.chartTitle} subtitle={nameOf(row)}>
+            <SectionCard title={t.chartTitle} subtitle={`${nameOf(row)} · ${t.chartHelp}`}>
               {!chart || chart.dates.length < 2 ? (
                 <Typography variant="body2" color="text.secondary" sx={{ py: 6, textAlign: 'center' }}>
                   {t.chartEmpty}

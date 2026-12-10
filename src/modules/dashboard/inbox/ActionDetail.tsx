@@ -36,6 +36,8 @@ import { isTaskKind, kindLabel, kindMeta } from '../kinds'
 import { useMaskAmounts } from '../privacy'
 import { dashboardMessages } from '../messages'
 import { PayloadView } from './PayloadView'
+import { aiViewOf } from './ai-view'
+import { inboxMessages } from './messages'
 import { Glyph, iconize } from '@/ui/Glyph'
 
 type Decision = 'ACCEPT' | 'REJECT' | 'SNOOZE' | 'DONE' | 'REOPEN'
@@ -68,6 +70,7 @@ export function ActionDetail({
   onItemChanged: (item: ActionView) => void
 }) {
   const t = useT(dashboardMessages)
+  const ti = useT(inboxMessages)
   const ta = useT(askMessages)
   const locale = useLocale()
   const meta = kindMeta(item.kind)
@@ -82,6 +85,7 @@ export function ActionDetail({
   const isInfo = item.severity === 'INFO'
   const isAi = item.source === 'AI'
   const hasDrafts = item.drafts.length > 0
+  const aiView = aiViewOf(item)
   const href = item.ref.href?.startsWith('/') ? item.ref.href : null
   // a job to do on another page: lead with the way there instead of รับ / ปฏิเสธ
   const isTask = undecided && !isInfo && isTaskKind(item.kind)
@@ -190,12 +194,36 @@ export function ActionDetail({
             </Box>
           )}
 
+          {aiView && (
+            <Box sx={{ p: 1.75, borderRadius: '14px', bgcolor: pastel.lilac.bg, color: pastel.lilac.fg }} data-testid="action-ai-view">
+              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                <Glyph icon="✨" /> {ti.aiViewTitle}
+              </Typography>
+              <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 500 }}>
+                {mask(aiView.title)}
+              </Typography>
+              {aiView.summary && (
+                <Typography variant="body2" sx={{ mt: 0.25 }}>
+                  {mask(aiView.summary)}
+                </Typography>
+              )}
+              <Typography variant="caption" sx={{ display: 'block', mt: 0.75, opacity: 0.85 }}>
+                {ti.aiViewHint}
+              </Typography>
+              {aiView.href && (
+                <Button component={Link} href={aiView.href} size="small" color="inherit" sx={{ mt: 0.5, ml: -0.75 }}>
+                  {ti.aiViewOpen}
+                </Button>
+              )}
+            </Box>
+          )}
+
           <PayloadView payload={item.payload} />
 
-          {isAi && <AiDisclaimer locale={locale} dense />}
+          {(isAi || aiView) && <AiDisclaimer locale={locale} dense />}
 
           {/* AI-18: ask the AI about its own recommendation before deciding */}
-          {isAi && <AskAiLazy key={item.id} scope={{ type: 'ACTION', id: item.id }} label={ta.inboxToggle} />}
+          {isAi && <AskAiLazy key={item.id} scope={{ type: 'ACTION', id: item.id }} label={ta.inboxToggle} disclaimer={false} />}
 
           {href && !isTask && (
             <Button

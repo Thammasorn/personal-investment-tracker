@@ -141,6 +141,56 @@ describe('GOAL-05 rebalance plan', () => {
     expect(plan.dcaOnly).toBe(false)
   })
 
+  it('GOAL-05 BAND mode: A 36 % vs 30 % ±5 % → sell only enough to sit inside the band (34 %), not back to 30 %', () => {
+    const r = computeDrift({
+      targets: [t('a', 30), t('b', 40), t('c', 30)],
+      holdings: [h('a', 360_000), h('b', 380_000), h('c', 260_000)],
+      bandPct: 5,
+    })
+    const full = buildRebalancePlan(r, { mode: 'TARGET' })
+    const band = buildRebalancePlan(r, { mode: 'BAND' })
+    expect(band.mode).toBe('BAND')
+    const sell = band.trades.find((x) => x.action === 'SELL')!
+    expect(sell.key).toBe('a')
+    // edge cushion: 30 + 5 × 0.8 = 34 % → sell 2 % of 1,000,000
+    expect(n(sell.amountThb)).toBe(20_000)
+    expect(n(sell.afterPct)).toBe(34)
+    expect(n(band.totalSellThb)).toBeLessThan(n(full.totalSellThb))
+    // nothing ends outside its band
+    const after = computeDrift({
+      targets: [t('a', 30), t('b', 40), t('c', 30)],
+      holdings: ['a', 'b', 'c'].map((k) => {
+        const tr = band.trades.find((x) => x.key === k)
+        const v = { a: 360_000, b: 380_000, c: 260_000 }[k]!
+        return h(k, v + (tr ? (tr.action === 'BUY' ? 1 : -1) * n(tr.amountThb) : 0))
+      }),
+      bandPct: 5,
+    })
+    expect(after.outOfBand).toBe(false)
+  })
+
+  it('GOAL-05 BAND mode: an "อื่น ๆ" group with no target is trimmed to inside the band, not sold off entirely', () => {
+    const r = computeDrift({
+      targets: [t('a', 60), t('b', 40)],
+      holdings: [h('a', 500_000), h('b', 350_000), h('x', 150_000)],
+      bandPct: 5,
+    })
+    expect(item(r, OTHER_KEY).outOfBand).toBe(true)
+    const full = buildRebalancePlan(r, { mode: 'TARGET' })
+    const band = buildRebalancePlan(r, { mode: 'BAND' })
+    expect(n(full.trades.find((x) => x.key === OTHER_KEY)!.amountThb)).toBe(150_000)
+    const other = band.trades.find((x) => x.key === OTHER_KEY)!
+    expect(other.action).toBe('SELL')
+    expect(n(other.amountThb)).toBe(110_000) // down to 4 % of 1,000,000
+    expect(n(other.afterPct)).toBe(4)
+  })
+
+  it('GOAL-05 BAND mode: nothing out of band → no trades; the default mode stays TARGET', () => {
+    const r = computeDrift({ targets: [t('a', 30), t('b', 70)], holdings: [h('a', 33_000), h('b', 67_000)], bandPct: 5 })
+    expect(buildRebalancePlan(r, { mode: 'BAND' }).trades).toHaveLength(0)
+    expect(buildRebalancePlan(r).mode).toBe('TARGET')
+  })
+
   it('an underweight item beyond the band is bought back to target, funded by trimming the overweights', () => {
     const r = computeDrift({
       targets: [t('a', 40), t('b', 30), t('c', 30)],

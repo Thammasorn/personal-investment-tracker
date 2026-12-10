@@ -16,7 +16,8 @@ import { RISK_QUESTIONS, missingRiskAnswers, type RiskAnswers, type RiskLevel, t
 export type RiskQuizResult = { score: number; level: RiskLevel }
 
 /**
- * ACC-03 questionnaire, one question per screen (big tap targets for phones). Saves the
+ * ACC-03 questionnaire, one question per screen (big tap targets for phones). Choosing an answer
+ * moves to the next question by itself; the last one needs an explicit "ดูผลลัพธ์". Saves the
  * assessment itself and reports the result through `onSaved`. Reused by onboarding.
  */
 export function RiskQuiz({
@@ -80,7 +81,7 @@ export function RiskQuiz({
           variant="determinate"
           value={(answered / total) * 100}
           aria-label={r.questionOf(step + 1, total)}
-          sx={{ height: 6, borderRadius: 999, bgcolor: pastel.accent.bg, '& .MuiLinearProgress-bar': { borderRadius: 999, bgcolor: pastel.accent.main } }}
+          sx={{ height: 6, borderRadius: 999, bgcolor: 'var(--pt-grey-bg)', '& .MuiLinearProgress-bar': { borderRadius: 999, bgcolor: pastel.accent.main } }}
         />
       </Box>
 
@@ -166,9 +167,12 @@ export function RiskQuiz({
             {r.seeResult}
           </Button>
         ) : (
-          <Button variant="contained" onClick={() => setStep((s) => s + 1)} disabled={chosen === undefined} data-testid="risk-next">
-            {r.next}
-          </Button>
+          // choosing an answer moves on by itself; "ถัดไป" only matters after going back
+          chosen !== undefined && (
+            <Button color="inherit" onClick={() => setStep((s) => s + 1)} data-testid="risk-next">
+              {r.next}
+            </Button>
+          )
         )}
       </Stack>
     </Stack>

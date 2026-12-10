@@ -17,10 +17,27 @@ import { IDEA_STATUS_TONE } from '../lib/templates'
 import { notesMessages } from '../messages'
 
 /** Five dots; filled ones = conviction. Clickable when `onChange` is given (click the current value to clear). */
-export function ConvictionDots({ value, onChange, size = 10 }: { value: number | null; onChange?: (n: number | undefined) => void; size?: number }) {
-  const t = useT(notesMessages).idea
+export function ConvictionDots({
+  value,
+  onChange,
+  size = 10,
+  showLabel,
+}: {
+  value: number | null
+  onChange?: (n: number | undefined) => void
+  size?: number
+  /** read-only dots: also print "มั่นใจ 3/5" next to them so the dots are not a puzzle */
+  showLabel?: boolean
+}) {
+  const all = useT(notesMessages)
+  const t = all.idea
   return (
     <Stack direction="row" spacing={0.5} role={onChange ? 'radiogroup' : 'img'} aria-label={value ? t.convictionOf(value) : t.convictionNone} sx={{ alignItems: 'center' }}>
+      {showLabel && !onChange && (
+        <Typography component="span" variant="caption" color="text.secondary" className="tnum" aria-hidden sx={{ mr: 0.25, whiteSpace: 'nowrap' }}>
+          {value ? all.ideas.convictionLabel(value) : t.convictionNone}
+        </Typography>
+      )}
       {[1, 2, 3, 4, 5].map((n) => {
         const dot = <Box sx={{ width: size, height: size, borderRadius: '50%', bgcolor: value && n <= value ? 'var(--pt-butter)' : 'var(--pt-grey-bg)', border: value && n <= value ? 'none' : '1px solid var(--pt-border)' }} />
         return onChange ? (

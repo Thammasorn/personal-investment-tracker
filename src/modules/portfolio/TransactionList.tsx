@@ -15,14 +15,14 @@ import TableRow from '@mui/material/TableRow'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import Link from 'next/link'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { toast } from 'sonner'
 import { useLocale, useT } from '@/i18n/client'
 import { formatDate, formatMoney, formatQty } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { deleteTransactionAction } from '@/server/portfolio/actions'
 import { nextSort, type SortState } from '@/lib/table'
-import type { TxSortKey, TxView } from '@/server/portfolio/transactions'
+import type { MonthNet, TxSortKey, TxView } from '@/server/portfolio/transactions'
 import { Money, NoMatch, PastelChip, SortCell, TableToolbar, useConfirm, useTableView, type TableView } from '@/ui'
 import { portfolioMessages } from './messages'
 import { TX_TONE } from './meta'
@@ -48,6 +48,7 @@ export function TransactionList({
   onSort,
   searchable = false,
   pageSize,
+  monthTotals,
 }: {
   rows: TxView[]
   onEdit?: (row: TxView) => void
@@ -58,6 +59,8 @@ export function TransactionList({
   /** local rows only — the paged ledger searches in the database */
   searchable?: boolean
   pageSize?: number
+  /** month headers ('YYYY-MM' → net cash flow per currency) between rows; shown only while ordered by date */
+  monthTotals?: Record<string, MonthNet[]>
 }) {
   const t = useT(portfolioMessages)
   const locale = useLocale()
@@ -90,6 +93,29 @@ export function TransactionList({
   const [limit, setLimit] = useState(pageSize ?? Infinity)
   const rows = view.rows.slice(0, limit)
   const hidden = view.rows.length - rows.length
+  const grouped = !!monthTotals && (!view.sort || view.sort.key === 'date')
+  const monthOf = (r: TxView) => r.tradeDate.slice(0, 7)
+  const startsMonth = (i: number) => grouped && (i === 0 || monthOf(rows[i - 1]!) !== monthOf(rows[i]!))
+  const monthHead = (m: string) => (
+    <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+      <Typography variant="subtitle2" component="span" sx={{ fontWeight: 700 }}>
+        {formatDate(`${m}-01`, locale, 'monthYear')}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" component="span" className="tnum" sx={{ whiteSpace: 'nowrap' }}>
+        {t.monthNet}{' '}
+        {(monthTotals?.[m] ?? []).length === 0
+          ? '–'
+          : monthTotals![m]!.map((x, k) => (
+              <Fragment key={x.currency}>
+                {k > 0 && ' · '}
+                <Money value={x.net} currency={x.currency} sign colored dp={0} sx={{ fontWeight: 600 }} />
+              </Fragment>
+            ))}
+      </Typography>
+    </Stack>
+  )
+  // sticky below the app's top bar (60 px on phones, 72 px on desktop)
+  const stickyHead = { position: 'sticky', top: { xs: 60, md: 72 }, zIndex: 2, bgcolor: 'var(--pt-grey-bg)' } as const
 
   const remove = async (row: TxView) => {
     const ok = await confirm({
@@ -182,7 +208,8 @@ export function TransactionList({
       />
       {view.rows.length === 0 && view.q.trim() && <NoMatch view={view} />}
       {/* desktop */}
-      <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
+      {/* a scroll container would stop the month headers from sticking — let wide screens overflow visibly */}
+      <TableContainer sx={{ display: { xs: 'none', md: 'block' }, overflowX: grouped ? { md: 'auto', lg: 'visible' } : undefined }}>
         <Table size="small" sx={{ '& td, & th': { py: 1.1 }, '& tr:last-child td': { borderBottom: 0 } }}>
           <TableHead>
             <TableRow>
@@ -219,8 +246,16 @@ export function TransactionList({
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((r) => (
-              <TableRow key={r.id} hover sx={r.status === 'CANCELLED' ? { opacity: 0.55 } : undefined}>
+            {rows.map((r, i) => (
+              <Fragment key={r.id}>
+              {startsMonth(i) && (
+                <TableRow>
+                  <TableCell colSpan={readOnly ? 7 : 8} sx={{ ...stickyHead, pl: 2.5, pr: 2, py: '6px !important' }}>
+                    {monthHead(monthOf(r))}
+                  </TableCell>
+                </TableRow>
+              )}
+              <TableRow hover sx={r.status === 'CANCELLED' ? { opacity: 0.55 } : undefined}>
                 <TableCell sx={{ pl: 2.5, whiteSpace: 'nowrap' }} className="tnum">
                   {formatDate(r.tradeDate, locale)}
                 </TableCell>
@@ -253,6 +288,7 @@ export function TransactionList({
                 <TableCell align="right">{amountCell(r)}</TableCell>
                 {!readOnly && <TableCell sx={{ pr: 2, width: 84 }}>{actions(r)}</TableCell>}
               </TableRow>
+              </Fragment>
             ))}
           </TableBody>
         </Table>
@@ -260,7 +296,14 @@ export function TransactionList({
 
       {/* phone */}
       <Stack sx={{ display: { xs: 'flex', md: 'none' } }} divider={<Box sx={{ borderTop: '1px solid var(--pt-border)' }} />}>
-        {rows.map((r) => (
+        {rows.flatMap((r, i) => [
+          ...(startsMonth(i)
+            ? [
+                <Box key={`m-${r.id}`} sx={{ ...stickyHead, px: 2, py: 0.75 }}>
+                  {monthHead(monthOf(r))}
+                </Box>,
+              ]
+            : []),
           <Box key={r.id} sx={{ px: 2, py: 1.5, opacity: r.status === 'CANCELLED' ? 0.55 : 1 }}>
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <Box sx={{ minWidth: 0 }}>
@@ -292,8 +335,8 @@ export function TransactionList({
               </Typography>
               {actions(r)}
             </Stack>
-          </Box>
-        ))}
+          </Box>,
+        ])}
       </Stack>
       {hidden > 0 && (
         <Stack direction="row" sx={{ justifyContent: 'center', py: 1.5, borderTop: '1px solid var(--pt-border)' }}>

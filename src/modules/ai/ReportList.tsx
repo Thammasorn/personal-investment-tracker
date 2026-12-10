@@ -28,7 +28,8 @@ export function periodText(r: Pick<ReportListItem, 'periodStart' | 'periodEnd' |
 
 function ReportCard({ r, t, locale }: { r: ReportListItem; t: AiMessages; locale: Locale }) {
   return (
-    <Paper variant="outlined" sx={{ overflow: 'hidden', borderColor: r.unread ? 'primary.light' : undefined }}>
+    // unread is the dot chip only — no outline (cards stay borderless); a repeat of a newer report is dimmed
+    <Paper variant="outlined" sx={{ overflow: 'hidden', opacity: r.supersededBy ? 0.72 : 1 }} data-superseded={r.supersededBy ? 'true' : undefined}>
       <CardActionArea component={Link} href={routes.aiReport(r.id)} sx={{ p: 2.25, display: 'block' }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
           <PastelIcon tone={TYPE_TONE[r.type]} size={40}>
@@ -37,15 +38,16 @@ function ReportCard({ r, t, locale }: { r: ReportListItem; t: AiMessages; locale
           <Box sx={{ minWidth: 0, flex: 1 }}>
             <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', columnGap: 1, rowGap: 0.5 }}>
               <PastelChip tone={TYPE_TONE[r.type]}>{typeLabel(r.type, locale)}</PastelChip>
-              {r.unread && <PastelChip tone="coral">● {t.unread}</PastelChip>}
+              {r.unread && !r.supersededBy && <PastelChip tone="coral">● {t.unread}</PastelChip>}
+              {r.supersededBy && <PastelChip tone="grey">{t.superseded}</PastelChip>}
               <Typography variant="caption" color="text.secondary" className="tnum">
                 {periodText(r, locale)}
               </Typography>
             </Stack>
             <Box component="ul" sx={{ m: 0, mt: 1, pl: 2.25, '& li': { mb: 0.25 } }}>
-              {r.summary.slice(0, 3).map((s, i) => (
+              {r.summary.slice(0, r.supersededBy ? 1 : 3).map((s, i) => (
                 <li key={i}>
-                  <Typography variant="body2" sx={{ fontWeight: i === 0 && r.unread ? 600 : 400 }}>
+                  <Typography variant="body2" sx={{ fontWeight: i === 0 && r.unread && !r.supersededBy ? 600 : 400, ...(r.supersededBy ? { display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' } : {}) }}>
                     {s}
                   </Typography>
                 </li>

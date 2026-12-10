@@ -221,6 +221,25 @@ describe('onboarding + sessions', () => {
     expect(list[0]).toMatchObject({ id: 's-mac', current: true })
     expect(JSON.stringify(list)).not.toContain('tok-')
   })
+
+  it('D-17: loading the list prunes the owner\'s expired sessions (and nobody else\'s)', async () => {
+    const userId = await t.user()
+    const other = await t.user()
+    const past = new Date(Date.now() - 1000)
+    await db.insert(session).values([
+      { id: 'p-old1', userId, token: 'p-tok-1', expiresAt: past },
+      { id: 'p-old2', userId, token: 'p-tok-2', expiresAt: past },
+      { id: 'p-live', userId, token: 'p-tok-3', expiresAt: new Date(Date.now() + 86_400_000), ipAddress: '10.0.0.7' },
+      { id: 'p-other', userId: other, token: 'p-tok-4', expiresAt: past },
+    ])
+    const list = await listSessionsForUser(userId, null)
+    expect(list).toEqual([expect.objectContaining({ id: 'p-live', ipAddress: '10.0.0.7' })])
+    const left = await db.select({ id: session.id }).from(session)
+    const ids = left.map((r) => r.id)
+    expect(ids).not.toContain('p-old1')
+    expect(ids).not.toContain('p-old2')
+    expect(ids).toContain('p-other')
+  })
 })
 
 describe('delete account (SET-03)', () => {

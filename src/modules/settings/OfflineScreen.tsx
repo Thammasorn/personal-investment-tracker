@@ -37,6 +37,7 @@ export function OfflineScreen() {
   const t = useT(settingsMessages)
   const labelFor = useLabelFor()
   const [pages, setPages] = useState<string[] | null>(null)
+  const homeCached = !!pages?.some((p) => p.split('?')[0] === routes.home())
 
   useEffect(() => {
     let alive = true
@@ -63,7 +64,7 @@ export function OfflineScreen() {
         bgcolor: 'background.default',
       }}
     >
-      <Paper variant="outlined" sx={{ p: { xs: 3, sm: 4 }, width: '100%', maxWidth: 440, boxShadow: 'var(--pt-shadow)' }}>
+      <Paper sx={{ p: { xs: 3, sm: 4 }, width: '100%', maxWidth: 440 }}>
         <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>
           <PastelIcon tone="butter" size={56}>
             <CloudOffOutlinedIcon />
@@ -78,9 +79,12 @@ export function OfflineScreen() {
             <Button variant="contained" startIcon={<RefreshOutlinedIcon />} onClick={() => window.location.reload()}>
               {t.pwa.offlineRetry}
             </Button>
-            <Button component="a" href={routes.home()} variant="outlined">
-              {t.pwa.offlineHome}
-            </Button>
+            {/* the overview only opens offline when a copy of it is saved on this device */}
+            {homeCached && (
+              <Button component="a" href={routes.home()} variant="outlined">
+                {t.pwa.offlineHome}
+              </Button>
+            )}
           </Stack>
         </Stack>
 

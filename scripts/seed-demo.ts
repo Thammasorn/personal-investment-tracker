@@ -5,12 +5,19 @@
  *   npm run seed:demo -- --reset  wipe the demo user's data first
  *   npm run seed:demo -- --live   use REAL market history (needs network): prices, USD/THB and dividends
  *                                 are fetched first, so every demo trade is booked at the real close of
- *                                 its trade date and dividends follow the real XD calendar
+ *                                 its trade date and dividends follow the real XD calendar.
+ *                                 This is the DEFAULT when MARKET_DATA_MODE=live (see below).
+ *   npm run seed:demo -- --offline  force the synthetic random walk even in a live environment
  *
  * Login: demo@portracker.local / demo-portracker-2026
  *
  * Without --live prices are a seeded random walk, so the data set is deterministic and works
  * offline. With --live an instrument the provider cannot serve falls back to that random walk.
+ *
+ * Why live is the default in a live environment: the first live price run replaces the walk with
+ * real history from its first day (`refreshPrices`), but the demo trades stay booked at the walk's
+ * prices. Cost basis and market prices then disagree — lots show −50 % or +50 % on day one and the
+ * TWR jumps on every trade date. Seeding on real history keeps trades and prices consistent.
  * Module seeds live in scripts/seed/<module>.ts and export `seed(ctx)`; they are picked up
  * automatically (see MODULE_SEEDS).
  */
@@ -49,8 +56,15 @@ export const DEMO_PASSWORD = 'demo-portracker-2026'
 const args = new Set(process.argv.slice(2))
 const TODAY = todayBkk()
 const START: ISODate = '2024-01-02'
-/** --live: book the demo on real market history instead of the synthetic random walk. */
-const LIVE = args.has('--live')
+/**
+ * --live: book the demo on real market history instead of the synthetic random walk. Default
+ * whenever the environment itself runs on live market data (its price jobs would replace the
+ * walk anyway); --offline forces the walk.
+ */
+const LIVE = args.has('--live') || (!args.has('--offline') && process.env.MARKET_DATA_MODE === 'live')
+if (!LIVE && process.env.MARKET_DATA_MODE === 'live') {
+  console.warn('  ! --offline in a live environment: the next live price run will replace the synthetic prices and the demo trades will no longer match them.')
+}
 const SYNTHETIC = 'synthetic'
 // Without --live nothing may reach the network: any market call a module seed makes is served
 // by the deterministic mock provider, whatever .env says.

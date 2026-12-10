@@ -254,7 +254,7 @@ describe('ideas from Claude', () => {
     const note = await saveIdeaAsNote(userId, aapl!.id)
     expect(note.created).toBe(true)
     const [page] = await db.select().from(notePages).where(eq(notePages.id, note.pageId))
-    expect(page).toMatchObject({ type: 'IDEA', title: 'ไอเดีย: AAPL', props: { status: 'NEW', symbols: ['AAPL'], conviction: 4 } })
+    expect(page).toMatchObject({ type: 'IDEA', title: 'ไอเดีย: AAPL', props: { status: 'NEW', symbols: ['AAPL'], conviction: 4, tags: ['จากไอเดียหุ้น'] } })
     expect(await saveIdeaAsNote(userId, aapl!.id)).toEqual({ pageId: note.pageId, created: false })
     expect((await listStockIdeas(userId)).find((i) => i.id === aapl!.id)).toMatchObject({ status: 'NOTED', notePageId: note.pageId })
     expect((await card()).status).toBe('OPEN')

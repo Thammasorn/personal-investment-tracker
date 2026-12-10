@@ -8,6 +8,7 @@ import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { instruments, transactions } from '@/db/schema'
 import { unitsFor } from '@/domain/ai-report'
+import type { RebalanceMode } from '@/domain/drift'
 import { D, type Decimal } from '@/domain/money'
 import type { ActionItem } from '@/server/core/inbox'
 import { createTransactions } from '@/server/core/ledger-write'
@@ -27,10 +28,29 @@ export type RebalanceLegs = {
  * The plan's instrument rows as trade legs at the latest price. `dcaFirst` picks the plan
  * variant; omitted = the IPS's own setting.
  */
-export async function planRebalanceLegs(userId: string, portfolioId: string, valuation: Valuation, opts: { dcaFirst?: boolean } = {}): Promise<RebalanceLegs> {
+export async function planRebalanceLegs(
+  userId: string,
+  portfolioId: string,
+  valuation: Valuation,
+  opts: { dcaFirst?: boolean; mode?: RebalanceMode } = {},
+): Promise<RebalanceLegs> {
   const report = await getDriftReport(userId, portfolioId, valuation)
   if (!report) return { legs: [], skipped: 0 }
-  const plan = opts.dcaFirst === undefined ? report.plan : opts.dcaFirst ? report.planDcaFirst : report.planSellFirst
+  const full = opts.mode === 'TARGET'
+  const plan =
+    opts.dcaFirst === undefined
+      ? full
+        ? report.dcaFirst && report.monthlyDcaThb > 0
+          ? report.planFull.dcaFirst
+          : report.planFull.sellFirst
+        : report.plan
+      : opts.dcaFirst
+        ? full
+          ? report.planFull.dcaFirst
+          : report.planDcaFirst
+        : full
+          ? report.planFull.sellFirst
+          : report.planSellFirst
   const rows = plan.trades.filter((tr) => tr.kind === 'INSTRUMENT' && tr.units)
   const held = new Map((valuation.portfolios.find((p) => p.id === portfolioId)?.holdings ?? []).map((h) => [h.instrumentId, h]))
   const ids = rows.map((tr) => tr.key)
@@ -66,7 +86,7 @@ export type RebalanceDrafts = { draftTransactionIds: string[]; skipped: number }
 export async function draftRebalance(
   userId: string,
   portfolioId: string,
-  opts: { actionItemId?: string | null; dcaFirst?: boolean; valuation?: Valuation } = {},
+  opts: { actionItemId?: string | null; dcaFirst?: boolean; mode?: RebalanceMode; valuation?: Valuation } = {},
 ): Promise<RebalanceDrafts> {
   const existing = await db
     .select({ id: transactions.id })
@@ -82,7 +102,7 @@ export async function draftRebalance(
   if (existing.length) return { draftTransactionIds: existing.map((r) => r.id), skipped: 0 }
 
   const valuation = opts.valuation ?? (await computeValuation(userId))
-  const { legs, skipped } = await planRebalanceLegs(userId, portfolioId, valuation, { dcaFirst: opts.dcaFirst })
+  const { legs, skipped } = await planRebalanceLegs(userId, portfolioId, valuation, { dcaFirst: opts.dcaFirst, mode: opts.mode })
   if (legs.length === 0) return { draftTransactionIds: [], skipped }
   const name = valuation.portfolios.find((p) => p.id === portfolioId)?.name ?? ''
   const rows = await createTransactions(
@@ -96,7 +116,7 @@ export async function draftRebalance(
       price: l.price.toFixed(),
       status: 'PENDING_CONFIRM' as const,
       source: 'SYSTEM' as const,
-      note: `ร่างจากแผนปรับสัดส่วน: ${name}`.slice(0, 2000),
+      note: `ร่างจากแผนปรับสัดส่วน${opts.mode === 'TARGET' ? ' (กลับเป้าเต็ม)' : ''}: ${name}`.slice(0, 2000),
       actionItemId: opts.actionItemId ?? null,
       meta: { rebalancePortfolioId: portfolioId },
     })),

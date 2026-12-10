@@ -38,6 +38,7 @@ export const dashboardMessages = defineMessages({
 
     portfolios: {
       title: 'พอร์ตของฉัน',
+      subtitle: (n: number) => `${n} พอร์ต · สีบอกว่าพอร์ตไหนควรดู`,
       seeAll: 'ดูทั้งหมด',
       share: (pct: string) => `${pct} ของทั้งหมด`,
       today: 'วันนี้',
@@ -60,6 +61,12 @@ export const dashboardMessages = defineMessages({
       OTHER: 'อื่น ๆ',
     },
 
+    more: {
+      show: 'ดูเพิ่ม',
+      hide: 'ซ่อน',
+      hint: 'หุ้นที่ขยับมากสุด · สัดส่วน · แผนซื้อ · งานวิจัย AI · โน้ต',
+    },
+
     movers: {
       title: 'เคลื่อนไหวมากสุด',
       subtitle: 'เทียบราคาปิดล่าสุดกับวันก่อนหน้า',
@@ -72,6 +79,9 @@ export const dashboardMessages = defineMessages({
 
     upcoming: {
       title: (days: number) => `${days} วันข้างหน้า`,
+      count: (n: number) => `${n} รายการ`,
+      showMore: (n: number) => `ดูอีก ${n} รายการ`,
+      showLess: 'ย่อรายการ',
       empty: 'ยังไม่มีกำหนดการในช่วงนี้',
       emptyHint: 'วัน XD, กำหนดจ่ายของเงินพัก, รอบ DCA, รอบทบทวน และเหตุการณ์ตลาดจากรายงาน Claude จะแสดงที่นี่',
       today: 'วันนี้',
@@ -388,6 +398,7 @@ export const dashboardMessages = defineMessages({
 
     portfolios: {
       title: 'My portfolios',
+      subtitle: (n: number) => `${n} portfolio${n === 1 ? '' : 's'} · the colour shows which needs a look`,
       seeAll: 'See all',
       share: (pct: string) => `${pct} of total`,
       today: 'Today',
@@ -410,6 +421,12 @@ export const dashboardMessages = defineMessages({
       OTHER: 'Other',
     },
 
+    more: {
+      show: 'Show more',
+      hide: 'Hide',
+      hint: 'Biggest movers · allocation · buy plans · AI research · notes',
+    },
+
     movers: {
       title: 'Top movers',
       subtitle: 'Latest close vs the previous one',
@@ -422,6 +439,9 @@ export const dashboardMessages = defineMessages({
 
     upcoming: {
       title: (days: number) => `Next ${days} days`,
+      count: (n: number) => `${n} item${n === 1 ? '' : 's'}`,
+      showMore: (n: number) => `Show ${n} more`,
+      showLess: 'Show less',
       empty: 'Nothing scheduled in this period',
       emptyHint: 'XD dates, sinking-fund due dates, DCA days, review dates and market events from Claude’s reports show up here',
       today: 'Today',

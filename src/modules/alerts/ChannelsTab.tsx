@@ -1,8 +1,7 @@
 'use client'
-import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import FormControlLabel from '@mui/material/FormControlLabel'
+import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import Switch from '@mui/material/Switch'
 import TextField from '@mui/material/TextField'
@@ -17,50 +16,84 @@ import { SectionCard } from '@/ui/Cards'
 import { NumberField } from '@/ui/NumberField'
 import { alertsMessages } from './messages'
 import { PushToggle } from './PushToggle'
-import { Glyph } from '@/ui/Glyph'
 
-/** ALERT-02 / 03 / 04: this device, the daily digest time, quiet hours + cap, channels per type. */
+/** 'HH:mm' every 15 minutes — a 24-hour picker that looks the same in every browser. */
+const TIMES = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`)
+
+type Draft = {
+  groups: DeliverySettings['groups']
+  digestTime: string
+  quietOn: boolean
+  quietStart: string
+  quietEnd: string
+  maxPush: string
+}
+
+/**
+ * ALERT-02 / 03 / 04: this device, the daily digest time, quiet hours + cap, channels per type.
+ * Every control saves itself (toast), like the rule switches — no save button to forget.
+ */
 export function ChannelsTab({ settings }: { settings: DeliverySettings }) {
   const t = useT(alertsMessages)
   const c = t.channels
   const router = useRouter()
-  const [groups, setGroups] = useState(settings.groups)
-  const [digestTime, setDigestTime] = useState(settings.digestTime)
-  const [quietOn, setQuietOn] = useState(!!settings.quietStart && !!settings.quietEnd)
-  const [quietStart, setQuietStart] = useState(settings.quietStart ?? '22:00')
-  const [quietEnd, setQuietEnd] = useState(settings.quietEnd ?? '07:00')
-  const [maxPush, setMaxPush] = useState(String(settings.maxPushPerDay))
-  const [busy, setBusy] = useState(false)
+  const [draft, setDraft] = useState<Draft>({
+    groups: settings.groups,
+    digestTime: settings.digestTime,
+    quietOn: !!settings.quietStart && !!settings.quietEnd,
+    quietStart: settings.quietStart ?? '22:00',
+    quietEnd: settings.quietEnd ?? '07:00',
+    maxPush: String(settings.maxPushPerDay),
+  })
+  /** the last state the server accepted — failed saves roll back to it */
+  const [saved, setSaved] = useState(draft)
 
-  const setGroup = (group: string, patch: { push?: boolean; email?: boolean }) =>
-    setGroups((list) => list.map((g) => (g.group === group ? { ...g, ...patch } : g)))
-
-  const save = async () => {
-    setBusy(true)
+  /** Applies a change and saves it right away; rolls back on failure. */
+  const commit = async (patch: Partial<Draft>) => {
+    const next = { ...draft, ...patch }
+    setDraft(next)
     const res = await saveDeliverySettingsAction({
-      groups,
-      digestTime,
-      quietStart: quietOn ? quietStart : null,
-      quietEnd: quietOn ? quietEnd : null,
-      maxPushPerDay: Math.max(0, Math.min(50, Math.round(Number(maxPush) || 0))),
+      groups: next.groups,
+      digestTime: next.digestTime,
+      quietStart: next.quietOn ? next.quietStart : null,
+      quietEnd: next.quietOn ? next.quietEnd : null,
+      maxPushPerDay: Math.max(0, Math.min(50, Math.round(Number(next.maxPush) || 0))),
     })
-    setBusy(false)
-    if (!res.ok) return void toast.error(res.error)
+    if (!res.ok) {
+      setDraft(saved)
+      return void toast.error(res.error)
+    }
+    setSaved(next)
     toast.success(c.saved)
     router.refresh()
   }
 
+  const setGroup = (group: string, patch: { push?: boolean; email?: boolean }) =>
+    void commit({ groups: draft.groups.map((g) => (g.group === group ? { ...g, ...patch } : g)) })
+
   const timeField = (label: string, value: string, onChange: (v: string) => void, testId: string, disabled = false) => (
     <TextField
-      type="time"
+      select
       label={label}
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
       fullWidth={false}
       sx={{ width: 150 }}
-      slotProps={{ inputLabel: { shrink: true }, htmlInput: { step: 300, 'data-testid': testId } }}
-    />
+      slotProps={{ htmlInput: { 'data-testid': testId }, select: { MenuProps: { slotProps: { paper: { sx: { maxHeight: 320 } } } } } }}
+    >
+      {(TIMES.includes(value) ? TIMES : [...TIMES, value].sort()).map((v) => (
+        <MenuItem key={v} value={v} className="tnum">
+          {v} {c.timeUnit}
+        </MenuItem>
+      ))}
+    </TextField>
+  )
+
+  const offNote = (text: string) => (
+    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3, fontWeight: 400 }}>
+      {text}
+    </Typography>
   )
 
   return (
@@ -71,11 +104,11 @@ export function ChannelsTab({ settings }: { settings: DeliverySettings }) {
 
       <SectionCard title={c.digest.title} subtitle={c.digest.hint}>
         <Stack spacing={1.5}>
-          {timeField(c.digest.time, digestTime, setDigestTime, 'digest-time')}
+          {timeField(c.digest.time, draft.digestTime, (v) => void commit({ digestTime: v }), 'digest-time')}
           {!settings.emailConfigured && (
-            <Alert severity="info" sx={{ py: 0.25 }}>
+            <Typography variant="body2" color="text.secondary">
               {c.digest.emailOff}
-            </Alert>
+            </Typography>
           )}
         </Stack>
       </SectionCard>
@@ -83,17 +116,26 @@ export function ChannelsTab({ settings }: { settings: DeliverySettings }) {
       <SectionCard title={c.quiet.title} subtitle={c.quiet.hint}>
         <Stack spacing={3}>
           <FormControlLabel
-            control={<Switch checked={quietOn} onChange={(e) => setQuietOn(e.target.checked)} slotProps={{ input: { 'data-testid': 'quiet-toggle' } as object }} />}
+            control={
+              <Switch
+                checked={draft.quietOn}
+                onChange={(e) => void commit({ quietOn: e.target.checked })}
+                slotProps={{ input: { 'data-testid': 'quiet-toggle' } as object }}
+              />
+            }
             label={c.quiet.enable}
           />
           <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', rowGap: 3 }}>
-            {timeField(c.quiet.from, quietStart, setQuietStart, 'quiet-start', !quietOn)}
-            {timeField(c.quiet.to, quietEnd, setQuietEnd, 'quiet-end', !quietOn)}
+            {timeField(c.quiet.from, draft.quietStart, (v) => void commit({ quietStart: v }), 'quiet-start', !draft.quietOn)}
+            {timeField(c.quiet.to, draft.quietEnd, (v) => void commit({ quietEnd: v }), 'quiet-end', !draft.quietOn)}
           </Stack>
           <NumberField
             label={c.quiet.max}
-            value={maxPush}
-            onValueChange={(v) => setMaxPush(v.replace(/\..*$/, ''))}
+            value={draft.maxPush}
+            onValueChange={(v) => setDraft((d) => ({ ...d, maxPush: v.replace(/\..*$/, '') }))}
+            onBlur={() => {
+              if (draft.maxPush !== saved.maxPush) void commit({})
+            }}
             unit={c.quiet.maxUnit}
             helperText={c.quiet.maxHint}
             fullWidth={false}
@@ -105,13 +147,19 @@ export function ChannelsTab({ settings }: { settings: DeliverySettings }) {
 
       <SectionCard dense title={c.matrix.title} subtitle={c.matrix.hint}>
         <Box sx={{ pb: 1 }}>
-          <Stack direction="row" sx={{ px: 2.5, py: 0.75, alignItems: 'center', color: 'text.secondary', fontSize: '0.75rem', fontWeight: 600 }}>
+          <Stack direction="row" sx={{ px: 2.5, py: 0.75, alignItems: 'flex-end', color: 'text.secondary', fontSize: '0.75rem', fontWeight: 600 }}>
             <Box sx={{ flex: 1 }} />
             <Box sx={{ width: 58, textAlign: 'center', display: { xs: 'none', sm: 'block' } }}>{c.matrix.inApp}</Box>
-            <Box sx={{ width: 64, textAlign: 'center' }}>{c.matrix.push}</Box>
-            <Box sx={{ width: 64, textAlign: 'center' }}>{c.matrix.email}</Box>
+            <Box sx={{ width: 76, textAlign: 'center' }}>
+              {c.matrix.push}
+              {!settings.pushConfigured && offNote(c.matrix.pushOff)}
+            </Box>
+            <Box sx={{ width: 76, textAlign: 'center' }}>
+              {c.matrix.email}
+              {!settings.emailConfigured && offNote(c.matrix.emailOff)}
+            </Box>
           </Stack>
-          {groups.map((g) => (
+          {draft.groups.map((g) => (
             <Stack key={g.group} direction="row" sx={{ px: 2.5, py: 1, alignItems: 'center', borderTop: '1px solid var(--pt-border)' }} data-testid={`channel-row-${g.group}`}>
               <Box sx={{ flex: 1, minWidth: 0, pr: 1 }}>
                 <Typography sx={{ fontWeight: 600, fontSize: '0.9rem' }}>{c.group[g.group].label}</Typography>
@@ -124,18 +172,20 @@ export function ChannelsTab({ settings }: { settings: DeliverySettings }) {
                   ✓ {c.matrix.always}
                 </Typography>
               </Box>
-              <Box sx={{ width: 64, textAlign: 'center' }}>
+              <Box sx={{ width: 76, textAlign: 'center' }}>
                 <Switch
                   size="small"
-                  checked={g.push}
+                  checked={settings.pushConfigured && g.push}
+                  disabled={!settings.pushConfigured}
                   onChange={(e) => setGroup(g.group, { push: e.target.checked })}
                   slotProps={{ input: { 'aria-label': `${c.group[g.group].label} · ${c.matrix.push}` } }}
                 />
               </Box>
-              <Box sx={{ width: 64, textAlign: 'center' }}>
+              <Box sx={{ width: 76, textAlign: 'center' }}>
                 <Switch
                   size="small"
-                  checked={g.email}
+                  checked={settings.emailConfigured && g.email}
+                  disabled={!settings.emailConfigured}
                   onChange={(e) => setGroup(g.group, { email: e.target.checked })}
                   slotProps={{ input: { 'aria-label': `${c.group[g.group].label} · ${c.matrix.email}` } }}
                 />
@@ -144,12 +194,6 @@ export function ChannelsTab({ settings }: { settings: DeliverySettings }) {
           ))}
         </Box>
       </SectionCard>
-
-      <Box sx={{ position: 'sticky', bottom: { xs: 'calc(76px + env(safe-area-inset-bottom))', md: 16 }, zIndex: 2, display: 'flex', justifyContent: 'flex-end', pr: { xs: 9, md: 0 } }}>
-        <Button variant="contained" size="large" onClick={save} loading={busy} data-testid="channels-save" sx={{ boxShadow: 'var(--pt-shadow)' }}>
-          {c.save}
-        </Button>
-      </Box>
     </Stack>
   )
 }

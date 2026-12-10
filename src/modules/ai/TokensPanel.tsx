@@ -2,11 +2,14 @@
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
 import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
+import ExpandLessOutlinedIcon from '@mui/icons-material/ExpandLessOutlined'
+import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
 import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
+import Collapse from '@mui/material/Collapse'
 import Divider from '@mui/material/Divider'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import FormGroup from '@mui/material/FormGroup'
@@ -25,6 +28,7 @@ import { routes } from '@/lib/routes'
 import { createTokenAction, revokeTokenAction } from '@/server/ai/actions'
 import type { AuditView, TokenView } from '@/server/ai/tokens'
 import { EmptyState, FormDialog, LinkButton, PageHeader, PastelChip, PastelIcon, SectionCard, useConfirm } from '@/ui'
+import { settingsMessages } from '@/modules/settings/messages'
 import { aiHubMessages, type AiHubMessages } from './hub-messages'
 import { aiMessages } from './messages'
 import { mcpCommand } from './prompts'
@@ -249,7 +253,13 @@ function ShowOnce({ fresh, onClose }: { fresh: FreshToken | null; onClose: () =>
   )
 }
 
-export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: AuditView[] }) {
+const AUDIT_PAGE = 10
+
+/**
+ * SET-01 page body: live tokens (revoked ones folded away), the MCP guide, and a one-line call
+ * summary with the raw call history behind "ดูประวัติ" (NFR-04). `auditTotal` = all calls ever.
+ */
+export function TokensPanel({ tokens, audit, auditTotal = audit.length }: { tokens: TokenView[]; audit: AuditView[]; auditTotal?: number }) {
   const t = useT(aiMessages)
   const th = useT(aiHubMessages)
   const locale = useLocale()
@@ -257,6 +267,10 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
   const confirm = useConfirm()
   const [creating, setCreating] = useState(false)
   const [fresh, setFresh] = useState<FreshToken | null>(null)
+  const ts = useT(settingsMessages)
+  const [showRevoked, setShowRevoked] = useState(false)
+  const [showAudit, setShowAudit] = useState(false)
+  const [auditPage, setAuditPage] = useState(0)
 
   const revoke = async (tok: TokenView) => {
     if (!(await confirm({ title: t.revokeConfirm(tok.name), destructive: true, confirmLabel: t.revoke }))) return
@@ -266,6 +280,44 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
     router.refresh()
   }
 
+  const live = tokens.filter((tok) => tok.status !== 'REVOKED')
+  const revokedList = tokens.filter((tok) => tok.status === 'REVOKED')
+  const tokenRow = (tok: TokenView) => (
+    <Stack key={tok.id} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ px: 2.5, py: 1.75, alignItems: { sm: 'center' }, opacity: tok.status === 'ACTIVE' ? 1 : 0.65 }} data-testid="token-row">
+      <Stack direction="row" spacing={1.5} sx={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
+        <PastelIcon tone="lilac" size={36}>
+          <KeyOutlinedIcon />
+        </PastelIcon>
+        <Box sx={{ minWidth: 0 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>
+              {tok.name}
+            </Typography>
+            <Typography variant="caption" sx={{ fontFamily: 'monospace', color: 'text.secondary' }}>
+              {tok.prefix}…
+            </Typography>
+            <PastelChip tone={STATUS_TONE[tok.status]}>{t.tokenStatus[tok.status]}</PastelChip>
+          </Stack>
+          <Stack direction="row" sx={{ mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
+            {tok.scopes.map((s) => (
+              <PastelChip key={s} tone="accent" sx={{ fontFamily: 'monospace' }}>
+                {s}
+              </PastelChip>
+            ))}
+          </Stack>
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
+            {t.lastUsed}: {tok.lastUsedAt ? formatDateTime(tok.lastUsedAt, locale) : t.never} · {t.expires}: {tok.expiresAt ? formatDateTime(tok.expiresAt, locale) : t.expiryNever} · {t.created}: {formatDateTime(tok.createdAt, locale)}
+          </Typography>
+        </Box>
+      </Stack>
+      {tok.status !== 'REVOKED' && (
+        <Button color="error" variant="text" size="small" onClick={() => void revoke(tok)} sx={{ alignSelf: { xs: 'flex-end', sm: 'center' } }}>
+          {t.revoke}
+        </Button>
+      )}
+    </Stack>
+  )
+
   const newButton = (
     <Button variant="contained" startIcon={<AddOutlinedIcon />} onClick={() => setCreating(true)}>
       {t.newToken}
@@ -274,48 +326,26 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
 
   return (
     <>
-      <PageHeader title={t.tokensTitle} subtitle={t.tokensSubtitle} actions={tokens.length ? newButton : undefined} />
+      <PageHeader title={ts.sections.tokens.title} subtitle={ts.tokens.subtitle} actions={tokens.length ? newButton : undefined} />
       <Stack spacing={2}>
         <SectionCard dense={tokens.length > 0}>
           {tokens.length === 0 ? (
             <EmptyState icon="🔑" title={t.noTokens} description={t.noTokensBody} action={newButton} />
           ) : (
             <Stack divider={<Divider />}>
-              {tokens.map((tok) => (
-                <Stack key={tok.id} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ px: 2.5, py: 1.75, alignItems: { sm: 'center' }, opacity: tok.status === 'ACTIVE' ? 1 : 0.65 }} data-testid="token-row">
-                  <Stack direction="row" spacing={1.5} sx={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
-                    <PastelIcon tone="lilac" size={36}>
-                      <KeyOutlinedIcon />
-                    </PastelIcon>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                          {tok.name}
-                        </Typography>
-                        <Typography variant="caption" sx={{ fontFamily: 'monospace', color: 'text.secondary' }}>
-                          {tok.prefix}…
-                        </Typography>
-                        <PastelChip tone={STATUS_TONE[tok.status]}>{t.tokenStatus[tok.status]}</PastelChip>
-                      </Stack>
-                      <Stack direction="row" sx={{ mt: 0.5, flexWrap: 'wrap', gap: 0.5 }}>
-                        {tok.scopes.map((s) => (
-                          <PastelChip key={s} tone="accent" sx={{ fontFamily: 'monospace' }}>
-                            {s}
-                          </PastelChip>
-                        ))}
-                      </Stack>
-                      <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
-                        {t.lastUsed}: {tok.lastUsedAt ? formatDateTime(tok.lastUsedAt, locale) : t.never} · {t.expires}: {tok.expiresAt ? formatDateTime(tok.expiresAt, locale) : t.expiryNever} · {t.created}: {formatDateTime(tok.createdAt, locale)}
-                      </Typography>
-                    </Box>
-                  </Stack>
-                  {tok.status !== 'REVOKED' && (
-                    <Button color="error" variant="text" size="small" onClick={() => void revoke(tok)} sx={{ alignSelf: { xs: 'flex-end', sm: 'center' } }}>
-                      {t.revoke}
-                    </Button>
-                  )}
-                </Stack>
-              ))}
+              {live.map(tokenRow)}
+              {revokedList.length > 0 && (
+                <Box>
+                  <Button size="small" color="inherit" onClick={() => setShowRevoked((v) => !v)} endIcon={showRevoked ? <ExpandLessOutlinedIcon /> : <ExpandMoreOutlinedIcon />} sx={{ mx: 1.5, my: 1 }} data-testid="tokens-revoked-toggle">
+                    {ts.tokens.revokedFold(revokedList.length)}
+                  </Button>
+                  <Collapse in={showRevoked} unmountOnExit>
+                    <Stack divider={<Divider />} sx={{ borderTop: '1px solid var(--pt-border)' }}>
+                      {revokedList.map(tokenRow)}
+                    </Stack>
+                  </Collapse>
+                </Box>
+              )}
             </Stack>
           )}
         </SectionCard>
@@ -323,33 +353,52 @@ export function TokensPanel({ tokens, audit }: { tokens: TokenView[]; audit: Aud
         <McpCard />
 
         <SectionCard title={t.auditTitle} subtitle={t.auditHint} dense>
-          {audit.length === 0 ? (
-            <Typography variant="body2" color="text.secondary" sx={{ px: 2.5, pb: 2 }}>
-              {t.noAudit}
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ px: 2.5, pb: 2, alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+            <Typography variant="body2" className="tnum" data-testid="audit-summary">
+              {audit.length === 0 ? ts.tokens.auditNone : ts.tokens.auditSummary(formatDateTime(audit[0]!.createdAt, locale), auditTotal)}
             </Typography>
-          ) : (
-            <Stack divider={<Divider />}>
-              {audit.map((a) => (
+            {audit.length > 0 && (
+              <Button size="small" onClick={() => setShowAudit((v) => !v)} endIcon={showAudit ? <ExpandLessOutlinedIcon /> : <ExpandMoreOutlinedIcon />} sx={{ alignSelf: { xs: 'flex-start', sm: 'center' } }} data-testid="audit-toggle">
+                {showAudit ? ts.tokens.auditHide : ts.tokens.auditShow}
+              </Button>
+            )}
+          </Stack>
+          <Collapse in={showAudit} unmountOnExit>
+            <Stack divider={<Divider />} sx={{ borderTop: '1px solid var(--pt-border)' }}>
+              {audit.slice(auditPage * AUDIT_PAGE, (auditPage + 1) * AUDIT_PAGE).map((a) => (
                 <Stack key={a.id} direction="row" spacing={1.5} sx={{ px: 2.5, py: 1, alignItems: 'center' }}>
-                  <PastelChip tone={a.status < 300 ? 'mint' : a.status < 500 ? 'butter' : 'coral'} sx={{ flexShrink: 0 }}>
-                    {auditResult(th, a.status)}
-                  </PastelChip>
-                  <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {auditWhat(th, a)}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" component="div" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {formatDateTime(a.createdAt, locale)} · {a.tokenName ?? '—'}
-                      {a.message ? ` · ${a.message}` : ''}
-                    </Typography>
-                    <Typography variant="caption" color="text.disabled" component="div" sx={{ fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {a.method} {a.path} · {a.status} · {t.bytes(formatNumber(a.payloadBytes, 0))}
-                    </Typography>
-                  </Box>
-                </Stack>
+                    <PastelChip tone={a.status < 300 ? 'mint' : a.status < 500 ? 'butter' : 'coral'} sx={{ flexShrink: 0 }}>
+                      {auditResult(th, a.status)}
+                    </PastelChip>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {auditWhat(th, a)}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" component="div" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {formatDateTime(a.createdAt, locale)} · {a.tokenName ?? '—'}
+                        {a.message ? ` · ${a.message}` : ''}
+                      </Typography>
+                      <Typography variant="caption" color="text.disabled" component="div" sx={{ fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {a.method} {a.path} · {a.status} · {t.bytes(formatNumber(a.payloadBytes, 0))}
+                      </Typography>
+                    </Box>
+                  </Stack>
               ))}
             </Stack>
-          )}
+            {audit.length > AUDIT_PAGE && (
+              <Stack direction="row" spacing={1} sx={{ px: 2, py: 1, alignItems: 'center', justifyContent: 'flex-end', borderTop: '1px solid var(--pt-border)' }}>
+                <Typography variant="caption" color="text.secondary" className="tnum" sx={{ mr: 'auto', pl: 0.5 }}>
+                  {ts.tokens.page(auditPage * AUDIT_PAGE + 1, Math.min(audit.length, (auditPage + 1) * AUDIT_PAGE), audit.length)}
+                </Typography>
+                <Button size="small" color="inherit" disabled={auditPage === 0} onClick={() => setAuditPage((p) => p - 1)}>
+                  {ts.tokens.prev}
+                </Button>
+                <Button size="small" color="inherit" disabled={(auditPage + 1) * AUDIT_PAGE >= audit.length} onClick={() => setAuditPage((p) => p + 1)}>
+                  {ts.tokens.next}
+                </Button>
+              </Stack>
+            )}
+          </Collapse>
         </SectionCard>
       </Stack>
 

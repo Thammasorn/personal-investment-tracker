@@ -223,7 +223,7 @@ export async function getPortfolioInsights(userId: string): Promise<PortfolioIns
   ])
   return {
     today: valuation.today,
-    priceAsOf: valuation.priceAsOf,
+    priceAsOf: valuation.dataAsOf,
     trend: alignTrend(
       // a portfolio nothing was ever booked in has no line to draw
       valuation.portfolios

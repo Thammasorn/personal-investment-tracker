@@ -9,6 +9,7 @@ import {
   type DriftHolding,
   type DriftItem,
   type DriftStatus,
+  type RebalanceMode,
   type RebalancePlan,
 } from '@/domain/drift'
 import type { Currency, PortfolioType } from '@/domain/enums'
@@ -57,6 +58,8 @@ export type TradeView = {
 }
 
 export type PlanView = {
+  /** BAND = minimal trades back inside the band (default) · TARGET = all the way to target */
+  mode: RebalanceMode
   needed: boolean
   dcaFirst: boolean
   dcaThb: number
@@ -85,11 +88,13 @@ export type DriftReportView = {
   /** IPS settings */
   monthlyDcaThb: number
   dcaFirst: boolean
-  /** plan with the IPS's own DCA-first setting */
+  /** default plan: back inside the band (minimal trades), with the IPS's own DCA-first setting */
   plan: PlanView
-  /** both variants, for the on-screen toggle */
+  /** both DCA variants of the default (BAND) plan, for the on-screen toggle */
   planDcaFirst: PlanView
   planSellFirst: PlanView
+  /** the alternative: every out-of-band item all the way back to its target */
+  planFull: { dcaFirst: PlanView; sellFirst: PlanView }
   /** D-10 portfolio drawdown (≤ 0) vs the IPS limit */
   drawdownPct: number
   drawdownLimitPct: number | null
@@ -116,6 +121,7 @@ const itemView = (i: DriftItem): DriftItemView => ({
 })
 
 const planView = (p: RebalancePlan): PlanView => ({
+  mode: p.mode,
   needed: p.needed,
   dcaFirst: p.dcaFirst,
   dcaThb: toNum(p.dcaThb, 2),
@@ -191,8 +197,12 @@ function buildReport(
   const monthlyDcaThb = policy.monthlyDca ?? 0
   // balancing legs under 0.2 % of the portfolio are noise for a person placing orders by hand
   const minTradeThb = D(report.totalThb).times('0.002')
-  const planDcaFirst = planView(buildRebalancePlan(report, { dcaFirst: true, monthlyDcaThb, minTradeThb }))
-  const planSellFirst = planView(buildRebalancePlan(report, { dcaFirst: false, minTradeThb }))
+  const planDcaFirst = planView(buildRebalancePlan(report, { dcaFirst: true, monthlyDcaThb, minTradeThb, mode: 'BAND' }))
+  const planSellFirst = planView(buildRebalancePlan(report, { dcaFirst: false, minTradeThb, mode: 'BAND' }))
+  const planFull = {
+    dcaFirst: planView(buildRebalancePlan(report, { dcaFirst: true, monthlyDcaThb, minTradeThb, mode: 'TARGET' })),
+    sellFirst: planView(buildRebalancePlan(report, { dcaFirst: false, minTradeThb, mode: 'TARGET' })),
+  }
   const useDca = policy.dcaFirst && monthlyDcaThb > 0
   const limit = policy.drawdownLimitPct
   return {
@@ -214,6 +224,7 @@ function buildReport(
     plan: useDca ? planDcaFirst : planSellFirst,
     planDcaFirst,
     planSellFirst,
+    planFull,
     drawdownPct: pf.drawdownPct,
     drawdownLimitPct: limit,
     drawdownBreached: limit !== null && limit > 0 && Math.abs(pf.drawdownPct) >= limit,

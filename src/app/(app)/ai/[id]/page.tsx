@@ -17,5 +17,5 @@ export default async function AiReportPage({ params }: { params: Promise<{ id: s
     throw e
   })
   if (report.unread) await markReportRead(user.id, id)
-  return <ReportDetail report={report} askAi={<AskAiCard scope="REPORT" scopeId={report.id} />} />
+  return <ReportDetail report={report} askAi={<AskAiCard scope="REPORT" scopeId={report.id} disclaimer={false} />} />
 }
