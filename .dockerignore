@@ -14,3 +14,5 @@ test-results/
 *.tsbuildinfo
 *.log
 .DS_Store
+docs/media/
+film-work/

@@ -14,6 +14,7 @@ import { createApiToken } from '@/server/ai/tokens'
 import { getWatchlistForAi } from '@/server/watch/ai-contract'
 import type { SeedContext } from '../seed-demo'
 import { seedGoalReview } from './ai-goal-review'
+import { seedOccasionalReports } from './ai-occasional'
 import { seedQuestions } from './ai-questions'
 import { seedResearch } from './ai-research'
 
@@ -197,5 +198,8 @@ export async function seed(ctx: SeedContext) {
 
   // GOAL-10: an AI answer to "ขอ AI ช่วยปรับพอร์ตให้ถึงเป้า" for the first goal
   await seedGoalReview(ctx)
+
+  // tax fund review, sinking-fund plan, earnings digest and one ad-hoc answer (MCP)
+  await seedOccasionalReports(ctx)
   await seedQuestions(ctx)
 }

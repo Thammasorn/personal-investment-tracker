@@ -1,12 +1,12 @@
 /**
  * AI-18 demo: questions left for the AI in a few places — one answered on a goal (with a comparison
- * table), a thread on a stock whose follow-up still waits, one about all portfolios that is not
- * urgent, and a general one already read. The answers go through the real ingest as a
+ * table), one each on the tax page and on a sinking fund, a thread on a stock whose follow-up still
+ * waits, one about all portfolios that is not urgent, and a general one already read. The answers go through the real ingest as a
  * QUESTION_ANSWERS report. Idempotent: skipped when the user already has questions.
  */
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { aiQuestions, goals } from '@/db/schema'
+import { aiQuestions, buckets, goals } from '@/db/schema'
 import { parseAiReport } from '@/domain/ai-report'
 import { ingestReport } from '@/server/ai/ingest'
 import { askQuestion, markAnswersSeen } from '@/server/ai/questions'
@@ -24,12 +24,18 @@ export async function seedQuestions(ctx: SeedContext) {
   const goalQ = goal
     ? await askQuestion(userId, { scope: { type: 'GOAL', id: goal.id }, body: 'เพื่อให้ถึงเป้าหมายนี้ ควรลงทุนหุ้นรายตัวหรือซื้อกองทุนดี เมื่อเทียบข้อจำกัดด้านภาษีเงินได้' })
     : null
+  const [bucket] = await db.select({ id: buckets.id }).from(buckets).where(eq(buckets.portfolioId, ctx.portfolioId('bucketTax'))).limit(1)
+  const taxQ = await askQuestion(userId, { scope: { type: 'TAX', id: null }, body: 'ถ้าเงินไม่พอซื้อครบทั้ง RMF และ ThaiESG ปีนี้ ควรซื้ออย่างไหนก่อน' })
+  const bucketQ = bucket
+    ? await askQuestion(userId, { scope: { type: 'BUCKET', id: bucket.id }, body: 'ถ้าขาย TISCO วันนี้แล้วขาดทุนนิดหน่อย ยังควรขายก่อนถึงวันใช้เงินไหม' })
+    : null
+  const answered = [general, stock, goalQ, taxQ, bucketQ].filter(Boolean).length
 
   const raw = {
     report_id: `${today}-answers-demo`,
     type: 'QUESTION_ANSWERS',
     generated_at: `${today}T08:40:00+07:00`,
-    summary: [`ตอบคำถามที่ฝากไว้ ${goalQ ? 3 : 2} ข้อ: เป้าหมาย หุ้น TSLA และผลของดอกเบี้ยสหรัฐ`, 'ไม่มีรายการที่ต้องซื้อขายทันที'],
+    summary: [`ตอบคำถามที่ฝากไว้ ${answered} ข้อ: เป้าหมาย ลดหย่อนภาษี เงินพัก หุ้น TSLA และผลของดอกเบี้ยสหรัฐ`, 'ไม่มีรายการใหม่ที่ต้องซื้อขายนอกจากที่อยู่ในสิ่งที่ต้องทำแล้ว'],
     question_answers: [
       {
         id: general.id,
@@ -52,6 +58,22 @@ export async function seedQuestions(ctx: SeedContext) {
               detail_markdown:
                 '| ทางเลือก | สิทธิทางภาษี | ข้อจำกัด | เหมาะกับ |\n| --- | --- | --- | --- |\n| กองทุนลดหย่อน (RMF / ThaiESG) | หักลดหย่อนได้ในปีที่ซื้อ | ต้องถือตามเงื่อนไขของแต่ละประเภท | เป้าหมายระยะยาว |\n| กองทุนรวมทั่วไป / ETF | ไม่มีสิทธิลดหย่อน | ไม่ล็อกเงิน | แกนหลักที่ยืดหยุ่น |\n| หุ้นรายตัว | กำไรขายหุ้นไทยในตลาดได้รับยกเว้น ปันผลหัก ณ ที่จ่าย | ต้องติดตามเอง กระจายความเสี่ยงยากกว่า | ส่วนเสริม |\n\nตัวเลขสิทธิที่เหลือและอัตราภาษีของคุณอยู่ในหน้าวางแผนลดหย่อนภาษี',
               sources: ['https://www.rd.go.th/', 'https://www.sec.or.th/'],
+            },
+          ]
+        : []),
+      {
+        id: taxQ.id,
+        answer:
+          '- สรุป: ซื้อ ThaiESG ก่อน แล้วใช้เงินที่เหลือซื้อ RMF\n- ระยะถือ: ThaiESG ถือ 5 ปีนับจากวันที่ซื้อ ส่วน RMF ต้องถือถึงอายุ 55\n- สิทธิ: ThaiESG มีวงเงินของตัวเอง ไม่กินเพดานรวมของกลุ่มเกษียณ\n- ภาษี: ประหยัดได้เท่ากันต่อบาทที่ซื้อ เพราะอยู่ฐานภาษีเดียวกัน\n- ข้อควรระวัง: RMF ต้องซื้อต่อเนื่องอย่างน้อยปีเว้นปี ปีนี้ซื้อไปแล้วจึงไม่ผิดเงื่อนไข',
+        sources: ['https://www.rd.go.th/', 'https://www.sec.or.th/'],
+      },
+      ...(bucketQ
+        ? [
+            {
+              id: bucketQ.id,
+              answer:
+                '- สรุป: ควรขาย — เงินก้อนนี้มีวันใช้ที่เลื่อนไม่ได้ จึงไม่ควรรอให้ราคากลับมา\n- เทียบกัน: ขาดทุนเล็กน้อยวันนี้เป็นจำนวนที่รู้แน่ แต่ถ้าถือต่อแล้วราคาลงแรงจะซื้อกองลดหย่อนได้ไม่ครบ\n- ปันผล: ไม่มีรอบจ่ายก่อนวันใช้เงิน การถือต่อจึงไม่ได้อะไรเพิ่ม\n- ถ้ายังชอบหุ้นตัวนี้: ซื้อกลับในพอร์ตหุ้นไทยปันผล ซึ่งไม่มีกำหนดใช้เงิน',
+              sources: ['https://www.set.or.th/'],
             },
           ]
         : []),

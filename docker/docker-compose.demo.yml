@@ -1,0 +1,71 @@
+# docker/docker-compose.demo.yml — the demo instance for presenting the product (run through docker/demo.sh).
+#
+# A second stack next to production: its own database, its own data folder, port 127.0.0.1:${APP_PORT} (3103).
+# It holds only the demo owner (`npm run seed:demo`), never real data, so there is no backup service —
+# `docker/demo.sh seed` rebuilds everything.
+#
+# The images are never built here: demo.sh retags the production build (portracker-app / portracker-builder)
+# as portracker-demo-*, so a production deploy cannot change the demo under a running presentation and the
+# demo cannot overwrite a production image.
+name: portracker-demo
+
+services:
+  db:
+    image: postgres:17
+    env_file: ../.env.demo
+    environment:
+      POSTGRES_DB: portracker
+      POSTGRES_USER: portracker
+      PGDATA: /var/lib/postgresql/data/pgdata
+      TZ: UTC
+    command: ['postgres', '-c', 'timezone=UTC', '-c', 'log_timezone=Asia/Bangkok']
+    # published on localhost only, for the seed (it runs on the host: `docker/demo.sh seed`)
+    ports:
+      - '127.0.0.1:${DB_PORT:-54332}:5432'
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:?set DATA_DIR in .env.demo}/postgres
+        target: /var/lib/postgresql/data
+        bind: { create_host_path: true }
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U portracker -d portracker']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+  migrate:
+    image: portracker-demo-builder
+    env_file: ../.env.demo
+    environment:
+      NODE_ENV: production
+    command: ['sh', '-c', 'mkdir -p /data/uploads && find /data/uploads ! -user 1001 -exec chown 1001:1001 {} + ; node_modules/.bin/tsx scripts/migrate.ts']
+    volumes:
+      # migrations come from this checkout, so the schema always matches the code the seed runs from
+      - ../drizzle:/app/drizzle:ro
+      - type: bind
+        source: ${DATA_DIR:?set DATA_DIR in .env.demo}/uploads
+        target: /data/uploads
+        bind: { create_host_path: true }
+    depends_on:
+      db: { condition: service_healthy }
+    restart: 'no'
+
+  app:
+    image: portracker-demo-app
+    env_file: ../.env.demo
+    environment:
+      NODE_ENV: production
+      UPLOAD_DIR: /data/uploads
+    ports:
+      - '127.0.0.1:${APP_PORT:-3103}:3000'
+    volumes:
+      - type: bind
+        source: ${DATA_DIR:?set DATA_DIR in .env.demo}/uploads
+        target: /data/uploads
+        bind: { create_host_path: true }
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
