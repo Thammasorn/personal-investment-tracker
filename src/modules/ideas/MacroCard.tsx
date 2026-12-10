@@ -21,7 +21,7 @@ export function MacroCard({ indicators, asOf }: { indicators: MacroIndicator[]; 
   const locale = useLocale()
   const known = indicators.filter((i) => i.value !== null)
   return (
-    <SectionCard title={t.macro.title} subtitle={t.macro.subtitle} action={<DataAsOf date={asOf} locale={locale} />}>
+    <SectionCard title={t.macro.title} subtitle={t.macro.subtitle}>
       {known.length === 0 ? (
         <EmptyState compact icon="📊" title={t.macro.title} description={t.macro.empty} />
       ) : (
@@ -83,6 +83,11 @@ export function MacroCard({ indicators, asOf }: { indicators: MacroIndicator[]; 
             </Grid>
           ))}
         </Grid>
+      )}
+      {known.length > 0 && (
+        <Box sx={{ mt: 1.5 }}>
+          <DataAsOf date={asOf} locale={locale} />
+        </Box>
       )}
     </SectionCard>
   )
