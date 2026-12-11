@@ -424,10 +424,13 @@ Then ask, e.g. *"ดูพอร์ตแล้วบอกว่า NVDA หน
 
 ## AI-18 (proposed) — "ถาม AI เรื่องนี้": questions the owner leaves for the AI
 
-On every screen with AI output there is a card **ถาม AI เรื่องนี้**: the owner leaves a question, an
-opinion or a request; a later Claude run reads it and the answer appears in the same place (plus a
-notification). Follow-ups stay in the thread, an answer can be kept as a note, and the tab
-**งานวิจัย AI → คำถามของฉัน** (`/ai/questions`) lists everything and takes general questions.
+On every screen with AI output there is a card **ถาม AI เรื่องนี้**: the owner writes a question, an
+opinion or a request and sends it; a later Claude run reads it and the reply appears in the same place
+(plus a notification). The card is a mailbox, not a chat: each subject is one row under the composer
+(new reply / waiting / answered, with a one-line preview of the reply), opened to read the question,
+the reply and the follow-ups, which stay in the same thread. A reply counts as read once its row is
+open and in view. An answer can be kept as a note, and the tab **งานวิจัย AI → คำถามของฉัน**
+(`/ai/questions`) is the whole mailbox (all / unread / waiting / answered) and takes general questions.
 
 | Scope | Asked from | `context` sent with the question | `read_more` |
 |---|---|---|---|
