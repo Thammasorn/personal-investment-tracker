@@ -364,8 +364,9 @@ function Letter({
       <ButtonBase
         onClick={toggle}
         aria-expanded={open}
+        disableRipple
         data-testid="ask-letter"
-        sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, width: 'calc(100% + 16px)', mx: -1, px: 1, py: 1.25, borderRadius: '18px', textAlign: 'left', '&:hover': { bgcolor: 'var(--pt-surface-2)' } }}
+        sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, width: 'calc(100% + 16px)', mx: -1, px: 1, py: 1.25, borderRadius: '18px', textAlign: 'left', '&:hover, &.Mui-focusVisible': { bgcolor: 'var(--pt-surface-2)' } }}
       >
         <PastelIcon tone={state.tone} size={36} sx={{ mt: 0.25 }}>
           <state.Icon />
@@ -494,8 +495,9 @@ function Letter({
 }
 
 /**
- * The letters of one place, or of everything ("คำถามของฉัน" passes `showScope`). `openFirst` is for a
- * place: its only letter, or else the first unread one, starts open — that is where a notification lands.
+ * The letters of one place, or of everything ("คำถามของฉัน" passes `showScope`), latest activity first —
+ * a letter must not jump to another row the moment it is read. `openFirst` is for a place: its only
+ * letter, or else the first unread one, starts open — that is where a notification lands.
  */
 export function LetterList({
   threads,
@@ -512,10 +514,11 @@ export function LetterList({
   openFirst?: boolean
   onData: (d: AskPanelData) => void
 }) {
-  const first = !openFirst ? null : threads.length === 1 ? threads[0]!.rootId : (threads.find((th) => th.unseen)?.rootId ?? null)
+  const letters = [...threads].sort((a, b) => b.lastActivityAt.localeCompare(a.lastActivityAt) || a.rootId.localeCompare(b.rootId))
+  const first = !openFirst ? null : letters.length === 1 ? letters[0]!.rootId : (letters.find((th) => th.unseen)?.rootId ?? null)
   return (
     <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />} data-testid="ask-letters">
-      {threads.map((th) => (
+      {letters.map((th) => (
         <Letter key={th.rootId} thread={th} connection={connection} runningSince={runningSince} showScope={showScope} defaultOpen={th.rootId === first} onData={onData} />
       ))}
     </Stack>

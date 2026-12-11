@@ -23,6 +23,8 @@ export function QuestionsView({ threads, connection, runningSince }: { threads: 
   const router = useRouter()
   const refresh = () => router.refresh()
   const [filter, setFilter] = useState<Filter>('ALL')
+  // a letter opened under "ยังไม่อ่าน" stays listed there until the owner picks another filter
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set())
   const answered = (th: QuestionThread) => th.items.some((q) => q.status === 'ANSWERED')
   const groups: Record<Filter, QuestionThread[]> = {
     ALL: threads,
@@ -30,7 +32,12 @@ export function QuestionsView({ threads, connection, runningSince }: { threads: 
     WAITING: threads.filter((th) => th.open),
     ANSWERED: threads.filter(answered),
   }
-  const shown = groups[filter]
+  if (filter === 'UNREAD' && groups.UNREAD.some((th) => !kept.has(th.rootId))) setKept(new Set([...kept, ...groups.UNREAD.map((th) => th.rootId)]))
+  const shown = filter === 'UNREAD' ? threads.filter((th) => th.unseen || kept.has(th.rootId)) : groups[filter]
+  const pick = (f: Filter) => {
+    setFilter(f)
+    setKept(new Set())
+  }
   useWaitingPoll(groups.WAITING.length > 0, refresh)
 
   return (
@@ -51,7 +58,7 @@ export function QuestionsView({ threads, connection, runningSince }: { threads: 
             ) : (
               <SectionCard title={t.boxTitle} subtitle={t.boxSubtitle}>
                 <Box sx={{ overflowX: 'auto', mx: -0.5, px: 0.5, mb: 0.5 }}>
-                  <ToggleButtonGroup exclusive size="small" value={filter} onChange={(_, v: Filter | null) => v && setFilter(v)} aria-label={t.filterLabel} data-testid="ask-filter">
+                  <ToggleButtonGroup exclusive size="small" value={filter} onChange={(_, v: Filter | null) => v && pick(v)} aria-label={t.filterLabel} data-testid="ask-filter">
                     {FILTERS.map((f) => (
                       <ToggleButton key={f} value={f} sx={{ whiteSpace: 'nowrap', gap: 0.75 }}>
                         {t.filter[f]}
