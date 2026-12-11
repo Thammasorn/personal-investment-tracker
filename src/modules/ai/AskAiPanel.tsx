@@ -200,6 +200,9 @@ function letterState(thread: QuestionThread, unread: boolean, connection: AskCon
   return { tone: 'mint', label: t.letter.answered, Icon: DraftsOutlinedIcon }
 }
 
+/** The reply in one line for the row: its first point, without the "สรุป:" label answers usually open with. */
+const previewOf = (answer: string | null) => answerLead(answer, 160).replace(/^(?:สรุป|summary)\s*[:：]\s*/i, '')
+
 /** Who wrote this part of the letter, and when. */
 function Sender({ tone, icon, who, at, children }: { tone: PastelName; icon: ReactNode; who: string; at: string | null; children?: ReactNode }) {
   const locale = useLocale()
@@ -362,7 +365,7 @@ function Letter({
         onClick={toggle}
         aria-expanded={open}
         data-testid="ask-letter"
-        sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, width: 'calc(100% + 16px)', mx: -1, px: 1, py: 1.25, borderRadius: 3, textAlign: 'left', '&:hover': { bgcolor: 'var(--pt-surface-2)' } }}
+        sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, width: 'calc(100% + 16px)', mx: -1, px: 1, py: 1.25, borderRadius: '18px', textAlign: 'left', '&:hover': { bgcolor: 'var(--pt-surface-2)' } }}
       >
         <PastelIcon tone={state.tone} size={36} sx={{ mt: 0.25 }}>
           <state.Icon />
@@ -380,7 +383,7 @@ function Letter({
             </Typography>
           </Stack>
           <Typography variant="caption" color="text.secondary" component="div" noWrap>
-            {lastAnswer ? t.letter.preview(answerLead(lastAnswer.answer, 140)) : t.letter.sentAt(formatDateTime(first.createdAt, locale))}
+            {lastAnswer ? t.letter.preview(previewOf(lastAnswer.answer)) : t.letter.sentAt(formatDateTime(first.createdAt, locale))}
           </Typography>
           <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 1, rowGap: 0.5, alignItems: 'center', mt: 0.5 }}>
             <PastelChip tone={state.tone}>{state.label}</PastelChip>
@@ -405,7 +408,7 @@ function Letter({
             <Typography variant="caption" color="text.secondary">
               {t.letter.askedFrom}{' '}
               <Typography component={Link} href={thread.scope.href} variant="caption" sx={{ fontWeight: 600, color: 'text.primary', overflowWrap: 'anywhere' }}>
-                {thread.scope.label ?? t.openPlace}
+                {thread.scope.label ?? t.scope[thread.scope.type]}
               </Typography>
             </Typography>
           )}
@@ -428,7 +431,7 @@ function Letter({
                       </Tooltip>
                     )}
                   </Sender>
-                  <Box sx={{ bgcolor: 'var(--pt-surface-2)', borderRadius: 3, px: 1.75, py: 1.25 }} data-testid="ask-question">
+                  <Box sx={{ bgcolor: 'var(--pt-surface-2)', borderRadius: '14px', px: 1.75, py: 1.25 }} data-testid="ask-question">
                     <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.6 }}>
                       {q.body}
                     </Typography>
@@ -441,7 +444,7 @@ function Letter({
 
           {(last.status !== 'OPEN' || answered) &&
             (reply === null ? (
-              <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+              <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5, ml: -0.75 }}>
                 {last.status !== 'OPEN' && (
                   <Button size="small" startIcon={<ReplyOutlinedIcon />} onClick={() => setReply(last.status === 'EXPIRED' ? last.body : '')} disabled={connection === 'NONE'}>
                     {last.status === 'EXPIRED' ? t.askAgain : t.followUp}
