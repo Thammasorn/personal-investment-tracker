@@ -1,20 +1,28 @@
 'use client'
 /**
- * AI-18 (proposed): "ถาม AI เรื่องนี้" — leave a question, an opinion or a request for the AI where
- * it comes up, see where it stands (waiting → being answered → answered) and read the answer in
- * the same place. `AskAiPanel` is one place (composer + its threads), `ThreadView` is one thread
- * (also used by the "คำถามของฉัน" page) and `AskAiLazy` loads a panel from a client-only screen.
+ * AI-18 (proposed): "ถาม AI เรื่องนี้" — a mailbox between the owner and the AI, not a chat. The owner
+ * writes a question, an opinion or a request where it comes up and sends it; every subject is one
+ * letter in the list under the composer (waiting → being answered → replied), opened to read the
+ * AI's reply and to write back. `AskAiPanel` is one place (composer + its letters), `LetterList` is
+ * the list (also used by the "คำถามของฉัน" page) and `AskAiLazy` loads a panel from a client-only screen.
  * The app runs no AI itself, so the composer says honestly how fast an answer can come.
  */
-import ArrowUpwardOutlinedIcon from '@mui/icons-material/ArrowUpwardOutlined'
+import AutoAwesomeOutlinedIcon from '@mui/icons-material/AutoAwesomeOutlined'
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
+import DraftsOutlinedIcon from '@mui/icons-material/DraftsOutlined'
 import ExpandLessOutlinedIcon from '@mui/icons-material/ExpandLessOutlined'
 import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
+import MailOutlinedIcon from '@mui/icons-material/MailOutlined'
+import MarkEmailUnreadOutlinedIcon from '@mui/icons-material/MarkEmailUnreadOutlined'
 import NoteAddOutlinedIcon from '@mui/icons-material/NoteAddOutlined'
+import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined'
 import ReplyOutlinedIcon from '@mui/icons-material/ReplyOutlined'
+import ScheduleSendOutlinedIcon from '@mui/icons-material/ScheduleSendOutlined'
+import SendOutlinedIcon from '@mui/icons-material/SendOutlined'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import ButtonBase from '@mui/material/ButtonBase'
 import Collapse from '@mui/material/Collapse'
 import IconButton from '@mui/material/IconButton'
 import Skeleton from '@mui/material/Skeleton'
@@ -26,15 +34,16 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { QUESTION_MAX_CHARS, QUESTION_MIN_CHARS } from '@/domain/ai-questions'
+import { QUESTION_MAX_CHARS, QUESTION_MIN_CHARS, answerLead, questionTitle } from '@/domain/ai-questions'
 import type { AiQuestionUrgency } from '@/domain/enums'
 import { useLocale, useT } from '@/i18n/client'
-import { formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
 import { routes } from '@/lib/routes'
 import { askQuestionAction, cancelQuestionAction, getAskPanelAction, markAnswersSeenAction, saveAnswerNoteAction } from '@/server/ai/actions'
 import type { AskConnection, AskPanelData, QuestionScopeRef, QuestionThread, QuestionView } from '@/server/ai/questions'
+import type { PastelName } from '@/theme/tokens'
 import { AiDisclaimer, LinkButton, PastelChip, PastelIcon, ReadableText, useConfirm } from '@/ui'
 import { Glyph } from '@/ui/Glyph'
 import { askMessages, type AskMessages } from './ask-messages'
@@ -158,7 +167,7 @@ export function AskComposer({
           onClick={() => void send()}
           loading={busy}
           disabled={text.trim().length < QUESTION_MIN_CHARS}
-          endIcon={<ArrowUpwardOutlinedIcon />}
+          endIcon={<SendOutlinedIcon />}
           sx={{ flexShrink: 0, alignSelf: { xs: 'stretch', sm: 'center' } }}
           data-testid="ask-send"
         >
@@ -169,9 +178,11 @@ export function AskComposer({
   )
 }
 
-/* ───────────────────────────── one thread ───────────────────────────── */
+/* ───────────────────────────── one letter ───────────────────────────── */
 
-function stateOf(q: QuestionView, connection: AskConnection, runningSince: string | null, t: AskMessages): { tone: 'sky' | 'butter' | 'grey'; label: string } | null {
+type Tone = Extract<PastelName, 'sky' | 'butter' | 'grey' | 'coral' | 'mint'>
+
+function stateOf(q: QuestionView, connection: AskConnection, runningSince: string | null, t: AskMessages): { tone: Tone; label: string } | null {
   if (q.status === 'EXPIRED') return { tone: 'grey', label: t.state.expired }
   if (q.status !== 'OPEN') return null
   if (runningSince && runningSince >= q.createdAt) return { tone: 'sky', label: t.state.running }
@@ -179,21 +190,43 @@ function stateOf(q: QuestionView, connection: AskConnection, runningSince: strin
   return q.urgency === 'NOW' ? { tone: 'butter', label: t.state.soon } : { tone: 'grey', label: t.state.nextRun }
 }
 
-function Answer({ q, fresh, t }: { q: QuestionView; fresh: boolean; t: AskMessages }) {
+/** Where the whole letter stands — the icon and chip of its row: a new reply beats waiting beats read. */
+function letterState(thread: QuestionThread, unread: boolean, connection: AskConnection, runningSince: string | null, t: AskMessages): { tone: Tone; label: string; Icon: ElementType } {
+  if (unread) return { tone: 'coral', label: t.letter.newReply, Icon: MarkEmailUnreadOutlinedIcon }
+  const waiting = thread.items.findLast((q) => q.status === 'OPEN')
+  const state = waiting && stateOf(waiting, connection, runningSince, t)
+  if (state) return { ...state, Icon: state.tone === 'sky' ? AutoAwesomeOutlinedIcon : ScheduleSendOutlinedIcon }
+  if (!thread.items.some((q) => q.status === 'ANSWERED')) return { tone: 'grey', label: t.letter.noAnswer, Icon: MailOutlinedIcon }
+  return { tone: 'mint', label: t.letter.answered, Icon: DraftsOutlinedIcon }
+}
+
+/** Who wrote this part of the letter, and when. */
+function Sender({ tone, icon, who, at, children }: { tone: PastelName; icon: ReactNode; who: string; at: string | null; children?: ReactNode }) {
   const locale = useLocale()
+  return (
+    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
+      <PastelIcon tone={tone} size={24}>
+        {icon}
+      </PastelIcon>
+      <Typography variant="caption" sx={{ fontWeight: 600 }}>
+        {who}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" className="tnum">
+        {formatDateTime(at, locale)}
+      </Typography>
+      {children}
+    </Stack>
+  )
+}
+
+function Answer({ q, fresh, t }: { q: QuestionView; fresh: boolean; t: AskMessages }) {
   const [open, setOpen] = useState(false)
   return (
-    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start' }} data-testid="ask-answer">
-      <PastelIcon tone="lilac" size={30} sx={{ mt: 0.25 }}>
-        <Glyph icon="✨" />
-      </PastelIcon>
-      <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mb: 0.5 }}>
-          <Typography variant="caption" color="text.secondary">
-            {t.ai} · {formatDateTime(q.answeredAt, locale)}
-          </Typography>
-          {fresh && <PastelChip tone="coral">{t.newAnswer}</PastelChip>}
-        </Stack>
+    <Stack spacing={0.75} data-testid="ask-answer">
+      <Sender tone="lilac" icon={<Glyph icon="✨" />} who={t.letter.ai} at={q.answeredAt}>
+        {fresh && <PastelChip tone="coral">{t.newAnswer}</PastelChip>}
+      </Sender>
+      <Box sx={{ minWidth: 0 }}>
         <ReadableText text={q.answer} />
         {q.detailMarkdown && (
           <Box sx={{ mt: 0.75 }}>
@@ -222,35 +255,81 @@ function Answer({ q, fresh, t }: { q: QuestionView; fresh: boolean; t: AskMessag
   )
 }
 
-export function ThreadView({
+const NO_ITEMS: readonly QuestionView[] = []
+const unseenOf = (items: readonly QuestionView[]) => items.filter((q) => q.status === 'ANSWERED' && !q.seen).map((q) => q.id)
+const unseenIds = (threads: QuestionThread[]) => threads.flatMap((th) => unseenOf(th.items))
+
+/**
+ * The replies of a letter count as read once the letter is open and scrolls into view. Returns the
+ * ref for the open letter and the ids that were unread on this visit (they keep their "ใหม่" chip
+ * until the owner leaves).
+ */
+function useSeenAnswers(items: readonly QuestionView[]) {
+  const ref = useRef<HTMLDivElement>(null)
+  const sent = useRef(new Set<string>())
+  const unseen = unseenOf(items)
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set(unseen))
+  if (unseen.some((id) => !fresh.has(id))) setFresh(new Set([...fresh, ...unseen]))
+  const key = unseen.join(',')
+  useEffect(() => {
+    const ids = key ? key.split(',').filter((id) => !sent.current.has(id)) : []
+    if (ids.length === 0) return
+    const fire = () => {
+      for (const id of ids) sent.current.add(id)
+      void markAnswersSeenAction({ ids })
+    }
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return fire()
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      io.disconnect()
+      fire()
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [key])
+  return { ref, fresh }
+}
+
+/** One subject: a row that says where it stands, opened to read the question, the AI's reply and any follow-ups. */
+function Letter({
   thread,
   connection,
   runningSince,
-  fresh,
   showScope,
+  defaultOpen = false,
   onData,
 }: {
   thread: QuestionThread
   connection: AskConnection
   runningSince: string | null
-  /** answers that were unread when this screen opened */
-  fresh: ReadonlySet<string>
-  /** "คำถามของฉัน": say where the thread was asked from */
   showScope?: boolean
+  defaultOpen?: boolean
   onData: (d: AskPanelData) => void
 }) {
   const t = useT(askMessages)
   const locale = useLocale()
   const confirm = useConfirm()
+  const [open, setOpen] = useState(defaultOpen)
+  // a letter that was opened once no longer looks unread, whatever the server still says
+  const [opened, setOpened] = useState(defaultOpen)
+  const { ref, fresh } = useSeenAnswers(open ? thread.items : NO_ITEMS)
+  const first = thread.items[0]!
   const last = thread.items[thread.items.length - 1]!
   const lastAnswer = thread.items.findLast((q) => q.status === 'ANSWERED')
   const answered = !!lastAnswer
-  // the record the thread is about was deleted (its name can no longer be found)
+  // the record the letter is about was deleted (its name can no longer be found)
   const gone = thread.scope.id !== null && thread.scope.label === null
   const [reply, setReply] = useState<string | null>(null)
   const [busy, setBusy] = useState<'reply' | 'note' | null>(null)
   const [noteId, setNoteId] = useState(thread.items.find((q) => q.notePageId)?.notePageId ?? null)
+  const state = letterState(thread, thread.unseen && !opened, connection, runningSince, t)
+  const scopeText = [t.scope[thread.scope.type], gone ? t.gone : thread.scope.label].filter(Boolean).join(' · ')
 
+  const toggle = () => {
+    setOpen((v) => !v)
+    setOpened(true)
+  }
   const cancel = async (q: QuestionView) => {
     if (!(await confirm({ title: t.cancelTitle, message: t.cancelBody, confirmLabel: t.cancel, destructive: true }))) return
     const res = await cancelQuestionAction({ id: q.id })
@@ -278,140 +357,169 @@ export function ThreadView({
   }
 
   return (
-    <Stack spacing={1.5} data-testid="ask-thread" data-open={thread.open}>
-      {showScope && (
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
-          <PastelChip tone="grey">{t.scope[thread.scope.type]}</PastelChip>
-          {gone ? (
-            <Typography variant="caption" color="text.secondary">
-              {t.gone}
+    <Box data-testid="ask-thread" data-open={thread.open} data-state={state.tone}>
+      <ButtonBase
+        onClick={toggle}
+        aria-expanded={open}
+        data-testid="ask-letter"
+        sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.25, width: 'calc(100% + 16px)', mx: -1, px: 1, py: 1.25, borderRadius: 3, textAlign: 'left', '&:hover': { bgcolor: 'var(--pt-surface-2)' } }}
+      >
+        <PastelIcon tone={state.tone} size={36} sx={{ mt: 0.25 }}>
+          <state.Icon />
+        </PastelIcon>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
+            <Typography
+              variant="body2"
+              sx={{ flex: 1, minWidth: 0, fontWeight: state.tone === 'coral' ? 700 : 500, lineHeight: 1.5, overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: { xs: 2, sm: 1 }, overflow: 'hidden' }}
+            >
+              {questionTitle(first.body, 160)}
             </Typography>
-          ) : (
-            thread.scope.type !== 'GENERAL' && (
-              <Typography component={Link} href={thread.scope.href} variant="body2" sx={{ fontWeight: 600, color: 'inherit', overflowWrap: 'anywhere' }}>
+            <Typography variant="caption" color="text.secondary" className="tnum" sx={{ flexShrink: 0 }}>
+              {formatDate(thread.lastActivityAt, locale, 'dayMonth')}
+            </Typography>
+          </Stack>
+          <Typography variant="caption" color="text.secondary" component="div" noWrap>
+            {lastAnswer ? t.letter.preview(answerLead(lastAnswer.answer, 140)) : t.letter.sentAt(formatDateTime(first.createdAt, locale))}
+          </Typography>
+          <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 1, rowGap: 0.5, alignItems: 'center', mt: 0.5 }}>
+            <PastelChip tone={state.tone}>{state.label}</PastelChip>
+            {showScope && (
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ minWidth: 0 }}>
+                {scopeText}
+              </Typography>
+            )}
+            {thread.items.length > 1 && (
+              <Typography variant="caption" color="text.secondary">
+                {t.letter.followUps(thread.items.length - 1)}
+              </Typography>
+            )}
+          </Stack>
+        </Box>
+        <ExpandMoreOutlinedIcon fontSize="small" sx={{ mt: 0.5, flexShrink: 0, color: 'text.secondary', transition: 'transform .2s', transform: open ? 'rotate(180deg)' : 'none' }} />
+      </ButtonBase>
+
+      <Collapse in={open} unmountOnExit>
+        <Stack spacing={2} ref={ref} sx={{ pt: 0.75, pb: 1.5, pl: { xs: 0, sm: 5.75 } }}>
+          {showScope && thread.scope.type !== 'GENERAL' && !gone && (
+            <Typography variant="caption" color="text.secondary">
+              {t.letter.askedFrom}{' '}
+              <Typography component={Link} href={thread.scope.href} variant="caption" sx={{ fontWeight: 600, color: 'text.primary', overflowWrap: 'anywhere' }}>
                 {thread.scope.label ?? t.openPlace}
               </Typography>
-            )
+            </Typography>
           )}
-        </Stack>
-      )}
-      {thread.items.map((q) => {
-        const state = stateOf(q, connection, runningSince, t)
-        return (
-          <Stack key={q.id} spacing={1.25}>
-            <Stack sx={{ alignItems: 'flex-end' }}>
-              <Box sx={{ maxWidth: { xs: '92%', sm: '80%' }, bgcolor: 'var(--pt-surface-2)', borderRadius: '18px 18px 4px 18px', px: 1.75, py: 1.1 }} data-testid="ask-question">
-                <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.6 }}>
-                  {q.body}
-                </Typography>
-              </Box>
-              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mt: 0.5, flexWrap: 'wrap', justifyContent: 'flex-end', rowGap: 0.5 }}>
-                <Typography variant="caption" color="text.secondary">
-                  {t.you} · {formatDateTime(q.createdAt, locale)}
-                </Typography>
-                {state && (
-                  <PastelChip tone={state.tone}>
-                    {q.status === 'OPEN' && <Glyph icon={state.tone === 'sky' ? '✨' : '⏳'} />} {state.label}
-                  </PastelChip>
+          {thread.items.map((q, i) => {
+            const qState = stateOf(q, connection, runningSince, t)
+            return (
+              <Stack key={q.id} spacing={2}>
+                <Stack spacing={0.75}>
+                  <Sender tone="grey" icon={<PersonOutlineOutlinedIcon />} who={i === 0 ? t.letter.you : t.letter.youFollowUp} at={q.createdAt}>
+                    {qState && (
+                      <PastelChip tone={qState.tone}>
+                        {q.status === 'OPEN' && <Glyph icon={qState.tone === 'sky' ? '✨' : '⏳'} />} {qState.label}
+                      </PastelChip>
+                    )}
+                    {q.status === 'OPEN' && (
+                      <Tooltip title={t.cancel}>
+                        <IconButton size="small" aria-label={t.cancel} onClick={() => void cancel(q)} sx={{ m: -0.5 }}>
+                          <CloseOutlinedIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                  </Sender>
+                  <Box sx={{ bgcolor: 'var(--pt-surface-2)', borderRadius: 3, px: 1.75, py: 1.25 }} data-testid="ask-question">
+                    <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.6 }}>
+                      {q.body}
+                    </Typography>
+                  </Box>
+                </Stack>
+                {q.status === 'ANSWERED' && <Answer q={q} fresh={fresh.has(q.id)} t={t} />}
+              </Stack>
+            )
+          })}
+
+          {(last.status !== 'OPEN' || answered) &&
+            (reply === null ? (
+              <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5 }}>
+                {last.status !== 'OPEN' && (
+                  <Button size="small" startIcon={<ReplyOutlinedIcon />} onClick={() => setReply(last.status === 'EXPIRED' ? last.body : '')} disabled={connection === 'NONE'}>
+                    {last.status === 'EXPIRED' ? t.askAgain : t.followUp}
+                  </Button>
                 )}
-                {q.status === 'OPEN' && (
-                  <Tooltip title={t.cancel}>
-                    <IconButton size="small" aria-label={t.cancel} onClick={() => void cancel(q)} sx={{ m: -0.5 }}>
-                      <CloseOutlinedIcon sx={{ fontSize: 16 }} />
-                    </IconButton>
-                  </Tooltip>
+                {answered &&
+                  (noteId ? (
+                    <LinkButton href={routes.note(noteId)} size="small" color="inherit" sx={{ color: 'text.secondary' }}>
+                      {t.openNote}
+                    </LinkButton>
+                  ) : (
+                    <Button size="small" color="inherit" startIcon={<NoteAddOutlinedIcon />} onClick={() => void saveNote()} loading={busy === 'note'} sx={{ color: 'text.secondary' }}>
+                      {t.saveNote}
+                    </Button>
+                  ))}
+                {lastAnswer?.answerReportId && (
+                  <LinkButton href={routes.aiReport(lastAnswer.answerReportId)} size="small" color="inherit" sx={{ color: 'text.secondary' }}>
+                    {t.openReport}
+                  </LinkButton>
                 )}
               </Stack>
-            </Stack>
-            {q.status === 'ANSWERED' && <Answer q={q} fresh={fresh.has(q.id)} t={t} />}
-          </Stack>
-        )
-      })}
-
-      {(last.status !== 'OPEN' || answered) &&
-        (reply === null ? (
-          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.5, pl: { xs: 0, sm: 5 } }}>
-            {last.status !== 'OPEN' && (
-              <Button size="small" startIcon={<ReplyOutlinedIcon />} onClick={() => setReply(last.status === 'EXPIRED' ? last.body : '')} disabled={connection === 'NONE'}>
-                {last.status === 'EXPIRED' ? t.askAgain : t.followUp}
-              </Button>
-            )}
-            {answered &&
-              (noteId ? (
-                <LinkButton href={routes.note(noteId)} size="small" color="inherit" sx={{ color: 'text.secondary' }}>
-                  {t.openNote}
-                </LinkButton>
-              ) : (
-                <Button size="small" color="inherit" startIcon={<NoteAddOutlinedIcon />} onClick={() => void saveNote()} loading={busy === 'note'} sx={{ color: 'text.secondary' }}>
-                  {t.saveNote}
+            ) : (
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-end' }}>
+                <TextField
+                  value={reply}
+                  onChange={(e) => setReply(e.target.value.slice(0, QUESTION_MAX_CHARS))}
+                  placeholder={t.followUpPlaceholder}
+                  size="small"
+                  multiline
+                  maxRows={6}
+                  fullWidth
+                  autoFocus
+                  slotProps={{ htmlInput: { 'aria-label': t.followUpPlaceholder, 'data-testid': 'ask-reply-input' } }}
+                />
+                <Button variant="contained" size="small" onClick={() => void sendReply()} loading={busy === 'reply'} disabled={reply.trim().length < QUESTION_MIN_CHARS} sx={{ flexShrink: 0 }}>
+                  {t.followUpSend}
                 </Button>
-              ))}
-            {lastAnswer?.answerReportId && (
-              <LinkButton href={routes.aiReport(lastAnswer.answerReportId)} size="small" color="inherit" sx={{ color: 'text.secondary' }}>
-                {t.openReport}
-              </LinkButton>
-            )}
-          </Stack>
-        ) : (
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-end', pl: { xs: 0, sm: 5 } }}>
-            <TextField
-              value={reply}
-              onChange={(e) => setReply(e.target.value.slice(0, QUESTION_MAX_CHARS))}
-              placeholder={t.followUpPlaceholder}
-              size="small"
-              multiline
-              maxRows={6}
-              fullWidth
-              autoFocus
-              slotProps={{ htmlInput: { 'aria-label': t.followUpPlaceholder, 'data-testid': 'ask-reply-input' } }}
-            />
-            <Button variant="contained" size="small" onClick={() => void sendReply()} loading={busy === 'reply'} disabled={reply.trim().length < QUESTION_MIN_CHARS} sx={{ flexShrink: 0 }}>
-              {t.followUpSend}
-            </Button>
-            <IconButton size="small" aria-label={t.cancel} onClick={() => setReply(null)}>
-              <CloseOutlinedIcon fontSize="small" />
-            </IconButton>
-          </Stack>
-        ))}
+                <IconButton size="small" aria-label={t.cancel} onClick={() => setReply(null)}>
+                  <CloseOutlinedIcon fontSize="small" />
+                </IconButton>
+              </Stack>
+            ))}
+        </Stack>
+      </Collapse>
+    </Box>
+  )
+}
+
+/**
+ * The letters of one place, or of everything ("คำถามของฉัน" passes `showScope`). `openFirst` is for a
+ * place: its only letter, or else the first unread one, starts open — that is where a notification lands.
+ */
+export function LetterList({
+  threads,
+  connection,
+  runningSince,
+  showScope,
+  openFirst,
+  onData,
+}: {
+  threads: QuestionThread[]
+  connection: AskConnection
+  runningSince: string | null
+  showScope?: boolean
+  openFirst?: boolean
+  onData: (d: AskPanelData) => void
+}) {
+  const first = !openFirst ? null : threads.length === 1 ? threads[0]!.rootId : (threads.find((th) => th.unseen)?.rootId ?? null)
+  return (
+    <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />} data-testid="ask-letters">
+      {threads.map((th) => (
+        <Letter key={th.rootId} thread={th} connection={connection} runningSince={runningSince} showScope={showScope} defaultOpen={th.rootId === first} onData={onData} />
+      ))}
     </Stack>
   )
 }
 
 /* ───────────────────────────── shared behaviour ───────────────────────────── */
-
-const unseenIds = (threads: QuestionThread[]) => threads.flatMap((th) => th.items.filter((q) => q.status === 'ANSWERED' && !q.seen).map((q) => q.id))
-
-/**
- * Answers count as read once the block that shows them scrolls into view. Returns the ref for
- * that block and the ids that were unread on this visit (they keep their "ใหม่" chip until the
- * owner leaves).
- */
-export function useSeenAnswers(threads: QuestionThread[]) {
-  const ref = useRef<HTMLDivElement>(null)
-  const sent = useRef(new Set<string>())
-  const unseen = unseenIds(threads)
-  const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set(unseen))
-  if (unseen.some((id) => !fresh.has(id))) setFresh(new Set([...fresh, ...unseen]))
-  const key = unseen.join(',')
-  useEffect(() => {
-    const ids = key ? key.split(',').filter((id) => !sent.current.has(id)) : []
-    if (ids.length === 0) return
-    const fire = () => {
-      for (const id of ids) sent.current.add(id)
-      void markAnswersSeenAction({ ids })
-    }
-    const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined') return fire()
-    const io = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return
-      io.disconnect()
-      fire()
-    })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [key])
-  return { ref, fresh }
-}
 
 /** Runs `tick` every 30 s while something waits for the AI and the tab is visible. */
 export function useWaitingPoll(waiting: boolean, tick: () => void) {
@@ -442,7 +550,6 @@ export function AskAiPanel({ initial, disclaimer = true }: { initial: AskPanelDa
     setSeenInitial(initial)
     setData(initial)
   }
-  const { ref, fresh } = useSeenAnswers(data.threads)
   const { type, id } = data.scope
 
   useWaitingPoll(
@@ -458,14 +565,15 @@ export function AskAiPanel({ initial, disclaimer = true }: { initial: AskPanelDa
   )
 
   return (
-    <Stack spacing={2.5} ref={ref} data-testid="ask-ai" data-scope={type}>
+    <Stack spacing={2.5} data-testid="ask-ai" data-scope={type}>
       <AskComposer scope={data.scope} connection={data.connection} onData={setData} />
       {data.threads.length > 0 && (
-        <Stack spacing={2.5} divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>
-          {data.threads.map((th) => (
-            <ThreadView key={th.rootId} thread={th} connection={data.connection} runningSince={data.runningSince} fresh={fresh} onData={setData} />
-          ))}
-        </Stack>
+        <Box>
+          <Typography variant="subtitle2" sx={{ mb: 0.25 }}>
+            {t.boxHere(data.threads.length + data.hidden)}
+          </Typography>
+          <LetterList threads={data.threads} connection={data.connection} runningSince={data.runningSince} openFirst onData={setData} />
+        </Box>
       )}
       {data.hidden > 0 && (
         <LinkButton href={routes.aiQuestions()} size="small" color="inherit" sx={{ alignSelf: 'flex-start', color: 'text.secondary' }}>
@@ -479,7 +587,7 @@ export function AskAiPanel({ initial, disclaimer = true }: { initial: AskPanelDa
 
 /**
  * For client-only screens (the inbox drawer): loads the panel of a place when it mounts. Stays a
- * single button until the owner wants to ask — unless that place already has a thread.
+ * single button until the owner wants to ask — unless that place already has a letter.
  */
 export function AskAiLazy({ scope, label, disclaimer = true }: { scope: QuestionScopeRef; label: string; disclaimer?: boolean }) {
   const [data, setData] = useState<AskPanelData | null>(null)
