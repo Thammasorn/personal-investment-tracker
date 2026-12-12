@@ -138,7 +138,7 @@ you can accept, reject or snooze) and your notebook (as an editable page).
 </tr>
 <tr>
 <td><img src="docs/media/screens/ai-assets.jpg" alt="AI per-asset research table: action, headline, risk and valuation for every holding"></td>
-<td><img src="docs/media/screens/ai-questions.jpg" alt="Ask AI: questions left for Claude on any screen, with answers and follow-ups"></td>
+<td><img src="docs/media/screens/ai-questions.jpg" alt="Ask AI mailbox: one row per question with its status, opened to read the AI reply and ask a follow-up"></td>
 </tr>
 </table>
 
@@ -152,7 +152,7 @@ you can accept, reject or snooze) and your notebook (as an editable page).
 | Earnings digest | weekly in earnings season | results of what you hold against expectations, and whether the thesis still holds |
 | Stock ideas | weekly | new names that fit your styles; names you already hold are refused |
 | Goal plan review | on demand | a safer mix and contribution for one goal, re-simulated by the app |
-| Answers to your questions | next run, or now | **ถาม AI เรื่องนี้**: leave a question on any screen and the answer comes back to it |
+| Answers to your questions | next run, or now | **ถาม AI เรื่องนี้**: leave a question on any screen; it comes back as a letter in the ask-AI mailbox |
 | Ad-hoc research | from Claude Code | ask anything through the built-in MCP server; Claude can save the research on the stock page or in a note |
 
 Every AI screen says what it is: supporting information, not advice. Every recommendation carries its sources.
